@@ -17,24 +17,24 @@ const termsOfService = "Last Updated: October 1, 2026\nThese School Account Term
 export function TermsOfServiceDialog({ open, onOpenChange }: TermsOfServiceDialogProps) {
   return (
     <Dialog open={open ?? false} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[85vh]">
+      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-hidden border-white/20 bg-gradient-to-br from-slate-900/95 via-blue-900/95 to-indigo-900/95 text-white shadow-2xl backdrop-blur-xl">
         <DialogHeader>
-          <DialogTitle>Yearbuk School Account Terms of Service</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-2xl font-bold text-white">Yearbuk School Account Terms of Service</DialogTitle>
+          <DialogDescription className="text-blue-100/80">
             Terms governing the creation and use of a school account on Yearbuk.
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="max-h-[65vh] pr-3">
-          <article className="space-y-3 text-sm leading-relaxed">
+        <ScrollArea className="max-h-[65vh] pr-3 text-white">
+          <article className="space-y-3 text-sm leading-relaxed text-white/80">
             {termsOfService.split("\n").filter(Boolean).map((line, index) => {
               if (/^\d+\.\s/.test(line)) {
-                return <h3 key={index} className="pt-2 font-semibold text-foreground">{line}</h3>;
+                return <h3 key={index} className="pt-3 font-semibold text-white border-t border-white/10 first:border-0">{line}</h3>;
               }
               if (line.startsWith("- ")) {
-                return <p key={index} className="pl-4 text-muted-foreground">• {line.slice(2)}</p>;
+                return <p key={index} className="pl-4 text-blue-100/75">• {line.slice(2)}</p>;
               }
               return (
-                <p key={index} className={line.startsWith("Last Updated:") ? "text-xs text-muted-foreground" : "text-muted-foreground"}>
+                <p key={index} className={line.startsWith("Last Updated:") ? "text-xs font-medium text-blue-200/70" : "text-white/80"}>
                   {line}
                 </p>
               );
