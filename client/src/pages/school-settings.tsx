@@ -3440,7 +3440,7 @@ export default function SchoolSettings() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isRequestingTwoFactor} className="bg-white/10 border-white/20 text-white hover:bg-white/20">Cancel</AlertDialogCancel>
-            <Button onClick={requestTwoFactorToggle} disabled={isRequestingTwoFactor} className="bg-blue-600/60 border border-white/20 text-white" data-testid="button-send-2fa-code">
+            <Button onClick={requestTwoFactorToggle} disabled={isRequestingTwoFactor} className="!bg-blue-600/60 !text-white border border-white/20 hover:!bg-blue-700 hover:!text-white focus-visible:!ring-2 focus-visible:!ring-blue-300" data-testid="button-send-2fa-code">
               {isRequestingTwoFactor ? "Sending..." : "Send code"}
             </Button>
           </AlertDialogFooter>
