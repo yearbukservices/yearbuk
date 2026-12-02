@@ -58,20 +58,24 @@ const sections: { title: string; body: string }[] = [
 export function PrivacyPolicyDialog({ open, onOpenChange }: PrivacyPolicyDialogProps) {
   return (
     <Dialog open={open ?? false} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh]">
+      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-hidden border-white/20 bg-gradient-to-br from-slate-900/95 via-blue-900/95 to-indigo-900/95 text-white shadow-2xl backdrop-blur-xl">
         <DialogHeader>
-          <DialogTitle>Privacy Policy</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-2xl font-bold text-white">
+            Privacy Policy
+          </DialogTitle>
+          <DialogDescription className="text-blue-100/80">
             How Yearbuk collects, uses, and protects your information.
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="max-h-[55vh] pr-3">
-          <div className="space-y-4 text-sm leading-relaxed">
-            <p className="text-muted-foreground">Last updated: October 2026</p>
+        <ScrollArea className="max-h-[65vh] pr-3 text-white">
+          <div className="space-y-3 text-sm leading-relaxed text-white/80">
+            <p className="text-xs font-medium text-blue-200/70">Last updated: October 2026</p>
             {sections.map((section) => (
-              <div key={section.title}>
-                <h3 className="font-semibold mb-1">{section.title}</h3>
-                <p className="text-muted-foreground whitespace-pre-line">{section.body}</p>
+              <div key={section.title} className="space-y-2">
+                <h3 className="border-t border-white/10 pt-3 font-semibold text-white first:border-0">
+                  {section.title}
+                </h3>
+                <p className="whitespace-pre-line text-white/80">{section.body}</p>
               </div>
             ))}
           </div>
