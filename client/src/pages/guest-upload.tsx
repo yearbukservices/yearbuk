@@ -1,10 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRoute, Link } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import ReCAPTCHA from "react-google-recaptcha";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -13,7 +12,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Upload, FileImage, X, CheckCircle, AlertCircle, Clock, Users, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { BETA_VERSION } from "@shared/constants";
 import ImageCropDialog from "@/components/ImageCropDialog";
 
 // Form schema for guest upload
@@ -76,8 +74,6 @@ export default function GuestUpload() {
   const [codeVerified, setCodeVerified] = useState<boolean>(false);
   const [codeValidating, setCodeValidating] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>("single");
-  const [recaptchaToken, setRecaptchaToken] = useState<string>(""); // reCAPTCHA token
-  const recaptchaRef = useRef<ReCAPTCHA>(null);
 
   // Set custom page title
   useEffect(() => {
@@ -137,7 +133,6 @@ export default function GuestUpload() {
     setLinkError(null);
     
     try {
-      // Don't use reCAPTCHA token for code validation - save it for upload
       const url = `/api/public-upload-links/${codeToValidate}`;
       
       const response = await fetch(url);
@@ -178,22 +173,11 @@ export default function GuestUpload() {
   const handleCodeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // reCAPTCHA is only needed for actual upload, not code validation
     if (enteredCode.trim()) {
       validateCode(enteredCode.trim());
     }
   };
   
-  // Check if user is logged in to determine verification visibility
-  const isUserLoggedIn = () => {
-    try {
-      const storedUser = localStorage.getItem('user');
-      return !!storedUser;
-    } catch {
-      return false;
-    }
-  };
-
   const isImageFile = (file: File) => file.type.startsWith("image/");
 
   const createCroppedFile = (originalFile: File, croppedBlob: Blob) => {
@@ -344,32 +328,12 @@ export default function GuestUpload() {
       const isLoggedIn = !!storedUser;
       const userId = storedUser ? JSON.parse(storedUser).id : null;
       
-      // For unregistered users, get a fresh reCAPTCHA token (skipped in beta mode)
-      let freshToken = recaptchaToken;
-      if (!isLoggedIn && !BETA_VERSION) {
-        if (recaptchaRef.current) {
-          // Reset and execute reCAPTCHA to get a fresh token
-          recaptchaRef.current.reset();
-          freshToken = await recaptchaRef.current.executeAsync() || "";
-          setRecaptchaToken(freshToken);
-        }
-        
-        if (!freshToken) {
-          throw new Error('Please complete the reCAPTCHA verification');
-        }
-      }
-      
       const formData = new FormData();
       formData.append('memoryFile', data.file);
       formData.append('title', data.title);
       formData.append('description', data.description || '');
       formData.append('uploadedBy', data.uploadedBy);
       
-      // Add fresh reCAPTCHA token for unregistered users (skipped in beta mode)
-      if (!isLoggedIn && !BETA_VERSION) {
-        formData.append('recaptchaToken', freshToken);
-      }
-
       // Prepare headers for logged-in users
       const headers: HeadersInit = {};
       if (isLoggedIn && userId) {
@@ -406,11 +370,6 @@ export default function GuestUpload() {
       form.reset();
       handleRemoveFile();
       
-      // Reset reCAPTCHA for next upload
-      if (recaptchaRef.current) {
-        recaptchaRef.current.reset();
-        setRecaptchaToken("");
-      }
     },
     onError: (error) => {
       setIsSubmitting(false);
@@ -421,11 +380,6 @@ export default function GuestUpload() {
         variant: "destructive"
       });
       
-      // Reset reCAPTCHA on error so user can try again
-      if (recaptchaRef.current) {
-        recaptchaRef.current.reset();
-        setRecaptchaToken("");
-      }
     }
   });
 
@@ -451,31 +405,12 @@ export default function GuestUpload() {
       
       // Upload each file individually
       for (const fileItem of multipleFiles) {
-        // For unregistered users, get a fresh reCAPTCHA token for each upload (skipped in beta mode)
-        let freshToken = recaptchaToken;
-        if (!isLoggedIn && !BETA_VERSION) {
-          if (recaptchaRef.current) {
-            recaptchaRef.current.reset();
-            freshToken = await recaptchaRef.current.executeAsync() || "";
-            setRecaptchaToken(freshToken);
-          }
-          
-          if (!freshToken) {
-            throw new Error('Please complete the reCAPTCHA verification');
-          }
-        }
-        
         const formData = new FormData();
         formData.append('memoryFile', fileItem.file);
         formData.append('title', fileItem.title);
         formData.append('description', fileItem.description || '');
         formData.append('uploadedBy', uploaderName);
         
-        // Add fresh reCAPTCHA token for unregistered users (skipped in beta mode)
-        if (!isLoggedIn && !BETA_VERSION) {
-          formData.append('recaptchaToken', freshToken);
-        }
-
         // Prepare headers for logged-in users
         const headers: HeadersInit = {};
         if (isLoggedIn && userId) {
@@ -515,11 +450,6 @@ export default function GuestUpload() {
       setMultipleFiles([]);
       setUploaderName("");
       
-      // Reset reCAPTCHA for next upload
-      if (recaptchaRef.current) {
-        recaptchaRef.current.reset();
-        setRecaptchaToken("");
-      }
     },
     onError: (error) => {
       setIsMultipleSubmitting(false);
@@ -530,11 +460,6 @@ export default function GuestUpload() {
         variant: "destructive"
       });
       
-      // Reset reCAPTCHA on error so user can try again
-      if (recaptchaRef.current) {
-        recaptchaRef.current.reset();
-        setRecaptchaToken("");
-      }
     }
   });
 
@@ -604,20 +529,6 @@ export default function GuestUpload() {
                   maxLength={19}
                 />
               </div>
-              
-              {/* reCAPTCHA verification - only for unregistered users and non-beta mode */}
-              {!isUserLoggedIn() && !BETA_VERSION && (
-                <div className="flex justify-center">
-                  <ReCAPTCHA
-                    ref={recaptchaRef}
-                    sitekey={import.meta.env.VITE_RECAPTCHA_SITE_KEY || ""}
-                    onChange={(token) => setRecaptchaToken(token || "")}
-                    onExpired={() => setRecaptchaToken("")}
-                    theme="dark"
-                    data-testid="recaptcha-widget"
-                  />
-                </div>
-              )}
               
               {linkError && (
                 <div className="text-red-400 text-sm text-center bg-red-400/10 p-3 rounded-lg border border-red-400/20">
