@@ -4131,7 +4131,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/public-upload-links/:code", async (req, res) => {
     try {
       const { code } = req.params;
-      // No reCAPTCHA verification needed for code validation - only for actual uploads
       
       // Format code with dashes if it doesn't have them (16 chars becomes XXXX-XXXX-XXXX-XXXX)
       const formattedCode = code.length === 16 && !code.includes('-') 
@@ -4406,46 +4405,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      const { title, description, uploadedBy, recaptchaToken, taggedUserIds } = req.body;
+      const { title, description, uploadedBy, taggedUserIds } = req.body;
       
       if (!uploadedBy) {
         return res.status(400).json({ message: "Uploaded by name is required" });
       }
       
-      // Check if user is logged in
-      const authHeader = req.headers.authorization;
-      const isLoggedIn = authHeader && authHeader.startsWith('Bearer ');
-      
-      // For unregistered users, verify reCAPTCHA token (skipped in beta mode)
-      if (!isLoggedIn && !BETA_VERSION) {
-        if (!recaptchaToken) {
-          return res.status(400).json({ message: "reCAPTCHA verification required" });
-        }
-        
-        // Verify the reCAPTCHA token with Google
-        const secretKey = process.env.RECAPTCHA_SECRET_KEY;
-        if (!secretKey) {
-          console.error("RECAPTCHA_SECRET_KEY not configured");
-          return res.status(500).json({ message: "Server configuration error" });
-        }
-        
-        const verifyUrl = `https://www.google.com/recaptcha/api/siteverify?secret=${secretKey}&response=${recaptchaToken}`;
-        const recaptchaResponse = await fetch(verifyUrl, { method: 'POST' });
-        const recaptchaData = await recaptchaResponse.json();
-        
-        console.log("reCAPTCHA verification result:", { 
-          success: recaptchaData.success, 
-          errorCodes: recaptchaData['error-codes'],
-          score: recaptchaData.score 
-        });
-        
-        if (!recaptchaData.success) {
-          const errorCodes = recaptchaData['error-codes'] || [];
-          console.error("reCAPTCHA verification failed with errors:", errorCodes);
-          return res.status(400).json({ message: "reCAPTCHA verification failed. Please try again." });
-        }
-      }
-
       // Validate the upload link
       // Format code with dashes if it doesn't have them (16 chars becomes XXXX-XXXX-XXXX-XXXX)
       const formattedCode = code.length === 16 && !code.includes('-') 
