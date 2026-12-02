@@ -41,6 +41,5 @@ export default defineConfig({
   },
   define: {
     "import.meta.env.VITE_PAYSTACK_PUBLIC_KEY": JSON.stringify(process.env.PAYSTACK_PUBLIC_KEY),
-    "import.meta.env.VITE_RECAPTCHA_SITE_KEY": JSON.stringify(process.env.RECAPTCHA_SITE_KEY),
   },
 });
