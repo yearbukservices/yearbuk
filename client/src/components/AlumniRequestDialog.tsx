@@ -300,7 +300,7 @@ export default function AlumniRequestDialog({ open, onClose, initialSchoolId }: 
                 onValueChange={(value) => handleInputChange("admissionYear", value)}
                 disabled={!formData.selectedSchool}
               >
-                <SelectTrigger className="w-full bg-white/10 backdrop-blur-lg border border-white/20 text-[#d6cbcb]" data-testid="select-admission-year">
+                <SelectTrigger className="w-full bg-white/10 backdrop-blur-lg border border-white/20 text-white data-[placeholder]:text-white disabled:opacity-70" data-testid="select-admission-year">
                   <SelectValue placeholder={!formData.selectedSchool ? "Select school first" : "Select admission year"} />
                 </SelectTrigger>
                 <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20 text-white">
@@ -320,7 +320,7 @@ export default function AlumniRequestDialog({ open, onClose, initialSchoolId }: 
                 onValueChange={(value) => handleInputChange("graduationYear", value)}
                 disabled={!formData.selectedSchool || formData.didNotGraduate || !formData.admissionYear}
               >
-                <SelectTrigger className="w-full bg-white/10 backdrop-blur-lg border border-white/20 text-[#d6cbcb]" data-testid="select-graduation-year">
+                <SelectTrigger className="w-full bg-white/10 backdrop-blur-lg border border-white/20 text-white data-[placeholder]:text-white disabled:opacity-70" data-testid="select-graduation-year">
                   <SelectValue placeholder={
                     !formData.selectedSchool ? "Select school first" :
                     !formData.admissionYear ? "Select admission year first" :
