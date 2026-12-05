@@ -509,7 +509,7 @@ export default function ProfilePage() {
                     </div>
                     <Button
                       onClick={() => setShowAlumniRequestDialog(true)}
-                      className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white"
+                      className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
                       data-testid="button-request-alumni-badge"
                     >
                       <Plus className="h-4 w-4 mr-2" />
@@ -526,7 +526,7 @@ export default function ProfilePage() {
                   <p className="text-white/60 mb-6">No alumni badges yet</p>
                   <Button
                     onClick={() => setShowAlumniRequestDialog(true)}
-                    className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white"
+                    className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     Request Alumni Status
