@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import logoImage from "@assets/tab_logo_good.png";
 
 // Add the current account auth version to authenticated requests, including
 // feature-specific fetches that do not go through apiRequest.
@@ -24,7 +25,7 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
 const link = document.querySelector("link[rel~='icon']") as HTMLLinkElement || document.createElement('link');
 link.type = 'image/png';
 link.rel = 'icon';
-link.href = "/tab_logo_good.png?v=2";
+link.href = logoImage;
 if (!document.querySelector("link[rel~='icon']")) {
   document.head.appendChild(link);
 }
@@ -32,7 +33,7 @@ if (!document.querySelector("link[rel~='icon']")) {
 // Provide the same branded icon for iOS home-screen shortcuts.
 const appleTouchLink = document.querySelector("link[rel='apple-touch-icon']") as HTMLLinkElement || document.createElement('link');
 appleTouchLink.rel = 'apple-touch-icon';
-appleTouchLink.href = '/tab_logo_good.png?v=2';
+appleTouchLink.href = logoImage;
 if (!document.querySelector("link[rel='apple-touch-icon']")) {
   document.head.appendChild(appleTouchLink);
 }
