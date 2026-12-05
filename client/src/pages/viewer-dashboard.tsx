@@ -3079,7 +3079,7 @@ export default function ViewerDashboard() {
             onClick={() => setActiveTab("home")}
             className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
               activeTab === "home" 
-                ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg shadow-blue-500/25" 
+                ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                 : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
             }`}
             data-testid="tab-home-desktop"
@@ -3091,7 +3091,7 @@ export default function ViewerDashboard() {
             onClick={() => setActiveTab("search")}
             className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
               activeTab === "search" 
-                ? "bg-gradient-to-r from-cyan-500 to-teal-500 text-white shadow-lg shadow-cyan-500/25" 
+                ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                 : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
             }`}
             data-testid="tab-search-desktop"
@@ -3103,7 +3103,7 @@ export default function ViewerDashboard() {
             onClick={() => setActiveTab("library")}
             className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
               activeTab === "library" 
-                ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25" 
+                ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                 : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
             }`}
             data-testid="tab-library-desktop"
@@ -3115,7 +3115,7 @@ export default function ViewerDashboard() {
             onClick={() => setActiveTab("profile")}
             className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
               activeTab === "profile" 
-                ? "bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-lg shadow-green-500/25" 
+                ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                 : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
             }`}
             data-testid="tab-profile-desktop"
@@ -3127,7 +3127,7 @@ export default function ViewerDashboard() {
             onClick={() => setActiveTab("memory-upload")}
             className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
               activeTab === "memory-upload" 
-                ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white shadow-lg shadow-yellow-500/25" 
+                ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                 : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
             }`}
             data-testid="tab-memory-upload-desktop"
@@ -3140,7 +3140,7 @@ export default function ViewerDashboard() {
               onClick={() => setActiveTab("alumni")}
               className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                 activeTab === "alumni" 
-                  ? "bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg shadow-indigo-500/25" 
+                  ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                   : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
               }`}
               data-testid="tab-alumni-desktop"
@@ -3159,60 +3159,55 @@ export default function ViewerDashboard() {
             onClick={() => setActiveTab("home")}
             className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
               activeTab === "home" 
-                ? "text-white" 
-                : "text-blue-200"
+                ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
             }`}
             data-testid="tab-home-mobile"
           >
-            <Home className={`h-6 w-6 mb-1 ${activeTab === "home" ? "text-blue-400" : ""}`} />
+            <Home className={`h-6 w-6 mb-1 ${activeTab === "home" ? "text-white" : ""}`} />
             <span className="text-xs">Home</span>
           </button>
           <button
             onClick={() => setActiveTab("search")}
             className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
               activeTab === "search" 
-                ? "text-white" 
-                : "text-blue-200"
+                ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
             }`}
             data-testid="tab-search-mobile"
           >
-            <Search className={`h-6 w-6 mb-1 ${activeTab === "search" ? "text-cyan-400" : ""}`} />
+            <Search className={`h-6 w-6 mb-1 ${activeTab === "search" ? "text-white" : ""}`} />
             <span className="text-xs">Search</span>
           </button>
           <button
             onClick={() => setActiveTab("library")}
             className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
               activeTab === "library" 
-                ? "text-white" 
-                : "text-blue-200"
+                ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
             }`}
             data-testid="tab-library-mobile"
           >
-            <Library className={`h-6 w-6 mb-1 ${activeTab === "library" ? "text-purple-400" : ""}`} />
+            <Library className={`h-6 w-6 mb-1 ${activeTab === "library" ? "text-white" : ""}`} />
             <span className="text-xs">Library</span>
           </button>
           <button
             onClick={() => setActiveTab("profile")}
             className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
               activeTab === "profile" 
-                ? "text-white" 
-                : "text-blue-200"
+                ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
             }`}
             data-testid="tab-profile-mobile"
           >
-            <User className={`h-6 w-6 mb-1 ${activeTab === "profile" ? "text-green-400" : ""}`} />
+            <User className={`h-6 w-6 mb-1 ${activeTab === "profile" ? "text-white" : ""}`} />
             <span className="text-xs">Profile</span>
           </button>
           <button
             onClick={() => setActiveTab("memory-upload")}
             className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
               activeTab === "memory-upload" 
-                ? "text-white" 
-                : "text-blue-200"
+                ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
             }`}
             data-testid="tab-memory-upload-mobile"
           >
-            <Upload className={`h-6 w-6 mb-1 ${activeTab === "memory-upload" ? "text-yellow-400" : ""}`} />
+            <Upload className={`h-6 w-6 mb-1 ${activeTab === "memory-upload" ? "text-white" : ""}`} />
             <span className="text-xs">Upload</span>
           </button>
           {alumniBadges.some(badge => badge.status === 'verified') && (
@@ -3220,12 +3215,11 @@ export default function ViewerDashboard() {
               onClick={() => setActiveTab("alumni")}
               className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
                 activeTab === "alumni" 
-                  ? "text-white" 
-                  : "text-blue-200"
+                  ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
               }`}
               data-testid="tab-alumni-mobile"
             >
-              <Users className={`h-6 w-6 mb-1 ${activeTab === "alumni" ? "text-indigo-400" : ""}`} />
+              <Users className={`h-6 w-6 mb-1 ${activeTab === "alumni" ? "text-white" : ""}`} />
               <span className="text-xs">Alumni</span>
             </button>
           )}
