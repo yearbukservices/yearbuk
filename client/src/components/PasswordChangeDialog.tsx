@@ -103,6 +103,7 @@ export function PasswordChangeDialog() {
             type="button"
             variant="outline"
             onClick={handleClose}
+            className="!bg-white/10 !text-white border border-white/20 backdrop-blur-lg hover:!bg-white/20 hover:!text-white"
             data-testid="button-cancel"
           >
             Close
