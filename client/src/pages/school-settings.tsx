@@ -1268,7 +1268,7 @@ export default function SchoolSettings() {
         
         {/* 2FA Verification Dialog */}
         <AlertDialog open={show2FADialog} onOpenChange={setShow2FADialog}>
-          <AlertDialogContent className="bg-gradient-to-br from-blue-900/95 to-purple-900/95 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <AlertDialogContent className="!bg-slate-950/90 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/40">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center text-white">
                 <Shield className="h-5 w-5 mr-2 text-blue-400" />
