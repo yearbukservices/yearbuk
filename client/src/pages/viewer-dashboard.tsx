@@ -2068,7 +2068,7 @@ export default function ViewerDashboard() {
               </p>
               <Button 
                 onClick={() => setActiveTab("home")}
-                className="bg-blue-600 hover:bg-blue-700"
+                className="!bg-white/10 backdrop-blur-xl !text-white border border-white/25 shadow-lg shadow-black/10 hover:!bg-white/20 hover:!text-white focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <BookOpen className="h-4 w-4 mr-2" />
                 Browse Yearbooks
