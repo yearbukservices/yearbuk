@@ -3431,7 +3431,7 @@ export default function SchoolSettings() {
 
       {/* 2FA confirmation dialog */}
       <AlertDialog open={showSecurityTwoFactorConfirmDialog} onOpenChange={(open) => { if (!open && !isRequestingTwoFactor) setShowSecurityTwoFactorConfirmDialog(false); }}>
-        <AlertDialogContent className="bg-gradient-to-br from-blue-900/95 to-purple-900/95 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <AlertDialogContent className="!bg-slate-950/90 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/40">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Confirm {pendingTwoFactorEnabled ? "Enable" : "Disable"} 2FA</AlertDialogTitle>
             <AlertDialogDescription className="text-white/80">
