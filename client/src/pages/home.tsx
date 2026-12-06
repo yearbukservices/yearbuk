@@ -60,7 +60,7 @@ export default function HomePage() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex items-center justify-center px-4 sm:p-8 relative z-10 pt-32">
+      <div className="flex-1 flex items-center justify-center px-4 sm:p-8 relative z-10 pt-48 sm:pt-56">
         <div className="max-w-4xl animate-fade-in-up text-center w-full">
           {/* Main Brand Section */}
           <div className="mb-16">
