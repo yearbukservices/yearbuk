@@ -66,7 +66,7 @@ export default function HomePage() {
           <div className="mb-16">
             <div className="flex items-center justify-center mb-12">
               <div className="relative">
-                <div className="w-32 h-32 rounded-full flex items-center justify-center shadow-2xl overflow-hidden">
+                <div className="w-40 h-40 sm:w-44 sm:h-44 rounded-full flex items-center justify-center shadow-2xl overflow-hidden">
                   <img 
                     src={logoImage} 
                     alt="Yearbuk Logo" 
