@@ -24,7 +24,8 @@ type MemoryZoomState = {
 
 export default function ProfilePage() {
   const [, setLocation] = useLocation();
-  const [user, setUser] = useState<UserType | null>(null);
+  const { user: authUser, isLoading: authLoading } = useAuth();
+  const [user, setUser] = useState<UserType | null>(() => authUser as UserType | null);
   const [activeTab, setActiveTab] = useState<"posts" | "tagged" | "badges">("posts");
   const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(null);
   const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(null);
@@ -176,8 +177,6 @@ export default function ProfilePage() {
   useEffect(() => {
     resetMemoryInteraction();
   }, [selectedPostIndex, selectedTaggedIndex]);
-
-  const { user: authUser, isLoading: authLoading } = useAuth();
 
   useEffect(() => {
     if (authLoading) return;
