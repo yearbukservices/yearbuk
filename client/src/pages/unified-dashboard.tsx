@@ -26,7 +26,20 @@ interface UnifiedDashboardProps {
 export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfile, initialTab = "memories" }: UnifiedDashboardProps = {}) {
   const [location, setLocation] = useLocation();
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("home");
+  const [activeTab, setActiveTab] = useState(() => {
+    const pathname = location.split("?")[0];
+    if (pathname === "/" || pathname === "/home") return "home";
+    if (pathname === "/search") return "search";
+    if (pathname === "/library") return "library";
+    if (pathname === "/profile" || pathname === "/school-profile") return "profile";
+    if (pathname === "/memory-upload") return "memory-upload";
+    if (pathname === "/yearbooks") return "yearbooks";
+    if (pathname === "/memories") return "memories";
+    if (pathname === "/alumni") return "alumni";
+    if (pathname === "/orders") return "orders";
+    if (pathname === "/settings") return "settings";
+    return "home";
+  });
   const [searchResetKey, setSearchResetKey] = useState(0);
   const searchTabRef = useRef<(() => void) | null>(null);
   const [forcedProfile, setForcedProfile] = useState<string | undefined>(forceSchoolProfile);
