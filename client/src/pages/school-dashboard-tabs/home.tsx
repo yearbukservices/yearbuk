@@ -291,7 +291,7 @@ export default function SchoolDashboardHome({ user }: SchoolDashboardHomeProps) 
               <p className="mt-2 text-sm text-white/55">
                 {school?.email || user?.email || "Your school account is connected."}
               </p>
-              <button onClick={() => setLocation("/settings")} className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-blue-100 hover:text-white">
+              <button onClick={() => setLocation("/school-settings")} className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-blue-100 hover:text-white">
                 Account settings <ArrowRight className="h-4 w-4" />
               </button>
             </div>
