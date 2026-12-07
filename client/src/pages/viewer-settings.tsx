@@ -21,7 +21,11 @@ import YearbookPhotoSelectionDialog from "@/components/YearbookPhotoSelectionDia
 export default function ViewerSettings() {
   const [, setLocation] = useLocation();
   const [user, setUser] = useState<UserType | null>(null);
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setActiveTab] = useState(() => {
+    const savedTab = localStorage.getItem("yearbuk_viewer_settings_active_tab");
+    const validTabs = ["profile", "unlock", "payments", "security", "privacy", "delete-account"];
+    return savedTab && validTabs.includes(savedTab) ? savedTab : "profile";
+  });
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
   const [showSidebar, setShowSidebar] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -32,6 +36,11 @@ export default function ViewerSettings() {
   useEffect(() => {
     document.title = "Settings - Yearbuk";
   }, []);
+
+  // Remember the selected settings tab across page refreshes.
+  useEffect(() => {
+    localStorage.setItem("yearbuk_viewer_settings_active_tab", activeTab);
+  }, [activeTab]);
 
   // Profile form state
   const [profileForm, setProfileForm] = useState({
