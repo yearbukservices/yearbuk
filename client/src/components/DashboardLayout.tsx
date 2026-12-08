@@ -60,43 +60,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
   const [location, setLocation] = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
   
-  // Keep the page behind the notification dropdown from scrolling on touch devices.
-  // This is important even when the notification list is too short to scroll.
-  useEffect(() => {
-    if (!showNotifications) return;
 
-    const scrollY = window.scrollY;
-    const body = document.body;
-    const html = document.documentElement;
-    const previousBodyStyles = {
-      position: body.style.position,
-      top: body.style.top,
-      left: body.style.left,
-      right: body.style.right,
-      width: body.style.width,
-      overflow: body.style.overflow,
-    };
-    const previousHtmlOverflow = html.style.overflow;
-
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.left = "0";
-    body.style.right = "0";
-    body.style.width = "100%";
-    body.style.overflow = "hidden";
-    html.style.overflow = "hidden";
-
-    return () => {
-      body.style.position = previousBodyStyles.position;
-      body.style.top = previousBodyStyles.top;
-      body.style.left = previousBodyStyles.left;
-      body.style.right = previousBodyStyles.right;
-      body.style.width = previousBodyStyles.width;
-      body.style.overflow = previousBodyStyles.overflow;
-      html.style.overflow = previousHtmlOverflow;
-      window.scrollTo(0, scrollY);
-    };
-  }, [showNotifications]);
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
   const [user, setUser] = useState<UserType | null>(null);
   const { toast } = useToast();
@@ -355,7 +319,21 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
 
       {/* Notifications Dropdown */}
       {showNotifications && createPortal(
-        <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]">
+        <div
+          className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]"
+          onTouchStart={(event) => { (event.currentTarget as any).__touchY = event.touches[0].clientY; }}
+          onTouchMove={(event) => {
+            const startY = (event.currentTarget as any).__touchY as number | undefined;
+            if (startY === undefined) return;
+            const deltaY = event.touches[0].clientY - startY;
+            const area = (event.target as HTMLElement).closest("[data-notification-scroll-area]") as HTMLElement | null;
+            const canScroll = !!area && area.scrollHeight > area.clientHeight &&
+              (deltaY < 0 ? area.scrollTop + area.clientHeight < area.scrollHeight - 1 : area.scrollTop > 0);
+            if (Math.abs(deltaY) > 4 && !canScroll && event.cancelable) event.preventDefault();
+          }}
+          onTouchEnd={(event) => { delete (event.currentTarget as any).__touchY; }}
+          onTouchCancel={(event) => { delete (event.currentTarget as any).__touchY; }}
+        >
           <div className="p-4 border-b border-white/20">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">Notifications</h3>
@@ -382,7 +360,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </div>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ maxHeight: "min(24rem, calc(100vh - 9rem))", WebkitOverflowScrolling: "touch", overscrollBehaviorY: "contain", touchAction: "pan-y" }}>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-notification-scroll-area style={{ maxHeight: "min(24rem, calc(100vh - 9rem))", WebkitOverflowScrolling: "touch", overscrollBehaviorY: "contain", touchAction: "pan-y" }}>
             {notifications.length === 0 ? (
               <div className="p-4 text-center text-white/70">
                 No notifications yet
