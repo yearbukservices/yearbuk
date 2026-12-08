@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Users, Camera, Shield, Heart } from "lucide-react";
+import { BookOpen, Users, Camera, Shield } from "lucide-react";
 import { LoginDialog } from "@/components/LoginDialog";
 import { PrivacyPolicyDialog } from "@/components/PrivacyPolicyDialog";
 import { TermsOfServiceDialog } from "@/components/TermsOfServiceDialog";
@@ -139,11 +139,10 @@ export default function HomePage() {
           <div className="text-center animate-fade-in-up animation-delay-800">
             <div className="flex items-center justify-center mb-4">
               <div className="flex -space-x-2">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full border-4 border-white animate-avatar-bounce animation-delay-200"></div>
-                <div className="w-16 h-16 bg-gradient-to-br from-green-400 to-blue-500 rounded-full border-4 border-white animate-avatar-bounce animation-delay-400"></div>
-                <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full border-4 border-white animate-avatar-bounce animation-delay-600"></div>
+                <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full border-4 border-white"></div>
+                <div className="w-16 h-16 bg-gradient-to-br from-green-400 to-blue-500 rounded-full border-4 border-white"></div>
+                <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full border-4 border-white"></div>
               </div>
-              <Heart className="text-red-400 w-6 h-6 ml-4 animate-heartbeat" />
             </div>
             <p className="text-blue-200 text-lg animate-fade-in-delayed">
               Trusted by schools worldwide
