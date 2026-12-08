@@ -2325,6 +2325,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/notifications/:userId/:notificationId", async (req, res) => {
+    try {
+      const { userId, notificationId } = req.params;
+      const user = await storage.getUserById(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const userNotifications = await storage.getNotificationsByUser(userId);
+      const belongsToUser = userNotifications.some(notification => notification.id === notificationId);
+      if (!belongsToUser) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+
+      const deleted = await storage.deleteNotification(notificationId);
+      if (!deleted) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+
+      res.json({ message: "Notification deleted" });
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+      res.status(500).json({ message: "Failed to delete notification" });
+    }
+  });
+
   app.patch("/api/notifications/:notificationId/read", async (req, res) => {
     try {
       const { notificationId } = req.params;
