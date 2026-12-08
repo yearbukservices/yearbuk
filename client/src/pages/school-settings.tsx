@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -69,6 +70,54 @@ interface Bank {
   slug: string;
 }
 
+
+function SwipeToDeleteNotification({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const startX = useRef<number | null>(null);
+  const startY = useRef<number | null>(null);
+  const currentOffset = useRef(0);
+  const horizontalSwipe = useRef(false);
+  const suppressClick = useRef(false);
+  const beginSwipe = (x: number, y: number) => { startX.current = x; startY.current = y; currentOffset.current = 0; horizontalSwipe.current = false; };
+  const moveSwipe = (x: number, y: number, preventDefault?: () => void) => {
+    if (startX.current === null || startY.current === null) return;
+    const dx = x - startX.current, dy = y - startY.current;
+    if (!horizontalSwipe.current) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy)) return;
+      horizontalSwipe.current = true; setDragging(true);
+    }
+    preventDefault?.();
+    currentOffset.current = Math.max(-120, Math.min(120, dx)); setOffset(currentOffset.current);
+  };
+  const finishSwipe = () => {
+    if (startX.current === null) return;
+    const shouldDelete = horizontalSwipe.current && Math.abs(currentOffset.current) >= 70;
+    startX.current = null; startY.current = null; horizontalSwipe.current = false; setDragging(false);
+    if (shouldDelete) {
+      suppressClick.current = true; setOffset(currentOffset.current < 0 ? -120 : 120); onDelete();
+      window.setTimeout(() => { suppressClick.current = false; }, 350);
+    } else { currentOffset.current = 0; setOffset(0); }
+  };
+  const cancelSwipe = () => { startX.current = null; startY.current = null; horizontalSwipe.current = false; currentOffset.current = 0; setDragging(false); setOffset(0); };
+  return (
+    <div className="relative overflow-hidden border-b border-white/20" style={{ touchAction: "pan-y" }}
+      onTouchStart={(event) => beginSwipe(event.touches[0].clientX, event.touches[0].clientY)}
+      onTouchMove={(event) => { if (!event.touches[0]) return; moveSwipe(event.touches[0].clientX, event.touches[0].clientY, () => { if (event.cancelable) event.preventDefault(); }); }}
+      onTouchEnd={finishSwipe} onTouchCancel={cancelSwipe}>
+      <div className="absolute inset-0 flex items-center justify-between bg-red-600 px-5 text-white"><Trash2 className="h-5 w-5" /><Trash2 className="h-5 w-5" /></div>
+      <div className="relative z-10" style={{ transform: `translateX(${offset}px)`, transition: dragging ? "none" : "transform 220ms ease-out", touchAction: "pan-y" }}
+        onPointerDown={(event) => { if (event.pointerType === "touch") return; beginSwipe(event.clientX, event.clientY); event.currentTarget.setPointerCapture?.(event.pointerId); }}
+        onPointerMove={(event) => { if (event.pointerType !== "touch") moveSwipe(event.clientX, event.clientY); }}
+        onPointerUp={(event) => { if (event.pointerType !== "touch") finishSwipe(); }}
+        onPointerCancel={(event) => { if (event.pointerType !== "touch") cancelSwipe(); }}
+        onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); } }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function SchoolSettings() {
   const [, setLocation] = useLocation();
   const [user, setUser] = useState<UserType | null>(null);
@@ -77,6 +126,7 @@ export default function SchoolSettings() {
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
   const [showSidebar, setShowSidebar] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
   const [showDeleteSchoolDialog, setShowDeleteSchoolDialog] = useState(false);
   const [deleteSchoolUsername, setDeleteSchoolUsername] = useState("");
   const [deleteSchoolPassword, setDeleteSchoolPassword] = useState("");
@@ -349,6 +399,34 @@ export default function SchoolSettings() {
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
+
+  useEffect(() => {
+    const dropdown = notificationDropdownRef.current;
+    if (!showNotifications || !dropdown) return;
+    let startY: number | null = null;
+    const handleTouchStart = (event: TouchEvent) => { startY = event.touches[0]?.clientY ?? null; };
+    const handleTouchMove = (event: TouchEvent) => {
+      if (startY === null || !event.touches[0]) return;
+      const deltaY = event.touches[0].clientY - startY;
+      const target = event.target as HTMLElement | null;
+      const area = target?.closest("[data-notification-scroll-area]") as HTMLElement | null;
+      const canScroll = !!area && area.scrollHeight > area.clientHeight &&
+        (deltaY < 0 ? area.scrollTop + area.clientHeight < area.scrollHeight - 1 : area.scrollTop > 0);
+      if (Math.abs(deltaY) > 4 && !canScroll && event.cancelable) event.preventDefault();
+    };
+    const resetTouch = () => { startY = null; };
+    dropdown.addEventListener("touchstart", handleTouchStart, { passive: true });
+    dropdown.addEventListener("touchmove", handleTouchMove, { passive: false });
+    dropdown.addEventListener("touchend", resetTouch, { passive: true });
+    dropdown.addEventListener("touchcancel", resetTouch, { passive: true });
+    return () => {
+      dropdown.removeEventListener("touchstart", handleTouchStart);
+      dropdown.removeEventListener("touchmove", handleTouchMove);
+      dropdown.removeEventListener("touchend", resetTouch);
+      dropdown.removeEventListener("touchcancel", resetTouch);
+    };
+  }, [showNotifications]);
+
   const unreadNotificationCount = notifications.filter(n => !n.isRead).length;
 
   // Notification mutations
@@ -359,6 +437,16 @@ export default function SchoolSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] });
     },
+  });
+
+
+  const deleteNotificationMutation = useMutation({
+    mutationFn: async (notificationId: string) => {
+      if (!user?.id) throw new Error("Not signed in");
+      await apiRequest("DELETE", `/api/notifications/${user.id}/${notificationId}`);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] }),
+    onError: () => queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] }),
   });
 
   const handleMarkNotificationRead = (notificationId: string) => {
@@ -2801,74 +2889,39 @@ export default function SchoolSettings() {
       </div>
 
       {/* Notification Dropdown */}
-      {showNotifications && (
-        <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]">
+      {showNotifications && createPortal(
+        <div ref={notificationDropdownRef} className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/20 z-[999999]">
           <div className="p-4 border-b border-white/20">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">Notifications</h3>
               <div className="flex items-center gap-2">
                 {notifications.length > 0 && (
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    onClick={handleClearAllNotifications}
-                    className="text-white/80 hover:text-white text-xs"
-                    data-testid="button-clear-all-notifications"
-                  >
-                    Clear All
-                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleClearAllNotifications} className="text-white/80 hover:text-white text-xs" data-testid="button-clear-all-notifications">Clear All</Button>
                 )}
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => setShowNotifications(false)}
-                  data-testid="button-close-notifications"
-                >
-                  <X className="h-4 w-4 text-white hover:text-red-500" />
-                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setShowNotifications(false)} data-testid="button-close-notifications"><X className="h-4 w-4 text-white hover:text-red-500" /></Button>
               </div>
             </div>
           </div>
-          <div className="max-h-96 overflow-y-auto">
-            {notifications.length === 0 ? (
-              <div className="p-4 text-center text-white/70">
-                No notifications yet
-              </div>
-            ) : (
-              notifications.map((notification) => (
-                <div 
-                  key={notification.id} 
-                  className={`p-4 border-b border-white/20 hover:bg-white/10 cursor-pointer transition-colors ${
-                    !notification.isRead ? 'bg-blue-500/20' : ''
-                  }`}
-                  onClick={() => {
-                    if (!notification.isRead) {
-                      handleMarkNotificationRead(notification.id);
-                    }
-                  }}
-                  data-testid={`notification-${notification.id}`}
-                >
-                  <div className="flex items-start space-x-3">
-                    <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                      !notification.isRead ? 'bg-blue-500' : 'bg-gray-300'
-                    }`} />
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-medium text-white">
-                        {notification.title}
-                      </h4>
-                      <p className="text-sm text-white/80 mt-1">
-                        {notification.message}
-                      </p>
-                      <p className="text-xs text-white/60 mt-2">
-                        {formatRelativeTime(notification.createdAt)}
-                      </p>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-notification-scroll-area style={{ maxHeight: "min(24rem, calc(100vh - 9rem))", WebkitOverflowScrolling: "touch", overscrollBehaviorY: "contain", touchAction: "pan-y" }}>
+            {notifications.length === 0 ? <div className="p-4 text-center text-white/70">No notifications yet</div> : notifications.map((notification) => (
+              <SwipeToDeleteNotification key={notification.id} onDelete={() => deleteNotificationMutation.mutate(notification.id)}>
+                <div className={`p-4 bg-[#07152f] hover:bg-[#102342] cursor-pointer transition-colors ${!notification.isRead ? "!bg-[#102b52]" : ""}`}
+                    onClick={() => { if (!notification.isRead) handleMarkNotificationRead(notification.id); }}
+                    data-testid={`notification-${notification.id}`}>
+                    <div className="flex items-start space-x-3">
+                      <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${!notification.isRead ? "bg-blue-500" : "bg-gray-300"}`} />
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-sm font-medium text-white">{notification.title}</h4>
+                        <p className="text-sm text-white/80 mt-1">{notification.message}</p>
+                        <p className="text-xs text-white/60 mt-2">{formatRelativeTime(notification.createdAt)}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
-            )}
+              </SwipeToDeleteNotification>
+            ))}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Mobile Sidebar Overlay */}
