@@ -1,4 +1,4 @@
-import { useState, useEffect, ReactNode } from "react";
+import { useState, useEffect, useRef, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -9,6 +9,111 @@ import logoImage from "@assets/tab_logo_good.png";
 import type { Notification, User as UserType, AlumniBadge } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Calendar } from "lucide-react";
+
+function SwipeToDeleteNotification({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const startX = useRef<number | null>(null);
+  const startY = useRef<number | null>(null);
+  const currentOffset = useRef(0);
+  const horizontalSwipe = useRef(false);
+  const suppressClick = useRef(false);
+
+  const beginSwipe = (x: number, y: number) => {
+    startX.current = x;
+    startY.current = y;
+    currentOffset.current = 0;
+    horizontalSwipe.current = false;
+  };
+
+  const moveSwipe = (x: number, y: number, preventDefault?: () => void) => {
+    if (startX.current === null || startY.current === null) return;
+    const dx = x - startX.current;
+    const dy = y - startY.current;
+    if (!horizontalSwipe.current) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy)) return;
+      horizontalSwipe.current = true;
+      setDragging(true);
+    }
+    preventDefault?.();
+    const next = Math.max(0, Math.min(120, dx));
+    currentOffset.current = next;
+    setOffset(next);
+  };
+
+  const finishSwipe = () => {
+    if (startX.current === null) return;
+    const shouldDelete = horizontalSwipe.current && currentOffset.current >= 70;
+    startX.current = null;
+    startY.current = null;
+    horizontalSwipe.current = false;
+    setDragging(false);
+    if (shouldDelete) {
+      suppressClick.current = true;
+      setOffset(120);
+      onDelete();
+      window.setTimeout(() => { suppressClick.current = false; }, 350);
+    } else {
+      currentOffset.current = 0;
+      setOffset(0);
+    }
+  };
+
+  const cancelSwipe = () => {
+    startX.current = null;
+    startY.current = null;
+    horizontalSwipe.current = false;
+    currentOffset.current = 0;
+    setDragging(false);
+    setOffset(0);
+  };
+
+  return (
+    <div
+      className="relative overflow-hidden border-b border-white/20"
+      style={{ touchAction: "pan-y" }}
+      onTouchStart={(event) => beginSwipe(event.touches[0].clientX, event.touches[0].clientY)}
+      onTouchMove={(event) => {
+        if (startX.current === null || startY.current === null) return;
+        const dx = event.touches[0].clientX - startX.current;
+        const dy = event.touches[0].clientY - startY.current;
+        if (horizontalSwipe.current || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
+          moveSwipe(event.touches[0].clientX, event.touches[0].clientY, () => {
+            if (event.cancelable) event.preventDefault();
+          });
+        }
+      }}
+      onTouchEnd={finishSwipe}
+      onTouchCancel={cancelSwipe}
+    >
+      <div className="absolute inset-0 flex items-center justify-start bg-red-600 pl-5 text-white">
+        <Trash2 className="h-5 w-5" />
+      </div>
+      <div
+        className="relative z-10"
+        style={{ transform: `translateX(${offset}px)`, transition: dragging ? "none" : "transform 220ms ease-out", touchAction: "pan-y" }}
+        onPointerDown={(event) => {
+          if (event.pointerType === "touch") return;
+          beginSwipe(event.clientX, event.clientY);
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          if (event.pointerType !== "touch") moveSwipe(event.clientX, event.clientY);
+        }}
+        onPointerUp={(event) => { if (event.pointerType !== "touch") finishSwipe(); }}
+        onPointerCancel={(event) => { if (event.pointerType !== "touch") cancelSwipe(); }}
+        onClickCapture={(event) => {
+          if (suppressClick.current) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -179,6 +284,18 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] });
+    },
+  });
+
+  const deleteNotificationMutation = useMutation({
+    mutationFn: async (notificationId: string) => {
+      if (!user?.id) throw new Error("Not signed in");
+      await apiRequest("DELETE", `/api/notifications/${user.id}/${notificationId}`);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] }),
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] });
+      toast({ title: "Couldn't delete notification", description: "Please try again.", variant: "destructive" });
     },
   });
 
@@ -367,6 +484,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </div>
             ) : (
               notifications.map((notification) => (
+                <SwipeToDeleteNotification key={notification.id} onDelete={() => deleteNotificationMutation.mutate(notification.id)}>
                 <div 
                   key={notification.id} 
                   className={`p-4 border-b border-white/20 hover:bg-white/10 transition-colors ${
@@ -426,6 +544,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                     </div>
                   </div>
                 </div>
+                </SwipeToDeleteNotification>
               ))
             )}
           </div>
