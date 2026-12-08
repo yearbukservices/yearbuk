@@ -2931,25 +2931,16 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Delete upload code notifications when code is deleted
+  // Delete upload-code notifications from PostgreSQL when their link is removed.
   async deleteUploadCodeNotifications(linkId: string): Promise<number> {
-    try {
-      // Get all notifications related to this upload link
-      const allNotifications = await this.memStorage.getAllNotifications();
-      const relatedNotifications = allNotifications.filter(
-        notif => notif.relatedId === linkId && notif.type === 'upload_code_created'
-      );
+    const deleted = await db.delete(notifications)
+      .where(and(
+        eq(notifications.relatedId, linkId),
+        eq(notifications.type, 'upload_code_created')
+      ))
+      .returning({ id: notifications.id });
 
-      // Delete each notification
-      for (const notif of relatedNotifications) {
-        await this.deleteNotification(notif.id);
-      }
-
-      return relatedNotifications.length;
-    } catch (error) {
-      console.error('Error deleting upload code notifications:', error);
-      return 0;
-    }
+    return deleted.length;
   }
 
   async createYearbookPage(page: InsertYearbookPage): Promise<YearbookPage> {
