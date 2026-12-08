@@ -485,7 +485,8 @@ export default function GuestUpload() {
       'sports': 'Sports',
       'arts': 'Arts',
       'field_trips': 'Field Trips',
-      'academic': 'Academic'
+      'academic': 'Academic',
+      'others': 'Others'
     };
     return categoryMap[category] || category;
   };
