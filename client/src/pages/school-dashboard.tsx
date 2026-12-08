@@ -56,11 +56,13 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startX = useRef<number | null>(null);
+  const startY = useRef<number | null>(null);
   const currentOffset = useRef(0);
   const suppressClick = useRef(false);
 
-  const beginSwipe = (clientX: number) => {
+  const beginSwipe = (clientX: number, clientY: number) => {
     startX.current = clientX;
+    startY.current = clientY;
     currentOffset.current = 0;
     setOffset(0);
     setDragging(true);
@@ -68,21 +70,22 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
 
   const moveSwipe = (clientX: number) => {
     if (startX.current === null) return;
-    const nextOffset = Math.max(-120, Math.min(0, clientX - startX.current));
+    const nextOffset = Math.max(0, Math.min(120, clientX - startX.current));
     currentOffset.current = nextOffset;
     setOffset(nextOffset);
   };
 
   const finishSwipe = () => {
     if (startX.current === null) return;
-    const shouldDelete = currentOffset.current <= -70;
+    const shouldDelete = currentOffset.current >= 70;
     startX.current = null;
+    startY.current = null;
     setDragging(false);
 
     if (shouldDelete) {
       suppressClick.current = true;
-      currentOffset.current = -120;
-      setOffset(-120);
+      currentOffset.current = 120;
+      setOffset(120);
       onDelete();
       window.setTimeout(() => {
         suppressClick.current = false;
@@ -95,6 +98,7 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
 
   const cancelSwipe = () => {
     startX.current = null;
+    startY.current = null;
     currentOffset.current = 0;
     setDragging(false);
     setOffset(0);
@@ -103,16 +107,22 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
   return (
     <div
       className="relative overflow-hidden border-b border-white/20"
-      onTouchStart={(event) => beginSwipe(event.touches[0].clientX)}
+      style={{ touchAction: "pan-y" }}
+      onTouchStart={(event) => beginSwipe(event.touches[0].clientX, event.touches[0].clientY)}
       onTouchMove={(event) => {
-        if (startX.current !== null) {
-          moveSwipe(event.touches[0].clientX);
+        if (startX.current !== null && startY.current !== null) {
+          const dx = event.touches[0].clientX - startX.current;
+          const dy = event.touches[0].clientY - startY.current;
+          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+            if (event.cancelable) event.preventDefault();
+            moveSwipe(event.touches[0].clientX);
+          }
         }
       }}
       onTouchEnd={finishSwipe}
       onTouchCancel={cancelSwipe}
     >
-      <div className="absolute inset-0 flex items-center justify-end bg-red-600 pr-5 text-white">
+      <div className="absolute inset-0 flex items-center justify-start bg-red-600 pl-5 text-white">
         <Trash2 className="h-5 w-5" />
       </div>
       <div
@@ -124,7 +134,7 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
         }}
         onPointerDown={(event) => {
           if (event.pointerType === "touch") return;
-          beginSwipe(event.clientX);
+          beginSwipe(event.clientX, event.clientY);
           event.currentTarget.setPointerCapture?.(event.pointerId);
         }}
         onPointerMove={(event) => {
@@ -181,43 +191,7 @@ export default function SchoolDashboard() {
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   
-  // Keep the page behind the notification dropdown from scrolling on touch devices.
-  // This is important even when the notification list is too short to scroll.
-  useEffect(() => {
-    if (!showNotifications) return;
 
-    const scrollY = window.scrollY;
-    const body = document.body;
-    const html = document.documentElement;
-    const previousBodyStyles = {
-      position: body.style.position,
-      top: body.style.top,
-      left: body.style.left,
-      right: body.style.right,
-      width: body.style.width,
-      overflow: body.style.overflow,
-    };
-    const previousHtmlOverflow = html.style.overflow;
-
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.left = "0";
-    body.style.right = "0";
-    body.style.width = "100%";
-    body.style.overflow = "hidden";
-    html.style.overflow = "hidden";
-
-    return () => {
-      body.style.position = previousBodyStyles.position;
-      body.style.top = previousBodyStyles.top;
-      body.style.left = previousBodyStyles.left;
-      body.style.right = previousBodyStyles.right;
-      body.style.width = previousBodyStyles.width;
-      body.style.overflow = previousBodyStyles.overflow;
-      html.style.overflow = previousHtmlOverflow;
-      window.scrollTo(0, scrollY);
-    };
-  }, [showNotifications]);
   const [selectedYearForPurchase, setSelectedYearForPurchase] = useState<string>("");
   const [schoolProfileForm, setSchoolProfileForm] = useState({
     address: "",
@@ -780,7 +754,21 @@ const mockMemories = [
 
       {/* Notification Dropdown */}
       {showNotifications && createPortal(
-        <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]">
+        <div
+          className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]"
+          onTouchStart={(event) => { (event.currentTarget as any).__touchY = event.touches[0].clientY; }}
+          onTouchMove={(event) => {
+            const startY = (event.currentTarget as any).__touchY as number | undefined;
+            if (startY === undefined) return;
+            const deltaY = event.touches[0].clientY - startY;
+            const area = (event.target as HTMLElement).closest("[data-notification-scroll-area]") as HTMLElement | null;
+            const canScroll = !!area && area.scrollHeight > area.clientHeight &&
+              (deltaY < 0 ? area.scrollTop + area.clientHeight < area.scrollHeight - 1 : area.scrollTop > 0);
+            if (Math.abs(deltaY) > 4 && !canScroll && event.cancelable) event.preventDefault();
+          }}
+          onTouchEnd={(event) => { delete (event.currentTarget as any).__touchY; }}
+          onTouchCancel={(event) => { delete (event.currentTarget as any).__touchY; }}
+        >
           <div className="p-4 border-b border-white/20">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">Notifications</h3>
@@ -807,7 +795,7 @@ const mockMemories = [
               </div>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ maxHeight: "min(24rem, calc(100vh - 9rem))", WebkitOverflowScrolling: "touch", overscrollBehaviorY: "contain", touchAction: "pan-y" }}>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-notification-scroll-area style={{ maxHeight: "min(24rem, calc(100vh - 9rem))", WebkitOverflowScrolling: "touch", overscrollBehaviorY: "contain", touchAction: "pan-y" }}>
             {notifications.length === 0 ? (
               <div className="p-4 text-center text-white/70">
                 No notifications yet
