@@ -381,11 +381,11 @@ export default function Cart() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-[#071426] relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
       {/* Main Content Container */}
       <div className="relative z-10 min-h-screen">
         {/* Header */}
-        <header className="bg-[#0b192d] border-b border-white/10 shadow-lg shadow-black/10 relative">
+        <header className="bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl relative">
           <div className="mx-auto px-2 sm:px-4 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
             <div className="flex justify-between items-center h-14 sm:h-16">
               <div className="flex items-center min-w-0 flex-1">
@@ -616,22 +616,22 @@ export default function Cart() {
                 <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Your shopping cart</h2>
                 <p className="mt-2 text-sm text-slate-300 sm:text-base">Review your selected yearbooks and complete your order securely.</p>
               </div>
-              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-sm text-slate-200">
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-lg px-3 py-1.5 text-sm text-slate-200">
                 <ShoppingCart className="h-4 w-4 text-blue-300" />{cartItems.length} {cartItems.length === 1 ? "item" : "items"}
               </div>
             </div>
           </div>
           {isLoading ? (
-            <div className="rounded-2xl border border-white/10 bg-[#0d1b31] p-12 text-center shadow-xl">
+            <div className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-lg p-12 text-center shadow-xl">
               <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-slate-600 border-t-blue-400" />
               <p className="mt-4 text-sm text-slate-300">Loading your cart…</p>
             </div>
           ) : cartItems.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#0d1b31] px-6 py-16 text-center shadow-xl">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-300/15 bg-blue-400/10"><ShoppingCart className="h-7 w-7 text-blue-300" /></div>
+            <div className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-lg px-6 py-16 text-center shadow-xl">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10"><ShoppingCart className="h-7 w-7 text-blue-300" /></div>
               <h3 className="mt-5 text-xl font-semibold text-white">Your cart is empty</h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">Browse available yearbooks and add the editions you would like to keep in your library.</p>
-              <Button onClick={handleContinueShopping} className="mt-7 bg-blue-600 text-white shadow-lg shadow-blue-950/30 hover:bg-blue-500" data-testid="button-continue-shopping-empty">
+              <Button onClick={handleContinueShopping} className="mt-7 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:from-blue-700 hover:to-indigo-700" data-testid="button-continue-shopping-empty">
                 <BookOpen className="mr-2 h-4 w-4" />{user?.userType === "school" ? "Back to dashboard" : "Browse yearbooks"}
               </Button>
             </div>
@@ -642,17 +642,17 @@ export default function Cart() {
                   <div><h3 className="text-base font-semibold text-white">Cart items</h3><p className="mt-1 text-xs text-slate-400">Your selected digital yearbook access</p></div>
                   <Button onClick={handleClearCart} variant="ghost" size="sm" className="w-fit text-slate-400 hover:bg-red-500/10 hover:text-red-300" data-testid="button-clear-cart"><Trash2 className="mr-2 h-4 w-4" />Clear cart</Button>
                 </div>
-                <div className="divide-y divide-white/[0.08]">
+                <div className="divide-y divide-white/15">
                   {cartItems.map((item) => (
-                    <article key={item.id} className="flex flex-col gap-4 px-5 py-5 transition-colors hover:bg-white/[0.025] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <article key={item.id} className="flex flex-col gap-4 px-5 py-5 transition-colors hover:bg-white/10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                       <div className="flex min-w-0 items-start gap-4">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-300/15 bg-blue-400/10">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10">
                           {item.itemType === "badge_slot" ? <ShoppingCart className="h-5 w-5 text-blue-300" /> : <BookOpen className="h-5 w-5 text-blue-300" />}
                         </div>
                         <div className="min-w-0">
                           <h4 className="font-medium text-white">{item.itemType === "badge_slot" ? `Additional Alumni Badge Slot${(item.quantity || 1) > 1 ? "s" : ""} × ${item.quantity || 1}` : `${getSchoolName(item.schoolId || "")} — ${item.year}`}</h4>
                           <p className="mt-1 text-sm text-slate-400">{item.itemType === "badge_slot" ? "Additional alumni verification capacity" : "Digital yearbook access"}</p>
-                          <span className="mt-2 inline-flex rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-slate-300">{item.itemType === "badge_slot" ? "Account add-on" : "Yearbook"}</span>
+                          <span className="mt-2 inline-flex rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">{item.itemType === "badge_slot" ? "Account add-on" : "Yearbook"}</span>
                         </div>
                       </div>
                       <div className="flex items-center justify-between gap-4 sm:justify-end">
