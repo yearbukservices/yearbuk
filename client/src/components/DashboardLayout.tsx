@@ -506,8 +506,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <SwipeToDeleteNotification key={notification.id} onDelete={() => deleteNotificationMutation.mutate(notification.id)}>
                 <div 
                   key={notification.id} 
-                  className={`p-4 border-b border-white/20 hover:bg-white/10 transition-colors ${
-                    !notification.isRead ? 'bg-blue-500/20' : ''
+                  className={`p-4 border-b border-white/20 bg-[#07152f] hover:bg-[#102342] transition-colors ${
+                    !notification.isRead ? '!bg-[#102b52]' : ''
                   }`}
                   data-testid={`notification-${notification.id}`}
                 >
