@@ -2821,33 +2821,50 @@ export class DatabaseStorage implements IStorage {
     return result.length > 0;
   }
 
+  // Notifications are stored in PostgreSQL so they survive server restarts and page refreshes.
   async getNotificationsByUser(userId: string): Promise<Notification[]> {
-    return this.memStorage.getNotificationsByUser(userId);
+    return db.select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt));
   }
 
   async getAllNotifications(): Promise<Notification[]> {
-    return this.memStorage.getAllNotifications();
+    return db.select().from(notifications).orderBy(desc(notifications.createdAt));
   }
 
   async createNotification(notification: InsertNotification): Promise<Notification> {
-    return this.memStorage.createNotification(notification);
+    const result = await db.insert(notifications).values(notification).returning();
+    return result[0];
   }
 
   async markNotificationAsRead(id: string): Promise<boolean> {
-    const result = await this.memStorage.markNotificationAsRead(id);
-    return result !== undefined;
+    const result = await db.update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.id, id))
+      .returning({ id: notifications.id });
+    return result.length > 0;
   }
 
   async deleteNotification(id: string): Promise<boolean> {
-    return this.memStorage.deleteNotification(id);
+    const result = await db.delete(notifications)
+      .where(eq(notifications.id, id))
+      .returning({ id: notifications.id });
+    return result.length > 0;
   }
 
   async clearAllNotifications(userId: string): Promise<number> {
-    return this.memStorage.clearAllNotifications(userId);
+    const result = await db.delete(notifications)
+      .where(eq(notifications.userId, userId))
+      .returning({ id: notifications.id });
+    return result.length;
   }
 
   async deleteOldNotifications(daysOld: number): Promise<number> {
-    return this.memStorage.deleteOldNotifications(daysOld);
+    const result = await db.delete(notifications)
+      .where(sql`${notifications.createdAt} < NOW() - (${daysOld} * INTERVAL '1 day')`)
+      .returning({ id: notifications.id });
+    return result.length;
   }
 
   // Notify verified alumni when upload code is created
