@@ -358,7 +358,7 @@ export const insertMemorySchema = createInsertSchema(memories).omit({
   id: true,
   createdAt: true,
 }).extend({
-  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others', 'others']).optional(),
+  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others']).optional(),
   mediaType: z.literal('image'),
 });
 
@@ -443,7 +443,7 @@ export const insertPublicUploadLinkSchema = createInsertSchema(publicUploadLinks
   createdAt: true,
   currentUploads: true,
 }).extend({
-  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others', 'others']),
+  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others']),
   expiresAt: z.date(),
 });
 
