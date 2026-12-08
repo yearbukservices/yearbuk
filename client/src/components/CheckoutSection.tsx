@@ -410,7 +410,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
 
       {/* Checkout Dialog */}
       <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900/95 backdrop-blur-xl border border-white/20 text-white shadow-2xl p-4 sm:w-full sm:p-6" data-testid="checkout-dialog">
+        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900/95 backdrop-blur-xl border border-white/20 text-white shadow-2xl p-4 sm:w-full sm:p-6 [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/25 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:backdrop-blur-xl [&>button:last-child]:shadow-lg [&>button:last-child]:transition-all [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:hover:border-white/40 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-blue-300" data-testid="checkout-dialog">
           {purchaseComplete ? (
             // Success State
             <div className="text-center space-y-4 py-8">
