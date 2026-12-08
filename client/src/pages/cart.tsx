@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Trash2, ShoppingCart, ArrowLeft, BookOpen, Menu, Settings, LogOut, Bell, X, Home } from "lucide-react";
 import type { CartItem, School, Notification, AlumniBadge } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -10,7 +9,6 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { CheckoutSection } from "@/components/CheckoutSection";
 import { navigateBack, navigateWithTracking } from "@/lib/navigation";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import appLogo from "@assets/logo_background_null.png";
 
 export default function Cart() {
   const [, setLocation] = useLocation();
