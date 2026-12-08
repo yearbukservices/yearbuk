@@ -259,7 +259,7 @@ export const publicUploadLinks = pgTable("public_upload_links", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   year: integer("year").notNull(),
-  category: text("category").notNull(), // 'graduation', 'sports', 'arts', 'field_trips', 'academic'
+  category: text("category").notNull(), // 'graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'
   linkCode: varchar("link_code", { length: 19 }).notNull().unique(), // Plain text format: XXXX-XXXX-XXXX-XXXX (visible to school only)
   hashedCode: text("hashed_code").notNull(), // Bcrypt hash for secure verification
   expiresAt: timestamp("expires_at").notNull(),
@@ -280,7 +280,7 @@ export const memories = pgTable("memories", {
   mediaType: text("media_type").notNull().default('image'), // Only 'image' supported
   eventDate: text("event_date").notNull(),
   year: integer("year").notNull(), // Changed from academicYear to year
-  category: text("category"), // 'graduation', 'sports', 'arts', 'field_trips', 'academic'
+  category: text("category"), // 'graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'
   tags: json("tags").$type<string[]>(),
   status: text("status").notNull().default("approved"), // 'pending', 'approved', 'rejected'
   uploadedBy: text("uploaded_by"), // For guest uploads - name of person who uploaded
@@ -358,7 +358,7 @@ export const insertMemorySchema = createInsertSchema(memories).omit({
   id: true,
   createdAt: true,
 }).extend({
-  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others']).optional(),
+  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others', 'others']).optional(),
   mediaType: z.literal('image'),
 });
 
@@ -443,7 +443,7 @@ export const insertPublicUploadLinkSchema = createInsertSchema(publicUploadLinks
   createdAt: true,
   currentUploads: true,
 }).extend({
-  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others']),
+  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others', 'others']),
   expiresAt: z.date(),
 });
 
