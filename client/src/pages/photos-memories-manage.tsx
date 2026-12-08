@@ -326,7 +326,6 @@ export default function PhotosMemoriesManage() {
     arts: "Arts",
     field_trips: "Field Trips",
     academic: "Academic",
-    others: "Others",
     others: "Others"
   };
 
@@ -1266,9 +1265,6 @@ export default function PhotosMemoriesManage() {
                                       <SelectItem value="arts">Arts</SelectItem>
                                       <SelectItem value="field_trips">Field Trips</SelectItem>
                                       <SelectItem value="academic">Academic</SelectItem>
-                    <SelectItem value="others">Others</SelectItem>
-                                      <SelectItem value="others">Others</SelectItem>
-                                <SelectItem value="others">Others</SelectItem>
                                       <SelectItem value="others">Others</SelectItem>
                                     </SelectContent>
                                   </Select>
@@ -1534,7 +1530,6 @@ export default function PhotosMemoriesManage() {
                                 <SelectItem value="arts">Arts</SelectItem>
                                 <SelectItem value="field_trips">Field Trips</SelectItem>
                                 <SelectItem value="academic">Academic</SelectItem>
-                    <SelectItem value="others">Others</SelectItem>
                                 <SelectItem value="others">Others</SelectItem>
                               </SelectContent>
                             </Select>
