@@ -459,7 +459,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                         <div key={item.id} className="flex justify-between items-center">
                           <div>
                             <p className="font-medium text-white">{item.year} Yearbook</p>
-                            <p className="text-sm text-blue-50">Digital Access</p>
+                            <p className="text-sm text-slate-400">Digital access</p>
                           </div>
                           <span className="font-semibold text-white">{formatPrice(convertPrice(getCurrentPrice(item)))}</span>
                         </div>
@@ -473,7 +473,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                           <span>{formatPrice(convertPrice(finalTotalUSD))}</span>
                         </div>
                         {userCurrency === 'NGN' && (
-                          <div className="flex justify-between text-sm text-gray-600">
+                          <div className="flex justify-between text-sm text-slate-400">
                            
                             <div className="flex items-center space-x-1">
                            
@@ -492,7 +492,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                   <div className="space-y-4">
                     {/* Customer Information Summary - Read Only */}
                     <div className="bg-[#13243b] border border-white/10 shadow-xl
- rounded-lg p-4 text-blue-50">
+ rounded-lg p-4 text-slate-300">
                       <h4 className="font-medium text-white mb-3">Customer Information</h4>
                       <div className="space-y-2 text-sm">
                         {user.userType === 'school' ? (
@@ -518,8 +518,8 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                     
                     <div className="bg-blue-500/10 border border-blue-300/15 shadow-none
  rounded-lg p-4">
-                      <h4 className="font-medium text-blue-50 mb-2">Secure Payment with Paystack</h4>
-                      <ul className="text-sm text-blue-50 space-y-1">
+                      <h4 className="font-medium text-white mb-2">Secure payment with Paystack</h4>
+                      <ul className="text-sm text-slate-300 space-y-1">
                         <li>• Your payment is processed securely by Paystack</li>
                         <li>• We accept Visa, Mastercard, and local bank transfers</li>
                         <li>• All transactions are encrypted and secure</li>
@@ -547,7 +547,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                     onClick={handleCheckPaymentStatus}
                     disabled={isCheckingPayment || isProcessing}
                     variant="outline"
-                    className="w-full min-w-0 flex-1 whitespace-normal border-orange-300 text-orange-700 hover:bg-orange-50"
+                    className="w-full min-w-0 flex-1 whitespace-normal border-white/15 bg-white/[0.04] text-slate-200 hover:bg-white/10 hover:text-white"
                     data-testid="button-check-payment"
                   >
                     {isCheckingPayment ? (
