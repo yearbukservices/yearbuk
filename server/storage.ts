@@ -1642,8 +1642,11 @@ export class MemStorage implements IStorage {
       return Number.isFinite(expiresAt) && expiresAt <= cutoff;
     });
 
-    expiredLinks.forEach((link) => this.publicUploadLinks.delete(link.id));
-    return expiredLinks.length;
+    let deletedCount = 0;
+    for (const link of expiredLinks) {
+      if (await this.deletePublicUploadLink(link.id)) deletedCount++;
+    }
+    return deletedCount;
   }
 
   async incrementUploadCount(linkId: string): Promise<boolean> {
