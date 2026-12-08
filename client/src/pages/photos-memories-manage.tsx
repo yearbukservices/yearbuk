@@ -48,12 +48,12 @@ const multipleUploadFormSchema = z.object({
       const totalSize = files.reduce((sum, item) => sum + item.file.size, 0);
       return totalSize <= 50 * 1024 * 1024;
     }, "Total file size must not exceed 50MB"),
-  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic'])
+  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'])
 });
 
 // Form schema for public upload link generation
 const publicLinkSchema = z.object({
-  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic']),
+  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others']),
   validFor: z.enum(['1', '6', '12', '24', '48']).transform(Number) // hours
 });
 
@@ -326,6 +326,7 @@ export default function PhotosMemoriesManage() {
     arts: "Arts",
     field_trips: "Field Trips",
     academic: "Academic",
+    others: "Others",
     others: "Others"
   };
 
@@ -1265,6 +1266,9 @@ export default function PhotosMemoriesManage() {
                                       <SelectItem value="arts">Arts</SelectItem>
                                       <SelectItem value="field_trips">Field Trips</SelectItem>
                                       <SelectItem value="academic">Academic</SelectItem>
+                    <SelectItem value="others">Others</SelectItem>
+                                      <SelectItem value="others">Others</SelectItem>
+                                <SelectItem value="others">Others</SelectItem>
                                       <SelectItem value="others">Others</SelectItem>
                                     </SelectContent>
                                   </Select>
@@ -1530,6 +1534,8 @@ export default function PhotosMemoriesManage() {
                                 <SelectItem value="arts">Arts</SelectItem>
                                 <SelectItem value="field_trips">Field Trips</SelectItem>
                                 <SelectItem value="academic">Academic</SelectItem>
+                    <SelectItem value="others">Others</SelectItem>
+                                <SelectItem value="others">Others</SelectItem>
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -1606,6 +1612,8 @@ export default function PhotosMemoriesManage() {
                                 <SelectItem value="arts">Arts</SelectItem>
                                 <SelectItem value="field_trips">Field Trips</SelectItem>
                                 <SelectItem value="academic">Academic</SelectItem>
+                    <SelectItem value="others">Others</SelectItem>
+                                <SelectItem value="others">Others</SelectItem>
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -2101,6 +2109,7 @@ export default function PhotosMemoriesManage() {
                     <SelectItem value="arts">Arts</SelectItem>
                     <SelectItem value="field_trips">Field Trips</SelectItem>
                     <SelectItem value="academic">Academic</SelectItem>
+                    <SelectItem value="others">Others</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
