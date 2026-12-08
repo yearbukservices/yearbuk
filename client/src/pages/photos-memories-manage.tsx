@@ -24,7 +24,7 @@ import type { School, Notification } from "@shared/schema";
 const memoryUploadSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
-  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic']),
+  category: z.enum(['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others']),
   file: z.instanceof(File).refine((file) => file.size <= 20 * 1024 * 1024, "File must be less than 20MB")
 });
 
@@ -325,7 +325,8 @@ export default function PhotosMemoriesManage() {
     sports: "Sports", 
     arts: "Arts",
     field_trips: "Field Trips",
-    academic: "Academic"
+    academic: "Academic",
+    others: "Others"
   };
 
   // Fetch pending memories (only for school admins)
@@ -1264,6 +1265,7 @@ export default function PhotosMemoriesManage() {
                                       <SelectItem value="arts">Arts</SelectItem>
                                       <SelectItem value="field_trips">Field Trips</SelectItem>
                                       <SelectItem value="academic">Academic</SelectItem>
+                                      <SelectItem value="others">Others</SelectItem>
                                     </SelectContent>
                                   </Select>
                                   <FormMessage />
