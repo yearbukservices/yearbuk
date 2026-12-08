@@ -42,6 +42,12 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
     setOffset(Math.max(-120, distance));
   };
 
+  const handlePointerCancel = () => {
+    startX.current = null;
+    setDragging(false);
+    setOffset(0);
+  };
+
   const handlePointerUp = () => {
     if (startX.current === null) return;
     const shouldDelete = offset <= -90;
@@ -71,7 +77,7 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         onClickCapture={(event) => {
           if (suppressClick.current) {
             event.preventDefault();
