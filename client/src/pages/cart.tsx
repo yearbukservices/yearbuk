@@ -383,30 +383,11 @@ export default function Cart() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
-      {/* Main Animated Background Pattern */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-        </div>
-      </div>
-      
+    <div className="min-h-screen bg-[#071426] relative overflow-hidden">
       {/* Main Content Container */}
       <div className="relative z-10 min-h-screen">
         {/* Header */}
-        <header className="bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl relative">
-          {/* Animated Background Pattern */}
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-0 left-0 w-full h-full">
-              <div className="absolute top-2 left-10 w-8 h-8 bg-white rounded-full opacity-5 animate-float"></div>
-              <div className="absolute top-3 right-20 w-6 h-6 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-              <div className="absolute bottom-2 left-20 w-5 h-5 bg-white rounded-full opacity-5 animate-float"></div>
-              <div className="absolute bottom-1 right-10 w-4 h-4 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-            </div>
-          </div>
+        <header className="bg-[#0b192d] border-b border-white/10 shadow-lg shadow-black/10 relative">
           <div className="mx-auto px-2 sm:px-4 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
             <div className="flex justify-between items-center h-14 sm:h-16">
               <div className="flex items-center min-w-0 flex-1">
@@ -629,126 +610,77 @@ export default function Cart() {
           </div>
         )}
 
-        <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-4 sm:py-8">
-          
-          
-
-          {/* Cart Content */}
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-            <CardContent className="p-3 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
-                <h2 className="text-lg sm:text-xl font-semibold text-white mb-2 sm:mb-0">
-                  Your Cart ({cartItems.length} items)
-                </h2>
-                
-                {cartItems.length > 0 && (
-                  <Button 
-                    onClick={handleClearCart}
-                    variant="outline"
-                    className="bg-red-500/10 backdrop-blur-lg border border-red-400/20 text-red-300 hover:text-red-200 hover:bg-red-500/20 shadow-lg"
-                    size="sm"
-                    data-testid="button-clear-cart"
-                  >
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    Clear Cart
-                  </Button>
-                )}
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+          <div className="mb-8">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-blue-300/80">{user?.userType === "school" ? "School account" : "Your account"}</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Your shopping cart</h2>
+                <p className="mt-2 text-sm text-slate-300 sm:text-base">Review your selected yearbooks and complete your order securely.</p>
               </div>
-
-              {isLoading ? (
-                <div className="text-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto"></div>
-                  <p className="mt-2 text-white/70">Loading cart items...</p>
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-sm text-slate-200">
+                <ShoppingCart className="h-4 w-4 text-blue-300" />{cartItems.length} {cartItems.length === 1 ? "item" : "items"}
+              </div>
+            </div>
+          </div>
+          {isLoading ? (
+            <div className="rounded-2xl border border-white/10 bg-[#0d1b31] p-12 text-center shadow-xl">
+              <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-slate-600 border-t-blue-400" />
+              <p className="mt-4 text-sm text-slate-300">Loading your cart…</p>
+            </div>
+          ) : cartItems.length === 0 ? (
+            <div className="rounded-2xl border border-white/10 bg-[#0d1b31] px-6 py-16 text-center shadow-xl">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-300/15 bg-blue-400/10"><ShoppingCart className="h-7 w-7 text-blue-300" /></div>
+              <h3 className="mt-5 text-xl font-semibold text-white">Your cart is empty</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">Browse available yearbooks and add the editions you would like to keep in your library.</p>
+              <Button onClick={handleContinueShopping} className="mt-7 bg-blue-600 text-white shadow-lg shadow-blue-950/30 hover:bg-blue-500" data-testid="button-continue-shopping-empty">
+                <BookOpen className="mr-2 h-4 w-4" />{user?.userType === "school" ? "Back to dashboard" : "Browse yearbooks"}
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d1b31] shadow-xl shadow-black/10">
+                <div className="flex flex-col gap-3 border-b border-white/10 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                  <div><h3 className="text-base font-semibold text-white">Cart items</h3><p className="mt-1 text-xs text-slate-400">Your selected digital yearbook access</p></div>
+                  <Button onClick={handleClearCart} variant="ghost" size="sm" className="w-fit text-slate-400 hover:bg-red-500/10 hover:text-red-300" data-testid="button-clear-cart"><Trash2 className="mr-2 h-4 w-4" />Clear cart</Button>
                 </div>
-              ) : cartItems.length === 0 ? (
-                <div className="text-center py-8 sm:py-12">
-                  <ShoppingCart className="mx-auto h-12 w-12 text-white/60 mb-4" />
-                  <h3 className="text-lg font-medium text-white mb-2">Your cart is empty</h3>
-                  <p className="text-white/70 mb-6">Add some yearbooks to your cart to get started!</p>
-              
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Cart Items */}
+                <div className="divide-y divide-white/[0.08]">
                   {cartItems.map((item) => (
-                    <div key={item.id} className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-lg p-3 sm:p-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex-1 mb-3 sm:mb-0">
-                          {item.itemType === 'badge_slot' ? (
-                            <>
-                              <h3 className="font-medium text-white text-sm sm:text-base">
-                                Badge Slot{(item.quantity || 1) > 1 ? 's' : ''} × {item.quantity || 1}
-                              </h3>
-                              <p className="text-white/70 text-xs sm:text-sm mt-1">
-                                Additional Alumni Badge Slots
-                              </p>
-                            </>
-                          ) : (
-                            <>
-                              <h3 className="font-medium text-white text-sm sm:text-base">
-                                {getSchoolName(item.schoolId || '')} - {item.year}
-                              </h3>
-                              <p className="text-white/70 text-xs sm:text-sm mt-1">
-                                Yearbook Purchase
-                              </p>
-                            </>
-                          )}
+                    <article key={item.id} className="flex flex-col gap-4 px-5 py-5 transition-colors hover:bg-white/[0.025] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                      <div className="flex min-w-0 items-start gap-4">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-300/15 bg-blue-400/10">
+                          {item.itemType === "badge_slot" ? <ShoppingCart className="h-5 w-5 text-blue-300" /> : <BookOpen className="h-5 w-5 text-blue-300" />}
                         </div>
-                        
-                        <div className="flex items-center justify-between sm:justify-end sm:space-x-4">
-                          <span className="text-lg sm:text-xl font-semibold text-white">
-                            {formatPrice(convertPrice(getCurrentPrice(item)))}
-                          </span>
-                          <Button
-                            onClick={() => handleRemoveItem(item.id)}
-                            variant="outline"
-                            size="sm"
-                            className="bg-red-500/10 backdrop-blur-lg border border-red-400/20 text-red-300 hover:text-red-200 hover:bg-red-500/20 ml-4"
-                            data-testid={`button-remove-${item.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <div className="min-w-0">
+                          <h4 className="font-medium text-white">{item.itemType === "badge_slot" ? `Additional Alumni Badge Slot${(item.quantity || 1) > 1 ? "s" : ""} × ${item.quantity || 1}` : `${getSchoolName(item.schoolId || "")} — ${item.year}`}</h4>
+                          <p className="mt-1 text-sm text-slate-400">{item.itemType === "badge_slot" ? "Additional alumni verification capacity" : "Digital yearbook access"}</p>
+                          <span className="mt-2 inline-flex rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-slate-300">{item.itemType === "badge_slot" ? "Account add-on" : "Yearbook"}</span>
                         </div>
                       </div>
-                    </div>
+                      <div className="flex items-center justify-between gap-4 sm:justify-end">
+                        <span className="text-lg font-semibold tabular-nums text-white">{formatPrice(convertPrice(getCurrentPrice(item)))}</span>
+                        <Button onClick={() => handleRemoveItem(item.id)} variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-slate-500 hover:bg-red-500/10 hover:text-red-300" aria-label="Remove item" data-testid={`button-remove-${item.id}`}><Trash2 className="h-4 w-4" /></Button>
+                      </div>
+                    </article>
                   ))}
-
-                  {/* Cart Summary */}
-                  <div className="border-t border-white/20 pt-4 mt-6">
-                    <div className="flex justify-between items-center mb-4">
-                      <span className="text-lg font-semibold text-white">Total</span>
-                      <span className="text-2xl font-bold text-white">
-                        {formatPrice(convertPrice(calculateTotal()))}
-                      </span>
-                    </div>
-                    
-                    {/* Checkout Section */}
-                    <CheckoutSection 
-                      cartItems={cartItems}
-                      total={calculateTotal()}
-                      userType={user?.userType || "viewer"}
-                      onContinueShopping={handleContinueShopping}
-                      getCurrentPrice={getCurrentPrice}
-                    />
-                  </div>
-
-                  {/* Continue Shopping Button */}
-                  <div className="mt-6 pt-4 border-t border-white/20">
-                    <Button 
-                      onClick={handleContinueShopping}
-                      variant="outline"
-                      className="w-full bg-yellow-500/20 backdrop-blur-lg border border-yellow-200 shadow-2xl cursor-pointer transition-all hover:bg-yellow-310 hover:scale-105 hover:border hover:text-yellow-600 text-yellow-50 hover:shadow-yellow-500/50 hover:shadow-lg hover:scale-105 transition-all duration-200"
-                      data-testid="button-continue-shopping-footer"
-                    >
-                      <BookOpen className="h-4 w-4 mr-2" />
-                      {user?.userType === "school" ? "Back to Dashboard" : "Continue Shopping"}
-                    </Button>
-                  </div>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+              </section>
+              <aside className="rounded-2xl border border-white/10 bg-[#0d1b31] p-5 shadow-xl shadow-black/10 sm:p-6 lg:sticky lg:top-6">
+                <h3 className="text-base font-semibold text-white">Order summary</h3>
+                <p className="mt-1 text-xs text-slate-400">A clear breakdown before checkout</p>
+                <div className="mt-6 space-y-3 text-sm">
+                  <div className="flex justify-between gap-3 text-slate-400"><span>Items ({cartItems.length})</span><span className="font-medium tabular-nums text-slate-200">{formatPrice(convertPrice(calculateTotal()))}</span></div>
+                  <div className="flex justify-between gap-3 text-slate-400"><span>Delivery</span><span className="font-medium text-slate-200">Digital access</span></div>
+                </div>
+                <div className="my-5 border-t border-white/10" />
+                <div className="flex items-end justify-between gap-3"><span className="text-sm font-medium text-slate-300">Total</span><span className="text-2xl font-semibold tracking-tight tabular-nums text-white">{formatPrice(convertPrice(calculateTotal()))}</span></div>
+                <p className="mt-2 text-xs leading-5 text-slate-500">Final payment is securely processed through Paystack.</p>
+                <div className="mt-6"><CheckoutSection cartItems={cartItems} total={calculateTotal()} userType={user?.userType || "viewer"} onContinueShopping={handleContinueShopping} getCurrentPrice={getCurrentPrice} /></div>
+                <div className="mt-5 flex items-center justify-center gap-2 border-t border-white/10 pt-4 text-xs text-slate-500"><ShoppingCart className="h-3.5 w-3.5" />Secure checkout</div>
+              </aside>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );
