@@ -4099,6 +4099,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required fields" });
       }
 
+      const allowedUploadCategories = ['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'];
+      if (!allowedUploadCategories.includes(publicLinkData.category)) {
+        return res.status(400).json({ message: "Invalid memory category" });
+      }
+
       // Check for existing active links for the same school, year, and category
       const existingLinks = await storage.getPublicUploadLinksBySchoolAndYear(publicLinkData.schoolId, publicLinkData.year);
       const activeLink = existingLinks.find(link => 
