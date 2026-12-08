@@ -36,21 +36,21 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: ReactNode
       setDragging(true);
     }
     preventDefault?.();
-    const next = Math.max(0, Math.min(120, dx));
+    const next = Math.max(-120, Math.min(120, dx));
     currentOffset.current = next;
     setOffset(next);
   };
 
   const finishSwipe = () => {
     if (startX.current === null) return;
-    const shouldDelete = horizontalSwipe.current && currentOffset.current >= 70;
+    const shouldDelete = horizontalSwipe.current && Math.abs(currentOffset.current) >= 70;
     startX.current = null;
     startY.current = null;
     horizontalSwipe.current = false;
     setDragging(false);
     if (shouldDelete) {
       suppressClick.current = true;
-      setOffset(120);
+      setOffset(currentOffset.current < 0 ? -120 : 120);
       onDelete();
       window.setTimeout(() => { suppressClick.current = false; }, 350);
     } else {
@@ -74,19 +74,16 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: ReactNode
       style={{ touchAction: "pan-y" }}
       onTouchStart={(event) => beginSwipe(event.touches[0].clientX, event.touches[0].clientY)}
       onTouchMove={(event) => {
-        if (startX.current === null || startY.current === null) return;
-        const dx = event.touches[0].clientX - startX.current;
-        const dy = event.touches[0].clientY - startY.current;
-        if (horizontalSwipe.current || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
-          moveSwipe(event.touches[0].clientX, event.touches[0].clientY, () => {
-            if (event.cancelable) event.preventDefault();
-          });
-        }
+        if (!event.touches[0]) return;
+        moveSwipe(event.touches[0].clientX, event.touches[0].clientY, () => {
+          if (event.cancelable) event.preventDefault();
+        });
       }}
       onTouchEnd={finishSwipe}
       onTouchCancel={cancelSwipe}
     >
-      <div className="absolute inset-0 flex items-center justify-start bg-red-600 pl-5 text-white">
+      <div className="absolute inset-0 flex items-center justify-between bg-red-600 px-5 text-white">
+        <Trash2 className="h-5 w-5" />
         <Trash2 className="h-5 w-5" />
       </div>
       <div
@@ -114,7 +111,6 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: ReactNode
     </div>
   );
 }
-
 interface DashboardLayoutProps {
   children: ReactNode;
   userType?: "viewer" | "school";
@@ -341,7 +337,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] });
       toast({
-        className: "bg-blue-950/95 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#07152f] border border-white/20 shadow-2xl text-white",
         title: "All notifications cleared",
         description: "Your notification history has been cleared.",
       });
@@ -472,7 +468,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {showNotifications && createPortal(
         <div
           ref={notificationDropdownRef}
-          className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]"
+          className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/20 z-[999999]"
         >
           <div className="p-4 border-b border-white/20">
             <div className="flex items-center justify-between">
@@ -576,7 +572,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
-        <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-blue-950/95 backdrop-blur-lg border border-white/20 rounded-lg shadow-xl z-[999999]">
+        <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999]">
           <div className="py-1">
             <button
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
