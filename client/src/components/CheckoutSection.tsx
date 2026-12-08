@@ -536,7 +536,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                   variant="outline" 
                   onClick={() => setShowCheckout(false)} 
                   disabled={isProcessing || isCheckingPayment}
-                  className="w-full min-w-0 flex-1"
+                  className="w-full min-w-0 flex-1 rounded-xl border border-white/25 bg-white/10 text-white shadow-lg shadow-black/10 backdrop-blur-xl transition-all duration-200 hover:border-white/40 hover:bg-white/20 hover:text-white active:bg-white/15 disabled:opacity-50"
                   data-testid="button-cancel-checkout"
                 >
                   Cancel
