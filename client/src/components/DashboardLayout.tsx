@@ -164,6 +164,40 @@ function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
 export function DashboardLayout({ children, userType = "viewer", onSearchTabClick }: DashboardLayoutProps) {
   const [location, setLocation] = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
+  const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const dropdown = notificationDropdownRef.current;
+    if (!showNotifications || !dropdown) return;
+
+    let startY: number | null = null;
+    const handleTouchStart = (event: TouchEvent) => { startY = event.touches[0]?.clientY ?? null; };
+    const handleTouchMove = (event: TouchEvent) => {
+      if (startY === null || !event.touches[0]) return;
+      const deltaY = event.touches[0].clientY - startY;
+      const target = event.target as HTMLElement | null;
+      const area = target?.closest("[data-notification-scroll-area]") as HTMLElement | null;
+      const canScroll = !!area && area.scrollHeight > area.clientHeight &&
+        (deltaY < 0
+          ? area.scrollTop + area.clientHeight < area.scrollHeight - 1
+          : area.scrollTop > 0);
+      if (Math.abs(deltaY) > 4 && !canScroll && event.cancelable) event.preventDefault();
+    };
+    const resetTouch = () => { startY = null; };
+
+    dropdown.addEventListener("touchstart", handleTouchStart, { passive: true });
+    dropdown.addEventListener("touchmove", handleTouchMove, { passive: false });
+    dropdown.addEventListener("touchend", resetTouch, { passive: true });
+    dropdown.addEventListener("touchcancel", resetTouch, { passive: true });
+
+    return () => {
+      dropdown.removeEventListener("touchstart", handleTouchStart);
+      dropdown.removeEventListener("touchmove", handleTouchMove);
+      dropdown.removeEventListener("touchend", resetTouch);
+      dropdown.removeEventListener("touchcancel", resetTouch);
+    };
+  }, [showNotifications]);
+
   
 
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
@@ -437,19 +471,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {/* Notifications Dropdown */}
       {showNotifications && createPortal(
         <div
+          ref={notificationDropdownRef}
           className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]"
-          onTouchStart={(event) => { (event.currentTarget as any).__touchY = event.touches[0].clientY; }}
-          onTouchMove={(event) => {
-            const startY = (event.currentTarget as any).__touchY as number | undefined;
-            if (startY === undefined) return;
-            const deltaY = event.touches[0].clientY - startY;
-            const area = (event.target as HTMLElement).closest("[data-notification-scroll-area]") as HTMLElement | null;
-            const canScroll = !!area && area.scrollHeight > area.clientHeight &&
-              (deltaY < 0 ? area.scrollTop + area.clientHeight < area.scrollHeight - 1 : area.scrollTop > 0);
-            if (Math.abs(deltaY) > 4 && !canScroll && event.cancelable) event.preventDefault();
-          }}
-          onTouchEnd={(event) => { delete (event.currentTarget as any).__touchY; }}
-          onTouchCancel={(event) => { delete (event.currentTarget as any).__touchY; }}
         >
           <div className="p-4 border-b border-white/20">
             <div className="flex items-center justify-between">
