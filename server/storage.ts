@@ -1622,6 +1622,16 @@ export class MemStorage implements IStorage {
   }
 
   async deletePublicUploadLink(linkId: string): Promise<boolean> {
+    const link = this.publicUploadLinks.get(linkId);
+    if (!link) return false;
+
+    // Keep uploaded memories, but detach the link before deleting it.
+    for (const [memoryId, memory] of this.memories.entries()) {
+      if (memory.publicUploadLinkId === linkId) {
+        this.memories.set(memoryId, { ...memory, publicUploadLinkId: null });
+      }
+    }
+
     return this.publicUploadLinks.delete(linkId);
   }
 
@@ -3541,10 +3551,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deletePublicUploadLink(linkId: string): Promise<boolean> {
+    // Preserve uploaded memories while removing the foreign-key reference to this link.
+    await db.update(memories)
+      .set({ publicUploadLinkId: null })
+      .where(eq(memories.publicUploadLinkId, linkId));
+
     const result = await db.delete(publicUploadLinks)
       .where(eq(publicUploadLinks.id, linkId))
       .returning();
-    
+
     return result.length > 0;
   }
 
@@ -3554,17 +3569,13 @@ export class DatabaseStorage implements IStorage {
       .from(publicUploadLinks)
       .where(sql`${publicUploadLinks.expiresAt} <= ${cutoff}`);
 
+    let deletedCount = 0;
     for (const link of expiredLinks) {
       await this.deleteUploadCodeNotifications(link.id);
+      if (await this.deletePublicUploadLink(link.id)) deletedCount++;
     }
 
-    if (expiredLinks.length === 0) return 0;
-
-    const deletedLinks = await db.delete(publicUploadLinks)
-      .where(sql`${publicUploadLinks.expiresAt} <= ${cutoff}`)
-      .returning({ id: publicUploadLinks.id });
-
-    return deletedLinks.length;
+    return deletedCount;
   }
 
   // School gallery image operations
