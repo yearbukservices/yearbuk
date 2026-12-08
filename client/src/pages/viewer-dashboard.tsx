@@ -3111,8 +3111,8 @@ export default function ViewerDashboard() {
               notifications.map((notification) => (
                 <SwipeToDeleteNotification key={notification.id} onDelete={() => handleDeleteNotification(notification.id)}>
                 <div 
-                  className={`p-4 hover:bg-white/10 transition-colors ${
-                    !notification.isRead ? 'bg-blue-500/20' : ''
+                  className={`p-4 bg-[#07152f] hover:bg-[#102342] transition-colors ${
+                    !notification.isRead ? '!bg-[#102b52]' : ''
                   }`}
                   data-testid={`notification-${notification.id}`}
                 >
