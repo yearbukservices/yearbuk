@@ -397,7 +397,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
       <div className="flex flex-col sm:flex-row gap-3">
         <Button 
           onClick={() => setShowCheckout(true)}
-          className="flex-1 bg-green-500/20 backdrop-blur-lg border border-green-200 shadow-2xl cursor-pointer transition-all hover:bg-green-310 hover:scale-105 hover:border-green-400 hover:shadow-green-500/50 hover:shadow-lg hover:scale-105 transition-all duration-200 hover:text-green-600"
+          className="flex-1 bg-blue-600 text-white shadow-lg shadow-blue-950/30 transition-colors hover:bg-blue-500"
           size="lg"
           data-testid="button-checkout"
         >
@@ -410,7 +410,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
 
       {/* Checkout Dialog */}
       <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl p-4 sm:w-full sm:p-6" data-testid="checkout-dialog">
+        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-[#0d1b31] border border-white/10 text-white shadow-2xl p-4 sm:w-full sm:p-6" data-testid="checkout-dialog">
           {purchaseComplete ? (
             // Success State
             <div className="text-center space-y-4 py-8">
@@ -442,7 +442,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                   <CreditCard className="h-5 w-5" />
                   <span>Checkout</span>
                 </DialogTitle>
-                <DialogDescription className="text-blue-50" >
+                <DialogDescription className="text-slate-300" >
                   Complete your purchase for {cartItems.length} yearbook{cartItems.length > 1 ? 's' : ''}
                 </DialogDescription>
               </DialogHeader>
@@ -452,7 +452,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-white">Order Summary</h3>
                   
-                  <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
+                  <Card className="bg-[#13243b] border border-white/10 shadow-xl
 ">
                     <CardContent className="p-4 space-y-3">
                       {cartItems.map((item, index) => (
@@ -491,7 +491,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                   
                   <div className="space-y-4">
                     {/* Customer Information Summary - Read Only */}
-                    <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
+                    <div className="bg-[#13243b] border border-white/10 shadow-xl
  rounded-lg p-4 text-blue-50">
                       <h4 className="font-medium text-white mb-3">Customer Information</h4>
                       <div className="space-y-2 text-sm">
@@ -516,7 +516,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                       </p>
                     </div>
                     
-                    <div className="bg-blue-500/30 backdrop-blur-lg border border-white/20 shadow-2xl
+                    <div className="bg-blue-500/10 border border-blue-300/15 shadow-none
  rounded-lg p-4">
                       <h4 className="font-medium text-blue-50 mb-2">Secure Payment with Paystack</h4>
                       <ul className="text-sm text-blue-50 space-y-1">
@@ -567,7 +567,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                 <Button 
                   onClick={handleProcessPayment}
                   disabled={isProcessing || isLoadingRate || isCheckingPayment}
-                  className="w-full min-w-0 flex-1 whitespace-normal bg-green-600 hover:bg-green-700"
+                  className="w-full min-w-0 flex-1 whitespace-normal bg-blue-600 text-white hover:bg-blue-500"
                   data-testid="button-process-payment"
                 >
                   {isProcessing ? (
@@ -589,7 +589,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                 </Button>
               </div>
 
-              <p className="text-xs text-gray-500 text-center">
+              <p className="text-xs text-slate-500 text-center">
                 * Secure payment processing powered by Paystack
               </p>
             </div>
