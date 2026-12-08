@@ -4364,7 +4364,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!Number.isInteger(selectedYear) || selectedYear < foundingYear || selectedYear > CURRENT_YEAR) {
         return res.status(400).json({ message: "Selected year is outside the school year range" });
       }
-      const allowedCategories = ['graduation', 'sports', 'arts', 'field_trips', 'academic'];
+      const allowedCategories = ['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'];
       if (!allowedCategories.includes(category)) {
         return res.status(400).json({ message: "Invalid memory category" });
       }
