@@ -820,8 +820,8 @@ const mockMemories = [
               notifications.map((notification) => (
                 <SwipeToDeleteNotification key={notification.id} onDelete={() => handleDeleteNotification(notification.id)}>
                 <div 
-                  className={`p-4 hover:bg-white/10 cursor-pointer transition-colors ${
-                    !notification.isRead ? 'bg-blue-500/20' : ''
+                  className={`p-4 bg-[#07152f] hover:bg-[#102342] cursor-pointer transition-colors ${
+                    !notification.isRead ? '!bg-[#102b52]' : ''
                   }`}
                   onClick={() => {
                     if (!notification.isRead) {
