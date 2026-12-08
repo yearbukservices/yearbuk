@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -22,6 +22,69 @@ import logoImage from "@assets/logo_background_null.png";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { CURRENT_YEAR, MIN_FOUNDING_YEAR, BADGE_SLOT_PRICE } from "@shared/constants";
+
+function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDelete: () => void }) {
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const startX = useRef<number | null>(null);
+  const suppressClick = useRef(false);
+
+  const handlePointerDown = (event: any) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    startX.current = event.clientX;
+    setDragging(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handlePointerMove = (event: any) => {
+    if (startX.current === null) return;
+    const distance = Math.min(0, event.clientX - startX.current);
+    setOffset(Math.max(-120, distance));
+  };
+
+  const handlePointerUp = () => {
+    if (startX.current === null) return;
+    const shouldDelete = offset <= -90;
+    startX.current = null;
+    setDragging(false);
+    if (shouldDelete) {
+      suppressClick.current = true;
+      setOffset(-600);
+      onDelete();
+    } else {
+      setOffset(0);
+    }
+  };
+
+  return (
+    <div className="relative overflow-hidden border-b border-white/20">
+      <div className="absolute inset-0 flex items-center justify-end bg-red-600 pr-5 text-white">
+        <Trash2 className="h-5 w-5" />
+      </div>
+      <div
+        className="relative z-10"
+        style={{
+          transform: `translateX(${offset}px)`,
+          transition: dragging ? "none" : "transform 220ms ease-out",
+          touchAction: "pan-y",
+        }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onClickCapture={(event) => {
+          if (suppressClick.current) {
+            event.preventDefault();
+            event.stopPropagation();
+            suppressClick.current = false;
+          }
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 // Expiry Timer Component
 function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
@@ -589,6 +652,24 @@ export default function ViewerDashboard() {
 
   const handleMarkNotificationRead = (notificationId: string) => {
     markNotificationReadMutation.mutate(notificationId);
+  };
+
+  const deleteNotificationMutation = useMutation({
+    mutationFn: async (notificationId: string) => {
+      if (!user?.id) throw new Error("User not found");
+      await apiRequest("DELETE", `/api/notifications/${user.id}/${notificationId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] });
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] });
+      toast({ title: "Couldn't delete notification", description: "Please try again.", variant: "destructive" });
+    },
+  });
+
+  const handleDeleteNotification = (notificationId: string) => {
+    deleteNotificationMutation.mutate(notificationId);
   };
 
   // Clear all notifications mutation
@@ -2950,9 +3031,9 @@ export default function ViewerDashboard() {
               </div>
             ) : (
               notifications.map((notification) => (
+                <SwipeToDeleteNotification key={notification.id} onDelete={() => handleDeleteNotification(notification.id)}>
                 <div 
-                  key={notification.id} 
-                  className={`p-4 border-b border-white/20 hover:bg-white/10 transition-colors ${
+                  className={`p-4 hover:bg-white/10 transition-colors ${
                     !notification.isRead ? 'bg-blue-500/20' : ''
                   }`}
                   data-testid={`notification-${notification.id}`}
@@ -3013,6 +3094,7 @@ export default function ViewerDashboard() {
                     </div>
                   </div>
                 </div>
+                </SwipeToDeleteNotification>
               ))
             )}
           </div>
