@@ -55,43 +55,62 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startX = useRef<number | null>(null);
+  const currentOffset = useRef(0);
   const suppressClick = useRef(false);
 
-  const handlePointerDown = (event: any) => {
-    if (event.button !== undefined && event.button !== 0) return;
-    startX.current = event.clientX;
-    setDragging(true);
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-
-  const handlePointerMove = (event: any) => {
-    if (startX.current === null) return;
-    const distance = Math.min(0, event.clientX - startX.current);
-    setOffset(Math.max(-120, distance));
-  };
-
-  const handlePointerCancel = () => {
-    startX.current = null;
-    setDragging(false);
+  const beginSwipe = (clientX: number) => {
+    startX.current = clientX;
+    currentOffset.current = 0;
     setOffset(0);
+    setDragging(true);
   };
 
-  const handlePointerUp = () => {
+  const moveSwipe = (clientX: number) => {
     if (startX.current === null) return;
-    const shouldDelete = offset <= -90;
+    const nextOffset = Math.max(-120, Math.min(0, clientX - startX.current));
+    currentOffset.current = nextOffset;
+    setOffset(nextOffset);
+  };
+
+  const finishSwipe = () => {
+    if (startX.current === null) return;
+    const shouldDelete = currentOffset.current <= -70;
     startX.current = null;
     setDragging(false);
+
     if (shouldDelete) {
       suppressClick.current = true;
-      setOffset(-600);
+      currentOffset.current = -120;
+      setOffset(-120);
       onDelete();
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 350);
     } else {
+      currentOffset.current = 0;
       setOffset(0);
     }
   };
 
+  const cancelSwipe = () => {
+    startX.current = null;
+    currentOffset.current = 0;
+    setDragging(false);
+    setOffset(0);
+  };
+
   return (
-    <div className="relative overflow-hidden border-b border-white/20">
+    <div
+      className="relative overflow-hidden border-b border-white/20"
+      onTouchStart={(event) => beginSwipe(event.touches[0].clientX)}
+      onTouchMove={(event) => {
+        if (startX.current !== null) {
+          moveSwipe(event.touches[0].clientX);
+        }
+      }}
+      onTouchEnd={finishSwipe}
+      onTouchCancel={cancelSwipe}
+    >
       <div className="absolute inset-0 flex items-center justify-end bg-red-600 pr-5 text-white">
         <Trash2 className="h-5 w-5" />
       </div>
@@ -102,15 +121,25 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: any; onDe
           transition: dragging ? "none" : "transform 220ms ease-out",
           touchAction: "pan-y",
         }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
+        onPointerDown={(event) => {
+          if (event.pointerType === "touch") return;
+          beginSwipe(event.clientX);
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          if (event.pointerType === "touch") return;
+          moveSwipe(event.clientX);
+        }}
+        onPointerUp={(event) => {
+          if (event.pointerType !== "touch") finishSwipe();
+        }}
+        onPointerCancel={(event) => {
+          if (event.pointerType !== "touch") cancelSwipe();
+        }}
         onClickCapture={(event) => {
           if (suppressClick.current) {
             event.preventDefault();
             event.stopPropagation();
-            suppressClick.current = false;
           }
         }}
       >
