@@ -346,7 +346,7 @@ export default function Cart() {
     if (user?.userType === "school") {
       setLocation("/school-dashboard");
     } else {
-      setLocation("/yearbook-finder");
+      setLocation("/search");
     }
   };
 
