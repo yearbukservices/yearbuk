@@ -1,4 +1,5 @@
 import { useState, useEffect, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -315,7 +316,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       </header>
 
       {/* Notifications Dropdown */}
-      {showNotifications && (
+      {showNotifications && createPortal(
         <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]">
           <div className="p-4 border-b border-white/20">
             <div className="flex items-center justify-between">
@@ -413,7 +414,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             )}
           </div>
         </div>
-      )}
+        , document.body)}
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
