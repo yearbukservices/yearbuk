@@ -21,6 +21,7 @@ const categories = [
   { value: "arts", label: "Arts" },
   { value: "field_trips", label: "Field Trips" },
   { value: "academic", label: "Academic" },
+  { value: "others", label: "Others" },
 ];
 
 export function AlumniMemoryUploadDialog({
