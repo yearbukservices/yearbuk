@@ -205,6 +205,11 @@ export async function initializeDatabase() {
       `);
       console.log("✅ Verified users security columns");
 
+      // Viewer/School remain legacy userType values; global roles belong to Users.
+      await db.execute(sql.raw("UPDATE users SET role = 'user' WHERE role IN ('viewer', 'school')"));
+      console.log("✅ Normalized legacy account roles to User");
+
+
       // Check if users table exists and has data
       const existingUsers = await db.select().from(users).limit(1);
       
