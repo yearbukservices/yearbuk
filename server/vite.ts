@@ -82,6 +82,22 @@ export function serveStatic(app: Express) {
     );
   }
 
+  // Serve crawler files directly from the source public directory so they remain
+  // available even if the frontend build does not copy Vite public assets.
+  app.get("/robots.txt", (_req, res, next) => {
+    res.type("text/plain").sendFile(
+      path.resolve(process.cwd(), "client/public/robots.txt"),
+      (error) => { if (error) next(error); },
+    );
+  });
+
+  app.get("/sitemap.xml", (_req, res, next) => {
+    res.type("application/xml").sendFile(
+      path.resolve(process.cwd(), "client/public/sitemap.xml"),
+      (error) => { if (error) next(error); },
+    );
+  });
+
   // Secure static file serving - block direct access to secure uploads only
   app.use((req, res, next) => {
     if (req.path.includes('/uploads/yearbooks/') || req.path.includes('/uploads/accreditation/')) {
