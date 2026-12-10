@@ -43,7 +43,7 @@ const signupSchema = z.object({
   }
   return true;
 }, {
-  message: "Phone number is required for viewer accounts and must be 10 digits",
+  message: "Phone number is required for user accounts and must be 10 digits",
   path: ["phoneNumber"],
 }).refine((data) => {
   return data.password === data.confirmPassword;
@@ -179,7 +179,7 @@ export default function Signup() {
           {/* Account Type Selection */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
 
-            {/* Viewer/Alumni Account */}
+            {/* User Account */}
             <Card 
               className="bg-green-500/20 backdrop-blur-lg border border-green-200 shadow-2xl cursor-pointer transition-all hover:bg-white/15 hover:scale-105 hover:border-green-400 hover:shadow-green-500/50 hover:shadow-lg hover:scale-105 transition-all duration-200"
               onClick={() => setLocation("/viewer-signup")}
@@ -188,14 +188,14 @@ export default function Signup() {
                 <div className="w-16 h-16 bg-green-500/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
                   <Eye className="w-8 h-8 text-green-500" />
                 </div>
-                <CardTitle className="text-xl text-green-500">Viewer/Alumni</CardTitle>
+                <CardTitle className="text-xl text-green-500">User/Alumni</CardTitle>
                 <CardDescription className="text-sm text-green-50">
-                  Browse school yearbooks and memories as a parent, alumni, or external viewer
+                  Explore yearbooks and memories as a parent, alumnus, or community member
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-0">
                 <ul className="text-sm text-green-50 space-y-2">
-                  <li>• Browse multiple schoolss</li>
+                  <li>• Explore multiple organizations</li>
                   <li>• View yearbook memories</li>
                   <li>• Access public galleries</li>
                   <li>• Cross-year navigation</li>
@@ -203,7 +203,7 @@ export default function Signup() {
               </CardContent>
             </Card>
 
-            {/* School Registration */}
+            {/* Organization Registration */}
             <Card 
               className="bg-orange-500/20 backdrop-blur-lg border border-orange-200 shadow-2xl cursor-pointer transition-all hover:bg-orange-310 hover:scale-105 hover:border-orange-400 hover:shadow-orange-500/50 hover:shadow-lg hover:scale-105 transition-all duration-200"
               onClick={() => setLocation("/school-signup")}
@@ -212,14 +212,14 @@ export default function Signup() {
                 <div className="w-16 h-16 bg-orange-100 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
                   <School className="w-8 h-8 text-orange-500" />
                 </div>
-                <CardTitle className="text-xl text-orange-500">School Administrator</CardTitle>
+                <CardTitle className="text-xl text-orange-500">Organization Administrator</CardTitle>
                 <CardDescription className="text-sm text-orange-50">
-                  Register your school and manage yearbooks, and memories
+                  Register your organization and manage yearbooks and memories
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-0">
                 <ul className="text-sm text-orange-50 space-y-2">
-                  <li>• Manage school profile</li>
+                  <li>• Manage organization profile</li>
                   <li>• Approve alumni</li>
                   <li>• Upload school memories</li>
                 </ul>
@@ -258,7 +258,7 @@ export default function Signup() {
             {selectedAccountType === "school" && <School className="text-white text-lg" />}
           </div>
           <CardTitle className="text-2xl font-bold text-white">
-            Create {selectedAccountType === "viewer" ? "Viewer/Alumni" : "School Administrator"} Account
+            Create {selectedAccountType === "viewer" ? "User/Alumni" : "Organization Administrator"} Account
           </CardTitle>
           <CardDescription className="text-blue-100">
             Fill in the details below to create your account
