@@ -93,6 +93,47 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
 });
 
 
+ 
+// Organization foundation. Legacy school records remain during the staged migration
+// so existing yearbook, payment, and moderation workflows continue to function.
+export const organizations = pgTable("organizations", {
+  id: varchar("id").primaryKey().default(sql.raw("gen_random_uuid()")),
+  slug: text("slug").notNull().unique(),
+  organizationType: text("organization_type").notNull().default("other"),
+  name: text("name").notNull(),
+  description: text("description"),
+  website: text("website"),
+  email: text("email").notNull(),
+  phoneNumber: text("phone_number"),
+  country: text("country").notNull(),
+  state: text("state"),
+  city: text("city").notNull(),
+  address: text("address"),
+  yearFounded: integer("year_founded"),
+  registrationNumber: text("registration_number"),
+  verificationDocumentId: text("verification_document_id"),
+  logo: text("logo"),
+  coverPhoto: text("cover_photo"),
+  approvalStatus: text("approval_status").notNull().default("pending"),
+  emailVerifiedAt: timestamp("email_verified_at"),
+  approvedBy: varchar("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const organizationMemberships = pgTable("organization_memberships", {
+  id: varchar("id").primaryKey().default(sql.raw("gen_random_uuid()")),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  role: text("role").notNull().default("member"),
+  status: text("status").notNull().default("pending"),
+  verificationStatus: text("verification_status").notNull().default("unverified"),
+  joinedAt: timestamp("joined_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+
 export interface AlumniBadge {
   id: string;
   userId: string;        // the user this badge belongs to
@@ -352,6 +393,17 @@ export const insertUserSchema = createInsertSchema(users).omit({
   phoneNumber: z.string().regex(/^\([1-9]\d{0,3}\)\d{4,15}$/, "Phone number must be in format (country code)(number)").optional(),
 });
 
+
+export const insertOrganizationSchema = createInsertSchema(organizations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertOrganizationMembershipSchema = createInsertSchema(organizationMemberships).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertSchoolSchema = createInsertSchema(schools).omit({
   id: true,
   createdAt: true,
@@ -393,6 +445,12 @@ export const insertRecentSearchSchema = createInsertSchema(recentSearches).omit(
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+
+export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
+export type Organization = typeof organizations.$inferSelect;
+export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
+export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
 
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type School = typeof schools.$inferSelect;
