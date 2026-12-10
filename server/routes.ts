@@ -1395,19 +1395,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Hash the temporary admin password for secure storage
       const hashedPassword = await hashPassword(password);
       
-      // Handle accreditation document upload
-      let accreditationDocumentPath = null;
-      if (req.file) {
-        // Ensure the file was actually saved successfully
-        try {
-          await fs.access(req.file.path);
-          accreditationDocumentPath = req.file.path;
-        } catch (err) {
-          console.error("File upload failed:", err);
-          // Continue with registration without document
-        }
+      // Store accreditation evidence in durable private Cloudinary storage.
+      // Render's application filesystem is ephemeral and must not be used for permanent uploads.
+      let accreditationCloudinaryId: string;
+      const accreditationExtension = path.extname(req.file.originalname).toLowerCase();
+      try {
+        await fs.access(req.file.path);
+        const uploadedDocument = await uploadSecureYearbookPage(
+          req.file.path,
+          "yearbuk/accreditation",
+          { resource_type: accreditationExtension === ".pdf" ? "raw" : "image" }
+        );
+        accreditationCloudinaryId = uploadedDocument.publicId;
+      } catch (uploadError) {
+        console.error("School accreditation document storage failed:", uploadError);
+        await fs.unlink(req.file.path).catch(() => {});
+        return res.status(503).json({
+          message: "We couldn't securely store your verification document. Please try again later."
+        });
+      } finally {
+        // The temporary local upload is only needed while transferring it to Cloudinary.
+        await fs.unlink(req.file.path).catch(() => {});
       }
-      
+
       // Generate email verification token
       const verificationToken = crypto.randomBytes(32).toString("hex");
       
@@ -1428,7 +1438,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         website: website || undefined,
         yearFounded: parseInt(yearFounded),
         registrationNumber: registrationNumber.trim(),
-        accreditationDocument: accreditationDocumentPath || undefined,
+        // Keep the original extension for type detection; the actual file lives in Cloudinary.
+        accreditationDocument: accreditationExtension,
+        accreditationCloudinaryId,
         emailVerificationToken: verificationToken,
         emailVerificationTokenExpiresAt: tokenExpiry,
         isEmailVerified: false,
@@ -1529,9 +1541,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "The verification code is incorrect." });
       }
       const accreditationDocument = school.accreditationDocument;
+      const accreditationCloudinaryId = school.accreditationCloudinaryId;
       const deleted = await storage.deleteSchool(school.id);
       if (!deleted) return res.status(500).json({ message: "We couldn't delete this registration. Please try again." });
-      if (accreditationDocument) {
+      if (accreditationCloudinaryId) {
+        await deleteFromCloudinary(accreditationCloudinaryId).catch((error) => {
+          console.error("Could not remove deleted school verification document from Cloudinary:", error);
+        });
+      }
+      if (accreditationDocument && accreditationDocument.includes("/")) {
         const root = path.resolve(process.cwd(), "public/uploads/accreditation");
         const resolved = path.resolve(process.cwd(), accreditationDocument);
         const relative = path.relative(root, resolved);
@@ -6071,15 +6089,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/super-admin/schools/:schoolId/verification-document", requireSuperAdmin, async (req, res) => {
     try {
       const school = await storage.getSchoolById(req.params.schoolId);
-      if (!school || !school.accreditationDocument) {
+      if (!school || (!school.accreditationDocument && !school.accreditationCloudinaryId)) {
         return res.status(404).json({ message: "School verification document not found" });
       }
 
+      // New uploads are stored durably as authenticated Cloudinary assets.
+      if (school.accreditationCloudinaryId) {
+        const extension = String(school.accreditationDocument || "").toLowerCase();
+        const resourceType = extension === ".pdf" ? "raw" : "image";
+        const signedUrl = generateSignedUrl(school.accreditationCloudinaryId, {
+          expirySeconds: 300,
+          resourceType
+        });
+        res.setHeader("Cache-Control", "private, no-store");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        return res.redirect(302, signedUrl);
+      }
+
+      // Backward compatibility for older local uploads that still exist on disk.
       const accreditationDirectory = path.resolve(process.cwd(), "public/uploads/accreditation");
       const documentPath = path.resolve(process.cwd(), school.accreditationDocument);
       const relativePath = path.relative(accreditationDirectory, documentPath);
-
-      // Only serve files stored in the accreditation uploads directory.
       if (!relativePath || relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
         return res.status(403).json({ message: "Invalid verification document location" });
       }
@@ -6104,10 +6134,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.send(document);
     } catch (error: any) {
       if (error?.code === "ENOENT") {
-        return res.status(404).json({ message: "School verification document is no longer available" });
+        return res.status(404).json({ message: "This older verification document is missing from the server. The school will need to upload it again." });
       }
       console.error("Error serving school verification document:", error);
-      return res.status(500).json({ message: "Failed to open school verification document" });
+      res.status(500).json({ message: "Failed to open school verification document" });
     }
   });
 
