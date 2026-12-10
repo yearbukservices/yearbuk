@@ -355,6 +355,7 @@ export const generateSignedUrl = (
     width?: number;
     height?: number;
     crop?: string;
+    resourceType?: 'image' | 'raw' | 'video';
   } = {}
 ): string => {
   const expirySeconds = options.expirySeconds || parseInt(process.env.SIGNED_URL_EXPIRY || '300');
@@ -363,6 +364,7 @@ export const generateSignedUrl = (
   return cloudinary.url(publicId, {
     sign_url: true,
     type: 'authenticated',
+    resource_type: options.resourceType || 'image',
     secure: true,
     expires_at: expiryTimestamp,
     transformation: options.transformation,
