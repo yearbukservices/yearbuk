@@ -1351,6 +1351,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!username || !password || !schoolName || !country || !city || !email || !phoneNumber || !yearFounded) {
         return res.status(400).json({ message: "Missing required fields" });
       }
+
+      // School verification evidence is required before a registration can be submitted.
+      if (!registrationNumber || !registrationNumber.trim()) {
+        if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({ message: "School approval or registration number is required" });
+      }
+      if (!req.file) {
+        return res.status(400).json({ message: "Please upload an official school approval or registration document" });
+      }
+      if (req.file.size > 10 * 1024 * 1024) {
+        await fs.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({ message: "The school verification document must be 10MB or smaller" });
+      }
+      if (!/\\.(pdf|png|jpe?g)$/i.test(req.file.originalname)) {
+        await fs.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({ message: "The verification document must be a PDF, PNG, JPG or JPEG file" });
+      }
       
       // Check if username already exists (reserved for when account is created)
       const existingUser = await storage.getUserByUsername(username);
@@ -1399,7 +1416,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         phoneNumber: phoneNumber, // This maps to phone_number column in DB
         website: website || undefined,
         yearFounded: parseInt(yearFounded),
-        registrationNumber: registrationNumber || undefined,
+        registrationNumber: registrationNumber.trim(),
         accreditationDocument: accreditationDocumentPath || undefined,
         emailVerificationToken: verificationToken,
         emailVerificationTokenExpiresAt: tokenExpiry,
