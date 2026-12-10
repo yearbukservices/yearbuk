@@ -25,6 +25,8 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   isEmailVerified: boolean("is_email_verified").default(false),
   emailVerificationToken: text("email_verification_token"),
   emailVerificationTokenExpiresAt: timestamp("email_verification_token_expires_at"),
+  verificationReminder7SentAt: timestamp("verification_reminder_7_sent_at"),
+  verificationReminder14SentAt: timestamp("verification_reminder_14_sent_at"),
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false), // Require email 2FA at login
   authVersion: integer("auth_version").notNull().default(0), // Increment to invalidate all existing sessions
   twoFactorCode: text("two_factor_code"), // Hashed 6-digit code for 2FA
@@ -67,6 +69,8 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
   isEmailVerified: boolean("is_email_verified").default(false), // Email verification status
   emailVerificationToken: text("email_verification_token"), // Token for email verification
   emailVerificationTokenExpiresAt: timestamp("email_verification_token_expires_at"), // Token expiry
+  verificationReminder7SentAt: timestamp("verification_reminder_7_sent_at"),
+  verificationReminder14SentAt: timestamp("verification_reminder_14_sent_at"),
   activationCode: varchar("activation_code", { length: 12 }), // Alphanumeric code for approved schools
   approvedBy: varchar("approved_by").references((): any => users.id),
   approvedAt: timestamp("approved_at"),
