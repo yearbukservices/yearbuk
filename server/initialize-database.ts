@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { users, schools } from "@shared/schema";
+import { users, schools, organizations, organizationMemberships } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { testDatabaseConnection } from "./database-connection";
 import { initializeDatabaseFallback } from "./render-fallback";
@@ -86,6 +86,89 @@ async function createTestAccountsIfNeeded(db: any) {
   } catch (error) {
     console.error("❌ Failed to create test accounts:", error);
   }
+}
+
+/**
+ * Backfill the canonical organization model from legacy school records.
+ * This is intentionally idempotent: legacy tables remain the source of truth
+ * until the remaining school-keyed routes and screens are migrated.
+ */
+async function backfillLegacySchoolsToOrganizations(db: any) {
+  const legacySchools = await db.select().from(schools);
+  let organizationsLinked = 0;
+  let membershipsCreated = 0;
+
+  for (const school of legacySchools) {
+    const slug = `${school.username}-${school.id.slice(0, 8)}`
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "-");
+
+    let organization = school.organizationId
+      ? (await db.select().from(organizations).where(eq(organizations.id, school.organizationId)).limit(1))[0]
+      : undefined;
+
+    if (!organization) {
+      const admins = await db.select().from(users).where(eq(users.schoolId, school.id));
+      const [created] = await db.insert(organizations).values({
+        slug,
+        organizationType: "school",
+        name: school.name,
+        description: school.aboutDescription,
+        website: school.website,
+        email: school.email,
+        phoneNumber: school.phoneNumber,
+        country: school.country,
+        state: school.state,
+        city: school.city,
+        address: school.address,
+        yearFounded: school.yearFounded,
+        registrationNumber: school.registrationNumber,
+        verificationDocumentId: school.accreditationCloudinaryId,
+        logo: school.logo,
+        coverPhoto: school.coverPhoto,
+        approvalStatus: school.approvalStatus || "pending",
+        emailVerifiedAt: school.isEmailVerified ? new Date() : null,
+        approvedBy: school.approvedBy,
+        approvedAt: school.approvedAt,
+        createdBy: admins[0]?.id || null,
+      }).onConflictDoNothing().returning();
+
+      organization = created || (await db.select().from(organizations)
+        .where(eq(organizations.slug, slug)).limit(1))[0];
+
+      if (organization) {
+        await db.update(schools).set({ organizationId: organization.id })
+          .where(eq(schools.id, school.id));
+        organizationsLinked++;
+      }
+    }
+
+    if (!organization) continue;
+
+    const schoolAdmins = await db.select().from(users).where(eq(users.schoolId, school.id));
+    for (const admin of schoolAdmins) {
+      const existingMemberships = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.userId, admin.id));
+      const alreadyLinked = existingMemberships.some((membership: any) =>
+        membership.organizationId === organization.id
+      );
+      if (alreadyLinked) continue;
+
+      const isApproved = school.approvalStatus === "approved";
+      const [createdMembership] = await db.insert(organizationMemberships).values({
+        organizationId: organization.id,
+        userId: admin.id,
+        role: "owner",
+        status: isApproved ? "active" : "pending",
+        verificationStatus: school.isEmailVerified ? "verified" : "unverified",
+        joinedAt: isApproved ? new Date() : null,
+      }).onConflictDoNothing().returning();
+
+      if (createdMembership) membershipsCreated++;
+    }
+  }
+
+  console.log(`✅ Organization backfill complete: ${organizationsLinked} schools linked, ${membershipsCreated} admin memberships created`);
 }
 
 /**
@@ -179,6 +262,8 @@ export async function initializeDatabase() {
       if (process.env.NODE_ENV === "development" || process.env.CREATE_TEST_ACCOUNTS === "true") {
         await createTestAccountsIfNeeded(db);
       }
+
+      await backfillLegacySchoolsToOrganizations(db);
       
       console.log("✅ Database initialization complete");
       return;
