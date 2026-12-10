@@ -141,9 +141,17 @@ export default function SchoolSignup() {
         }
         break;
         
-      case 4: // Verification Info
-        if (!form.registrationNumber) {
-          setError("Please enter the registration number");
+      case 4: // School Verification
+        if (!form.registrationNumber.trim()) {
+          setError("Please enter the school's approval or registration number");
+          return false;
+        }
+        if (!form.accreditationDocument) {
+          setError("Please upload an official school approval or registration document");
+          return false;
+        }
+        if (form.accreditationDocument.size > 10 * 1024 * 1024) {
+          setError("The verification document must be 10MB or smaller");
           return false;
         }
         break;
@@ -658,53 +666,67 @@ export default function SchoolSignup() {
               </div>
             )}
 
-            {/* Step 4: Verification Info */}
+            {/* Step 4: School Verification */}
             {currentStep === 4 && (
               <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-blue-50 border-b pb-2">Verification Information</h3>
-                
+                <h3 className="text-lg font-semibold text-blue-50 border-b border-white/20 pb-2">School Verification</h3>
+                <p className="text-sm text-blue-50/90">
+                  Provide the school's official approval details so Yearbuk can confirm that it is a recognised educational institution.
+                </p>
+
                 <div>
-                  <Label className="text-sm font-medium text-blue-50">Registration Number</Label><Label className="text-sm font-medium text-red-500"> *</Label>
+                  <Label className="text-sm font-medium text-blue-50">School Approval / Registration Number</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                   <Input
                     type="text"
                     value={form.registrationNumber}
                     onChange={(e) => handleFormChange('registrationNumber', e.target.value)}
                     required
-                    placeholder=""
+                    placeholder="Enter the number shown on the school's approval document"
                     className="mt-1 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
                     data-testid="input-registration-number"
                   />
+                  <p className="mt-1 text-xs text-blue-50/80">
+                    Use the number issued by the relevant State Ministry of Education or education authority. Requirements vary by location.
+                  </p>
                 </div>
 
                 <div>
-                  <Label className="text-sm font-medium text-white">Proof of Accreditation (Optional)</Label>
+                  <Label className="text-sm font-medium text-blue-50">Official School Approval Document</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                   <div className="mt-1">
                     <div className="flex items-center justify-center w-full">
-                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-white/10 hover:bg-gray-100 backdrop-blur-lg">
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                      <label className="flex flex-col items-center justify-center w-full min-h-32 px-4 border-2 border-white/30 border-dashed rounded-lg cursor-pointer bg-white/10 hover:bg-white/15 backdrop-blur-lg transition-colors">
+                        <div className="flex flex-col items-center justify-center py-5 text-center">
                           <Upload className="w-8 h-8 mb-2 text-white" />
                           <p className="mb-2 text-sm text-white">
-                            <span className="font-semibold text-white">Click to upload</span> accreditation document
+                            <span className="font-semibold">Click to upload</span> approval document
                           </p>
-                          <p className="text-xs text-blue-50">PDF, PNG, JPG or JPEG (MAX. 10MB)</p>
+                          <p className="text-xs text-blue-50">PDF, PNG, JPG or JPEG · Maximum 10MB</p>
                         </div>
                         <input
                           type="file"
-                          className="hidden "
+                          className="hidden"
                           accept=".pdf,.png,.jpg,.jpeg"
                           onChange={(e) => {
                             const file = e.target.files?.[0] || null;
                             handleFormChange('accreditationDocument', file);
+                            if (file && file.size > 10 * 1024 * 1024) {
+                              setError("The verification document must be 10MB or smaller");
+                            } else {
+                              setError("");
+                            }
                           }}
                           data-testid="input-accreditation-document"
                         />
                       </label>
                     </div>
                     {form.accreditationDocument && (
-                      <p className="mt-2 text-sm text-green-600">
+                      <p className="mt-2 text-sm text-green-300">
                         Selected: {form.accreditationDocument.name}
                       </p>
                     )}
+                    <p className="mt-2 text-xs text-blue-50/80">
+                      Upload the school's approval or registration certificate/letter. A provisional approval letter is acceptable if that is the document currently issued to the school.
+                    </p>
                   </div>
                 </div>
               </div>
