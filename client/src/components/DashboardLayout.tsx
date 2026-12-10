@@ -197,7 +197,16 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
   
 
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
-  const [user, setUser] = useState<UserType | null>(null);
+  // Initialise from the existing session immediately so route changes do not
+  // briefly unmount the dashboard while the effect below reads localStorage.
+  const [user, setUser] = useState<UserType | null>(() => {
+    try {
+      const userData = localStorage.getItem("user");
+      return userData ? JSON.parse(userData) as UserType : null;
+    } catch {
+      return null;
+    }
+  });
   const { toast } = useToast();
 
   useEffect(() => {
@@ -212,9 +221,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     try {
       const parsedUser = JSON.parse(userData);
       console.log('DashboardLayout - Parsed user:', parsedUser);
-      setUser(parsedUser);
+      setUser(currentUser => currentUser?.id === parsedUser.id ? currentUser : parsedUser);
     } catch (error) {
       console.error('DashboardLayout - Failed to parse user data:', error);
+      setUser(null);
       setLocation("/home");
     }
   }, [setLocation]);
@@ -387,7 +397,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showHamburgerMenu]);
 
-  if (!user) return null;
+  if (!user) return <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900" />;
 
   return (
     <div className="dashboard-shell min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
