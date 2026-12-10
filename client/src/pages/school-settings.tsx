@@ -3502,7 +3502,7 @@ export default function SchoolSettings() {
 
       {/* 2FA verification dialog */}
       <AlertDialog open={showSecurityTwoFactorDialog} onOpenChange={(open) => { if (!open && !isVerifyingTwoFactor) { setShowSecurityTwoFactorDialog(false); setSecurityTwoFactorCode(""); } }}>
-        <AlertDialogContent className="bg-gradient-to-br from-blue-900/95 to-purple-900/95 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <AlertDialogContent className="bg-gradient-to-br from-slate-900/95 via-blue-900/95 to-indigo-900/95 text-white shadow-2xl backdrop-blur-xl border border-white/20">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Enter verification code</AlertDialogTitle>
             <AlertDialogDescription className="text-white/80">
