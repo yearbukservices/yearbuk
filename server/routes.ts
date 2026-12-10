@@ -1074,6 +1074,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Canonical memberships let one User participate in multiple organizations.
+  app.get("/api/me/organizations", requireAuth, async (req: any, res) => {
+    try {
+      const memberships = await db.select({
+        membershipId: organizationMemberships.id,
+        organizationId: organizations.id,
+        slug: organizations.slug,
+        name: organizations.name,
+        organizationType: organizations.organizationType,
+        approvalStatus: organizations.approvalStatus,
+        role: organizationMemberships.role,
+        membershipStatus: organizationMemberships.status,
+        verificationStatus: organizationMemberships.verificationStatus,
+        joinedAt: organizationMemberships.joinedAt,
+      })
+      .from(organizationMemberships)
+      .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
+      .where(eq(organizationMemberships.userId, req.user.id));
+
+      res.json({ organizations: memberships });
+    } catch (error) {
+      console.error("Error fetching user organization memberships:", error);
+      res.status(500).json({ message: "Could not load your organizations" });
+    }
+  });
+
+  // Users can request membership without creating a second account.
+  app.post("/api/organizations/:organizationId/membership-request", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      const [organization] = await db.select().from(organizations)
+        .where(eq(organizations.id, organizationId)).limit(1);
+
+      if (!organization || organization.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved organization not found" });
+      }
+
+      const [existingMembership] = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.userId, req.user.id));
+
+      if (existingMembership?.organizationId === organizationId) {
+        return res.status(409).json({ message: "You already have a membership record for this organization" });
+      }
+
+      await db.insert(organizationMemberships).values({
+        organizationId,
+        userId: req.user.id,
+        role: "member",
+        status: "pending",
+        verificationStatus: "unverified",
+      });
+
+      res.status(201).json({ message: "Membership request submitted for organization review" });
+    } catch (error) {
+      console.error("Error requesting organization membership:", error);
+      res.status(500).json({ message: "Could not submit membership request" });
+    }
+  });
+
   app.post("/api/auth/signup", async (req, res) => {
     try {
       const { username, password, userType, firstName, middleName, lastName, dateOfBirth, email, phoneNumber } = req.body;
