@@ -106,7 +106,7 @@ export default function VerifyEmail() {
                     {message}
                   </AlertDescription>
                 </Alert>
-                <p className="text-green-200 text-sm">Redirecting to login page...</p>
+                <p className="text-green-200 text-sm">{isSchoolVerification ? "Taking you to your pending approval page..." : "Redirecting to login page..."}</p>
               </div>
             ) : (
               <div className="text-center py-8 animate-fade-in">
