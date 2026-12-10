@@ -1145,6 +1145,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Organization owners/admins review membership requests; global User identity is unchanged.
+  app.get("/api/organizations/:organizationId/membership-requests", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      const memberships = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.userId, req.user.id));
+      const canManage = memberships.some((membership: any) =>
+        membership.organizationId === organizationId &&
+        membership.status === "active" &&
+        ["owner", "admin"].includes(membership.role)
+      );
+      if (!canManage) return res.status(403).json({ message: "Organization administrator access required" });
+
+      const requests = await db.select({
+        membershipId: organizationMemberships.id,
+        userId: users.id,
+        username: users.username,
+        fullName: users.fullName,
+        profileImage: users.profileImage,
+        email: users.email,
+        role: organizationMemberships.role,
+        status: organizationMemberships.status,
+        verificationStatus: organizationMemberships.verificationStatus,
+        requestedAt: organizationMemberships.createdAt,
+      })
+      .from(organizationMemberships)
+      .innerJoin(users, eq(organizationMemberships.userId, users.id))
+      .where(eq(organizationMemberships.organizationId, organizationId));
+
+      res.json({ requests });
+    } catch (error) {
+      console.error("Error loading organization membership requests:", error);
+      res.status(500).json({ message: "Could not load membership requests" });
+    }
+  });
+
+  app.patch("/api/organizations/:organizationId/memberships/:membershipId", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId, membershipId } = req.params;
+      const nextStatus = req.body?.status;
+      if (!["active", "rejected"].includes(nextStatus)) {
+        return res.status(400).json({ message: "Membership status must be active or rejected" });
+      }
+
+      const callerMemberships = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.userId, req.user.id));
+      const canManage = callerMemberships.some((membership: any) =>
+        membership.organizationId === organizationId &&
+        membership.status === "active" &&
+        ["owner", "admin"].includes(membership.role)
+      );
+      if (!canManage) return res.status(403).json({ message: "Organization administrator access required" });
+
+      const [targetMembership] = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.id, membershipId)).limit(1);
+      if (!targetMembership || targetMembership.organizationId !== organizationId) {
+        return res.status(404).json({ message: "Membership request not found" });
+      }
+
+      const [updatedMembership] = await db.update(organizationMemberships)
+        .set({
+          status: nextStatus,
+          joinedAt: nextStatus === "active" ? new Date() : null,
+        })
+        .where(eq(organizationMemberships.id, membershipId))
+        .returning();
+
+      res.json({ membership: updatedMembership });
+    } catch (error) {
+      console.error("Error reviewing organization membership:", error);
+      res.status(500).json({ message: "Could not update membership" });
+    }
+  });
+
   app.post("/api/auth/signup", async (req, res) => {
     try {
       const { username, password, firstName, middleName, lastName, dateOfBirth, email, phoneNumber } = req.body;
