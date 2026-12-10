@@ -12,7 +12,6 @@ export default function PendingApprovalPage() {
   const [, setLocation] = useLocation();
   const params = new URLSearchParams(window.location.search);
   const schoolId = params.get("schoolId") || "";
-  const registeredUsername = params.get("username") || "";
   const [showDeleteForm, setShowDeleteForm] = useState(false);
   const [deletionCode, setDeletionCode] = useState("");
   const [isSendingCode, setIsSendingCode] = useState(false);
