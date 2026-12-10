@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 
 interface User {
   id: string;
-  userType: "school" | "viewer" | "super_admin";
+  userType: "school" | "viewer" | "user" | "super_admin"; // school/viewer retained for legacy compatibility
   role?: string;
   username: string;
   email: string;
