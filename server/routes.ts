@@ -1364,7 +1364,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await fs.unlink(req.file.path).catch(() => {});
         return res.status(400).json({ message: "The school verification document must be 10MB or smaller" });
       }
-      if (!/\\.(pdf|png|jpe?g)$/i.test(req.file.originalname)) {
+      if (!/\.(pdf|png|jpe?g)$/i.test(req.file.originalname)) {
         await fs.unlink(req.file.path).catch(() => {});
         return res.status(400).json({ message: "The verification document must be a PDF, PNG, JPG or JPEG file" });
       }
