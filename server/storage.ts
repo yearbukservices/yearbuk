@@ -266,6 +266,7 @@ export interface IStorage {
   getAllAlumniRequests(): Promise<AlumniRequest[]>;
   getUserById(id: string): Promise<User | undefined>;
   deleteUser(id: string): Promise<boolean>;
+  deleteUnverifiedViewer(userId: string): Promise<boolean>;
   deleteViewerAccount(userId: string): Promise<boolean>;
   deleteSchool(id: string): Promise<boolean>;
   updateUserRole(id: string, userType: string): Promise<User | undefined>;
@@ -3024,6 +3025,57 @@ export class DatabaseStorage implements IStorage {
   async deleteUser(id: string): Promise<boolean> {
     const result = await db.delete(users).where(eq(users.id, id)).returning();
     return Array.isArray(result) && result.length > 0;
+  }
+
+  // Permanently remove a viewer who never verified their email. This is a hard
+  // deletion (not the anonymized account-deletion flow used by active viewers).
+  async deleteUnverifiedViewer(userId: string): Promise<boolean> {
+    return await db.transaction(async (tx) => {
+      const [user] = await tx
+        .select({ id: users.id, userType: users.userType, isEmailVerified: users.isEmailVerified })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      // Recheck eligibility inside the transaction to avoid deleting an account
+      // that completed verification while the scheduled job was running.
+      if (!user || user.userType !== "viewer" || user.isEmailVerified) return false;
+
+      const ownedMemories = await tx
+        .select({ id: memories.id })
+        .from(memories)
+        .where(eq(memories.userId, userId));
+      const memoryIds = ownedMemories.map((memory) => memory.id);
+      const ownedRequests = await tx
+        .select({ id: alumniRequests.id })
+        .from(alumniRequests)
+        .where(eq(alumniRequests.userId, userId));
+      const requestIds = ownedRequests.map((request) => request.id);
+
+      if (memoryIds.length > 0) {
+        await tx.delete(photoTags).where(inArray(photoTags.memoryId, memoryIds));
+        await tx.delete(memories).where(inArray(memories.id, memoryIds));
+      }
+      await tx.delete(photoTags).where(eq(photoTags.taggedUserId, userId));
+      if (requestIds.length > 0) {
+        await tx.delete(alumniBadges).where(inArray(alumniBadges.alumniRequestId, requestIds));
+      }
+      await tx.delete(alumniBadges).where(eq(alumniBadges.userId, userId));
+      await tx.delete(alumniRequests).where(eq(alumniRequests.userId, userId));
+      await tx.delete(alumniRequestBlocks).where(eq(alumniRequestBlocks.userId, userId));
+      await tx.delete(notifications).where(eq(notifications.userId, userId));
+      await tx.delete(recentSearches).where(eq(recentSearches.userId, userId));
+      await tx.delete(viewerYearPurchases).where(eq(viewerYearPurchases.userId, userId));
+      await tx.delete(cartItems).where(eq(cartItems.userId, userId));
+      await tx.delete(loginActivity).where(eq(loginActivity.userId, userId));
+      await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
+      await tx.delete(paymentRecords).where(eq(paymentRecords.userId, userId));
+      await tx.update(alumniRequests).set({ reviewedBy: null }).where(eq(alumniRequests.reviewedBy, userId));
+      await tx.update(yearbookCodes).set({ usedBy: null, usedAt: null }).where(eq(yearbookCodes.usedBy, userId));
+
+      const deleted = await tx.delete(users).where(eq(users.id, userId)).returning({ id: users.id });
+      return deleted.length > 0;
+    });
   }
   async deleteViewerAccount(userId: string): Promise<boolean> {
     const existingUser = await db
