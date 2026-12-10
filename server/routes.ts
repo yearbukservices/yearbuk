@@ -8,7 +8,7 @@ import * as fsSync from "fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { storage } from "./storage";
-import { insertUserSchema, insertSchoolSchema, insertMemorySchema, insertPublicUploadLinkSchema, insertSchoolGalleryImageSchema, insertRecentSearchSchema, passwordResetTokens, users, schools, yearbooks, yearbookPages, tableOfContents } from "@shared/schema";
+import { insertUserSchema, insertSchoolSchema, insertMemorySchema, insertPublicUploadLinkSchema, insertSchoolGalleryImageSchema, insertRecentSearchSchema, passwordResetTokens, users, schools, organizations, organizationMemberships, yearbooks, yearbookPages, tableOfContents } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import crypto from "crypto";
 
@@ -6192,16 +6192,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const user = await storage.createUser({
           username: adminCredentials.username,
           password: adminCredentials.password,
-          userType: "school",
+          userType: "school", // Legacy compatibility while school dashboard routes are migrated
+          role: "user", // Global account identity is a User; admin authority is organization-scoped
           firstName: adminCredentials.firstName,
           lastName: adminCredentials.lastName,
-          dateOfBirth: "1970-01-01", // Default date for school admin accounts
+          dateOfBirth: "1970-01-01", // Legacy school registration does not collect admin DOB
           email: school.email,
-          phoneNumber: school.phoneNumber, // Copy phone number from school record
+          phoneNumber: school.phoneNumber,
           profileImage: null,
-          schoolId: school.id, // Link the user to the school
+          schoolId: school.id, // Legacy relation retained for existing school-owned features
         });
-        
+
+        // Create the canonical Organization and attach the administrator through
+        // a membership role. The legacy School record remains during migration.
+        const [organization] = await db.insert(organizations).values({
+          slug: `${school.username}-${school.id.slice(0, 8)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
+          organizationType: "school",
+          name: school.name,
+          email: school.email,
+          phoneNumber: school.phoneNumber,
+          country: school.country,
+          state: school.state,
+          city: school.city,
+          address: school.address,
+          yearFounded: school.yearFounded,
+          registrationNumber: school.registrationNumber,
+          verificationDocumentId: school.accreditationCloudinaryId,
+          logo: school.logo,
+          coverPhoto: school.coverPhoto,
+          approvalStatus: "approved",
+          emailVerifiedAt: new Date(),
+          approvedBy: req.superAdmin.id,
+          approvedAt: new Date(),
+          createdBy: user.id,
+        }).returning();
+
+        await db.insert(organizationMemberships).values({
+          organizationId: organization.id,
+          userId: user.id,
+          role: "owner",
+          status: "active",
+          verificationStatus: "verified",
+          joinedAt: new Date(),
+        });
+
+        await db.update(schools).set({ organizationId: organization.id }).where(eq(schools.id, school.id));
+
         // Clear the temporary credentials after creating the account
         await storage.clearTempAdminCredentials(schoolId);
         
