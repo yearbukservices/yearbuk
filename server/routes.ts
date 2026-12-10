@@ -6362,6 +6362,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           slug: `${school.username}-${school.id.slice(0, 8)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
           organizationType: "school",
           name: school.name,
+          description: school.aboutDescription,
+          website: school.website,
           email: school.email,
           phoneNumber: school.phoneNumber,
           country: school.country,
