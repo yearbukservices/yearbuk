@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useLocation, useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info, GraduationCap, Star } from "lucide-react";
+import { Info } from "lucide-react";
+import logoImage from "@assets/logo_background_null.png";
 
 export default function VerifyEmail() {
   const [location] = useLocation();
@@ -71,14 +72,11 @@ export default function VerifyEmail() {
           {/* Header */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-8 text-center">
             <div className="flex items-center justify-center mb-4">
-              <div className="relative">
-                <div className="w-20 h-20 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
-                  <GraduationCap className="text-white w-10 h-10" />
-                </div>
-                <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-400 rounded-full flex items-center justify-center">
-                  <Star className="text-yellow-800 w-3 h-3" />
-                </div>
-              </div>
+              <img
+                src={logoImage}
+                alt="Yearbuk logo"
+                className="h-16 w-16 object-contain"
+              />
             </div>
             <h1 className="text-3xl font-bold text-white">Email Verification</h1>
           </div>
