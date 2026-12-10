@@ -328,6 +328,50 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Dynamic XML sitemap: include only approved school profiles and published
+  // yearbooks that still have pages. Keep private dashboards and account routes out.
+  app.get("/sitemap.xml", async (_req, res) => {
+    try {
+      const approvedSchools = await db
+        .select({ id: schools.id, username: schools.username })
+        .from(schools)
+        .where(eq(schools.approvalStatus, "approved"));
+
+      const publicUrls = ["https://www.yearbuk.com/"];
+      const publishedYearbooksBySchool = await Promise.all(
+        approvedSchools.map(async (school) => ({
+          school,
+          yearbooks: await storage.getAllPublishedYearbooks(school.id),
+        }))
+      );
+
+      for (const { school, yearbooks: publishedYearbooks } of publishedYearbooksBySchool) {
+        publicUrls.push(
+          `https://www.yearbuk.com/${encodeURIComponent(school.username)}`
+        );
+
+        for (const yearbook of publishedYearbooks) {
+          publicUrls.push(
+            `https://www.yearbuk.com/yearbook/${encodeURIComponent(school.id)}/${yearbook.year}`
+          );
+        }
+      }
+
+      const xmlEscape = (value: string) =>
+        value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+      const urlEntries = publicUrls
+        .map((url) => `  <url><loc>${xmlEscape(url)}</loc></url>`)
+        .join("\n");
+      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries}\n</urlset>\n`;
+
+      res.status(200).type("application/xml; charset=utf-8").send(sitemap);
+    } catch (error) {
+      console.error("Error generating sitemap:", error);
+      res.status(500).type("text/plain").send("Unable to generate sitemap");
+    }
+  });
+
   // Deleted viewer tombstones cannot use stale bearer IDs after account removal.
   app.use("/api", async (req, res, next) => {
     try {
