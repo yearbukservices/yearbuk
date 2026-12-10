@@ -1498,7 +1498,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/auth/pending-school-registration", async (req, res) => {
     try {
       const { schoolId, code } = req.body || {};
-      if (typeof schoolId !== "string" || !schoolId.trim() || typeof code !== "string" || !/^\\d{6}$/.test(code)) {
+      if (typeof schoolId !== "string" || !schoolId.trim() || typeof code !== "string" || !/^\d{6}$/.test(code)) {
         return res.status(400).json({ message: "Enter the 6-digit code sent to your registered email." });
       }
       const school = await storage.getSchoolById(schoolId);
