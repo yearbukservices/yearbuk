@@ -1478,6 +1478,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         deletionCodeHash: crypto.createHash("sha256").update(code).digest("hex"),
         deletionCodeExpiresAt: new Date(now + 5 * 60_000).toISOString(),
         deletionCodeSentAt: now,
+        deletionCodeAttempts: 0,
       };
       await db.update(schools).set({ tempAdminCredentials: updatedCredentials }).where(eq(schools.id, school.id));
       const emailHtml = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1f2937"><h2>Confirm Yearbuk account deletion</h2><p>Use this code to confirm the permanent deletion of your pending school registration:</p><div style="font-size:30px;font-weight:bold;letter-spacing:8px;padding:18px;background:#f3f4f6;text-align:center;border-radius:8px">${code}</div><p>This code expires in 5 minutes. If you did not request this, you can ignore this email.</p></div>`;
@@ -1511,7 +1512,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!credentials.deletionCodeHash || !Number.isFinite(expiresAt) || Date.now() > expiresAt) {
         return res.status(400).json({ message: "The verification code has expired. Request a new one." });
       }
+      if (Number(credentials.deletionCodeAttempts || 0) >= 5) {
+        return res.status(429).json({ message: "Too many incorrect attempts. Request a new verification code." });
+      }
       if (storedHash.length !== suppliedHash.length || !crypto.timingSafeEqual(storedHash, suppliedHash)) {
+        await db.update(schools).set({
+          tempAdminCredentials: { ...credentials, deletionCodeAttempts: Number(credentials.deletionCodeAttempts || 0) + 1 }
+        }).where(eq(schools.id, school.id));
         return res.status(401).json({ message: "The verification code is incorrect." });
       }
       const accreditationDocument = school.accreditationDocument;
