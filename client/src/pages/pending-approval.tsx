@@ -37,7 +37,7 @@ export default function PendingApprovalPage() {
   };
 
   const handleDeleteRegistration = async () => {
-    if (!schoolId || !/^\\d{6}$/.test(deletionCode)) {
+    if (!schoolId || !/^\d{6}$/.test(deletionCode)) {
       setDeleteError("Enter the 6-digit verification code sent to your email.");
       return;
     }
@@ -211,7 +211,7 @@ export default function PendingApprovalPage() {
                                 autoComplete="one-time-code"
                                 maxLength={6}
                                 value={deletionCode}
-                                onChange={(event) => setDeletionCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                                onChange={(event) => setDeletionCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                                 placeholder="Enter 6-digit code"
                                 className="border-white/20 bg-white/10 text-white placeholder:text-white/40"
                               />
