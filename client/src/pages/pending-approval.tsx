@@ -11,7 +11,7 @@ import logoImage from "@assets/logo_background_null.png";
 export default function PendingApprovalPage() {
   const [, setLocation] = useLocation();
   const params = new URLSearchParams(window.location.search);
-  const schoolId = params.get("schoolId") || "";
+  const schoolId = params.get("schoolId") || localStorage.getItem("pendingSchoolId") || "";
   const [showDeleteForm, setShowDeleteForm] = useState(false);
   const [deletionCode, setDeletionCode] = useState("");
   const [isSendingCode, setIsSendingCode] = useState(false);
@@ -47,6 +47,7 @@ export default function PendingApprovalPage() {
       await apiRequest("DELETE", "/api/auth/pending-school-registration", { schoolId, code: deletionCode });
       localStorage.removeItem("user");
       localStorage.removeItem("superAdminToken");
+      localStorage.removeItem("pendingSchoolId");
       window.dispatchEvent(new Event("userChanged"));
       setLocation("/login");
     } catch (error: any) {
@@ -170,7 +171,7 @@ export default function PendingApprovalPage() {
                   </p>
                 </div>
 
-                {schoolId && (
+                {(
                   <div className="mt-6 border-t border-white/10 pt-5">
                     {!showDeleteForm ? (
                       <div className="text-center space-y-3">
@@ -180,13 +181,22 @@ export default function PendingApprovalPage() {
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={() => setShowDeleteForm(true)}
-                          className="w-full border-red-400/40 bg-red-500/5 text-red-300 hover:bg-red-500/15 hover:text-red-200"
+                          onClick={() => {
+                            setShowDeleteForm(true);
+                            if (!schoolId) setDeleteError("We couldn't identify this registration. Please reopen the school email verification link or contact support@yearbuk.com.");
+                          }}
+                          disabled={!schoolId}
+                          className="w-full border-red-400/40 bg-red-500/5 text-red-300 hover:bg-red-500/15 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-60"
                           data-testid="button-delete-pending-registration"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete Registration
                         </Button>
+                        {!schoolId && (
+                          <p className="text-xs text-amber-300/90">
+                            Registration details could not be loaded. Reopen your school verification email link to enable deletion.
+                          </p>
+                        )}
                       </div>
                     ) : (
                       <div className="space-y-3 rounded-lg border border-red-400/20 bg-red-500/5 p-4">
