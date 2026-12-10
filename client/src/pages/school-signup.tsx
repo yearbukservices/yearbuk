@@ -41,7 +41,7 @@ export default function SchoolSignup() {
   
   // Form state - All steps combined
   const [form, setForm] = useState({
-    // Step 1: School Info
+    // Step 1: Organization Info
     schoolName: "",
     yearFounded: "",
     website: "",
@@ -102,9 +102,9 @@ export default function SchoolSignup() {
     setError("");
     
     switch (step) {
-      case 1: // School Info
+      case 1: // Organization Info
         if (!form.schoolName || !form.yearFounded) {
-          setError("Please fill in all required fields for school information");
+          setError("Please fill in all required fields for organization information");
           return false;
         }
         const yearFounded = parseInt(form.yearFounded);
@@ -141,9 +141,9 @@ export default function SchoolSignup() {
         }
         break;
         
-      case 4: // School Verification
+      case 4: // Organization Verification
         if (!form.registrationNumber.trim()) {
-          setError("Please enter the school's approval or registration number");
+          setError("Please enter the organization's approval or registration number");
           return false;
         }
         if (!form.accreditationDocument) {
@@ -251,7 +251,7 @@ export default function SchoolSignup() {
         toast({
           className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
           title: "Registration Submitted!",
-          description: "Your school registration has been submitted for approval.",
+          description: "Your organization registration has been submitted for approval.",
         });
       } else {
         setError(data.message || "Registration failed");
@@ -313,7 +313,7 @@ export default function SchoolSignup() {
         ))}
       </div>
       <div className="hidden sm:flex justify-between mt-2 text-xs text-white">
-        <span>School Info</span>
+        <span>Organization Info</span>
         <span>Location</span>
         <span>Contact</span>
         {!BETA_VERSION && <span>Verification</span>}
@@ -353,7 +353,7 @@ export default function SchoolSignup() {
           <CardContent className="space-y-4">
             <Alert className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
               <AlertDescription className="text-blue-50">
-                Please check your email and click the verification link to complete your registration. After verification, your school registration will be reviewed by our administrators (3-5 business days).
+                Please check your email and click the verification link to complete your registration. After verification, your organization registration will be reviewed by our administrators (3-5 business days).
               </AlertDescription>
             </Alert>
 
@@ -396,7 +396,7 @@ export default function SchoolSignup() {
           <CardDescription
             className="text-white">
             Step {displayStep} of {totalSteps}: {
-              currentStep === 1 ? "School Information" :
+              currentStep === 1 ? "Organization Information" :
               currentStep === 2 ? "Location Details" :
               currentStep === 3 ? "Contact Information" :
               currentStep === 4 ? "Verification Documents" :
@@ -415,13 +415,13 @@ export default function SchoolSignup() {
           )}
 
           <form onSubmit={handleSubmit}>
-            {/* Step 1: School Info */}
+            {/* Step 1: Organization Info */}
             {currentStep === 1 && (
               <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white border-b border-white/20 pb-2">School Information</h3>
+                <h3 className="text-lg font-semibold text-white border-b border-white/20 pb-2">Organization Information</h3>
                 
                 <div>
-                  <Label className="text-sm font-medium text-white">School Name</Label><Label className="text-sm font-medium text-red-500"> *</Label>
+                  <Label className="text-sm font-medium text-white">Organization Name</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                   <Input
                     type="text"
                     value={form.schoolName}
@@ -666,10 +666,10 @@ export default function SchoolSignup() {
               </div>
             )}
 
-            {/* Step 4: School Verification */}
+            {/* Step 4: Organization Verification */}
             {currentStep === 4 && (
               <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-blue-50 border-b border-white/20 pb-2">School Verification</h3>
+                <h3 className="text-lg font-semibold text-blue-50 border-b border-white/20 pb-2">Organization Verification</h3>
                 <p className="text-sm text-blue-50/90">
                   Provide the school's official approval details so Yearbuk can confirm that it is a recognised educational institution.
                 </p>
