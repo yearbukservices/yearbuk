@@ -36,8 +36,11 @@ export default function VerifyEmail() {
           setSuccess(true);
           setMessage(data.message);
           
-          const destination = isSchoolVerification && data.schoolId && data.username
-            ? "/pending-approval?schoolId=" + encodeURIComponent(data.schoolId) + "&username=" + encodeURIComponent(data.username)
+          if (isSchoolVerification && data.schoolId) {
+            localStorage.setItem("pendingSchoolId", String(data.schoolId));
+          }
+          const destination = isSchoolVerification
+            ? "/pending-approval" + (data.schoolId ? "?schoolId=" + encodeURIComponent(data.schoolId) : "")
             : "/login";
           setTimeout(() => {
             setLocation(destination);
