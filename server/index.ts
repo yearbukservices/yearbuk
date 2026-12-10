@@ -126,7 +126,7 @@ app.get("/api/alumni-badges/:userId", async (req, res) => {
           <h2 style="color:#123b70;margin:0 0 18px;">Complete your Yearbuk registration</h2>
           <p>Hello ${name || "there"},</p>
           <p>Your Yearbuk registration is still waiting for email verification. ${deadlineText}</p>
-          <p>Please use the verification link in the original email, or request a fresh link from the Yearbuk verification page.</p>
+          <p>Please use the verification link in the original email. If it has expired, contact Yearbuk support for assistance.</p>
           <p>If you do not verify within 30 days of creating your account, your unverified registration and its associated registration data will be permanently deleted.</p>
           <p style="margin-top:28px;">— The Yearbuk Team</p>
         </div>`;
@@ -145,7 +145,7 @@ app.get("/api/alumni-badges/:userId", async (req, res) => {
 
         if (age >= DELETE_AFTER) {
           try {
-            const deleted = await storage.deleteUser(user.id);
+            const deleted = await storage.deleteUnverifiedViewer(user.id);
             if (deleted) console.log(`Deleted unverified viewer registration ${user.id} after 30 days.`);
           } catch (error) {
             console.error(`Could not delete unverified viewer registration ${user.id}; it will be retried:`, error);
