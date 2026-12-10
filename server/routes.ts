@@ -1147,7 +1147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/auth/signup", async (req, res) => {
     try {
-      const { username, password, userType, firstName, middleName, lastName, dateOfBirth, email, phoneNumber } = req.body;
+      const { username, password, firstName, middleName, lastName, dateOfBirth, email, phoneNumber } = req.body;
       
       // Require email for verification
       if (!email || !email.trim()) {
@@ -1180,7 +1180,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.createUser({
         username: username.toLowerCase(),
         password: hashedPassword,
-        userType,
+        userType: "viewer", // Legacy classification retained for compatibility; this is a regular User identity
+        role: "user",
         firstName: formatTitleCase(firstName),
         middleName: middleName ? formatTitleCase(middleName) : undefined,
         lastName: formatTitleCase(lastName),
