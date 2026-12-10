@@ -8,7 +8,7 @@ import * as fsSync from "fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { storage } from "./storage";
-import { insertUserSchema, insertSchoolSchema, insertMemorySchema, insertPublicUploadLinkSchema, insertSchoolGalleryImageSchema, insertRecentSearchSchema, passwordResetTokens, users, yearbooks, yearbookPages, tableOfContents } from "@shared/schema";
+import { insertUserSchema, insertSchoolSchema, insertMemorySchema, insertPublicUploadLinkSchema, insertSchoolGalleryImageSchema, insertRecentSearchSchema, passwordResetTokens, users, schools, yearbooks, yearbookPages, tableOfContents } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import crypto from "crypto";
 
@@ -1455,23 +1455,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Allow a verified school to cancel its own registration while it is awaiting review.
-  // Re-check the temporary credentials; a school ID alone is never sufficient.
-  app.delete("/api/auth/pending-school-registration", async (req, res) => {
+  // Send a short-lived email code before a pending school registration can be deleted.
+  app.post("/api/auth/pending-school-registration/request-deletion-code", async (req, res) => {
     try {
-      const { schoolId, username, password } = req.body || {};
-      if (typeof schoolId !== "string" || !schoolId.trim() || typeof username !== "string" || !username.trim() || typeof password !== "string" || !password) {
-        return res.status(400).json({ message: "Please enter your username and password to confirm deletion." });
+      const { schoolId } = req.body || {};
+      if (typeof schoolId !== "string" || !schoolId.trim()) {
+        return res.status(400).json({ message: "A valid school registration is required." });
       }
       const school = await storage.getSchoolById(schoolId);
       if (!school || school.approvalStatus !== "pending" || !school.isEmailVerified) {
         return res.status(404).json({ message: "This pending school registration could not be found." });
       }
-      const credentials = school.tempAdminCredentials as any;
-      const usernameMatches = username.trim().toLowerCase() === school.username.trim().toLowerCase() && username.trim().toLowerCase() === String(credentials?.username || "").trim().toLowerCase();
-      const passwordMatches = credentials?.password ? await comparePassword(password, credentials.password) : false;
-      if (!usernameMatches || !passwordMatches) {
-        return res.status(401).json({ message: "The username or password is incorrect." });
+      const credentials = (school.tempAdminCredentials || {}) as any;
+      const now = Date.now();
+      const lastSentAt = Number(credentials.deletionCodeSentAt || 0);
+      if (lastSentAt && now - lastSentAt < 60_000) {
+        return res.status(429).json({ message: "Please wait before requesting another code." });
+      }
+      const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
+      const updatedCredentials = {
+        ...credentials,
+        deletionCodeHash: crypto.createHash("sha256").update(code).digest("hex"),
+        deletionCodeExpiresAt: new Date(now + 5 * 60_000).toISOString(),
+        deletionCodeSentAt: now,
+      };
+      await db.update(schools).set({ tempAdminCredentials: updatedCredentials }).where(eq(schools.id, school.id));
+      const emailHtml = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1f2937"><h2>Confirm Yearbuk account deletion</h2><p>Use this code to confirm the permanent deletion of your pending school registration:</p><div style="font-size:30px;font-weight:bold;letter-spacing:8px;padding:18px;background:#f3f4f6;text-align:center;border-radius:8px">${code}</div><p>This code expires in 5 minutes. If you did not request this, you can ignore this email.</p></div>`;
+      const emailResult = await sendEmail(school.email, "Your Yearbuk account deletion code", emailHtml);
+      if (emailResult?.error) {
+        console.error("Pending school deletion code email failed:", emailResult.error);
+        return res.status(500).json({ message: "We couldn't send the verification code. Please try again." });
+      }
+      return res.json({ message: "A 6-digit confirmation code has been sent to your registered school email." });
+    } catch (error) {
+      console.error("Pending school deletion code request error:", error);
+      return res.status(500).json({ message: "We couldn't send the verification code. Please try again." });
+    }
+  });
+
+  // A valid email code is required to permanently remove a pending school registration.
+  app.delete("/api/auth/pending-school-registration", async (req, res) => {
+    try {
+      const { schoolId, code } = req.body || {};
+      if (typeof schoolId !== "string" || !schoolId.trim() || typeof code !== "string" || !/^\\d{6}$/.test(code)) {
+        return res.status(400).json({ message: "Enter the 6-digit code sent to your registered email." });
+      }
+      const school = await storage.getSchoolById(schoolId);
+      if (!school || school.approvalStatus !== "pending" || !school.isEmailVerified) {
+        return res.status(404).json({ message: "This pending school registration could not be found." });
+      }
+      const credentials = (school.tempAdminCredentials || {}) as any;
+      const expiresAt = Date.parse(credentials.deletionCodeExpiresAt || "");
+      const suppliedHash = crypto.createHash("sha256").update(code).digest();
+      const storedHash = typeof credentials.deletionCodeHash === "string" ? Buffer.from(credentials.deletionCodeHash, "hex") : Buffer.alloc(0);
+      if (!credentials.deletionCodeHash || !Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+        return res.status(400).json({ message: "The verification code has expired. Request a new one." });
+      }
+      if (storedHash.length !== suppliedHash.length || !crypto.timingSafeEqual(storedHash, suppliedHash)) {
+        return res.status(401).json({ message: "The verification code is incorrect." });
       }
       const accreditationDocument = school.accreditationDocument;
       const deleted = await storage.deleteSchool(school.id);
@@ -1484,7 +1525,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await fs.unlink(resolved).catch((error) => { if (error?.code !== "ENOENT") console.error("Could not remove deleted school verification document:", error); });
         }
       }
-      return res.json({ message: "Your school registration has been permanently deleted." });
+      return res.json({ message: "Your pending school registration has been permanently deleted." });
     } catch (error) {
       console.error("Pending school registration deletion error:", error);
       return res.status(500).json({ message: "We couldn't delete this registration. Please try again." });
