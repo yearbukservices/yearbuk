@@ -726,7 +726,33 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      onClick={() => window.open(`/${school.accreditationDocument}`, '_blank')}
+                                      onClick={() => {
+                                        const documentWindow = window.open("about:blank", "_blank");
+                                        if (!documentWindow) {
+                                          toast({ title: "Pop-up blocked", description: "Allow pop-ups to view the verification document.", variant: "destructive" });
+                                          return;
+                                        }
+
+                                        fetch(`/api/super-admin/schools/${school.id}/verification-document`, {
+                                          headers: { Authorization: `Bearer ${localStorage.getItem("superAdminToken")}` }
+                                        })
+                                          .then(async (response) => {
+                                            if (!response.ok) {
+                                              const error = await response.json().catch(() => ({}));
+                                              throw new Error(error.message || "Unable to open verification document");
+                                            }
+                                            return response.blob();
+                                          })
+                                          .then((blob) => {
+                                            const documentUrl = URL.createObjectURL(blob);
+                                            documentWindow.location.href = documentUrl;
+                                            window.setTimeout(() => URL.revokeObjectURL(documentUrl), 60000);
+                                          })
+                                          .catch((error) => {
+                                            documentWindow.close();
+                                            toast({ title: "Unable to view document", description: error.message, variant: "destructive" });
+                                          });
+                                      }}
                                       className="text-xs h-6 px-2"
                                       data-testid={`button-view-document-${school.id}`}
                                     >
