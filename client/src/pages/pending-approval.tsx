@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Clock, Shield, CheckCircle, Trash2, Loader2 } from "lucide-react";
+import { Clock, Shield, CheckCircle, Trash2, Loader2, Mail, RefreshCw } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiRequest } from "@/lib/queryClient";
@@ -14,25 +14,38 @@ export default function PendingApprovalPage() {
   const schoolId = params.get("schoolId") || "";
   const registeredUsername = params.get("username") || "";
   const [showDeleteForm, setShowDeleteForm] = useState(false);
-  const [deleteUsername, setDeleteUsername] = useState(registeredUsername);
-  const [deletePassword, setDeletePassword] = useState("");
+  const [deletionCode, setDeletionCode] = useState("");
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const requestDeletionCode = async () => {
+    if (!schoolId) return;
+    setIsSendingCode(true);
+    setDeleteError("");
+    try {
+      await apiRequest("POST", "/api/auth/pending-school-registration/request-deletion-code", { schoolId });
+      setCodeSent(true);
+    } catch (error: any) {
+      const responseText = await error.response?.text?.();
+      let responseData: any = {};
+      try { responseData = responseText ? JSON.parse(responseText) : {}; } catch {}
+      setDeleteError(responseData.message || "We couldn't send the verification code. Please try again.");
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
+
   const handleDeleteRegistration = async () => {
-    if (!schoolId || !deleteUsername.trim() || !deletePassword) {
-      setDeleteError("Enter your school username and password to continue.");
+    if (!schoolId || !/^\\d{6}$/.test(deletionCode)) {
+      setDeleteError("Enter the 6-digit verification code sent to your email.");
       return;
     }
-
     setIsDeleting(true);
     setDeleteError("");
     try {
-      await apiRequest("DELETE", "/api/auth/pending-school-registration", {
-        schoolId,
-        username: deleteUsername.trim(),
-        password: deletePassword,
-      });
+      await apiRequest("DELETE", "/api/auth/pending-school-registration", { schoolId, code: deletionCode });
       localStorage.removeItem("user");
       localStorage.removeItem("superAdminToken");
       window.dispatchEvent(new Event("userChanged"));
@@ -40,11 +53,7 @@ export default function PendingApprovalPage() {
     } catch (error: any) {
       const responseText = await error.response?.text?.();
       let responseData: any = {};
-      try {
-        responseData = responseText ? JSON.parse(responseText) : {};
-      } catch {
-        responseData = {};
-      }
+      try { responseData = responseText ? JSON.parse(responseText) : {}; } catch {}
       setDeleteError(responseData.message || "We couldn't delete this registration. Please try again.");
     } finally {
       setIsDeleting(false);
@@ -189,25 +198,29 @@ export default function PendingApprovalPage() {
                           </p>
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="delete-school-username" className="text-gray-200">School username</Label>
-                          <Input
-                            id="delete-school-username"
-                            value={deleteUsername}
-                            onChange={(event) => setDeleteUsername(event.target.value)}
-                            autoComplete="username"
-                            className="border-white/20 bg-white/10 text-white placeholder:text-white/40"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="delete-school-password" className="text-gray-200">Password</Label>
-                          <Input
-                            id="delete-school-password"
-                            type="password"
-                            value={deletePassword}
-                            onChange={(event) => setDeletePassword(event.target.value)}
-                            autoComplete="current-password"
-                            className="border-white/20 bg-white/10 text-white placeholder:text-white/40"
-                          />
+                          <p className="text-sm text-gray-300">For security, we'll send a 6-digit confirmation code to your registered school email address. The code expires after 5 minutes.</p>
+                          {!codeSent ? (
+                            <Button type="button" onClick={requestDeletionCode} disabled={isSendingCode} className="w-full bg-blue-600 text-white hover:bg-blue-700">
+                              {isSendingCode ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending code...</> : <><Mail className="mr-2 h-4 w-4" />Send confirmation code</>}
+                            </Button>
+                          ) : (
+                            <>
+                              <Label htmlFor="delete-school-code" className="text-gray-200">Email verification code</Label>
+                              <Input
+                                id="delete-school-code"
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                maxLength={6}
+                                value={deletionCode}
+                                onChange={(event) => setDeletionCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                                placeholder="Enter 6-digit code"
+                                className="border-white/20 bg-white/10 text-white placeholder:text-white/40"
+                              />
+                              <Button type="button" variant="outline" onClick={requestDeletionCode} disabled={isSendingCode} className="w-full border-white/20 bg-white/5 text-white hover:bg-white/10">
+                                <RefreshCw className="mr-2 h-4 w-4" />Resend code
+                              </Button>
+                            </>
+                          )}
                         </div>
                         {deleteError && <p className="text-sm text-red-300" role="alert">{deleteError}</p>}
                         <div className="flex gap-2">
@@ -216,7 +229,8 @@ export default function PendingApprovalPage() {
                             variant="outline"
                             onClick={() => {
                               setShowDeleteForm(false);
-                              setDeletePassword("");
+                              setDeletionCode("");
+                              setCodeSent(false);
                               setDeleteError("");
                             }}
                             disabled={isDeleting}
@@ -227,11 +241,11 @@ export default function PendingApprovalPage() {
                           <Button
                             type="button"
                             onClick={handleDeleteRegistration}
-                            disabled={isDeleting || !deleteUsername.trim() || !deletePassword}
+                            disabled={isDeleting || !codeSent || deletionCode.length !== 6}
                             className="flex-1 bg-red-600 text-white hover:bg-red-700"
                             data-testid="button-confirm-delete-registration"
                           >
-                            {isDeleting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Deleting...</> : "Delete permanently"}
+                            {isDeleting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Deleting...</> : "Confirm permanent deletion"}
                           </Button>
                         </div>
                       </div>
