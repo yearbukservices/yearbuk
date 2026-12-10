@@ -1230,7 +1230,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ 
           success: true,
           message: "Email already verified. Your registration is pending approval.",
-          alreadyVerified: true
+          alreadyVerified: true,
+          schoolId: school.id,
+          username: school.username
         });
       }
       
@@ -1255,7 +1257,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ 
         success: true,
-        message: "Email verified successfully! Your registration will be reviewed by our moderation team. Expect a response within 3-5 business days." 
+        message: "Email verified successfully! Your registration will be reviewed by our moderation team. Expect a response within 3-5 business days.",
+        schoolId: school.id,
+        username: school.username
       });
     } catch (error) {
       console.error("School email verification error:", error);
