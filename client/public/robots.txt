@@ -1,0 +1,38 @@
+User-agent: *
+Allow: /
+
+# Private account and dashboard routes
+Disallow: /login
+Disallow: /signup
+Disallow: /school-signup
+Disallow: /viewer-signup
+Disallow: /two-factor-auth
+Disallow: /verify-email/
+Disallow: /verify-school-email/
+Disallow: /email-verification
+Disallow: /pending-approval
+Disallow: /reset-password/
+Disallow: /search
+Disallow: /library
+Disallow: /profile
+Disallow: /school-profile
+Disallow: /yearbooks
+Disallow: /memories
+Disallow: /orders
+Disallow: /settings
+Disallow: /alumni
+Disallow: /super-admin
+Disallow: /super-admin-dashboard
+Disallow: /school-settings
+Disallow: /viewer-settings
+Disallow: /cart
+Disallow: /yearbook-manage/
+Disallow: /yearbook-preview/
+Disallow: /yearbook-viewer/
+Disallow: /yearbook-finder
+Disallow: /photos-memories-manage
+Disallow: /guest-upload
+Disallow: /memory-upload
+Disallow: /api/
+
+Sitemap: https://yearbuk.com/sitemap.xml
