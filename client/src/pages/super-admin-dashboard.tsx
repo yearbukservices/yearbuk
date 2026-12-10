@@ -716,13 +716,13 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                               <h4 className="font-medium text-white mb-1">Registration Details</h4>
                               <div className="space-y-1">
                                 {school.registrationNumber ? (
-                                  <p className="text-white"><span className="text-blue-200">Reg. Number:</span> {school.registrationNumber}</p>
+                                  <p className="text-white"><span className="text-blue-200">Approval No.:</span> {school.registrationNumber}</p>
                                 ) : (
                                   <p className="text-white"><span className="text-blue-200">Reg. Number:</span> <span className="text-blue-200">Not provided</span></p>
                                 )}
                                 {school.accreditationDocument ? (
                                   <div className="flex items-center space-x-2">
-                                    <span className="text-blue-200">Accreditation:</span>
+                                    <span className="text-blue-200">Approval Document:</span>
                                     <Button
                                       size="sm"
                                       variant="outline"
