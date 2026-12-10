@@ -268,8 +268,7 @@ export default function ProfilePage() {
   );
   const hasVerifiedAlumniBadge = alumniBadges.some((badge) => badge.status === "verified");
 
-  if (authLoading || (authUser && !user)) return <LoadingSplash />;
-  if (!user) return null;
+  if (authLoading || !user) return <LoadingSplash />;
 
 
 
