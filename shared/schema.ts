@@ -8,8 +8,8 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
-  userType: text("user_type").notNull(), // 'viewer', 'school', 'super_admin'
-  role: text("role").notNull().default("viewer"), // 'viewer', 'super_admin' - used for access control
+  userType: text("user_type").notNull(), // Legacy compatibility field; every human account represents a User
+  role: text("role").notNull().default("user"), // Global platform role; organization roles belong to memberships
   firstName: text("first_name").notNull(),
   middleName: text("middle_name"), // Optional
   lastName: text("last_name").notNull(),
@@ -50,6 +50,7 @@ export const recentSearches = pgTable("recent_searches", {
 
 export const schools: PgTableWithColumns<any> = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references((): any => organizations.id), // Canonical organization link; legacy school data retained during migration
   username: text("username").notNull().unique(),
   name: text("name").notNull(),
   address: text("address"),
@@ -97,7 +98,7 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
 // Organization foundation. Legacy school records remain during the staged migration
 // so existing yearbook, payment, and moderation workflows continue to function.
 export const organizations = pgTable("organizations", {
-  id: varchar("id").primaryKey().default(sql.raw("gen_random_uuid()")),
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   slug: text("slug").notNull().unique(),
   organizationType: text("organization_type").notNull().default("other"),
   name: text("name").notNull(),
