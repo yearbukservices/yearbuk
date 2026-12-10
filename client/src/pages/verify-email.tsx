@@ -35,8 +35,11 @@ export default function VerifyEmail() {
           setSuccess(true);
           setMessage(data.message);
           
+          const destination = isSchoolVerification && data.schoolId && data.username
+            ? "/pending-approval?schoolId=" + encodeURIComponent(data.schoolId) + "&username=" + encodeURIComponent(data.username)
+            : "/login";
           setTimeout(() => {
-            setLocation("/login");
+            setLocation(destination);
           }, 3000);
         } else {
           setError(data.message || "Verification failed");
