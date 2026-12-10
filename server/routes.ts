@@ -1174,7 +1174,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       .innerJoin(users, eq(organizationMemberships.userId, users.id))
       .where(eq(organizationMemberships.organizationId, organizationId));
 
-      res.json({ requests });
+      res.json({ requests: requests.filter((request: any) => request.status === "pending") });
     } catch (error) {
       console.error("Error loading organization membership requests:", error);
       res.status(500).json({ message: "Could not load membership requests" });
@@ -1202,6 +1202,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(eq(organizationMemberships.id, membershipId)).limit(1);
       if (!targetMembership || targetMembership.organizationId !== organizationId) {
         return res.status(404).json({ message: "Membership request not found" });
+      }
+      if (targetMembership.status !== "pending" || targetMembership.role !== "member") {
+        return res.status(409).json({ message: "Only pending member requests can be reviewed" });
       }
 
       const [updatedMembership] = await db.update(organizationMemberships)
