@@ -74,7 +74,7 @@ export default function PendingApprovalPage() {
               Pending Approval
             </CardTitle>
             <CardDescription className="text-gray-300 text-base">
-              Your account has been verified but is awaiting approval by our moderation team.
+              Your school email has been verified. Your registration is now awaiting approval by the Yearbuk admin team.
             </CardDescription>
           </CardHeader>
 
