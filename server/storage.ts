@@ -3176,6 +3176,8 @@ export class DatabaseStorage implements IStorage {
       }
       await tx.delete(alumniRequests).where(eq(alumniRequests.schoolId, id));
       await tx.delete(alumniRequestBlocks).where(eq(alumniRequestBlocks.schoolId, id));
+      // Remove approval notifications that point to this school registration.
+      await tx.delete(notifications).where(eq(notifications.relatedId, id));
 
       // Remove yearbook-owned records before removing the yearbooks.
       if (yearbookIds.length > 0) {
