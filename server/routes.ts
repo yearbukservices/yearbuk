@@ -1111,10 +1111,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Approved organization not found" });
       }
 
-      const [existingMembership] = await db.select().from(organizationMemberships)
+      const existingMemberships = await db.select().from(organizationMemberships)
         .where(eq(organizationMemberships.userId, req.user.id));
 
-      if (existingMembership?.organizationId === organizationId) {
+      if (existingMemberships.some((membership: any) => membership.organizationId === organizationId)) {
         return res.status(409).json({ message: "You already have a membership record for this organization" });
       }
 
