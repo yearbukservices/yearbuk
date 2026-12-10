@@ -1130,13 +1130,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(409).json({ message: "You already have a membership record for this organization" });
       }
 
-      await db.insert(organizationMemberships).values({
+      const [createdMembership] = await db.insert(organizationMemberships).values({
         organizationId,
         userId: req.user.id,
         role: "member",
         status: "pending",
         verificationStatus: "unverified",
-      });
+      }).onConflictDoNothing().returning();
+
+      if (!createdMembership) {
+        return res.status(409).json({ message: "You already have a membership record for this organization" });
+      }
 
       res.status(201).json({ message: "Membership request submitted for organization review" });
     } catch (error) {
