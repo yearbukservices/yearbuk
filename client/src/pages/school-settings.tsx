@@ -791,7 +791,7 @@ export default function SchoolSettings() {
         toast({
           className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
           title: "Revenue sharing setup successful!",
-          description: `Your account is now set up to receive 80% of yearbook sales. Account holder: ${data.data.account_holder_name}`,
+          description: "Your revenue sharing account has been set up successfully.",
         });
         queryClient.invalidateQueries({ queryKey: ["/api/schools", user?.schoolId] });
         setBankAccountNumber("");
