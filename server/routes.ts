@@ -477,7 +477,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               message: "Your account is under review by our moderators. You will receive a response in 3-5 business days.",
               pendingApproval: true,
               approvalStatus: school.approvalStatus,
-              redirectTo: "/pending-approval"
+              redirectTo: "/pending-approval?schoolId=" + encodeURIComponent(school.id) + "&username=" + encodeURIComponent(school.username)
             });
           }
           
@@ -1448,6 +1448,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("School registration error:", error);
       res.status(500).json({ message: "School registration failed" });
+    }
+  });
+
+  // Allow a verified school to cancel its own registration while it is awaiting review.
+  // Re-check the temporary credentials; a school ID alone is never sufficient.
+  app.delete("/api/auth/pending-school-registration", async (req, res) => {
+    try {
+      const { schoolId, username, password } = req.body || {};
+      if (typeof schoolId !== "string" || !schoolId.trim() || typeof username !== "string" || !username.trim() || typeof password !== "string" || !password) {
+        return res.status(400).json({ message: "Please enter your username and password to confirm deletion." });
+      }
+      const school = await storage.getSchoolById(schoolId);
+      if (!school || school.approvalStatus !== "pending" || !school.isEmailVerified) {
+        return res.status(404).json({ message: "This pending school registration could not be found." });
+      }
+      const credentials = school.tempAdminCredentials as any;
+      const usernameMatches = username.trim().toLowerCase() === school.username.trim().toLowerCase() && username.trim().toLowerCase() === String(credentials?.username || "").trim().toLowerCase();
+      const passwordMatches = credentials?.password ? await comparePassword(password, credentials.password) : false;
+      if (!usernameMatches || !passwordMatches) {
+        return res.status(401).json({ message: "The username or password is incorrect." });
+      }
+      const accreditationDocument = school.accreditationDocument;
+      const deleted = await storage.deleteSchool(school.id);
+      if (!deleted) return res.status(500).json({ message: "We couldn't delete this registration. Please try again." });
+      if (accreditationDocument) {
+        const root = path.resolve(process.cwd(), "public/uploads/accreditation");
+        const resolved = path.resolve(process.cwd(), accreditationDocument);
+        const relative = path.relative(root, resolved);
+        if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) {
+          await fs.unlink(resolved).catch((error) => { if (error?.code !== "ENOENT") console.error("Could not remove deleted school verification document:", error); });
+        }
+      }
+      return res.json({ message: "Your school registration has been permanently deleted." });
+    } catch (error) {
+      console.error("Pending school registration deletion error:", error);
+      return res.status(500).json({ message: "We couldn't delete this registration. Please try again." });
     }
   });
 
