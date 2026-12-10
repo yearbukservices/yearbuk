@@ -5972,6 +5972,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Serve a school's private verification document to authenticated super admins only.
+  app.get("/api/super-admin/schools/:schoolId/verification-document", requireSuperAdmin, async (req, res) => {
+    try {
+      const school = await storage.getSchoolById(req.params.schoolId);
+      if (!school || !school.accreditationDocument) {
+        return res.status(404).json({ message: "School verification document not found" });
+      }
+
+      const accreditationDirectory = path.resolve(process.cwd(), "public/uploads/accreditation");
+      const documentPath = path.resolve(process.cwd(), school.accreditationDocument);
+      const relativePath = path.relative(accreditationDirectory, documentPath);
+
+      // Only serve files stored in the accreditation uploads directory.
+      if (!relativePath || relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
+        return res.status(403).json({ message: "Invalid verification document location" });
+      }
+
+      const document = await fs.readFile(documentPath);
+      const extension = path.extname(documentPath).toLowerCase();
+      const contentTypes: Record<string, string> = {
+        ".pdf": "application/pdf",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg"
+      };
+      const contentType = contentTypes[extension];
+      if (!contentType) {
+        return res.status(415).json({ message: "Unsupported verification document format" });
+      }
+
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Content-Disposition", `inline; filename="school-verification${extension}"`);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.send(document);
+    } catch (error: any) {
+      if (error?.code === "ENOENT") {
+        return res.status(404).json({ message: "School verification document is no longer available" });
+      }
+      console.error("Error serving school verification document:", error);
+      return res.status(500).json({ message: "Failed to open school verification document" });
+    }
+  });
+
   // Get pending school requests
   app.get("/api/super-admin/pending-schools", requireSuperAdmin, async (req, res) => {
     try {
