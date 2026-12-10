@@ -1,11 +1,55 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Clock, Shield, CheckCircle } from "lucide-react";
+import { Clock, Shield, CheckCircle, Trash2, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/logo_background_null.png";
 
 export default function PendingApprovalPage() {
   const [, setLocation] = useLocation();
+  const params = new URLSearchParams(window.location.search);
+  const schoolId = params.get("schoolId") || "";
+  const registeredUsername = params.get("username") || "";
+  const [showDeleteForm, setShowDeleteForm] = useState(false);
+  const [deleteUsername, setDeleteUsername] = useState(registeredUsername);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteRegistration = async () => {
+    if (!schoolId || !deleteUsername.trim() || !deletePassword) {
+      setDeleteError("Enter your school username and password to continue.");
+      return;
+    }
+
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await apiRequest("DELETE", "/api/auth/pending-school-registration", {
+        schoolId,
+        username: deleteUsername.trim(),
+        password: deletePassword,
+      });
+      localStorage.removeItem("user");
+      localStorage.removeItem("superAdminToken");
+      window.dispatchEvent(new Event("userChanged"));
+      setLocation("/login");
+    } catch (error: any) {
+      const responseText = await error.response?.text?.();
+      let responseData: any = {};
+      try {
+        responseData = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        responseData = {};
+      }
+      setDeleteError(responseData.message || "We couldn't delete this registration. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-950 via-indigo-950 to-purple-950 dark:from-gray-950 dark:via-blue-950 dark:to-indigo-950 flex items-center justify-center p-4">
@@ -117,6 +161,83 @@ export default function PendingApprovalPage() {
                     </a>
                   </p>
                 </div>
+
+                {schoolId && (
+                  <div className="mt-6 border-t border-white/10 pt-5">
+                    {!showDeleteForm ? (
+                      <div className="text-center space-y-3">
+                        <p className="text-sm text-gray-400">
+                          Changed your mind? You can permanently withdraw this school registration.
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setShowDeleteForm(true)}
+                          className="w-full border-red-400/40 bg-red-500/5 text-red-300 hover:bg-red-500/15 hover:text-red-200"
+                          data-testid="button-delete-pending-registration"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete Registration
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 rounded-lg border border-red-400/20 bg-red-500/5 p-4">
+                        <div>
+                          <h4 className="font-semibold text-white">Permanently delete registration?</h4>
+                          <p className="mt-1 text-sm text-gray-300">
+                            This removes your pending school registration and its uploaded verification document. This action cannot be undone.
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="delete-school-username" className="text-gray-200">School username</Label>
+                          <Input
+                            id="delete-school-username"
+                            value={deleteUsername}
+                            onChange={(event) => setDeleteUsername(event.target.value)}
+                            autoComplete="username"
+                            className="border-white/20 bg-white/10 text-white placeholder:text-white/40"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="delete-school-password" className="text-gray-200">Password</Label>
+                          <Input
+                            id="delete-school-password"
+                            type="password"
+                            value={deletePassword}
+                            onChange={(event) => setDeletePassword(event.target.value)}
+                            autoComplete="current-password"
+                            className="border-white/20 bg-white/10 text-white placeholder:text-white/40"
+                          />
+                        </div>
+                        {deleteError && <p className="text-sm text-red-300" role="alert">{deleteError}</p>}
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              setShowDeleteForm(false);
+                              setDeletePassword("");
+                              setDeleteError("");
+                            }}
+                            disabled={isDeleting}
+                            className="flex-1 border-white/20 bg-white/5 text-white hover:bg-white/10"
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={handleDeleteRegistration}
+                            disabled={isDeleting || !deleteUsername.trim() || !deletePassword}
+                            className="flex-1 bg-red-600 text-white hover:bg-red-700"
+                            data-testid="button-confirm-delete-registration"
+                          >
+                            {isDeleting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Deleting...</> : "Delete permanently"}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </CardContent>
