@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json, integer, boolean, date, bigint, PgTableWithColumns } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { VIEWER_YEAR_PRICE } from "./constants";
@@ -124,7 +124,7 @@ export const organizations = pgTable("organizations", {
 });
 
 export const organizationMemberships = pgTable("organization_memberships", {
-  id: varchar("id").primaryKey().default(sql.raw("gen_random_uuid()")),
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
   userId: varchar("user_id").references(() => users.id).notNull(),
   role: text("role").notNull().default("member"),
@@ -132,7 +132,9 @@ export const organizationMemberships = pgTable("organization_memberships", {
   verificationStatus: text("verification_status").notNull().default("unverified"),
   joinedAt: timestamp("joined_at"),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  userOrganizationUnique: uniqueIndex("organization_memberships_user_org_unique").on(table.organizationId, table.userId),
+}));
 
 
 export interface AlumniBadge {
