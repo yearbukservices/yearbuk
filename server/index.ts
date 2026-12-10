@@ -3,7 +3,8 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { initializeDatabase } from "./initialize-database";
-import { testCloudinaryConnection } from "./cloudinary-config";
+import { testCloudinaryConnection, deleteFromCloudinary } from "./cloudinary-config";
+import { sendEmail } from "./utils/sendEmail";
 
 //CONSTANTS
 
@@ -107,6 +108,123 @@ app.get("/api/alumni-badges/:userId", async (req, res) => {
   // Test Cloudinary connection
   await testCloudinaryConnection();
   
+  // Background job: remind and remove registrations that never verify their email.
+  // The deadline is anchored to createdAt; resending a verification link never extends it.
+  const cleanupUnverifiedRegistrations = async () => {
+    const now = new Date();
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const REMINDER_7_DAYS = 7 * DAY_MS;
+    const REMINDER_14_DAYS = 14 * DAY_MS;
+    const DELETE_AFTER = 30 * DAY_MS;
+
+    const reminderEmail = (name: string, daysRemaining: number) => {
+      const deadlineText = daysRemaining === 23
+        ? "You have 23 days left to verify your email address."
+        : "You have 16 days left to verify your email address.";
+      return `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:32px 24px;color:#172033;background:#ffffff;">
+          <h2 style="color:#123b70;margin:0 0 18px;">Complete your Yearbuk registration</h2>
+          <p>Hello ${name || "there"},</p>
+          <p>Your Yearbuk registration is still waiting for email verification. ${deadlineText}</p>
+          <p>Please use the verification link in the original email, or request a fresh link from the Yearbuk verification page.</p>
+          <p>If you do not verify within 30 days of creating your account, your unverified registration and its associated registration data will be permanently deleted.</p>
+          <p style="margin-top:28px;">— The Yearbuk Team</p>
+        </div>`;
+    };
+
+    try {
+      const [allUsers, allSchools] = await Promise.all([
+        storage.getAllUsers(),
+        storage.getAllSchools(),
+      ]);
+
+      for (const user of allUsers) {
+        if (user.userType !== "viewer" || user.isEmailVerified || !user.email || !user.createdAt) continue;
+        const age = now.getTime() - new Date(user.createdAt).getTime();
+        if (age < 0) continue;
+
+        if (age >= DELETE_AFTER) {
+          try {
+            const deleted = await storage.deleteUser(user.id);
+            if (deleted) console.log(`Deleted unverified viewer registration ${user.id} after 30 days.`);
+          } catch (error) {
+            console.error(`Could not delete unverified viewer registration ${user.id}; it will be retried:`, error);
+          }
+          continue;
+        }
+
+        if (age >= REMINDER_14_DAYS && !user.verificationReminder14SentAt) {
+          const result = await sendEmail(
+            user.email,
+            "Reminder: verify your Yearbuk account",
+            reminderEmail(user.firstName, 16)
+          );
+          if (result.success) {
+            await storage.updateUser(user.id, { verificationReminder14SentAt: now });
+          }
+        } else if (age >= REMINDER_7_DAYS && !user.verificationReminder7SentAt) {
+          const result = await sendEmail(
+            user.email,
+            "Action needed: verify your Yearbuk account",
+            reminderEmail(user.firstName, 23)
+          );
+          if (result.success) {
+            await storage.updateUser(user.id, { verificationReminder7SentAt: now });
+          }
+        }
+      }
+
+      for (const school of allSchools) {
+        // Only pending registrations that have never verified are eligible.
+        // Verified schools awaiting super-admin approval are explicitly excluded.
+        if (school.approvalStatus !== "pending" || school.isEmailVerified || !school.createdAt || !school.email) continue;
+        const age = now.getTime() - new Date(school.createdAt).getTime();
+        if (age < 0) continue;
+
+        if (age >= DELETE_AFTER) {
+          try {
+            const deleted = await storage.deleteSchool(school.id);
+            if (deleted) {
+              if (school.accreditationCloudinaryId) {
+                await deleteFromCloudinary(school.accreditationCloudinaryId);
+              }
+              console.log(`Deleted unverified school registration ${school.id} after 30 days.`);
+            }
+          } catch (error) {
+            console.error(`Could not delete unverified school registration ${school.id}; it will be retried:`, error);
+          }
+          continue;
+        }
+
+        if (age >= REMINDER_14_DAYS && !school.verificationReminder14SentAt) {
+          const result = await sendEmail(
+            school.email,
+            "Reminder: verify your Yearbuk school registration",
+            reminderEmail(school.name, 16)
+          );
+          if (result.success) {
+            await storage.updateSchool(school.id, { verificationReminder14SentAt: now });
+          }
+        } else if (age >= REMINDER_7_DAYS && !school.verificationReminder7SentAt) {
+          const result = await sendEmail(
+            school.email,
+            "Action needed: verify your Yearbuk school registration",
+            reminderEmail(school.name, 23)
+          );
+          if (result.success) {
+            await storage.updateSchool(school.id, { verificationReminder7SentAt: now });
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Error processing unverified registration lifecycle:", error);
+    }
+  };
+
+  // Run once at startup, then hourly. Persisted reminder timestamps prevent repeat emails.
+  await cleanupUnverifiedRegistrations();
+  setInterval(cleanupUnverifiedRegistrations, 60 * 60 * 1000);
+
   // Background job: Clean up expired upload code notifications every 30 minutes
   const cleanupExpiredNotifications = async () => {
     try {
