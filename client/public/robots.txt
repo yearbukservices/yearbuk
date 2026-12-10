@@ -35,4 +35,4 @@ Disallow: /guest-upload
 Disallow: /memory-upload
 Disallow: /api/
 
-Sitemap: https://yearbuk.com/sitemap.xml
+Sitemap: https://www.yearbuk.com/sitemap.xml
