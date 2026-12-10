@@ -175,6 +175,12 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
+      {/* School dashboard profile is an internal tab, not a public username route. */}
+      <Route path="/school-profile">
+        <RootRedirect>
+          <UnifiedDashboard />
+        </RootRedirect>
+      </Route>
       <Route path="/yearbooks">
         <RootRedirect>
           <UnifiedDashboard />
