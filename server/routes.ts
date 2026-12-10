@@ -237,13 +237,25 @@ const canAccessYearbook = async (
   if (user.userType === 'super_admin' || user.role === 'super_admin') return true;
   if (user.userType === 'school' && user.schoolId === schoolId) return true;
 
-  // Beta mode and explicitly free yearbooks are available to viewers.
+  // Beta mode and explicitly free yearbooks are available to regular Users.
   if (BETA_VERSION) return true;
   const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year);
   if (yearbook?.isFree) return true;
 
-  // Paid viewer access requires a completed purchase for this school/year.
-  if (user.userType === 'viewer') {
+  // Organization owners/admins can manage yearbooks owned by their organization.
+  const school = await storage.getSchoolById(schoolId);
+  if (school?.organizationId) {
+    const memberships = await db.select().from(organizationMemberships)
+      .where(eq(organizationMemberships.userId, user.id));
+    if (memberships.some((membership: any) =>
+      membership.organizationId === school.organizationId &&
+      membership.status === "active" &&
+      ["owner", "admin", "yearbook_manager"].includes(membership.role)
+    )) return true;
+  }
+
+  // All non-admin Users use the existing purchase entitlement model.
+  if (user.userType !== 'school' && user.userType !== 'super_admin') {
     return storage.checkUserYearbookAccess(user.id, schoolId, year);
   }
 
