@@ -94,8 +94,14 @@ async function migrate() {
     `);
 
     await client.query(`
+      ALTER TABLE IF EXISTS yearbooks
+        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
+    `);
+
+    await client.query(`
       ALTER TABLE IF EXISTS schools
         ADD COLUMN IF NOT EXISTS organization_type text NOT NULL DEFAULT 'secondary_school',
+        ADD COLUMN IF NOT EXISTS education_levels jsonb NOT NULL DEFAULT '["secondary"]'::jsonb,
         ADD COLUMN IF NOT EXISTS verification_reminder_7_sent_at timestamp,
         ADD COLUMN IF NOT EXISTS verification_reminder_14_sent_at timestamp
     `);
