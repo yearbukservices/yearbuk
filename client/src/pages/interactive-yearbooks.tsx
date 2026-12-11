@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +43,7 @@ type InteractiveYearbook = {
 
 export default function InteractiveYearbooksPage() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [groupName, setGroupName] = useState("");
   const [groupType, setGroupType] = useState("cohort");
   const [groupDescription, setGroupDescription] = useState("");
@@ -326,6 +328,9 @@ export default function InteractiveYearbooksPage() {
                 <p className="mt-1 text-xs text-blue-200">{yearbook.status} · {yearbook.visibility}</p>
                 {yearbook.description && <p className="mt-2 line-clamp-3 text-sm text-slate-300">{yearbook.description}</p>}
                 <p className="mt-3 text-xs text-slate-400">Slug: {yearbook.slug}</p>
+                <Button size="sm" variant="outline" className="mt-4 w-full" onClick={() => setLocation(`/interactive-yearbooks/${yearbook.id}`)}>
+                  Open yearbook
+                </Button>
               </div>
             ))}
           </div>
