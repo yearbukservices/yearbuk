@@ -2477,153 +2477,7 @@ export class DatabaseStorage implements IStorage {
     return this.memStorage.updateYearbookPage(id, updates);
   }
 
-  async getAlumniRequestsBySchool(schoolId: string): Promise<AlumniRequest[]> {
-    const result = await db.select().from(alumniRequests).where(eq(alumniRequests.schoolId, schoolId));
-    return result;
-  }
-
-  async getAlumniRequest(id: string): Promise<AlumniRequest | undefined> {
-    const result = await db.select().from(alumniRequests).where(eq(alumniRequests.id, id)).limit(1);
-    return result[0];
-  }
-
-  async getAlumniRequestById(requestId: string): Promise<AlumniRequest | undefined> {
-    const result = await db.select().from(alumniRequests).where(eq(alumniRequests.id, requestId)).limit(1);
-    return result[0];
-  }
-
-  async updateAlumniRequestStatus(requestId: string, status: string, reviewedBy: string, reviewNotes?: string): Promise<AlumniRequest | undefined> {
-    const result = await db.update(alumniRequests)
-      .set({
-        status,
-        reviewedBy,
-        reviewedAt: new Date(),
-        reviewNotes: reviewNotes || null
-      })
-      .where(eq(alumniRequests.id, requestId))
-      .returning();
-    return result[0];
-  }
-
-  async hasExistingAlumniRequest(userId: string, schoolId: string, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
-    const result = await db.select().from(alumniRequests)
-      .where(
-        and(
-          eq(alumniRequests.userId, userId),
-          eq(alumniRequests.schoolId, schoolId),
-          eq(alumniRequests.educationLevel, educationLevel),
-          eq(alumniRequests.status, "pending")
-        )
-      )
-      .limit(1);
-    return result.length > 0;
-  }
-
-  async getAlumniRequestsInLastWeek(userId: string): Promise<AlumniRequest[]> {
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-    
-    const result = await db.select().from(alumniRequests)
-      .where(
-        and(
-          eq(alumniRequests.userId, userId),
-          sql`${alumniRequests.createdAt} >= ${oneWeekAgo}`
-        )
-      );
-    return result;
-  }
-
-  async createAlumniRequest(request: InsertAlumniRequest): Promise<AlumniRequest> {
-    const result = await db.insert(alumniRequests).values(request).returning();
-    return result[0];
-  }
-
-  async updateAlumniRequest(id: string, updates: Partial<AlumniRequest>): Promise<AlumniRequest | undefined> {
-    const result = await db.update(alumniRequests)
-      .set(updates)
-      .where(eq(alumniRequests.id, id))
-      .returning();
-    return result[0];
-  }
-
-  async deleteAlumniRequest(id: string): Promise<boolean> {
-    const result = await db.delete(alumniRequests).where(eq(alumniRequests.id, id));
-    return true;
-  }
-
-  async getAlumniBadges(): Promise<AlumniBadge[]> {
-    return await db.select().from(alumniBadges);
-  }
-
-  async getAlumniBadgesByUser(userId: string): Promise<AlumniBadge[]> {
-    const result = await db
-      .select({
-        id: alumniBadges.id,
-        userId: alumniBadges.userId,
-        school: alumniBadges.school,
-        educationLevel: alumniBadges.educationLevel,
-        fullName: alumniBadges.fullName,
-        graduationYear: alumniBadges.graduationYear,
-        admissionYear: alumniBadges.admissionYear,
-        status: alumniBadges.status,
-        createdAt: alumniBadges.createdAt,
-        alumniRequestId: alumniBadges.alumniRequestId,
-        email: users.email,
-        phoneNumber: users.phoneNumber,
-        profileImage: users.profileImage,
-        showPhoneToAlumni: users.showPhoneToAlumni,
-      })
-      .from(alumniBadges)
-      .innerJoin(users, eq(alumniBadges.userId, users.id))
-      .where(eq(alumniBadges.userId, userId));
-    
-    return result as AlumniBadge[];
-  }
-
-  async getAlumniBadgesBySchool(schoolId: string): Promise<AlumniBadge[]> {
-    const school = await db.select().from(schools).where(eq(schools.id, schoolId)).limit(1);
-    if (!school[0]) return [];
-    
-    const result = await db
-      .select({
-        id: alumniBadges.id,
-        userId: alumniBadges.userId,
-        school: alumniBadges.school,
-        educationLevel: alumniBadges.educationLevel,
-        fullName: alumniBadges.fullName,
-        graduationYear: alumniBadges.graduationYear,
-        admissionYear: alumniBadges.admissionYear,
-        status: alumniBadges.status,
-        createdAt: alumniBadges.createdAt,
-        alumniRequestId: alumniBadges.alumniRequestId,
-        email: users.email,
-        phoneNumber: users.phoneNumber,
-        profileImage: users.profileImage,
-        showPhoneToAlumni: users.showPhoneToAlumni,
-      })
-      .from(alumniBadges)
-      .innerJoin(users, eq(alumniBadges.userId, users.id))
-      .where(eq(alumniBadges.school, school[0].name));
-    
-    return result as AlumniBadge[];
-  }
-
-  async updateAlumniBadgeStatus(badgeId: string, status: "verified" | "pending"): Promise<AlumniBadge | undefined> {
-    const result = await db.update(alumniBadges).set({ status }).where(eq(alumniBadges.id, badgeId)).returning();
-    return result[0];
-  }
-
-  async createAlumniBadge(badge: InsertAlumniBadge): Promise<AlumniBadge> {
-    const result = await db.insert(alumniBadges).values(badge).returning();
-    return result[0];
-  }
-
-  async deleteAlumniBadge(id: string): Promise<boolean> {
-    const result = await db.delete(alumniBadges).where(eq(alumniBadges.id, id)).returning();
-    return result.length > 0;
-  }
-
-  // Notifications are stored in PostgreSQL so they survive server restarts and page refreshes.
+ so they survive server restarts and page refreshes.
   async getNotificationsByUser(userId: string): Promise<Notification[]> {
     return db.select()
       .from(notifications)
@@ -2678,15 +2532,7 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(schools);
   }
 
-  async getAllAlumniBadges(): Promise<AlumniBadge[]> {
-    return await db.select().from(alumniBadges);
-  }
 
-  async getAllAlumniRequests(): Promise<AlumniRequest[]> {
-    return await db.select().from(alumniRequests);
-  }
-
-  async getUserById(id: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
     if (result[0]) return result[0];
     // Fallback to memory storage for users created in memory
@@ -2826,7 +2672,6 @@ export class DatabaseStorage implements IStorage {
           preferredCurrency: "USD",
           profileImage: null,
           schoolId: null,
-          badgeSlots: 0,
           isEmailVerified: false,
           emailVerificationToken: null,
           emailVerificationTokenExpiresAt: null,
