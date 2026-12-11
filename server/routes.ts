@@ -2614,8 +2614,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Alumni request not found" });
       }
 
-      // Delete the pending badge since request was denied
-      const request = await storage.getAlumniRequestById(requestId);
+      // Delete the pending badge using the already-authorized request
       if (request) {
         const school = await storage.getSchool(request.schoolId);
         
