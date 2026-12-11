@@ -376,7 +376,7 @@ const canAccessYearbook = async (
 
   // All non-admin Users use the existing purchase entitlement model.
   if (user.userType !== "school" && !isPlatformSuperAdmin(user)) {
-    return storage.checkUserYearbookAccess(user.id, schoolId, year);
+    return storage.checkUserYearbookAccess(user.id, schoolId, year, yearbook?.educationLevel || "secondary");
   }
 
   return false;
@@ -4893,7 +4893,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check if user has purchased this yearbook
-      const hasPurchased = await storage.checkUserYearbookAccess(userId, yearbook.schoolId, yearbook.year);
+      const hasPurchased = await storage.checkUserYearbookAccess(userId, yearbook.schoolId, yearbook.year, yearbook.educationLevel || "secondary");
       if (!hasPurchased) {
         return res.status(403).json({ 
           message: 'You must purchase this yearbook to use it for your profile photo' 
@@ -5951,10 +5951,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const cartItemData = req.body;
       
       // Check if item already exists in cart
+      const educationLevel = cartItemData.educationLevel === "primary" ? "primary" : "secondary";
+      cartItemData.educationLevel = educationLevel;
       const existingItem = await storage.getCartItem(
         cartItemData.userId,
         cartItemData.schoolId,
-        cartItemData.year
+        cartItemData.year,
+        educationLevel
       );
       
       if (existingItem) {
@@ -8606,6 +8609,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createYearPurchase({
               schoolId: item.schoolId,
               year: item.year,
+              educationLevel: item.educationLevel || "secondary",
               purchased: true,
               price: item.price || "4.99",
               purchaseDate: new Date(),
