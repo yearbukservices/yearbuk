@@ -79,7 +79,6 @@ interface InstagramSchoolProfileProps {
   schoolUsername: string;
   initialTab?: "memories" | "yearbooks" | "alumni" | "profile";
   inDashboard?: boolean;
-  resetAlumniFilters?: boolean;
   onBack?: () => void;
   showBackButton?: boolean;
   onYearbookOpen?: () => void;
@@ -89,7 +88,6 @@ export default function InstagramSchoolProfile({
   schoolUsername, 
   initialTab = "memories",
   inDashboard = false,
-  resetAlumniFilters = false,
   onBack,
   showBackButton = false,
   onYearbookOpen
