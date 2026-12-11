@@ -8,7 +8,27 @@ import * as fsSync from "fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { storage } from "./storage";
-import { insertUserSchema, insertSchoolSchema, insertMemorySchema, insertPublicUploadLinkSchema, insertSchoolGalleryImageSchema, insertRecentSearchSchema, passwordResetTokens, users, schools, organizations, organizationMemberships, yearbooks, yearbookPages, tableOfContents } from "@shared/schema";
+import {
+  insertUserSchema,
+  insertSchoolSchema,
+  insertMemorySchema,
+  insertPublicUploadLinkSchema,
+  insertSchoolGalleryImageSchema,
+  insertRecentSearchSchema,
+  insertCommunityGroupSchema,
+  insertInteractiveYearbookSchema,
+  passwordResetTokens,
+  users,
+  schools,
+  organizations,
+  organizationMemberships,
+  communityGroups,
+  communityGroupMemberships,
+  interactiveYearbooks,
+  yearbooks,
+  yearbookPages,
+  tableOfContents,
+} from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import crypto from "crypto";
 
@@ -1297,6 +1317,361 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error reviewing organization membership:", error);
       res.status(500).json({ message: "Could not update membership" });
+    }
+  });
+
+
+  // A user may create an independent community group. It is never official
+  // unless an approved organization creates or explicitly adopts it.
+  app.post("/api/community-groups", requireAuth, async (req: any, res) => {
+    try {
+      const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+      const slugSource = typeof req.body?.slug === "string" && req.body.slug.trim()
+        ? req.body.slug
+        : name;
+      const slug = slugSource.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (!name || name.length > 120 || !slug) {
+        return res.status(400).json({ message: "A valid group name is required" });
+      }
+
+      const parsed = insertCommunityGroupSchema.safeParse({
+        organizationId: null,
+        name,
+        slug,
+        groupType: req.body?.groupType ?? "community",
+        description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
+        metadata: req.body?.metadata && typeof req.body.metadata === "object" && !Array.isArray(req.body.metadata)
+          ? req.body.metadata
+          : {},
+        visibility: req.body?.visibility ?? "private",
+        approvalStatus: "approved",
+        isOfficial: false,
+        startDate: req.body?.startDate ? new Date(req.body.startDate) : null,
+        endDate: req.body?.endDate ? new Date(req.body.endDate) : null,
+        createdBy: req.user.id,
+      });
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid group details", errors: parsed.error.flatten() });
+      }
+
+      const [group] = await db.insert(communityGroups).values(parsed.data).returning();
+      await db.insert(communityGroupMemberships).values({
+        groupId: group.id,
+        userId: req.user.id,
+        role: "owner",
+        status: "active",
+        verificationStatus: "verified",
+        joinedAt: new Date(),
+      });
+      res.status(201).json({ group });
+    } catch (error: any) {
+      if (error?.code === "23505") return res.status(409).json({ message: "A group with this slug already exists" });
+      console.error("Error creating community group:", error);
+      res.status(500).json({ message: "Could not create community group" });
+    }
+  });
+
+  // Only organization owners/admins can create official organization groups.
+  app.post("/api/organizations/:organizationId/community-groups", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      const [organization] = await db.select().from(organizations)
+        .where(eq(organizations.id, organizationId)).limit(1);
+      if (!organization || organization.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved organization not found" });
+      }
+
+      const [adminMembership] = await db.select().from(organizationMemberships)
+        .where(and(
+          eq(organizationMemberships.organizationId, organizationId),
+          eq(organizationMemberships.userId, req.user.id),
+          eq(organizationMemberships.status, "active")
+        )).limit(1);
+      if (!adminMembership || !["owner", "admin"].includes(adminMembership.role)) {
+        return res.status(403).json({ message: "Organization owner or admin access required" });
+      }
+
+      const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+      const slugSource = typeof req.body?.slug === "string" && req.body.slug.trim()
+        ? req.body.slug
+        : name;
+      const slug = slugSource.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (!name || name.length > 120 || !slug) {
+        return res.status(400).json({ message: "A valid group name is required" });
+      }
+
+      const parsed = insertCommunityGroupSchema.safeParse({
+        organizationId,
+        name,
+        slug,
+        groupType: req.body?.groupType ?? "cohort",
+        description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
+        metadata: req.body?.metadata && typeof req.body.metadata === "object" && !Array.isArray(req.body.metadata)
+          ? req.body.metadata
+          : {},
+        visibility: req.body?.visibility ?? "members",
+        approvalStatus: "approved",
+        isOfficial: true,
+        startDate: req.body?.startDate ? new Date(req.body.startDate) : null,
+        endDate: req.body?.endDate ? new Date(req.body.endDate) : null,
+        createdBy: req.user.id,
+      });
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid group details", errors: parsed.error.flatten() });
+      }
+
+      const [group] = await db.insert(communityGroups).values(parsed.data).returning();
+      await db.insert(communityGroupMemberships).values({
+        groupId: group.id,
+        userId: req.user.id,
+        role: "owner",
+        status: "active",
+        verificationStatus: "verified",
+        joinedAt: new Date(),
+      });
+      res.status(201).json({ group });
+    } catch (error: any) {
+      if (error?.code === "23505") return res.status(409).json({ message: "A group with this slug already exists" });
+      console.error("Error creating official organization group:", error);
+      res.status(500).json({ message: "Could not create organization group" });
+    }
+  });
+
+  app.get("/api/me/community-groups", requireAuth, async (req: any, res) => {
+    try {
+      const memberships = await db.select({
+        membershipId: communityGroupMemberships.id,
+        role: communityGroupMemberships.role,
+        membershipStatus: communityGroupMemberships.status,
+        verificationStatus: communityGroupMemberships.verificationStatus,
+        group: communityGroups,
+      })
+        .from(communityGroupMemberships)
+        .innerJoin(communityGroups, eq(communityGroupMemberships.groupId, communityGroups.id))
+        .where(eq(communityGroupMemberships.userId, req.user.id));
+      res.json({ groups: memberships });
+    } catch (error) {
+      console.error("Error loading user's community groups:", error);
+      res.status(500).json({ message: "Could not load your groups" });
+    }
+  });
+
+  app.post("/api/community-groups/:groupId/membership-request", requireAuth, async (req: any, res) => {
+    try {
+      const { groupId } = req.params;
+      const [group] = await db.select().from(communityGroups)
+        .where(eq(communityGroups.id, groupId)).limit(1);
+      if (!group || group.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved group not found" });
+      }
+      if (group.visibility === "private") {
+        return res.status(403).json({ message: "This group is private and requires an invitation" });
+      }
+
+      const [membership] = await db.insert(communityGroupMemberships).values({
+        groupId,
+        userId: req.user.id,
+        role: "member",
+        status: "pending",
+        verificationStatus: "unverified",
+      }).onConflictDoNothing().returning();
+      if (!membership) return res.status(409).json({ message: "You already have a membership record for this group" });
+      res.status(201).json({ message: "Group membership request submitted", membership });
+    } catch (error) {
+      console.error("Error requesting group membership:", error);
+      res.status(500).json({ message: "Could not submit group membership request" });
+    }
+  });
+
+  app.get("/api/community-groups/:groupId/membership-requests", requireAuth, async (req: any, res) => {
+    try {
+      const { groupId } = req.params;
+      const [callerMembership] = await db.select().from(communityGroupMemberships)
+        .where(and(
+          eq(communityGroupMemberships.groupId, groupId),
+          eq(communityGroupMemberships.userId, req.user.id),
+          eq(communityGroupMemberships.status, "active")
+        )).limit(1);
+      if (!callerMembership || !["owner", "admin"].includes(callerMembership.role)) {
+        return res.status(403).json({ message: "Group owner or admin access required" });
+      }
+
+      const requests = await db.select({
+        membershipId: communityGroupMemberships.id,
+        userId: users.id,
+        username: users.username,
+        fullName: users.fullName,
+        profileImage: users.profileImage,
+        role: communityGroupMemberships.role,
+        status: communityGroupMemberships.status,
+        verificationStatus: communityGroupMemberships.verificationStatus,
+        requestedAt: communityGroupMemberships.createdAt,
+      })
+        .from(communityGroupMemberships)
+        .innerJoin(users, eq(communityGroupMemberships.userId, users.id))
+        .where(eq(communityGroupMemberships.groupId, groupId));
+      res.json({ requests: requests.filter((request: any) => request.status === "pending") });
+    } catch (error) {
+      console.error("Error loading group membership requests:", error);
+      res.status(500).json({ message: "Could not load group membership requests" });
+    }
+  });
+
+  app.patch("/api/community-groups/:groupId/memberships/:membershipId", requireAuth, async (req: any, res) => {
+    try {
+      const { groupId, membershipId } = req.params;
+      const nextStatus = req.body?.status;
+      const requestedRole = req.body?.role ?? "member";
+      if (!["active", "rejected"].includes(nextStatus)) {
+        return res.status(400).json({ message: "Membership status must be active or rejected" });
+      }
+      if (!["member", "moderator", "admin"].includes(requestedRole)) {
+        return res.status(400).json({ message: "Unsupported group membership role" });
+      }
+
+      const [callerMembership] = await db.select().from(communityGroupMemberships)
+        .where(and(
+          eq(communityGroupMemberships.groupId, groupId),
+          eq(communityGroupMemberships.userId, req.user.id),
+          eq(communityGroupMemberships.status, "active")
+        )).limit(1);
+      if (!callerMembership || !["owner", "admin"].includes(callerMembership.role)) {
+        return res.status(403).json({ message: "Group owner or admin access required" });
+      }
+      if (requestedRole !== "member" && callerMembership.role !== "owner") {
+        return res.status(403).json({ message: "Only group owners can appoint admins or moderators" });
+      }
+
+      const [targetMembership] = await db.select().from(communityGroupMemberships)
+        .where(eq(communityGroupMemberships.id, membershipId)).limit(1);
+      if (!targetMembership || targetMembership.groupId !== groupId ||
+          targetMembership.status !== "pending" || targetMembership.role !== "member") {
+        return res.status(404).json({ message: "Pending group membership request not found" });
+      }
+
+      const [updatedMembership] = await db.update(communityGroupMemberships)
+        .set({
+          status: nextStatus,
+          role: nextStatus === "active" ? requestedRole : "member",
+          joinedAt: nextStatus === "active" ? new Date() : null,
+          verificationStatus: nextStatus === "active" ? "pending" : "unverified",
+        })
+        .where(eq(communityGroupMemberships.id, membershipId))
+        .returning();
+      res.json({ membership: updatedMembership });
+    } catch (error) {
+      console.error("Error reviewing group membership:", error);
+      res.status(500).json({ message: "Could not update group membership" });
+    }
+  });
+
+  app.get("/api/me/interactive-yearbooks", requireAuth, async (req: any, res) => {
+    try {
+      const yearbooksForUser = await db.select().from(interactiveYearbooks);
+      const organizationMembershipsForUser = await db.select().from(organizationMemberships)
+        .where(and(
+          eq(organizationMemberships.userId, req.user.id),
+          eq(organizationMemberships.status, "active")
+        ));
+      const groupMembershipsForUser = await db.select().from(communityGroupMemberships)
+        .where(and(
+          eq(communityGroupMemberships.userId, req.user.id),
+          eq(communityGroupMemberships.status, "active")
+        ));
+      const organizationIds = new Set(organizationMembershipsForUser.map((item: any) => item.organizationId));
+      const groupIds = new Set(groupMembershipsForUser.map((item: any) => item.groupId));
+      const accessible = yearbooksForUser.filter((item: any) =>
+        item.createdBy === req.user.id ||
+        (item.organizationId && organizationIds.has(item.organizationId)) ||
+        (item.groupId && groupIds.has(item.groupId))
+      );
+      res.json({ yearbooks: accessible });
+    } catch (error) {
+      console.error("Error loading interactive yearbooks:", error);
+      res.status(500).json({ message: "Could not load interactive yearbooks" });
+    }
+  });
+
+  app.post("/api/interactive-yearbooks", requireAuth, async (req: any, res) => {
+    try {
+      const requestedOrganizationId = typeof req.body?.organizationId === "string" ? req.body.organizationId : null;
+      const groupId = typeof req.body?.groupId === "string" ? req.body.groupId : null;
+      if (!requestedOrganizationId && !groupId) {
+        return res.status(400).json({ message: "Choose an organization or community group for this yearbook" });
+      }
+
+      let group: any = null;
+      if (groupId) {
+        const [foundGroup] = await db.select().from(communityGroups)
+          .where(eq(communityGroups.id, groupId)).limit(1);
+        group = foundGroup;
+        if (!group || group.approvalStatus !== "approved") {
+          return res.status(404).json({ message: "Approved community group not found" });
+        }
+      }
+
+      const organizationId = requestedOrganizationId || group?.organizationId || null;
+      if (requestedOrganizationId && group?.organizationId && requestedOrganizationId !== group.organizationId) {
+        return res.status(400).json({ message: "The selected group does not belong to the selected organization" });
+      }
+
+      if (organizationId) {
+        const [organization] = await db.select().from(organizations)
+          .where(eq(organizations.id, organizationId)).limit(1);
+        if (!organization || organization.approvalStatus !== "approved") {
+          return res.status(404).json({ message: "Approved organization not found" });
+        }
+        const [membership] = await db.select().from(organizationMemberships)
+          .where(and(
+            eq(organizationMemberships.organizationId, organizationId),
+            eq(organizationMemberships.userId, req.user.id),
+            eq(organizationMemberships.status, "active")
+          )).limit(1);
+        if (!membership || !["owner", "admin", "yearbook_manager"].includes(membership.role)) {
+          return res.status(403).json({ message: "Organization yearbook management access required" });
+        }
+      } else if (groupId) {
+        const [membership] = await db.select().from(communityGroupMemberships)
+          .where(and(
+            eq(communityGroupMemberships.groupId, groupId),
+            eq(communityGroupMemberships.userId, req.user.id),
+            eq(communityGroupMemberships.status, "active")
+          )).limit(1);
+        if (!membership || !["owner", "admin"].includes(membership.role)) {
+          return res.status(403).json({ message: "Group owner or admin access required" });
+        }
+      }
+
+      const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+      const slugSource = typeof req.body?.slug === "string" && req.body.slug.trim()
+        ? req.body.slug
+        : title;
+      const slug = slugSource.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (!title || title.length > 160 || !slug) {
+        return res.status(400).json({ message: "A valid yearbook title is required" });
+      }
+
+      const parsed = insertInteractiveYearbookSchema.safeParse({
+        organizationId,
+        groupId,
+        title,
+        slug,
+        description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
+        coverImageUrl: typeof req.body?.coverImageUrl === "string" ? req.body.coverImageUrl : null,
+        visibility: req.body?.visibility ?? "members",
+        status: "draft",
+        createdBy: req.user.id,
+      });
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid interactive yearbook details", errors: parsed.error.flatten() });
+      }
+
+      const [yearbook] = await db.insert(interactiveYearbooks).values(parsed.data).returning();
+      res.status(201).json({ yearbook });
+    } catch (error: any) {
+      if (error?.code === "23505") return res.status(409).json({ message: "An interactive yearbook with this slug already exists" });
+      console.error("Error creating interactive yearbook:", error);
+      res.status(500).json({ message: "Could not create interactive yearbook" });
     }
   });
 
