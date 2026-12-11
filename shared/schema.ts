@@ -652,10 +652,6 @@ export const insertMemorySchema = createInsertSchema(memories).omit({
 });
 
 
-  id: true,
-  createdAt: true,
-});
-
 export const insertRecentSearchSchema = createInsertSchema(recentSearches).omit({
   id: true,
   createdAt: true,
@@ -709,10 +705,6 @@ export const insertCartItemSchema = createInsertSchema(cartItems).omit({
   addedAt: true,
 });
 
-
-  id: true,
-  createdAt: true,
-});
 
 export const insertPaymentRecordSchema = createInsertSchema(paymentRecords).omit({
   id: true,
