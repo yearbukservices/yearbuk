@@ -13,7 +13,7 @@ export default function MemoryUploadRedirect() {
         const user = JSON.parse(storedUser);
         
         // If user is a viewer/alumni, redirect to viewer dashboard with memory upload tab
-        if (user.userType === 'viewer') {
+        if (user.userType === 'viewer' || user.userType === 'user') {
           setLocation('/?tab=memory_upload');
           return;
         }
