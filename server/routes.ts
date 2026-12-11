@@ -6454,7 +6454,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           await sendEmail(
             school.email,
-            `${school.name} - School Registration Approved`,
+            `${school.name} - Organization Registration Approved`,
             createSchoolApprovalEmail(
               school.name,
               adminCredentials.username,
@@ -6504,7 +6504,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           await sendEmail(
             school.email,
-            `${school.name} - School Registration Update`,
+            `${school.name} - Organization Registration Update`,
             createSchoolRejectionEmail(
               school.name,
               reason || 'Your registration does not meet our current requirements.'
