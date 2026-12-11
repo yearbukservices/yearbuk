@@ -8646,6 +8646,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               userId: userId,
               schoolId: item.schoolId,
               year: item.year,
+              educationLevel: item.educationLevel || "secondary",
               purchased: true,
               price: item.price || "4.99",
               purchaseDate: new Date(),
