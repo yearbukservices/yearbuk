@@ -147,6 +147,7 @@ export const communityGroups = pgTable("community_groups", {
   slug: text("slug").notNull(),
   groupType: text("group_type").notNull().default("community"),
   description: text("description"),
+  metadata: json("metadata").$type<Record<string, unknown>>().default({}), // Flexible cohort-specific fields such as NYSC batch, stream, state or platoon
   visibility: text("visibility").notNull().default("private"), // public, members, private
   approvalStatus: text("approval_status").notNull().default("pending"), // draft, pending, approved, rejected
   isOfficial: boolean("is_official").notNull().default(false), // Set only after organization approval
@@ -214,6 +215,7 @@ export const interactiveYearbookProfiles = pgTable("interactive_yearbook_profile
   admissionYear: integer("admission_year"),
   graduationYear: integer("graduation_year"),
   achievements: json("achievements").$type<string[]>().default([]),
+  customFields: json("custom_fields").$type<Record<string, unknown>>().default({}),
   visibility: text("visibility").notNull().default("members"), // public, members, private
   status: text("status").notNull().default("pending"), // pending, approved, rejected
   reviewedBy: varchar("reviewed_by").references(() => users.id),
@@ -232,6 +234,7 @@ export const interactiveYearbookEvents = pgTable("interactive_yearbook_events", 
   eventDate: timestamp("event_date"),
   location: text("location"),
   coverImageUrl: text("cover_image_url"),
+  metadata: json("metadata").$type<Record<string, unknown>>().default({}),
   visibility: text("visibility").notNull().default("members"), // public, members, private
   status: text("status").notNull().default("pending"), // pending, approved, rejected
   createdBy: varchar("created_by").references(() => users.id).notNull(),
