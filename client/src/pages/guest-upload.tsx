@@ -98,7 +98,7 @@ export default function GuestUpload() {
         if (storedUser) {
           const user = JSON.parse(storedUser);
           // Redirect viewer/alumni users to their dashboard with memory upload tab
-          if (user.userType === 'viewer') {
+          if (user.userType === 'viewer' || user.userType === 'user') {
             // Redirect to viewer dashboard with memory upload tab
             const dashboardUrl = urlCode 
               ? `/?tab=memory_upload&code=${urlCode}`
