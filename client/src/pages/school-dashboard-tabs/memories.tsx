@@ -8,7 +8,7 @@ import { Loader2, Search, Settings } from "lucide-react";
 import type { User, School, Memory } from "@shared/schema";
 import { CURRENT_YEAR } from "@shared/constants";
 
-export default function SchoolMemories() {
+export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?: string }) {
   const [, setLocation] = useLocation();
   const [user, setUser] = useState<User | null>(null);
   const [yearSearchTerm, setYearSearchTerm] = useState("");
@@ -23,11 +23,12 @@ export default function SchoolMemories() {
   const currentYear = CURRENT_YEAR;
 
   const { data: school } = useQuery<School>({
-    queryKey: ["/api/schools", user?.id],
-    enabled: !!user,
+    queryKey: ["/api/schools", activeSchoolId || user?.schoolId || user?.id],
+    enabled: !!(activeSchoolId || user?.schoolId || user?.id),
     queryFn: async () => {
-      if (!user?.id) throw new Error("No user");
-      const res = await fetch(`/api/schools/${user.id}`);
+      const lookupId = activeSchoolId || user?.schoolId || user?.id;
+      if (!lookupId) throw new Error("No organization");
+      const res = await fetch(`/api/schools/${lookupId}`);
       if (!res.ok) throw new Error("Failed to fetch school");
       return res.json();
     },

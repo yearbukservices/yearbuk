@@ -8,8 +8,8 @@ import * as fsSync from "fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { storage } from "./storage";
-import { insertUserSchema, insertSchoolSchema, insertMemorySchema, insertPublicUploadLinkSchema, insertSchoolGalleryImageSchema, insertRecentSearchSchema, passwordResetTokens, users, schools, yearbooks, yearbookPages, tableOfContents } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { insertUserSchema, insertSchoolSchema, insertMemorySchema, insertPublicUploadLinkSchema, insertSchoolGalleryImageSchema, insertRecentSearchSchema, passwordResetTokens, users, schools, organizations, organizationMemberships, yearbooks, yearbookPages, tableOfContents } from "@shared/schema";
+import { and, eq, sql } from "drizzle-orm";
 import crypto from "crypto";
 
 // Database connection for direct queries
@@ -224,6 +224,34 @@ const requireAuth = async (req: any, res: any, next: any) => {
   }
 };
 
+// Organization membership is the authority for organization-level dashboard access.
+// Legacy school administrators remain supported while schoolId-based features are migrated.
+const hasSchoolManagementAccess = async (
+  user: any,
+  schoolId: string,
+  allowedRoles: string[] = ["owner", "admin", "yearbook_manager"]
+): Promise<boolean> => {
+  if (!user || !schoolId) return false;
+  if (user.userType === "super_admin" || user.role === "super_admin") return true;
+
+  const school = await storage.getSchoolById(schoolId);
+  if (!school) return false;
+  // Retain a narrow fallback only for pre-migration schools that have no canonical Organization yet.
+  if (!school.organizationId) {
+    return user.userType === "school" && user.schoolId === schoolId;
+  }
+
+  const memberships = await db.select({ role: organizationMemberships.role })
+    .from(organizationMemberships)
+    .innerJoin(schools, eq(schools.organizationId, organizationMemberships.organizationId))
+    .where(and(
+      eq(schools.id, schoolId),
+      eq(organizationMemberships.userId, user.id),
+      eq(organizationMemberships.status, "active")
+    ));
+  return memberships.some((membership: any) => allowedRoles.includes(membership.role));
+};
+
 // Shared yearbook content authorization used by both API routes and image delivery.
 const canAccessYearbook = async (
   user: any,
@@ -233,17 +261,28 @@ const canAccessYearbook = async (
 ): Promise<boolean> => {
   if (!user) return false;
 
-  // Super admins and the owning school have unrestricted access.
-  if (user.userType === 'super_admin' || user.role === 'super_admin') return true;
-  if (user.userType === 'school' && user.schoolId === schoolId) return true;
+  // Super admins and active organization managers have unrestricted management access.
+  if (await hasSchoolManagementAccess(user, schoolId)) return true;
 
-  // Beta mode and explicitly free yearbooks are available to viewers.
+  // Beta mode and explicitly free yearbooks are available to regular Users.
   if (BETA_VERSION) return true;
   const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year);
   if (yearbook?.isFree) return true;
 
-  // Paid viewer access requires a completed purchase for this school/year.
-  if (user.userType === 'viewer') {
+  // Organization owners/admins can manage yearbooks owned by their organization.
+  const school = await storage.getSchoolById(schoolId);
+  if (school?.organizationId) {
+    const memberships = await db.select().from(organizationMemberships)
+      .where(eq(organizationMemberships.userId, user.id));
+    if (memberships.some((membership: any) =>
+      membership.organizationId === school.organizationId &&
+      membership.status === "active" &&
+      ["owner", "admin", "yearbook_manager"].includes(membership.role)
+    )) return true;
+  }
+
+  // All non-admin Users use the existing purchase entitlement model.
+  if (user.userType !== 'school' && user.userType !== 'super_admin') {
     return storage.checkUserYearbookAccess(user.id, schoolId, year);
   }
 
@@ -1074,9 +1113,188 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Resolve a user's active organization management memberships to legacy school contexts
+  // so the existing dashboard can operate while its data tables are migrated.
+  app.get("/api/me/organization-dashboard-context", requireAuth, async (req: any, res) => {
+    try {
+      const contexts = await db.select({
+        organizationId: organizations.id,
+        organizationName: organizations.name,
+        organizationType: organizations.organizationType,
+        role: organizationMemberships.role,
+        schoolId: schools.id,
+        schoolName: schools.name,
+      })
+        .from(organizationMemberships)
+        .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
+        .innerJoin(schools, eq(schools.organizationId, organizations.id))
+        .where(and(
+          eq(organizationMemberships.userId, req.user.id),
+          eq(organizationMemberships.status, "active"),
+          eq(organizations.approvalStatus, "approved")
+        ));
+
+      const manageable = contexts.filter((item: any) =>
+        ["owner", "admin", "yearbook_manager"].includes(item.role)
+      );
+      res.json({ contexts: manageable });
+    } catch (error) {
+      console.error("Error resolving organization dashboard context:", error);
+      res.status(500).json({ message: "Could not load organization dashboard access" });
+    }
+  });
+
+  // Canonical memberships let one User participate in multiple organizations.
+  app.get("/api/me/organizations", requireAuth, async (req: any, res) => {
+    try {
+      const memberships = await db.select({
+        membershipId: organizationMemberships.id,
+        organizationId: organizations.id,
+        slug: organizations.slug,
+        name: organizations.name,
+        organizationType: organizations.organizationType,
+        approvalStatus: organizations.approvalStatus,
+        role: organizationMemberships.role,
+        membershipStatus: organizationMemberships.status,
+        verificationStatus: organizationMemberships.verificationStatus,
+        joinedAt: organizationMemberships.joinedAt,
+      })
+      .from(organizationMemberships)
+      .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
+      .where(eq(organizationMemberships.userId, req.user.id));
+
+      res.json({ organizations: memberships });
+    } catch (error) {
+      console.error("Error fetching user organization memberships:", error);
+      res.status(500).json({ message: "Could not load your organizations" });
+    }
+  });
+
+  // Users can request membership without creating a second account.
+  app.post("/api/organizations/:organizationId/membership-request", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      const [organization] = await db.select().from(organizations)
+        .where(eq(organizations.id, organizationId)).limit(1);
+
+      if (!organization || organization.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved organization not found" });
+      }
+
+      const existingMemberships = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.userId, req.user.id));
+
+      if (existingMemberships.some((membership: any) => membership.organizationId === organizationId)) {
+        return res.status(409).json({ message: "You already have a membership record for this organization" });
+      }
+
+      const [createdMembership] = await db.insert(organizationMemberships).values({
+        organizationId,
+        userId: req.user.id,
+        role: "member",
+        status: "pending",
+        verificationStatus: "unverified",
+      }).onConflictDoNothing().returning();
+
+      if (!createdMembership) {
+        return res.status(409).json({ message: "You already have a membership record for this organization" });
+      }
+
+      res.status(201).json({ message: "Membership request submitted for organization review" });
+    } catch (error) {
+      console.error("Error requesting organization membership:", error);
+      res.status(500).json({ message: "Could not submit membership request" });
+    }
+  });
+
+  // Organization owners/admins review membership requests; global User identity is unchanged.
+  app.get("/api/organizations/:organizationId/membership-requests", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      const memberships = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.userId, req.user.id));
+      const canManage = memberships.some((membership: any) =>
+        membership.organizationId === organizationId &&
+        membership.status === "active" &&
+        ["owner", "admin"].includes(membership.role)
+      );
+      if (!canManage) return res.status(403).json({ message: "Organization administrator access required" });
+
+      const requests = await db.select({
+        membershipId: organizationMemberships.id,
+        userId: users.id,
+        username: users.username,
+        fullName: users.fullName,
+        profileImage: users.profileImage,
+        email: users.email,
+        role: organizationMemberships.role,
+        status: organizationMemberships.status,
+        verificationStatus: organizationMemberships.verificationStatus,
+        requestedAt: organizationMemberships.createdAt,
+      })
+      .from(organizationMemberships)
+      .innerJoin(users, eq(organizationMemberships.userId, users.id))
+      .where(eq(organizationMemberships.organizationId, organizationId));
+
+      res.json({ requests: requests.filter((request: any) => request.status === "pending") });
+    } catch (error) {
+      console.error("Error loading organization membership requests:", error);
+      res.status(500).json({ message: "Could not load membership requests" });
+    }
+  });
+
+  app.patch("/api/organizations/:organizationId/memberships/:membershipId", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId, membershipId } = req.params;
+      const nextStatus = req.body?.status;
+      const requestedRole = req.body?.role ?? "member";
+      if (!["active", "rejected"].includes(nextStatus)) {
+        return res.status(400).json({ message: "Membership status must be active or rejected" });
+      }
+      if (!["member", "admin", "yearbook_manager"].includes(requestedRole)) {
+        return res.status(400).json({ message: "Unsupported organization membership role" });
+      }
+
+      const callerMemberships = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.userId, req.user.id));
+      const callerMembership = callerMemberships.find((membership: any) =>
+        membership.organizationId === organizationId &&
+        membership.status === "active" &&
+        ["owner", "admin"].includes(membership.role)
+      );
+      if (!callerMembership) return res.status(403).json({ message: "Organization administrator access required" });
+      if (requestedRole !== "member" && callerMembership.role !== "owner") {
+        return res.status(403).json({ message: "Only organization owners can appoint administrators" });
+      }
+
+      const [targetMembership] = await db.select().from(organizationMemberships)
+        .where(eq(organizationMemberships.id, membershipId)).limit(1);
+      if (!targetMembership || targetMembership.organizationId !== organizationId) {
+        return res.status(404).json({ message: "Membership request not found" });
+      }
+      if (targetMembership.status !== "pending" || targetMembership.role !== "member") {
+        return res.status(409).json({ message: "Only pending member requests can be reviewed" });
+      }
+
+      const [updatedMembership] = await db.update(organizationMemberships)
+        .set({
+          status: nextStatus,
+          role: nextStatus === "active" ? requestedRole : "member",
+          joinedAt: nextStatus === "active" ? new Date() : null,
+        })
+        .where(eq(organizationMemberships.id, membershipId))
+        .returning();
+
+      res.json({ membership: updatedMembership });
+    } catch (error) {
+      console.error("Error reviewing organization membership:", error);
+      res.status(500).json({ message: "Could not update membership" });
+    }
+  });
+
   app.post("/api/auth/signup", async (req, res) => {
     try {
-      const { username, password, userType, firstName, middleName, lastName, dateOfBirth, email, phoneNumber } = req.body;
+      const { username, password, firstName, middleName, lastName, dateOfBirth, email, phoneNumber } = req.body;
       
       // Require email for verification
       if (!email || !email.trim()) {
@@ -1109,7 +1327,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.createUser({
         username: username.toLowerCase(),
         password: hashedPassword,
-        userType,
+        userType: "viewer", // Legacy classification retained for compatibility; this is a regular User identity
+        role: "user",
         firstName: formatTitleCase(firstName),
         middleName: middleName ? formatTitleCase(middleName) : undefined,
         lastName: formatTitleCase(lastName),
@@ -1347,7 +1566,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // School registration route - Creates registration request only, no user account
   app.post("/api/auth/school-register", upload.single('accreditationDocument'), async (req, res) => {
     try {
-      const { username, password, schoolName, country, state, city, email, phoneNumber, website, address, yearFounded, registrationNumber } = req.body;
+      const { username, password, schoolName, organizationType = "secondary_school", country, state, city, email, phoneNumber, website, address, yearFounded, registrationNumber } = req.body;
       
       // Log phone number validation for debugging null constraint issues
       if (!phoneNumber) {
@@ -1358,6 +1577,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      // Accept supported organization categories while retaining the legacy school registration workflow.
+      const supportedOrganizationTypes = ["secondary_school", "university", "nysc", "other"];
+      if (!supportedOrganizationTypes.includes(organizationType)) {
+        if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({ message: "Choose a supported organization type." });
+      }
+
       // Validate required fields
       if (!username || !password || !schoolName || !country || !city || !email || !phoneNumber || !yearFounded) {
         return res.status(400).json({ message: "Missing required fields" });
@@ -1429,6 +1655,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const school = await storage.createSchool({
         username,
         name: formatTitleCase(schoolName),
+        organizationType,
         address: address ? formatTitleCase(address) : undefined,
         country,
         state: state || undefined,
@@ -1457,7 +1684,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const emailHtml = createSchoolVerificationEmail(verificationLink, schoolName);
       
-      await sendEmail(email, "Verify Your Yearbuk School Registration", emailHtml);
+      await sendEmail(email, `Verify Your Yearbuk Organization Registration`, emailHtml);
       
       res.json({ 
         school: {
@@ -1466,7 +1693,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           email: school.email,
           approvalStatus: school.approvalStatus
         },
-        message: "Registration submitted! Please check your email to verify your school account." 
+        message: "Registration submitted! Please check your email to verify your organization." 
       });
     } catch (error) {
       console.error("School registration error:", error);
@@ -1736,16 +1963,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const { title, description } = req.body;
@@ -1787,16 +2006,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       // Validate updates and whitelist allowed fields to prevent schoolId tampering
@@ -1834,16 +2045,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const success = await storage.deleteSchoolGalleryImage(imageId, schoolId);
@@ -1877,16 +2080,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const success = await storage.reorderSchoolGalleryImages(schoolId, imageOrders);
@@ -1927,12 +2122,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Create alumni badge request
-  app.post("/api/alumni-badges", async (req, res) => {
+  app.post("/api/alumni-badges", requireAuth, async (req: any, res) => {
     try {
       const { userId, school, admissionYear, graduationYear } = req.body;
       
       if (!userId || !school || !admissionYear || !graduationYear) {
         return res.status(400).json({ message: "Missing required fields" });
+      }
+      if (req.user.id !== userId) {
+        return res.status(403).json({ message: "You can only submit an alumni request for your own account" });
       }
 
       // Get user information for fullName
@@ -1958,7 +2156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete alumni badge
-  app.delete("/api/alumni-badges/:badgeId", async (req, res) => {
+  app.delete("/api/alumni-badges/:badgeId", requireAuth, async (req: any, res) => {
     try {
       const { badgeId } = req.params;
       
@@ -1968,6 +2166,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!badgeToDelete) {
         return res.status(404).json({ message: "Alumni badge not found" });
+      }
+
+      const isBadgeOwner = badgeToDelete.userId === req.user.id;
+      const matchingSchools = (await storage.getSchools()).filter((school) => school.name === badgeToDelete.school);
+      const isOrganizationManager = await Promise.all(
+        matchingSchools.map((school) => hasSchoolManagementAccess(req.user, school.id))
+      ).then((results) => results.some(Boolean));
+      if (!isBadgeOwner && !isOrganizationManager) {
+        return res.status(403).json({ message: "Only the badge owner or organization administrators can delete this badge" });
       }
       
       // Delete the badge
@@ -2119,9 +2326,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Alumni request routes
-  app.get("/api/alumni-requests/school/:schoolId", async (req, res) => {
+  app.get("/api/alumni-requests/school/:schoolId", requireAuth, async (req: any, res) => {
     try {
       const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
       const requests = await storage.getAlumniRequestsBySchool(schoolId);
       res.json(requests);
     } catch (error) {
@@ -2131,9 +2341,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get count of pending alumni requests for a school
-  app.get("/api/alumni-requests/school/:schoolId/count", async (req, res) => {
+  app.get("/api/alumni-requests/school/:schoolId/count", requireAuth, async (req: any, res) => {
     try {
       const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
       const requests = await storage.getAlumniRequestsBySchool(schoolId);
       const pendingCount = requests.filter(r => r.status === 'pending').length;
       res.json({ count: pendingCount });
@@ -2144,9 +2357,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get count of pending memories for a school
-  app.get("/api/memories/school/:schoolId/pending-count", async (req, res) => {
+  app.get("/api/memories/school/:schoolId/pending-count", requireAuth, async (req: any, res) => {
     try {
       const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
       const pendingMemories = await storage.getPendingMemoriesBySchool(schoolId);
       const count = pendingMemories.length;
       res.json({ count });
@@ -2317,15 +2533,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/alumni-requests/:requestId/approve", async (req, res) => {
+  app.patch("/api/alumni-requests/:requestId/approve", requireAuth, async (req: any, res) => {
     try {
       const { requestId } = req.params;
-      const { reviewedBy, reviewNotes } = req.body;
+      const { reviewNotes } = req.body;
       
       // Get the request first before updating
       const request = await storage.getAlumniRequestById(requestId);
       if (!request) {
         return res.status(404).json({ message: "Alumni request not found" });
+      }
+      if (!(await hasSchoolManagementAccess(req.user, request.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       // Update the existing pending badge to verified status
@@ -2368,7 +2587,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update request status to approved (keep for history)
-      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "approved", reviewedBy, reviewNotes);
+      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "approved", req.user.id, reviewNotes);
       
       res.json({ message: "Alumni request approved successfully", request: updatedRequest });
     } catch (error) {
@@ -2377,19 +2596,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/alumni-requests/:requestId/deny", async (req, res) => {
+  app.patch("/api/alumni-requests/:requestId/deny", requireAuth, async (req: any, res) => {
     try {
       const { requestId } = req.params;
-      const { reviewedBy, reviewNotes } = req.body;
-      
-      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "denied", reviewedBy, reviewNotes);
+      const { reviewNotes } = req.body;
+      const request = await storage.getAlumniRequestById(requestId);
+      if (!request) {
+        return res.status(404).json({ message: "Alumni request not found" });
+      }
+      if (!(await hasSchoolManagementAccess(req.user, request.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+
+      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "denied", req.user.id, reviewNotes);
       
       if (!updatedRequest) {
         return res.status(404).json({ message: "Alumni request not found" });
       }
 
-      // Delete the pending badge since request was denied
-      const request = await storage.getAlumniRequestById(requestId);
+      // Delete the pending badge using the already-authorized request
       if (request) {
         const school = await storage.getSchool(request.schoolId);
         
@@ -2529,9 +2754,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // First try to get school directly by ID
       let school = await storage.getSchool(req.params.id);
       
-      // If not found, try to get school by admin user ID
+      // If not found, resolve an active organization manager membership.
       if (!school) {
         school = await storage.getSchoolByAdminUserId(req.params.id);
+      }
+      if (!school) {
+        const memberships = await db.select({
+          schoolId: schools.id,
+          role: organizationMemberships.role,
+          approvalStatus: organizations.approvalStatus,
+        })
+          .from(organizationMemberships)
+          .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
+          .innerJoin(schools, eq(schools.organizationId, organizations.id))
+          .where(and(
+            eq(organizationMemberships.userId, req.params.id),
+            eq(organizationMemberships.status, "active"),
+            eq(organizations.approvalStatus, "approved")
+          ));
+        const manageable = memberships.find((membership: any) =>
+          ["owner", "admin", "yearbook_manager"].includes(membership.role)
+        );
+        if (manageable) school = await storage.getSchoolById(manageable.schoolId);
       }
       
       if (!school) {
@@ -2549,6 +2793,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { username, address, state, email, city, website, name, country, phoneNumber, yearFounded, motto, aboutDescription } = req.body;
       const schoolId = req.params.id;
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      const user = await storage.getUser(authHeader.substring(7));
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
+        return res.status(403).json({ message: "Organization owner/admin access required" });
+      }
       const currentSchool = await storage.getSchoolById(schoolId);
       if (!currentSchool) {
         return res.status(404).json({ message: "School not found" });
@@ -2635,6 +2887,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const updatedSchool = await storage.updateSchoolProfile(schoolId, updateData);
       if (!updatedSchool) return res.status(404).json({ message: "School not found" });
+
+      if (currentSchool.organizationId) {
+        const organizationUpdates: any = {};
+        for (const field of ["name", "address", "state", "email", "city", "country", "phoneNumber", "website", "yearFounded", "aboutDescription"]) {
+          if (updateData[field] !== undefined) {
+            organizationUpdates[field === "aboutDescription" ? "description" : field] = updateData[field];
+          }
+        }
+        if (Object.keys(organizationUpdates).length) {
+          await db.update(organizations).set(organizationUpdates)
+            .where(eq(organizations.id, currentSchool.organizationId));
+        }
+      }
       res.json(updatedSchool);
     } catch (error) {
       console.error("Error updating school profile:", error);
@@ -2655,15 +2920,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || user.userType !== 'school') {
-        return res.status(403).json({ message: 'Only school administrators can upload banners' });
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: 'Organization administrator access required' });
       }
-      
+
       const school = await storage.getSchoolById(schoolId);
-      if (!school || school.id !== user.schoolId) {
-        if (user.userType !== 'super_admin') {
-          return res.status(403).json({ message: 'You can only upload banners for your own school' });
-        }
+      if (!school) {
+        return res.status(404).json({ message: 'Organization not found' });
       }
       
       if (!req.file) {
@@ -2738,16 +3001,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-      
-      // For school admins, verify they can access the specified school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
       
       if (!req.file) {
@@ -3798,23 +4053,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(userId);
       console.log("4. User found:", user ? user.userType : "Not found");
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        console.log("AUTH FAIL: Insufficient privileges");
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // For school admins, verify they can access the specified school  
-      // Super admins have access to all schools, so skip this check for them
-      console.log("5. User type check:", user.userType);
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        console.log("6. Checking school access for non-super-admin");
-        const userSchool = await storage.getSchoolByAdminUserId(userId);
-        if (!userSchool || userSchool.id !== schoolId) {
-          console.log("SCHOOL ACCESS FAIL");
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
-      } else {
-        console.log("6. Skipping school check for super_admin");
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        console.log("AUTH FAIL: User is not an active organization manager");
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       console.log("7. About to call getSimplePendingMemories");
@@ -3925,10 +4166,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         uploaderUserId = userId;
         const user = await storage.getUser(userId);
         
-        // Only school admins and super admins can auto-approve their uploads
-        if (user && (user.userType === 'school' || user.userType === 'school_admin' || user.userType === 'super_admin')) {
+        // Only active organization managers and platform admins can auto-approve uploads.
+        if (user && await hasSchoolManagementAccess(user, schoolId)) {
           memoryStatus = 'approved';
-          uploaderName = user.fullName; // Use authenticated user's name
+          uploaderName = user.fullName;
         } else if (user) {
           // For viewers, etc. - set their name as uploader
           uploaderName = user.fullName;
@@ -4051,22 +4292,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Get the memory to verify school ownership
       const memory = await storage.getMemoryById(memoryId);
       if (!memory) {
         return res.status(404).json({ message: "Memory not found" });
       }
-
-      // For school admins, verify they can access the school that owns this memory
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const userSchool = await storage.getSchoolByAdminUserId(userId);
-        if (!userSchool || userSchool.id !== memory.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, memory.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const updatedMemory = await storage.approveMemory(memoryId, approvedBy || userId);
@@ -4097,22 +4328,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Get the memory to verify school ownership
       const memory = await storage.getMemoryById(memoryId);
       if (!memory) {
         return res.status(404).json({ message: "Memory not found" });
       }
-
-      // For school admins, verify they can access the school that owns this memory
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const userSchool = await storage.getSchoolByAdminUserId(userId);
-        if (!userSchool || userSchool.id !== memory.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, memory.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const updatedMemory = await storage.updateMemoryTitle(memoryId, title.trim(), category);
@@ -4150,11 +4371,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const isUploader = memory.userId === user.id;
-      let isOwningSchool = false;
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const userSchool = await storage.getSchoolByAdminUserId(userId);
-        isOwningSchool = user.schoolId === memory.schoolId || userSchool?.id === memory.schoolId;
-      }
+      const isOwningSchool = await hasSchoolManagementAccess(user, memory.schoolId);
       if (!isUploader && !isOwningSchool) {
         return res.status(403).json({ message: "Only the uploader or owning school can delete this memory" });
       }
@@ -4204,16 +4421,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7); // Remove 'Bearer ' prefix
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // For school admins, verify they can access the specified school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== req.body.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || typeof req.body.schoolId !== "string" ||
+          !(await hasSchoolManagementAccess(user, req.body.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       // Validate request body structure first
@@ -4340,16 +4550,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const validYear = validateYear(year);
@@ -4380,22 +4582,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Get the link to verify ownership
       const link = await storage.getPublicUploadLinkById(linkId);
       if (!link) {
         return res.status(404).json({ message: "Upload link not found" });
       }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== link.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, link.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const updatedLink = await storage.updatePublicUploadLinkStatus(linkId, isActive);
@@ -4420,22 +4612,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Get the link to verify ownership
       const link = await storage.getPublicUploadLinkById(linkId);
       if (!link) {
         return res.status(404).json({ message: "Upload link not found" });
       }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== link.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, link.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       // Delete associated notifications first
@@ -6192,16 +6374,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const user = await storage.createUser({
           username: adminCredentials.username,
           password: adminCredentials.password,
-          userType: "school",
+          userType: "school", // Legacy compatibility while school dashboard routes are migrated
+          role: "user", // Global account identity is a User; admin authority is organization-scoped
           firstName: adminCredentials.firstName,
           lastName: adminCredentials.lastName,
-          dateOfBirth: "1970-01-01", // Default date for school admin accounts
+          dateOfBirth: "1970-01-01", // Legacy school registration does not collect admin DOB
           email: school.email,
-          phoneNumber: school.phoneNumber, // Copy phone number from school record
+          phoneNumber: school.phoneNumber,
           profileImage: null,
-          schoolId: school.id, // Link the user to the school
+          schoolId: school.id, // Legacy relation retained for existing school-owned features
         });
-        
+
+        // Create the canonical Organization and attach the administrator through
+        // a membership role. The legacy School record remains during migration.
+        const [organization] = await db.insert(organizations).values({
+          slug: `${school.username}-${school.id.slice(0, 8)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
+          organizationType: school.organizationType || "secondary_school",
+          name: school.name,
+          description: school.aboutDescription,
+          website: school.website,
+          email: school.email,
+          phoneNumber: school.phoneNumber,
+          country: school.country,
+          state: school.state,
+          city: school.city,
+          address: school.address,
+          yearFounded: school.yearFounded,
+          registrationNumber: school.registrationNumber,
+          verificationDocumentId: school.accreditationCloudinaryId,
+          logo: school.logo,
+          coverPhoto: school.coverPhoto,
+          approvalStatus: "approved",
+          emailVerifiedAt: new Date(),
+          approvedBy: req.superAdmin.id,
+          approvedAt: new Date(),
+          createdBy: user.id,
+        }).returning();
+
+        await db.insert(organizationMemberships).values({
+          organizationId: organization.id,
+          userId: user.id,
+          role: "owner",
+          status: "active",
+          verificationStatus: "verified",
+          joinedAt: new Date(),
+        });
+
+        await db.update(schools).set({ organizationId: organization.id }).where(eq(schools.id, school.id));
+
         // Clear the temporary credentials after creating the account
         await storage.clearTempAdminCredentials(schoolId);
         
@@ -6233,7 +6453,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           await sendEmail(
             school.email,
-            `${school.name} - School Registration Approved`,
+            `${school.name} - Organization Registration Approved`,
             createSchoolApprovalEmail(
               school.name,
               adminCredentials.username,
@@ -6283,7 +6503,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           await sendEmail(
             school.email,
-            `${school.name} - School Registration Update`,
+            `${school.name} - Organization Registration Update`,
             createSchoolRejectionEmail(
               school.name,
               reason || 'Your registration does not meet our current requirements.'
@@ -6780,10 +7000,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Verify user belongs to this school
-      if (user.schoolId !== schoolId) {
+      if (!(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
         return res.status(403).json({
           status: false,
-          message: 'Unauthorized access'
+          message: 'Unauthorized organization access'
         });
       }
 
@@ -6883,11 +7103,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Verify user belongs to this school
-      if (user.schoolId !== schoolId) {
+      if (!(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
         return res.status(403).json({
           status: false,
-          message: 'Unauthorized access'
+          message: 'Unauthorized organization access'
         });
       }
 
@@ -6986,11 +7205,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Verify user belongs to this school
-      if (user.schoolId !== schoolId) {
+      if (!(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
         return res.status(403).json({
           status: false,
-          message: 'Unauthorized access'
+          message: 'Unauthorized organization access'
         });
       }
 
@@ -7406,8 +7624,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const newSlots = currentSlots + (item.quantity || 1);
             await storage.updateUser(userId, { badgeSlots: newSlots });
             console.log(`✅ Added ${item.quantity} badge slot(s) to user ${userId}. Total: ${newSlots}`);
-          } else if (user.userType === "school" && (item.itemType === 'year' || item.itemType === 'yearbook' || !item.itemType)) {
-            // School accounts purchase workspace years, never viewer library access.
+          } else if (
+            item.schoolId &&
+            await hasSchoolManagementAccess(user, item.schoolId, ["owner", "admin"]) &&
+            (item.itemType === 'year' || item.itemType === 'yearbook' || !item.itemType)
+          ) {
+            // Organization owners/admins purchase workspace years for organizations they manage.
             await storage.createYearPurchase({
               schoolId: item.schoolId,
               year: item.year,
@@ -7440,8 +7662,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 });
               }
             }
-          } else if (user.userType === "viewer" && (item.itemType === 'yearbook' || !item.itemType)) {
-            // Viewer accounts purchase access to an already published yearbook.
+          } else if ((user.userType === "viewer" || user.userType === "user") && (item.itemType === 'yearbook' || !item.itemType)) {
+            // Regular User accounts purchase access to an already published yearbook.
             await storage.createViewerYearPurchase({
               userId: userId,
               schoolId: item.schoolId,
@@ -7859,9 +8081,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      // School admins can access their own content
-      if (user.userType === "school" && user.schoolId === yearbook.schoolId) {
-        console.log(`✅ School admin access granted for ${user.email}`);
+      // Active organization managers can access content owned by their organization.
+      if (await hasSchoolManagementAccess(user, yearbook.schoolId)) {
+        console.log(`✅ Organization manager access granted for ${user.email}`);
         res.sendFile(resolvedPath);
         return;
       }
@@ -8007,9 +8229,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
       }
 
-      // School admins can always access their own content
-      if (user.userType === "school" && user.schoolId === yearbook.schoolId) {
-        console.log(`✅ School admin access granted for ${user.email}`);
+      // Active organization managers can access content owned by their organization.
+      if (await hasSchoolManagementAccess(user, yearbook.schoolId)) {
+        console.log(`✅ Organization manager access granted for ${user.email}`);
         return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
       }
 
@@ -8103,16 +8325,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify school access
-      if (user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
+        return res.status(403).json({ message: "Organization owner/admin privileges required" });
       }
 
       // Get school's year purchases (what they paid for)
@@ -8153,16 +8367,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify school access
-      if (user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
+        return res.status(403).json({ message: "Organization owner/admin privileges required" });
       }
 
       // Get payment records where this school received revenue

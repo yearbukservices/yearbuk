@@ -26,7 +26,7 @@ import {
 import type { AlumniRequest, AlumniBadge, School, User } from "@shared/schema";
 import { CURRENT_YEAR } from "@shared/constants";
 
-export default function SchoolAlumni() {
+export default function SchoolAlumni({ schoolId: activeSchoolId }: { schoolId?: string }) {
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [alumniSearchTerm, setAlumniSearchTerm] = useState("");
@@ -58,11 +58,12 @@ export default function SchoolAlumni() {
 
   // Fetch school info
   const { data: school } = useQuery<School>({
-    queryKey: ["/api/schools", user?.id],
-    enabled: !!user,
+    queryKey: ["/api/schools", activeSchoolId || user?.schoolId || user?.id],
+    enabled: !!(activeSchoolId || user?.schoolId || user?.id),
     queryFn: async () => {
-      if (!user?.id) throw new Error("No user");
-      const res = await fetch(`/api/schools/${user.id}`);
+      const lookupId = activeSchoolId || user?.schoolId || user?.id;
+      if (!lookupId) throw new Error("No organization");
+      const res = await fetch(`/api/schools/${lookupId}`);
       if (!res.ok) throw new Error("Failed to fetch school");
       return res.json();
     },
@@ -74,7 +75,7 @@ export default function SchoolAlumni() {
     enabled: !!school?.id,
     queryFn: async () => {
       if (!school?.id) return [];
-      const res = await fetch(`/api/alumni-requests/school/${school.id}`);
+      const res = await fetch(`/api/alumni-requests/school/${school.id}`, { headers: { Authorization: `Bearer ${user?.id}` } });
       if (!res.ok) throw new Error("Failed to fetch alumni requests");
       return res.json();
     },

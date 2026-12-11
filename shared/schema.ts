@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json, integer, boolean, date, bigint, PgTableWithColumns } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { VIEWER_YEAR_PRICE } from "./constants";
@@ -8,8 +8,8 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
-  userType: text("user_type").notNull(), // 'viewer', 'school', 'super_admin'
-  role: text("role").notNull().default("viewer"), // 'viewer', 'super_admin' - used for access control
+  userType: text("user_type").notNull(), // Legacy compatibility field; every human account represents a User
+  role: text("role").notNull().default("user"), // Global platform role; organization roles belong to memberships
   firstName: text("first_name").notNull(),
   middleName: text("middle_name"), // Optional
   lastName: text("last_name").notNull(),
@@ -50,6 +50,8 @@ export const recentSearches = pgTable("recent_searches", {
 
 export const schools: PgTableWithColumns<any> = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references((): any => organizations.id), // Canonical organization link; legacy school data retained during migration
+  organizationType: text("organization_type").notNull().default("secondary_school"), // Registration category retained on the legacy record during migration
   username: text("username").notNull().unique(),
   name: text("name").notNull(),
   address: text("address"),
@@ -91,6 +93,49 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
   aboutDescription: text("about_description"), // About the school description for profile page
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+
+ 
+// Organization foundation. Legacy school records remain during the staged migration
+// so existing yearbook, payment, and moderation workflows continue to function.
+export const organizations = pgTable("organizations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  slug: text("slug").notNull().unique(),
+  organizationType: text("organization_type").notNull().default("other"),
+  name: text("name").notNull(),
+  description: text("description"),
+  website: text("website"),
+  email: text("email").notNull(),
+  phoneNumber: text("phone_number"),
+  country: text("country").notNull(),
+  state: text("state"),
+  city: text("city").notNull(),
+  address: text("address"),
+  yearFounded: integer("year_founded"),
+  registrationNumber: text("registration_number"),
+  verificationDocumentId: text("verification_document_id"),
+  logo: text("logo"),
+  coverPhoto: text("cover_photo"),
+  approvalStatus: text("approval_status").notNull().default("pending"),
+  emailVerifiedAt: timestamp("email_verified_at"),
+  approvedBy: varchar("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const organizationMemberships = pgTable("organization_memberships", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  role: text("role").notNull().default("member"),
+  status: text("status").notNull().default("pending"),
+  verificationStatus: text("verification_status").notNull().default("unverified"),
+  joinedAt: timestamp("joined_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  userOrganizationUnique: uniqueIndex("organization_memberships_user_org_unique").on(table.organizationId, table.userId),
+}));
 
 
 export interface AlumniBadge {
@@ -352,6 +397,17 @@ export const insertUserSchema = createInsertSchema(users).omit({
   phoneNumber: z.string().regex(/^\([1-9]\d{0,3}\)\d{4,15}$/, "Phone number must be in format (country code)(number)").optional(),
 });
 
+
+export const insertOrganizationSchema = createInsertSchema(organizations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertOrganizationMembershipSchema = createInsertSchema(organizationMemberships).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertSchoolSchema = createInsertSchema(schools).omit({
   id: true,
   createdAt: true,
@@ -393,6 +449,12 @@ export const insertRecentSearchSchema = createInsertSchema(recentSearches).omit(
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+
+export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
+export type Organization = typeof organizations.$inferSelect;
+export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
+export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
 
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type School = typeof schools.$inferSelect;

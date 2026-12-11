@@ -9,7 +9,7 @@ interface SchoolDashboardHomeProps {
 
 export default function SchoolDashboardHome({ user }: SchoolDashboardHomeProps) {
   const { data: school } = useQuery<School>({
-    queryKey: ["/api/schools", user?.id],
+    queryKey: ["/api/schools", user?.schoolId || user?.id],
     enabled: !!user,
   });
 
