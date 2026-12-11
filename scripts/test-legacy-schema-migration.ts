@@ -104,7 +104,7 @@ async function run() {
       `);
       await legacy.query("INSERT INTO memories (id, school_id, title, image_url, event_date, year) VALUES ('legacy-memory-1', 'legacy-school-1', 'Legacy memory', '/legacy.jpg', '2006', 2006)");
       await legacy.query("INSERT INTO alumni_requests (id, user_id, school_id, full_name, admission_year, graduation_year) VALUES ('legacy-request-1', 'legacy-user-1', 'legacy-school-1', 'Legacy User', '2000', '2006')");
-      await legacy.query("INSERT INTO alumni_badges (id, user_id, school, full_name, graduation_year, admission_year) VALUES ('legacy-badge-1', 'legacy-user-1', 'Legacy School', 'Legacy User', '2006', '2000')");
+      await legacy.query("INSERT INTO alumni_badges (id, user_id, school, full_name, graduation_year, admission_year, status) VALUES ('legacy-badge-1', 'legacy-user-1', 'Legacy School', 'Legacy User', '2006', '2000', 'verified')");
       await legacy.query("INSERT INTO year_purchases (id, school_id, year) VALUES ('legacy-school-purchase-1', 'legacy-school-1', 2006)");
       await legacy.query("INSERT INTO yearbook_codes (id, school_id, year, code) VALUES ('legacy-code-1', 'legacy-school-1', 2006, '0000-0000-0001')");
       await legacy.query("INSERT INTO viewer_year_purchases (id, user_id, school_id, year) VALUES ('legacy-viewer-purchase-1', 'legacy-user-1', 'legacy-school-1', 2006)");
@@ -174,11 +174,14 @@ async function run() {
           to_regclass('public.organization_affiliation_requests') IS NOT NULL AS affiliation_requests,
           to_regclass('public.organization_affiliations') IS NOT NULL AS affiliations,
           (SELECT count(*)::int FROM organization_affiliation_requests
-            WHERE custom_details->>'legacyAlumniRequestId' = 'legacy-request-1') AS migrated_affiliation_request
+            WHERE custom_details->>'legacyAlumniRequestId' = 'legacy-request-1') AS migrated_affiliation_request,
+          (SELECT count(*)::int FROM organization_affiliations
+            WHERE custom_details->>'legacyAlumniBadgeId' = 'legacy-badge-1' AND status = 'active') AS migrated_badge_affiliation
       `);
       const row = preserved.rows[0];
       if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
-          !row.affiliation_requests || !row.affiliations || row.migrated_affiliation_request !== 1) {
+          !row.affiliation_requests || !row.affiliations || row.migrated_affiliation_request !== 1 ||
+          row.migrated_badge_affiliation !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
       console.log("Legacy-schema migration passed; existing user and school rows were preserved.");
