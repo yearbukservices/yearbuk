@@ -95,7 +95,9 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
       if (year < startYear || year > endYear) return null;
     
       // An existing yearbook record is enough to manage that year, even if its purchase row is missing.
-      const yearPurchase = purchasedYears.find((p: any) => Number(p.year) === Number(year));
+      const yearPurchase = purchasedYears.find((p: any) =>
+        Number(p.year) === Number(year) && (p.educationLevel || "secondary") === selectedEducationLevel
+      );
       
       const yearbook = schoolYearbooks.find((yb: any) =>
         Number(yb.year) === Number(year) && (yb.educationLevel || "secondary") === selectedEducationLevel
@@ -384,7 +386,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
           userId={user.id}
           isFree={mockYears.find((y: any) => y && y.year === selectedYearForPurchase)?.isFree || false}
           educationLevel={selectedEducationLevel}
-          alreadyPurchased={purchasedYears.some((purchase: any) => Number(purchase.year) === Number(selectedYearForPurchase) && purchase.purchased)}
+          alreadyPurchased={purchasedYears.some((purchase: any) => Number(purchase.year) === Number(selectedYearForPurchase) && (purchase.educationLevel || "secondary") === selectedEducationLevel && purchase.purchased)}
         />
       )}
     </div>
