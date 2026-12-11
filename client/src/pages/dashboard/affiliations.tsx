@@ -12,7 +12,7 @@ import { GraduationCap, Users, Search, Loader2, CheckCircle, XCircle, Trash2 } f
 
 type SchoolResult = { id: string; organizationId?: string | null; name: string; city?: string; state?: string; country?: string; educationLevels?: Array<"primary" | "secondary"> };
 type Invitation = { invitation: { id: string; status: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; currentClass?: string | null }; organization: { id: string; name: string } };
-type Affiliation = { affiliation: { id: string; relationshipType: string; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; status: string }; organization: { name: string } };
+type Affiliation = { affiliation: { id: string; relationshipType: string; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { name: string } };
 
 export default function UserAffiliationCenter() {
   const { toast } = useToast();
