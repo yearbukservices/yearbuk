@@ -16,6 +16,7 @@ import SchoolAlumni from "@/pages/school-dashboard-tabs/alumni";
 import InstagramSchoolProfile from "@/pages/instagram-school-profile";
 import { useQuery } from "@tanstack/react-query";
 import LoadingSplash from "@/components/LoadingSplash";
+import InteractiveYearbooksPage from "@/pages/interactive-yearbooks";
 
 interface UnifiedDashboardProps {
   forceSchoolProfile?: string;
@@ -47,6 +48,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     if (pathname === "/library") return "library";
     if (pathname === "/profile" || pathname === "/school-profile") return "profile";
     if (pathname === "/memory-upload") return "memory-upload";
+    if (pathname === "/interactive-yearbooks") return "interactive-yearbooks";
     if (pathname === "/yearbooks") return "yearbooks";
     if (pathname === "/memories") return "memories";
     if (pathname === "/alumni") return "alumni";
@@ -115,6 +117,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     else if (pathname === "/library") setActiveTab("library");
     else if (pathname === "/profile") setActiveTab("profile");
     else if (pathname === "/memory-upload") setActiveTab("memory-upload");
+    else if (pathname === "/interactive-yearbooks") setActiveTab("interactive-yearbooks");
     else if (pathname === "/yearbooks") setActiveTab("yearbooks");
     else if (pathname === "/memories") setActiveTab("memories");
     else if (pathname === "/alumni") setActiveTab("alumni");
@@ -154,6 +157,8 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         return <ProfilePage />;
       case "memory-upload":
         return <MemoryUploadPage />;
+      case "interactive-yearbooks":
+        return <InteractiveYearbooksPage />;
       default:
         return null;
     }
@@ -181,6 +186,8 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         return <SchoolOrders user={dashboardUser} />;
       case "settings":
         return <SchoolSettingsTab user={dashboardUser} />;
+      case "interactive-yearbooks":
+        return <InteractiveYearbooksPage />;
       case "profile":
         if (schoolDataLoading) return <LoadingSplash />;
         if (schoolDataError || !schoolData?.username) {
