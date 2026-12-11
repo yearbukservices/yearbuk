@@ -17,7 +17,6 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   dateOfBirth: date("date_of_birth").notNull(),
   email: text("email"),
   phoneNumber: text("phone_number"), // Format: (country code)(number)
-  showPhoneToAlumni: boolean("show_phone_to_alumni").default(true), // Privacy setting for phone visibility
   preferredCurrency: text("preferred_currency").default("USD"), // User's preferred currency: USD or NGN
   profileImage: text("profile_image"),
   schoolId: varchar("school_id").references((): any => schools.id), // For school admin users
