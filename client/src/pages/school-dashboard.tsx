@@ -569,7 +569,7 @@ const mockMemories = [
     },
   });
 
- = () => {
+  const handleLogout = () => {
     localStorage.removeItem("user");
     window.dispatchEvent(new Event('userChanged'));
     setLocation("/home");
@@ -584,7 +584,7 @@ const mockMemories = [
     setShowAddViewer(false);
   };
 
- = (year: string) => {
+  const handleBuyYear = (year: string) => {
     setSelectedYearForPurchase(year);
     setShowPurchaseOverlay(true);
   };
