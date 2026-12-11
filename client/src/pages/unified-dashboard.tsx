@@ -16,7 +16,7 @@ import SchoolAffiliations from "@/pages/school-dashboard-tabs/affiliations";
 import InstagramSchoolProfile from "@/pages/instagram-school-profile";
 import { useQuery } from "@tanstack/react-query";
 import LoadingSplash from "@/components/LoadingSplash";
-import InteractiveYearbooksPage from "@/pages/interactive-yearbooks";
+import SchoolsAndCommunitiesPage from "@/pages/schools-and-communities";
 
 interface UnifiedDashboardProps {
   forceSchoolProfile?: string;
@@ -181,7 +181,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       case "memory-upload":
         return <MemoryUploadPage />;
       case "interactive-yearbooks":
-        return <InteractiveYearbooksPage />;
+        return <SchoolsAndCommunitiesPage />;
       default:
         return null;
     }
