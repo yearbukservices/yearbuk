@@ -68,15 +68,16 @@ export default function Cart() {
   // Fetch notifications (only for non-school accounts)
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ['/api/notifications', user?.id],
-    enabled: !!user && user?.userType !== "school"
+    enabled: isIndividualAccount
   });
 
   // Fetch alumni badges for account status (only for viewer accounts)
   const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
     queryKey: ['/api/alumni-badges', user?.id],
-    enabled: !!user && user?.userType === "viewer"
+    enabled: isIndividualAccount
   });
 
+  const isIndividualAccount = Boolean(user && user.userType !== "school" && user.userType !== "super_admin" && user.role !== "super_admin");
   const unreadNotificationCount = notifications.filter(n => !n.isRead).length;
   
   // Notification mutations
@@ -141,17 +142,17 @@ export default function Cart() {
     
     switch (user.userType.toLowerCase()) {
       case 'viewer':
+      case 'user':
         if (verifiedBadges.length > 0) {
           return `Alumni(${verifiedBadges.length})`;
-        } else {
-          return 'Viewer';
         }
+        return user.userType.toLowerCase() === "user" ? "User" : "Viewer";
       case 'school':
         return 'School Admin';
       case 'super_admin':
         return 'Super Admin';
       default:
-        return 'Unknown';
+        return isIndividualAccount ? "User" : 'Unknown';
     }
   };
   
@@ -407,11 +408,11 @@ export default function Cart() {
 
               <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
                 {/* Conditional Account Status and Notifications - Only show for viewer accounts */}
-                {user?.userType === "viewer" && (
+                {isIndividualAccount && (
                   <>
                     {/* Mobile Circle Status Indicator - Show only on small screens */}
                     <div className="sm:hidden relative">
-                      {accountStatus === "Alumni" ? (
+                      {accountStatus.startsWith("Alumni(") ? (
                         <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
                           {alumniBadges.filter(b => b.status === "verified").length}
                         </div>
