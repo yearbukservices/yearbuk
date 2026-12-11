@@ -397,15 +397,6 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             
             {accountStatus && (
               <>
-                {/* Mobile Circle Status Indicator - Show only on small screens */}
-                {accountStatus.startsWith("Alumni") && (
-                  <div className="sm:hidden relative" data-testid="account-status-mobile">
-                    <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                      {alumniBadges.filter(b => b.status === "verified").length}
-                    </div>
-                  </div>
-                )}
-                
                 {/* Desktop Account Status Indicator - Hidden on small screens */}
                 <div 
                   className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
