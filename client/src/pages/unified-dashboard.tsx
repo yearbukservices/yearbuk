@@ -170,6 +170,14 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       case "alumni":
         return <SchoolAlumni schoolId={dashboardUser?.schoolId} />;
       case "orders":
+        if (dashboardUser?.organizationRole === "yearbook_manager") {
+          return (
+            <div className="mx-auto max-w-2xl rounded-xl border border-white/20 bg-white/10 p-6 text-white">
+              <h2 className="text-xl font-semibold">Restricted organization finances</h2>
+              <p className="mt-2 text-white/75">Only organization owners and admins can view financial and sales information.</p>
+            </div>
+          );
+        }
         return <SchoolOrders user={dashboardUser} />;
       case "settings":
         return <SchoolSettingsTab user={dashboardUser} />;
