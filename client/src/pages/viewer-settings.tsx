@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrency, Currency } from "@/contexts/CurrencyContext";
-import type { User as UserType, AlumniBadge, Notification } from "@shared/schema";
+import type { User as UserType, Notification } from "@shared/schema";
 import { BETA_VERSION } from "@shared/constants";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Cropper from "react-easy-crop";
@@ -187,13 +187,7 @@ export default function ViewerSettings() {
       });
     },
   });
-  // Fetch alumni badges for account status
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ['/api/alumni-badges', user?.id],
-    enabled: !!user
-  });
 
-  // Fetch notifications
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ['/api/notifications', user?.id],
     enabled: !!user
@@ -293,35 +287,21 @@ export default function ViewerSettings() {
     markNotificationReadMutation.mutate(notificationId);
   };
 
-  // Determine account status from the existing viewer and alumni verification data.
-  const verifiedAlumniBadges = alumniBadges.filter((badge: any) => badge.status === "verified");
-
   const getAccountStatus = () => {
     if (!user) return "Unknown";
-    if (user.role === "super_admin" || user.userType?.toLowerCase() === "super_admin") {
-      return "Super Admin";
-    }
-
+    if (user.role === "super_admin" || user.userType?.toLowerCase() === "super_admin") return "Super Admin";
     switch (user.userType?.toLowerCase()) {
-      case "student":
-        return "Student";
+      case "student": return "Student";
       case "viewer":
-        return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User";
-      case "user":
-        return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User";
-      case "school":
-        return "School Admin";
-      default:
-        return user.role === "user"
-          ? (verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User")
-          : "Unknown";
+      case "user": return "User";
+      case "school": return "School Admin";
+      default: return user.role === "user" ? "User" : "Unknown";
     }
   };
 
   const accountStatus = getAccountStatus();
-  const verifiedAlumniSchool = verifiedAlumniBadges[0]?.school;
 
-  const formatDateOfBirth = (value: unknown) => {
+
     if (!value) return "Not provided";
 
     const dateOnly = String(value).slice(0, 10);
@@ -1034,16 +1014,6 @@ export default function ViewerSettings() {
             <div className="pt-2">
               <Button
                 onClick={() => {
-                  // Check if user is verified alumni
-                  const verifiedBadges = alumniBadges.filter((badge: any) => badge.status === 'verified');
-                  if (verifiedBadges.length === 0) {
-                    toast({
-                      className: "bg-amber-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-                      title: "Verification Required",
-                      description: "Only verified alumni can use yearbook photos as profile pictures.",
-                    });
-                    return;
-                  }
                   setShowYearbookPhotoDialog(true);
                 }}
                 variant="outline"
@@ -1627,7 +1597,7 @@ export default function ViewerSettings() {
               <div className="sm:hidden relative">
                 {accountStatus === "Verified Alumni" ? (
                   <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                    {alumniBadges.filter(b => b.status === "verified").length}
+                    {0}
                   </div>
                 ) : (
                   <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
@@ -2163,7 +2133,7 @@ export default function ViewerSettings() {
       <YearbookPhotoSelectionDialog
         isOpen={showYearbookPhotoDialog}
         onClose={() => setShowYearbookPhotoDialog(false)}
-        alumniBadges={alumniBadges}
+        alumniBadges={[]}
         userId={user?.id || ''}
         onPhotoSelected={async (blob) => {
           try {
