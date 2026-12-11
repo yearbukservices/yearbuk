@@ -1559,14 +1559,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "This group is private and requires an invitation" });
       }
       if (group.isOfficial && group.organizationId) {
+        const [organization] = await db.select().from(organizations)
+          .where(eq(organizations.id, group.organizationId)).limit(1);
         const [organizationMembership] = await db.select().from(organizationMemberships)
           .where(and(
             eq(organizationMemberships.organizationId, group.organizationId),
             eq(organizationMemberships.userId, req.user.id),
             eq(organizationMemberships.status, "active")
           )).limit(1);
-        if (!organizationMembership) {
-          return res.status(403).json({ message: "You must be an active member of this organization before requesting its official group" });
+        if (organization?.approvalStatus !== "approved" || !organizationMembership) {
+          return res.status(403).json({ message: "You must be an active member of an approved organization before requesting its official group" });
         }
       }
 
@@ -1687,14 +1689,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [group] = await db.select().from(communityGroups)
         .where(eq(communityGroups.id, groupId)).limit(1);
       if (nextStatus === "active" && group?.isOfficial && group.organizationId) {
+        const [organization] = await db.select().from(organizations)
+          .where(eq(organizations.id, group.organizationId)).limit(1);
         const [organizationMembership] = await db.select().from(organizationMemberships)
           .where(and(
             eq(organizationMemberships.organizationId, group.organizationId),
             eq(organizationMemberships.userId, targetMembership.userId),
             eq(organizationMemberships.status, "active")
           )).limit(1);
-        if (!organizationMembership) {
-          return res.status(403).json({ message: "Only active organization members can join an official group" });
+        if (organization?.approvalStatus !== "approved" || !organizationMembership) {
+          return res.status(403).json({ message: "Only active members of an approved organization can join an official group" });
         }
       }
 
