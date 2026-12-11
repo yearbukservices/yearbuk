@@ -228,7 +228,7 @@ export default function SchoolSettings() {
   
   // Delete dialog state
   const [codeToDelete, setCodeToDelete] = useState<YearbookCode | null>(null);
-  const [yearToDeleteAll, setYearToDeleteAll] = useState<number | null>(null);
+  const [yearToDeleteAll, setYearToDeleteAll] = useState<{ year: number; educationLevel: "primary" | "secondary" } | null>(null);
   const [isDeletingCode, setIsDeletingCode] = useState(false);
 
   // Logo crop dialog state
@@ -1988,11 +1988,11 @@ export default function SchoolSettings() {
     
     setIsDeletingCode(true);
     try {
-      await apiRequest("DELETE", `/api/yearbook-codes/school/${user.schoolId}/year/${yearToDeleteAll}?educationLevel=${selectedCodeEducationLevel}`);
+      await apiRequest("DELETE", `/api/yearbook-codes/school/${user.schoolId}/year/${yearToDeleteAll.year}?educationLevel=${yearToDeleteAll.educationLevel}`);
       
       toast({
         title: "All codes deleted",
-        description: `All ${selectedCodeEducationLevel} codes for year ${yearToDeleteAll} have been deleted`,
+        description: `All ${yearToDeleteAll.educationLevel} codes for year ${yearToDeleteAll.year} have been deleted`,
       });
       
       // Refresh codes list
@@ -2136,7 +2136,8 @@ export default function SchoolSettings() {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="text-center py-8 text-white/60">
@@ -2426,15 +2427,18 @@ export default function SchoolSettings() {
               <div className="space-y-4">
                 {/* Group codes by year */}
                 {Object.entries(
-                  existingCodes.reduce((acc: Record<number, YearbookCode[]>, code: YearbookCode) => {
-                    if (!acc[code.year]) acc[code.year] = [];
-                    acc[code.year].push(code);
+                  existingCodes.reduce((acc: Record<string, YearbookCode[]>, code: YearbookCode) => {
+                    const groupKey = `${code.year}:${code.educationLevel || "secondary"}`;
+                    if (!acc[groupKey]) acc[groupKey] = [];
+                    acc[groupKey].push(code);
                     return acc;
                   }, {})
-                ).map(([year, codes]: [string, YearbookCode[]]) => (
-                  <div key={year} className="bg-white/5 backdrop-blur-lg border border-white/20 rounded-lg p-4">
+                ).map(([groupKey, codes]: [string, YearbookCode[]]) => {
+                  const [year, educationLevel] = groupKey.split(":");
+                  return (
+                  <div key={groupKey} className="bg-white/5 backdrop-blur-lg border border-white/20 rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
-                      <h4 className="font-medium text-white">Year {year}</h4>
+                      <h4 className="font-medium text-white">Year {year} · {educationLevel === "primary" ? "Primary" : "Secondary"}</h4>
                       <div className="flex items-center gap-3">
                         <span className="text-sm text-white/60">
                           {codes.filter((c: YearbookCode) => c.isUsed).length}/{codes.length} used
@@ -2442,7 +2446,7 @@ export default function SchoolSettings() {
                         <Button
                           variant="destructive"
                           size="sm"
-                          onClick={() => setYearToDeleteAll(parseInt(year))}
+                          onClick={() => setYearToDeleteAll({ year: parseInt(year), educationLevel: educationLevel as "primary" | "secondary" })}
                           data-testid={`button-delete-all-${year}`}
                         >
                           <Trash2 className="h-4 w-4 mr-1" />
@@ -3413,7 +3417,7 @@ export default function SchoolSettings() {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Are you sure you want to delete all access codes?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/70">
-              This action cannot be undone. All codes for year <span className="font-bold text-blue-300">{yearToDeleteAll}</span> will be permanently deleted.
+              This action cannot be undone. All <span className="font-bold text-blue-300">{yearToDeleteAll?.educationLevel}</span> codes for year <span className="font-bold text-blue-300">{yearToDeleteAll?.year}</span> will be permanently deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
