@@ -13,6 +13,7 @@ type AffiliationRequest = {
   id: string; userId: string; relationshipType: Relationship; initiatedBy: "user" | "organization";
   educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null;
   expectedGraduationYear?: number | null; didNotGraduate?: boolean; currentClass?: string | null;
+  customDetails?: Record<string, unknown>;
   status: string; createdAt?: string | null; reviewNotes?: string | null;
 };
 type Affiliation = {
