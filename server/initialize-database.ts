@@ -111,7 +111,7 @@ async function backfillLegacySchoolsToOrganizations(db: any) {
       const admins = await db.select().from(users).where(eq(users.schoolId, school.id));
       const [created] = await db.insert(organizations).values({
         slug,
-        organizationType: "school",
+        organizationType: school.organizationType || "secondary_school",
         name: school.name,
         description: school.aboutDescription,
         website: school.website,
