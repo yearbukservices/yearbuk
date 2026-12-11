@@ -58,7 +58,10 @@ export async function initializeDatabaseFallback() {
     if (count === 0) {
       console.log("📝 No users found, creating super-admin with basic SQL...");
       
-      const plainPassword = process.env.SUPER_ADMIN_PASSWORD || 'admin123';
+      const plainPassword = process.env.SUPER_ADMIN_PASSWORD;
+      if (!plainPassword) {
+        throw new Error("SUPER_ADMIN_PASSWORD environment variable is required for secure initialization");
+      }
       const hashedPassword = await hashPassword(plainPassword);
       
       await client.query(`
@@ -73,6 +76,90 @@ export async function initializeDatabaseFallback() {
       console.log(`✅ Found ${count} existing users, skipping super-admin creation`);
     }
     
+    // Keep fallback behavior aligned with the primary initializer.
+    // The backfill is idempotent and preserves legacy school data.
+    await client.query(`
+      UPDATE users SET role = 'user' WHERE role IN ('viewer', 'school')
+    `);
+
+    const legacySchools = await client.query(`
+      SELECT id, organization_id, organization_type, username, name, address, country,
+             state, city, email, phone_number, website, year_founded, registration_number,
+             accreditation_cloudinary_id, logo, approval_status, is_email_verified,
+             approved_by, approved_at, cover_photo, about_description
+      FROM schools
+    `);
+
+    for (const school of legacySchools.rows) {
+      let organizationId = school.organization_id as string | null;
+      if (organizationId) {
+        const existing = await client.query(
+          "SELECT id FROM organizations WHERE id = $1 LIMIT 1",
+          [organizationId]
+        );
+        if (existing.rows.length === 0) organizationId = null;
+      }
+
+      if (!organizationId) {
+        const adminResult = await client.query(
+          "SELECT id FROM users WHERE school_id = $1 ORDER BY created_at ASC LIMIT 1",
+          [school.id]
+        );
+        const slug = `${school.username}-${String(school.id).slice(0, 8)}`
+          .toLowerCase()
+          .replace(/[^a-z0-9-]/g, "-");
+        const created = await client.query(`
+          INSERT INTO organizations (
+            slug, organization_type, name, description, website, email, phone_number,
+            country, state, city, address, year_founded, registration_number,
+            verification_document_id, logo, cover_photo, approval_status,
+            email_verified_at, approved_by, approved_at, created_by
+          ) VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+            $14, $15, $16, $17, $18, $19, $20, $21
+          )
+          ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug
+          RETURNING id
+        `, [
+          slug, school.organization_type || "secondary_school", school.name,
+          school.about_description, school.website, school.email, school.phone_number,
+          school.country, school.state, school.city, school.address, school.year_founded,
+          school.registration_number, school.accreditation_cloudinary_id, school.logo,
+          school.cover_photo, school.approval_status || "pending",
+          school.is_email_verified ? new Date() : null, school.approved_by,
+          school.approved_at, adminResult.rows[0]?.id || null
+        ]);
+        organizationId = created.rows[0]?.id;
+        if (!organizationId) {
+          throw new Error(`Could not create canonical Organization for school ${school.id}`);
+        }
+        await client.query(
+          "UPDATE schools SET organization_id = $1 WHERE id = $2",
+          [organizationId, school.id]
+        );
+      }
+
+      const schoolAdmins = await client.query(
+        "SELECT id FROM users WHERE school_id = $1",
+        [school.id]
+      );
+      const approved = school.approval_status === "approved";
+      for (const admin of schoolAdmins.rows) {
+        await client.query(`
+          INSERT INTO organization_memberships (
+            organization_id, user_id, role, status, verification_status, joined_at
+          ) VALUES ($1, $2, 'owner', $3, $4, $5)
+          ON CONFLICT (organization_id, user_id) DO NOTHING
+        `, [
+          organizationId, admin.id, approved ? "active" : "pending",
+          school.is_email_verified ? "verified" : "unverified",
+          approved ? new Date() : null
+        ]);
+      }
+    }
+
+    console.log(`✅ Organization fallback backfill complete for ${legacySchools.rows.length} legacy schools`);
+
     client.release();
     await pool.end();
     
