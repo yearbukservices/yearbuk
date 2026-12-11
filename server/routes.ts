@@ -1399,6 +1399,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!name || name.length > 120 || !slug) {
         return res.status(400).json({ message: "A valid group name is required" });
       }
+      if (!["public", "members"].includes(req.body?.visibility ?? "private")) {
+        return res.status(400).json({ message: "Private groups are not available until invitations are supported" });
+      }
 
       const parsed = insertCommunityGroupSchema.safeParse({
         organizationId: null,
@@ -1464,6 +1467,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const slug = slugSource.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       if (!name || name.length > 120 || !slug) {
         return res.status(400).json({ message: "A valid group name is required" });
+      }
+      if (!["public", "members"].includes(req.body?.visibility ?? "private")) {
+        return res.status(400).json({ message: "Private groups are not available until invitations are supported" });
       }
 
       const parsed = insertCommunityGroupSchema.safeParse({
