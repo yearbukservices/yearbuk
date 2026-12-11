@@ -1488,7 +1488,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { organizationId } = req.params;
       const { relationshipType, educationLevel, admissionYear, graduationYear,
-        expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {} } = req.body || {};
+        expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {}, schoolId } = req.body || {};
       if (!["student", "alumni"].includes(relationshipType)) {
         return res.status(400).json({ message: "Choose Student or Alumni" });
       }
@@ -1517,8 +1517,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       let [organization] = await db.select().from(organizations)
         .where(eq(organizations.id, organizationId)).limit(1);
-      const [school] = await db.select().from(schools)
+      let [school] = await db.select().from(schools)
         .where(eq(schools.organizationId, organizationId)).limit(1);
+      if (!school && typeof schoolId === "string") {
+        [school] = await db.select().from(schools).where(eq(schools.id, schoolId)).limit(1);
+      }
+
+      // Repair a missing/stale organization link for an already-approved school.
+      // The public school profile supplies schoolId so this can be done safely.
+      if (!organization && school?.approvalStatus === "approved") {
+        const baseSlug = String(school.username || school.name || "school")
+          .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "school";
+        await db.insert(organizations).values({
+          id: organizationId,
+          slug: `${baseSlug}-${crypto.randomBytes(4).toString("hex")}`,
+          organizationType: school.organizationType || "secondary_school",
+          name: school.name,
+          email: school.email,
+          phoneNumber: school.phoneNumber || null,
+          country: school.country,
+          state: school.state || null,
+          city: school.city,
+          address: school.address || null,
+          website: school.website || null,
+          yearFounded: school.yearFounded || null,
+          registrationNumber: school.registrationNumber || null,
+          logo: school.logo || null,
+          approvalStatus: "approved",
+          approvedBy: school.approvedBy || null,
+          approvedAt: school.approvedAt || new Date(),
+          createdBy: school.createdBy || req.user.id,
+        });
+        await db.update(schools).set({ organizationId }).where(eq(schools.id, school.id));
+        [organization] = await db.select().from(organizations)
+          .where(eq(organizations.id, organizationId)).limit(1);
+      }
 
       // A school may already be approved in the legacy schools table while its
       // linked organization row is still pending. The school approval is the
