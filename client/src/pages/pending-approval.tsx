@@ -61,7 +61,7 @@ export default function PendingApprovalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-950 via-indigo-950 to-purple-950 dark:from-gray-950 dark:via-blue-950 dark:to-indigo-950 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         {/* Logo */}
         <div className="flex justify-center mb-8">
@@ -83,7 +83,7 @@ export default function PendingApprovalPage() {
               Pending Approval
             </CardTitle>
             <CardDescription className="text-gray-300 text-base">
-              Your school email has been verified. Your registration is now awaiting approval by the Yearbuk admin team.
+              Your organisation email has been verified. Your registration is now awaiting approval by the Yearbuk admin team.
             </CardDescription>
           </CardHeader>
 
@@ -108,7 +108,7 @@ export default function PendingApprovalPage() {
                   <div>
                     <h4 className="text-white font-medium">Pending Review</h4>
                     <p className="text-sm text-gray-400">
-                      Our team is currently reviewing your registration documents.
+                      Our team is currently reviewing your organisation registration.
                     </p>
                   </div>
                 </div>
@@ -135,7 +135,7 @@ export default function PendingApprovalPage() {
                 <ul className="space-y-2 text-sm text-gray-300">
                   <li className="flex items-start gap-2">
                     <span className="text-blue-400 mt-1">•</span>
-                    <span>Our moderation team will review your school registration within 3-5 business days.</span>
+                    <span>Our moderation team will review your organisation registration within 3-5 business days.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-blue-400 mt-1">•</span>
@@ -143,7 +143,7 @@ export default function PendingApprovalPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-blue-400 mt-1">•</span>
-                    <span>Once approved, you can log in and start managing your school's yearbooks and memories.</span>
+                    <span>Once approved, you can log in and start managing your organisation's yearbooks and memories.</span>
                   </li>
                 </ul>
               </div>
@@ -176,14 +176,14 @@ export default function PendingApprovalPage() {
                     {!showDeleteForm ? (
                       <div className="text-center space-y-3">
                         <p className="text-sm text-gray-400">
-                          Changed your mind? You can permanently withdraw this school registration.
+                          Changed your mind? You can permanently withdraw this organisation registration.
                         </p>
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => {
                             setShowDeleteForm(true);
-                            if (!schoolId) setDeleteError("We couldn't identify this registration. Please reopen the school email verification link or contact support@yearbuk.com.");
+                            if (!schoolId) setDeleteError("We couldn't identify this registration. Please reopen the organisation email verification link or contact support@yearbuk.com.");
                           }}
                           disabled={!schoolId}
                           className="w-full border-red-400/40 bg-red-500/5 text-red-300 hover:bg-red-500/15 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-60"
@@ -194,7 +194,7 @@ export default function PendingApprovalPage() {
                         </Button>
                         {!schoolId && (
                           <p className="text-xs text-amber-300/90">
-                            Registration details could not be loaded. Reopen your school verification email link to enable deletion.
+                            Registration details could not be loaded. Reopen your organisation verification email link to enable deletion.
                           </p>
                         )}
                       </div>
@@ -203,11 +203,11 @@ export default function PendingApprovalPage() {
                         <div>
                           <h4 className="font-semibold text-white">Permanently delete registration?</h4>
                           <p className="mt-1 text-sm text-gray-300">
-                            This removes your pending school registration and its uploaded verification document. This action cannot be undone.
+                            This removes your pending organisation registration and its uploaded verification document. This action cannot be undone.
                           </p>
                         </div>
                         <div className="space-y-2">
-                          <p className="text-sm text-gray-300">For security, we'll send a 6-digit confirmation code to your registered school email address. The code expires after 5 minutes.</p>
+                          <p className="text-sm text-gray-300">For security, we'll send a 6-digit confirmation code to your registered organisation email address. The code expires after 5 minutes.</p>
                           {!codeSent ? (
                             <Button type="button" onClick={requestDeletionCode} disabled={isSendingCode} className="w-full bg-blue-600 text-white hover:bg-blue-700">
                               {isSendingCode ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending code...</> : <><Mail className="mr-2 h-4 w-4" />Send confirmation code</>}
