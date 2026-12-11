@@ -40,6 +40,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Push schema to a fresh PostgreSQL database
         run: npm run db:push
+      - name: Verify additive compatibility migration is safe and repeatable
+        run: npx tsx scripts/migrate-legacy-schema.ts && npx tsx scripts/migrate-legacy-schema.ts
       - name: Run database startup initialization
         env:
           SUPER_ADMIN_PASSWORD: ci-temporary-password
