@@ -2536,7 +2536,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/alumni-requests/:requestId/approve", requireAuth, async (req: any, res) => {
     try {
       const { requestId } = req.params;
-      const { reviewedBy, reviewNotes } = req.body;
+      const { reviewNotes } = req.body;
       
       // Get the request first before updating
       const request = await storage.getAlumniRequestById(requestId);
