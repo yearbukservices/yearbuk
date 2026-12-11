@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { GraduationCap, Users, Search, Loader2, CheckCircle, XCircle } from "lucide-react";
 
@@ -24,6 +25,7 @@ export default function UserAffiliationCenter() {
   const [expectedGraduationYear, setExpectedGraduationYear] = useState("");
   const [didNotGraduate, setDidNotGraduate] = useState(false);
   const [currentClass, setCurrentClass] = useState("");
+  const [additionalDetails, setAdditionalDetails] = useState("");
   const { data: schools = [], isFetching } = useQuery<SchoolResult[]>({
     queryKey: ["/api/schools/search", search],
     enabled: search.trim().length >= 2 && !school,
@@ -54,7 +56,7 @@ export default function UserAffiliationCenter() {
   const submit = useMutation({
     mutationFn: async () => {
       if (!school?.organizationId) throw new Error("This school is not yet connected to an organization.");
-      const payload: any = { relationshipType, educationLevel, admissionYear: Number(admissionYear) };
+      const payload: any = { relationshipType, educationLevel, admissionYear: Number(admissionYear), customDetails: additionalDetails.trim() ? { additionalInformation: additionalDetails.trim() } : {} };
       if (relationshipType === "alumni") {
         payload.didNotGraduate = didNotGraduate;
         if (!didNotGraduate) payload.graduationYear = Number(graduationYear);
@@ -66,7 +68,7 @@ export default function UserAffiliationCenter() {
     },
     onSuccess: () => {
       toast({ title: "Affiliation request submitted", description: "The school will review your request." });
-      setSchool(null); setSearch(""); setAdmissionYear(""); setGraduationYear(""); setExpectedGraduationYear(""); setCurrentClass(""); setDidNotGraduate(false);
+      setSchool(null); setSearch(""); setAdmissionYear(""); setGraduationYear(""); setExpectedGraduationYear(""); setCurrentClass(""); setAdditionalDetails(""); setDidNotGraduate(false);
     },
     onError: (error: Error) => toast({ title: "Could not submit request", description: error.message, variant: "destructive" }),
   });
@@ -96,6 +98,7 @@ export default function UserAffiliationCenter() {
           {relationshipType === "alumni" ? <div className="space-y-1"><Label>Year of graduation</Label><Input type="number" min={admissionYear || "1900"} max="2200" value={graduationYear} onChange={e=>setGraduationYear(e.target.value)} disabled={didNotGraduate} placeholder="e.g. 2024"/></div> : <><div className="space-y-1"><Label>Expected graduation year</Label><Input type="number" min={admissionYear || "1900"} max="2200" value={expectedGraduationYear} onChange={e=>setExpectedGraduationYear(e.target.value)} placeholder="e.g. 2027"/></div><div className="space-y-1"><Label>Current class / year group</Label><Input value={currentClass} onChange={e=>setCurrentClass(e.target.value)} placeholder="e.g. Primary 5 / SS2"/></div></>}
         </div>
         {relationshipType === "alumni" && <div className="flex items-center gap-2"><Checkbox checked={didNotGraduate} onCheckedChange={value=>setDidNotGraduate(value === true)}/><Label>I attended this school but did not graduate from here.</Label></div>}
+        <div className="space-y-1"><Label>Additional information</Label><Textarea value={additionalDetails} onChange={event=>setAdditionalDetails(event.target.value)} placeholder="Add any other details that may help the school verify your affiliation." rows={3}/></div>
         <Button onClick={()=>submit.mutate()} disabled={submit.isPending || !school.organizationId || !admissionYear || (relationshipType === "student" ? !expectedGraduationYear : (!didNotGraduate && !graduationYear))}>{submit.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Submit request</Button>
       </>}
     </CardContent></Card>
