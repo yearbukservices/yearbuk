@@ -431,8 +431,8 @@ export default function ProfilePage() {
               )}
             </div>
           )}
-
-
+        </div>
+      </div>
 
       {/* Posts Lightbox */}
       <Dialog open={selectedPostIndex !== null} onOpenChange={() => setSelectedPostIndex(null)}>
