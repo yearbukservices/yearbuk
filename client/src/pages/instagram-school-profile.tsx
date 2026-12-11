@@ -65,6 +65,7 @@ interface Memory {
 interface Yearbook {
   id: string;
   year: number;
+  educationLevel?: "primary" | "secondary";
   title: string;
   frontCoverUrl: string | null;
   backCoverUrl: string | null;
@@ -119,7 +120,7 @@ export default function InstagramSchoolProfile({
   const [yearbookSearchTerm, setYearbookSearchTerm] = useState("");
   const [yearbookSortBy, setYearbookSortBy] = useState<'year-desc' | 'year-asc' | 'price-desc' | 'price-asc'>('year-desc');
   const [showCartPopup, setShowCartPopup] = useState(false);
-  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number} | null>(null);
+  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number, educationLevel: "primary" | "secondary"} | null>(null);
   const [showAlumniRequestDialog, setShowAlumniRequestDialog] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -384,6 +385,7 @@ export default function InstagramSchoolProfile({
         userId: user.id,
         schoolId: profileData.school.id,
         year: parseInt(selectedYearForCart.year),
+        educationLevel: selectedYearForCart.educationLevel,
         price: selectedYearForCart.price.toString()
       };
       
@@ -947,7 +949,7 @@ text-white">
                     }
                   })
                   .map((yearbook) => {
-                    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === yearbook.year && p.schoolId === profileData?.school.id);
+                    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === yearbook.year && p.schoolId === profileData?.school.id && (p.educationLevel || "secondary") === (yearbook.educationLevel || "secondary"));
                     const viewerPurchased = !!viewerYearPurchase?.purchased;
                     const accessible = BETA_VERSION || yearbook.isFree || viewerPurchased;
                     const canPurchase = !BETA_VERSION && !yearbook.isFree && !viewerPurchased;
@@ -958,7 +960,7 @@ text-white">
                           onClick={() => {
                             if (yearbook.isFree) {
                               onYearbookOpen?.();
-                              setLocation(`/yearbook/${school.id}/${yearbook.year}`);
+                              setLocation(`/yearbook/${school.id}/${yearbook.year}?educationLevel=${yearbook.educationLevel || "secondary"}`);
                             } else if (!user) {
                               setShowLoginDialog(true);
                             } else if (accessible) {
@@ -967,7 +969,8 @@ text-white">
                             } else if (canPurchase) {
                               setSelectedYearForCart({
                                 year: yearbook.year.toString(),
-                                price: parseFloat(yearbook.price || "0")
+                                price: parseFloat(yearbook.price || "0"),
+                                educationLevel: yearbook.educationLevel || "secondary"
                               });
                               setShowCartPopup(true);
                             } else {
