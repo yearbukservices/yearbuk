@@ -74,7 +74,7 @@ export default function SchoolAlumni() {
     enabled: !!school?.id,
     queryFn: async () => {
       if (!school?.id) return [];
-      const res = await fetch(`/api/alumni-requests/school/${school.id}`);
+      const res = await fetch(`/api/alumni-requests/school/${school.id}`, { headers: { Authorization: `Bearer ${user?.id}` } });
       if (!res.ok) throw new Error("Failed to fetch alumni requests");
       return res.json();
     },
