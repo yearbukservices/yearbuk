@@ -32,6 +32,16 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     queryKey: ["/api/me/organization-dashboard-context"],
     enabled: !!user && user.userType !== "super_admin",
   });
+  const { data: schoolAffiliationContext } = useQuery<{ organizationId: string; schoolId: string; schoolName: string; educationLevels: Array<"primary" | "secondary"> }>({
+    queryKey: ["/api/me/school-affiliation-context"],
+    enabled: !!user && user.userType === "school" && !!user.schoolId,
+    queryFn: async () => {
+      const response = await fetch("/api/me/school-affiliation-context");
+      if (!response.ok) throw new Error("Could not resolve school affiliation workspace");
+      return response.json();
+    },
+    retry: 1,
+  });
   const organizationContexts = organizationDashboardData?.contexts || [];
   const selectedOrganizationContext = organizationContexts.find((context) => context.organizationId === selectedOrganizationId) || organizationContexts[0];
   const isOrganizationManager = organizationContexts.length > 0;
@@ -191,7 +201,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
             </div>
             <SchoolAffiliations
               key={schoolAffiliationsSection}
-              organizationId={dashboardUser?.activeOrganizationId || selectedOrganizationContext?.organizationId}
+              organizationId={dashboardUser?.activeOrganizationId || selectedOrganizationContext?.organizationId || schoolAffiliationContext?.organizationId}
               initialSection={schoolAffiliationsSection}
               educationLevels={schoolData?.educationLevels}
             />
