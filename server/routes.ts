@@ -1502,6 +1502,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (!Number.isInteger(expectedGraduationYear) || expectedGraduationYear < admissionYear)) {
         return res.status(400).json({ message: "A valid expected graduation year is required for students" });
       }
+      if (relationshipType === "student") {
+        const [sameSchoolStudent] = await db.select().from(organizationAffiliations).where(and(
+          eq(organizationAffiliations.organizationId, organizationId),
+          eq(organizationAffiliations.userId, req.user.id),
+          eq(organizationAffiliations.relationshipType, "student"),
+          eq(organizationAffiliations.status, "active")
+        )).limit(1);
+        if (sameSchoolStudent) return res.status(409).json({ message: "You are already an active student at this school." });
+      }
       if (relationshipType === "alumni" && !didNotGraduate &&
           (!Number.isInteger(graduationYear) || graduationYear < admissionYear)) {
         return res.status(400).json({ message: "A valid graduation year is required for alumni" });
@@ -1651,7 +1660,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json({ affiliation });
     } catch (error) {
       console.error("Error directly adding school affiliation:", error);
-      res.status(500).json({ message: "Could not add school affiliation" });
+      const message = error instanceof Error ? error.message : "Could not add school affiliation";
+      res.status(/already has this active school affiliation|already an active student at another school/i.test(message) ? 409 : 500).json({ message });
     }
   });
 
@@ -1833,7 +1843,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ request: updated });
     } catch (error) {
       console.error("Error reviewing affiliation request:", error);
-      res.status(500).json({ message: "Could not review affiliation request" });
+      const message = error instanceof Error ? error.message : "Could not review affiliation request";
+      res.status(/already an active student|no longer pending/i.test(message) ? 409 : 500).json({ message });
     }
   });
 
