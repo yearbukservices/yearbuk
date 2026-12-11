@@ -6,7 +6,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Bell, Menu, ShoppingCart, Settings, Home, LogOut, X, Library, User, Upload, Users, Search, BookOpen, Image as ImageIcon, Package, UserCheck, Trash2 } from "lucide-react";
 import logoImage from "@assets/tab_logo_good.png";
-import type { Notification, User as UserType, AlumniBadge } from "@shared/schema";
+import type { Notification, User as UserType } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Calendar } from "lucide-react";
 
@@ -243,31 +243,6 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     refetchInterval: 30000,
   });
 
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ["/api/alumni-badges", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const res = await fetch(`/api/alumni-badges/${user.id}`);
-      if (!res.ok) throw new Error("Failed to fetch alumni badges");
-      return res.json();
-    }
-  });
-
-  const { data: pendingAlumniRequestCount = 0 } = useQuery<number>({
-    queryKey: ["/api/alumni-requests/school/count", userOverride?.schoolId || user?.schoolId],
-    enabled: userType === "school" && !!(userOverride?.schoolId || user?.schoolId),
-    queryFn: async () => {
-      const schoolId = userOverride?.schoolId || user?.schoolId;
-      if (!schoolId) return 0;
-      const res = await fetch(`/api/alumni-requests/school/${schoolId}/count`, { headers: { Authorization: `Bearer ${user?.id}` } });
-      if (!res.ok) throw new Error("Failed to fetch alumni request count");
-      const data = await res.json();
-      return data.count || 0;
-    },
-    refetchInterval: 30000,
-  });
-
   const { data: pendingMemoriesCount = 0 } = useQuery<number>({
     queryKey: ["/api/memories/school/pending-count", userOverride?.schoolId || user?.schoolId],
     enabled: userType === "school" && !!(userOverride?.schoolId || user?.schoolId),
@@ -298,22 +273,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
   const unreadNotificationCount = notifications.filter(n => !n.isRead).length;
 
   // All non-organization human accounts use the unified User identity.
-  const getAccountStatus = () => {
-    if (!user || userType === "school" || user.userType === "super_admin" || user.role === "super_admin") {
-      return null;
-    }
-
-    const verifiedBadges = alumniBadges.filter(badge => badge.status === "verified");
-    if (verifiedBadges.length > 0) {
-      return `Alumni (${verifiedBadges.length})`;
-    }
-    return "User";
-  };
-  
-  const accountStatus = getAccountStatus();
+  const accountStatus = user && userType !== "school" && user.userType !== "super_admin" && user.role !== "super_admin" ? "User" : null;
   
   // For debugging
-  console.log('DashboardLayout - User:', user?.username, 'Type:', user?.userType, 'Account Status:', accountStatus, 'Alumni Badges:', alumniBadges.length, 'Pending Memories:', pendingMemoriesCount);
+  console.log("DashboardLayout - User:", user?.username, "Type:", user?.userType, "Account Status:", accountStatus, "Pending Memories:", pendingMemoriesCount);
 
   const handleLogout = () => {
     localStorage.removeItem("user");
@@ -697,14 +660,6 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               >
                 <UserCheck className="h-5 w-5" />
                 <span>Alumni / Students</span>
-                {pendingAlumniRequestCount > 0 && (
-                  <span 
-                    className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"
-                    data-testid="badge-alumni-requests-desktop"
-                  >
-                    {pendingAlumniRequestCount}
-                  </span>
-                )}
               </button>
               <button
                 onClick={() => setLocation("/school-profile")}
@@ -858,14 +813,6 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               >
                 <UserCheck className={`h-6 w-6 mb-1 ${location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "text-white" : ""}`} />
                 <span className="max-w-[4.5rem] text-center text-[10px] leading-tight">Alumni / Students</span>
-                {pendingAlumniRequestCount > 0 && (
-                  <span 
-                    className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"
-                    data-testid="badge-alumni-requests-mobile"
-                  >
-                    {pendingAlumniRequestCount}
-                  </span>
-                )}
               </button>
               <button
                 onClick={() => setLocation("/school-profile")}
