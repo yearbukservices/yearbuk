@@ -321,7 +321,6 @@ export default function ViewerSettings() {
       fullName: parsedUser.fullName || "",
       phoneNumber: parsedUser.phoneNumber || ""
     }));
-    setShowPhoneToAlumni(parsedUser.showPhoneToAlumni !== false);
     setIsTwoFactorEnabled(parsedUser.twoFactorEnabled === true);
   }, [setLocation]);
 
@@ -533,33 +532,7 @@ export default function ViewerSettings() {
     }));
   };
 
-response = await apiRequest("PATCH", `/api/users/${user.id}`, {
-        showPhoneToAlumni: showPhone,
-      });
-      return response.json();
-    },
-    onSuccess: (updatedUser) => {
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      window.dispatchEvent(new Event("userChanged"));
-      setUser(updatedUser);
-      setShowPhoneToAlumni(updatedUser.showPhoneToAlumni !== false);
-      toast({
-        className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Privacy setting updated",
-        description: updatedUser.showPhoneToAlumni === false ? "Your phone number is hidden from verified alumni." : "Your phone number is visible to verified alumni.",
-      });
-    },
-    onError: (error: any, showPhone: boolean) => {
-      setShowPhoneToAlumni(!showPhone);
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Privacy setting failed",
-        description: error.message || "Unable to update your privacy setting.",
-        variant: "destructive",
-      });
-    },
-  });
-  // Profile photo mutations
+
   const selectPresetAvatarMutation = useMutation({
     mutationFn: async (imageUrl: string) => {
       if (!user) throw new Error("No user found");
@@ -1446,7 +1419,7 @@ response = await apiRequest("PATCH", `/api/users/${user.id}`, {
             <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
               {/* Mobile Circle Status Indicator - Show only on small screens */}
               <div className="sm:hidden relative">
-                {accountStatus === "Verified Alumni" ? (
+                {false ? (
                   <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
                     {0}
                   </div>
@@ -1457,7 +1430,7 @@ response = await apiRequest("PATCH", `/api/users/${user.id}`, {
               
               {/* Desktop Account Status Indicator - Hidden on small screens */}
               <div className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                accountStatus === "Verified Alumni" 
+                false 
                   ? "bg-green-500/20 text-green-200 border border-green-400/30" 
                   : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
               }`}>
