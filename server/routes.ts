@@ -3602,10 +3602,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update user privacy settings and profile
-  app.patch("/api/users/:id", async (req, res) => {
+  app.patch("/api/users/:id", requireAuth, async (req: any, res) => {
     try {
       const { showPhoneToAlumni, phoneNumber, username, fullName } = req.body;
       const userId = req.params.id;
+      if (req.user.id !== userId) {
+        return res.status(403).json({ message: "You can only update your own account" });
+      }
       
       // Validate that only allowed fields are being updated
       const updateData: any = {};
