@@ -88,7 +88,7 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
               {!isCurrentStudent && (
                 <div className="mt-2 flex items-center gap-2">
                   <Checkbox className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white" id="join-did-not-graduate" checked={didNotGraduate} onCheckedChange={(checked) => setDidNotGraduate(checked === true)} />
-                  <Label htmlFor="join-did-not-graduate" className="text-white">I attended this school but did not graduate.</Label>
+                  <Label htmlFor="join-did-not-graduate" className="text-white">I did not graduate from {school.name}</Label>
                 </div>
               )}
             </div>
