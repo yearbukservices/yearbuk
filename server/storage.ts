@@ -2592,6 +2592,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(yearbooks, and(
         eq(yearbooks.schoolId, viewerYearPurchases.schoolId),
         eq(yearbooks.year, viewerYearPurchases.year),
+        eq(yearbooks.educationLevel, viewerYearPurchases.educationLevel),
         eq(yearbooks.isPublished, true)
       ))
       .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
