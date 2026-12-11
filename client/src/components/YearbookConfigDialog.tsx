@@ -21,6 +21,7 @@ interface YearbookConfigDialogProps {
   schoolId: string;
   userId: string;
   isFree?: boolean;
+  educationLevel?: "primary" | "secondary";
 }
 
 export function YearbookConfigDialog({ 
@@ -30,7 +31,8 @@ export function YearbookConfigDialog({
   price, 
   schoolId,
   userId,
-  isFree = false
+  isFree = false,
+  educationLevel = "secondary"
 }: YearbookConfigDialogProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -127,7 +129,7 @@ export function YearbookConfigDialog({
   });
 
   const unlockMutation = useMutation({
-    mutationFn: async (data: { schoolId: string; year: number; uploadType: string }) => {
+    mutationFn: async (data: { schoolId: string; year: number; uploadType: string; educationLevel: "primary" | "secondary" }) => {
       const purchaseRes = await fetch("/api/year-purchases", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,7 +149,8 @@ export function YearbookConfigDialog({
         body: JSON.stringify({
           schoolId: data.schoolId,
           year: data.year,
-          title: `${data.year} Yearbook`,
+          title: `${data.year} ${data.educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook`,
+          educationLevel: data.educationLevel,
           uploadType: data.uploadType,
           isInitialized: true
         })
@@ -163,11 +166,12 @@ export function YearbookConfigDialog({
         const nextYearbook = {
           id: createdYearbook.id,
           year: createdYearbook.year ?? parseInt(year),
+          educationLevel: createdYearbook.educationLevel || educationLevel,
           price: createdYearbook.price ?? null,
           isFree: createdYearbook.isFree ?? false
         };
         const existingIndex = current.findIndex((item) =>
-          item.id === nextYearbook.id || Number(item.year) === Number(nextYearbook.year)
+          item.id === nextYearbook.id || (Number(item.year) === Number(nextYearbook.year) && (item.educationLevel || "secondary") === educationLevel)
         );
         if (existingIndex === -1) return [...current, nextYearbook];
         const updated = [...current];
@@ -241,7 +245,8 @@ export function YearbookConfigDialog({
     unlockMutation.mutate({
       schoolId,
       year: parseInt(year),
-      uploadType
+      uploadType,
+      educationLevel
     });
   };
 
@@ -270,7 +275,7 @@ export function YearbookConfigDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center space-x-2 text-white text-base sm:text-lg">
               {BETA_VERSION ? <Lock className="h-4 w-4 sm:h-5 sm:w-5" /> : <Settings className="h-4 w-4 sm:h-5 sm:w-5" />}
-              <span>{BETA_VERSION ? "Unlock" : "Configure"} {year} Yearbook</span>
+              <span>{BETA_VERSION ? "Unlock" : "Configure"} {year} {educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook</span>
             </DialogTitle>
             <DialogDescription className="text-blue-50 text-xs sm:text-sm">
               {BETA_VERSION
