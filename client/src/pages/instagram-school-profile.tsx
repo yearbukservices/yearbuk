@@ -560,7 +560,7 @@ export default function InstagramSchoolProfile({
                   <p className="text-muted-foreground italic mt-1">{school.motto}</p>
                 )}
               </div>
-              {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && !hasAlumniBadgeForSchool && (
+              {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && (
                 <Button 
                   onClick={handleJoinSchool}
                   data-testid="button-join-school"
