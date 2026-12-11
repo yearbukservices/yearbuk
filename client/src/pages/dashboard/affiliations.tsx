@@ -1,0 +1,109 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { GraduationCap, Users, Search, Loader2, CheckCircle, XCircle } from "lucide-react";
+
+type SchoolResult = { id: string; organizationId?: string | null; name: string; city?: string; state?: string; country?: string; educationLevels?: Array<"primary" | "secondary"> };
+type Invitation = { invitation: { id: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; currentClass?: string | null }; organization: { id: string; name: string } };
+type Affiliation = { affiliation: { id: string; relationshipType: string; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; status: string }; organization: { name: string } };
+
+export default function UserAffiliationCenter() {
+  const { toast } = useToast();
+  const [search, setSearch] = useState("");
+  const [school, setSchool] = useState<SchoolResult | null>(null);
+  const [relationshipType, setRelationshipType] = useState<"student" | "alumni">("alumni");
+  const [educationLevel, setEducationLevel] = useState<"primary" | "secondary">("secondary");
+  const [admissionYear, setAdmissionYear] = useState("");
+  const [graduationYear, setGraduationYear] = useState("");
+  const [expectedGraduationYear, setExpectedGraduationYear] = useState("");
+  const [didNotGraduate, setDidNotGraduate] = useState(false);
+  const [currentClass, setCurrentClass] = useState("");
+  const { data: schools = [], isFetching } = useQuery<SchoolResult[]>({
+    queryKey: ["/api/schools/search", search],
+    enabled: search.trim().length >= 2 && !school,
+    queryFn: async () => {
+      const response = await fetch(`/api/schools/search?q=${encodeURIComponent(search)}`);
+      if (!response.ok) throw new Error("School search failed");
+      return response.json();
+    },
+  });
+  const { data: invitationsData } = useQuery<{ invitations: Invitation[] }>({
+    queryKey: ["/api/me/affiliation-invitations"],
+    queryFn: async () => {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const response = await fetch("/api/me/affiliation-invitations", { headers: { Authorization: `Bearer ${user.id || ""}` } });
+      if (!response.ok) throw new Error("Could not load invitations");
+      return response.json();
+    },
+  });
+  const { data: affiliationData } = useQuery<{ affiliations: Affiliation[] }>({
+    queryKey: ["/api/me/affiliations"],
+    queryFn: async () => {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const response = await fetch("/api/me/affiliations", { headers: { Authorization: `Bearer ${user.id || ""}` } });
+      if (!response.ok) throw new Error("Could not load affiliations");
+      return response.json();
+    },
+  });
+  const submit = useMutation({
+    mutationFn: async () => {
+      if (!school?.organizationId) throw new Error("This school is not yet connected to an organization.");
+      const payload: any = { relationshipType, educationLevel, admissionYear: Number(admissionYear) };
+      if (relationshipType === "alumni") {
+        payload.didNotGraduate = didNotGraduate;
+        if (!didNotGraduate) payload.graduationYear = Number(graduationYear);
+      } else {
+        payload.expectedGraduationYear = Number(expectedGraduationYear);
+        payload.currentClass = currentClass;
+      }
+      return apiRequest("POST", `/api/organizations/${school.organizationId}/affiliation-requests`, payload);
+    },
+    onSuccess: () => {
+      toast({ title: "Affiliation request submitted", description: "The school will review your request." });
+      setSchool(null); setSearch(""); setAdmissionYear(""); setGraduationYear(""); setExpectedGraduationYear(""); setCurrentClass(""); setDidNotGraduate(false);
+    },
+    onError: (error: Error) => toast({ title: "Could not submit request", description: error.message, variant: "destructive" }),
+  });
+  const respond = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "approved" | "rejected" }) =>
+      apiRequest("PATCH", `/api/me/affiliation-invitations/${id}`, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/me/affiliation-invitations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/me/affiliations"] });
+      toast({ title: "Invitation response sent" });
+    },
+    onError: (error: Error) => toast({ title: "Could not respond", description: error.message, variant: "destructive" }),
+  });
+  const levels = school?.educationLevels?.length ? school.educationLevels : ["secondary"];
+  return <div className="space-y-6">
+    <div><h2 className="text-2xl font-bold">School affiliations</h2><p className="text-sm text-muted-foreground">Use one User account to request Student or Alumni affiliation with any school.</p></div>
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><Search className="h-5 w-5"/>Request an affiliation</CardTitle></CardHeader><CardContent className="space-y-4">
+      {!school ? <div className="space-y-2"><Label>Find your school</Label><Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by school name"/>{isFetching && <p className="text-xs text-muted-foreground">Searching…</p>}
+        {schools.map(item=><button key={item.id} type="button" onClick={()=>{setSchool(item);setSearch(item.name);setEducationLevel(item.educationLevels?.[0] || "secondary");}} className="block w-full rounded-md border p-3 text-left hover:bg-muted"><span className="font-medium">{item.name}</span><span className="ml-2 text-xs text-muted-foreground">{[item.city,item.state,item.country].filter(Boolean).join(", ")}</span></button>)}
+      </div> : <div className="rounded-md border p-3 flex justify-between items-center"><div><p className="font-medium">{school.name}</p><p className="text-xs text-muted-foreground">Selected school</p></div><Button variant="outline" size="sm" onClick={()=>setSchool(null)}>Change</Button></div>}
+      {school && <>
+        {!school.organizationId && <p className="text-sm text-destructive">This school profile is not connected to the organization affiliation system yet.</p>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1"><Label>Relationship</Label><select className="h-10 w-full rounded-md border bg-background px-3" value={relationshipType} onChange={e=>setRelationshipType(e.target.value as any)}><option value="alumni">Alumni</option><option value="student">Student</option></select></div>
+          <div className="space-y-1"><Label>Education level</Label><select className="h-10 w-full rounded-md border bg-background px-3" value={educationLevel} onChange={e=>setEducationLevel(e.target.value as any)}>{levels.map(level=><option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
+          <div className="space-y-1"><Label>Year of admission</Label><Input type="number" min="1900" max="2200" value={admissionYear} onChange={e=>setAdmissionYear(e.target.value)} placeholder="e.g. 2018"/></div>
+          {relationshipType === "alumni" ? <div className="space-y-1"><Label>Year of graduation</Label><Input type="number" min={admissionYear || "1900"} max="2200" value={graduationYear} onChange={e=>setGraduationYear(e.target.value)} disabled={didNotGraduate} placeholder="e.g. 2024"/></div> : <><div className="space-y-1"><Label>Expected graduation year</Label><Input type="number" min={admissionYear || "1900"} max="2200" value={expectedGraduationYear} onChange={e=>setExpectedGraduationYear(e.target.value)} placeholder="e.g. 2027"/></div><div className="space-y-1"><Label>Current class / year group</Label><Input value={currentClass} onChange={e=>setCurrentClass(e.target.value)} placeholder="e.g. Primary 5 / SS2"/></div></>}
+        </div>
+        {relationshipType === "alumni" && <div className="flex items-center gap-2"><Checkbox checked={didNotGraduate} onCheckedChange={value=>setDidNotGraduate(value === true)}/><Label>I attended this school but did not graduate from here.</Label></div>}
+        <Button onClick={()=>submit.mutate()} disabled={submit.isPending || !school.organizationId || !admissionYear || (relationshipType === "student" ? !expectedGraduationYear : (!didNotGraduate && !graduationYear))}>{submit.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Submit request</Button>
+      </>}
+    </CardContent></Card>
+    <Card><CardHeader><CardTitle>School invitations</CardTitle></CardHeader><CardContent className="space-y-3">
+      {(invitationsData?.invitations || []).length === 0 ? <p className="text-sm text-muted-foreground">You have no pending school invitations.</p> : invitationsData!.invitations.map(({invitation,organization})=><div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"><div><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{invitation.relationshipType} · {invitation.educationLevel || "level not specified"}</p></div><div className="flex gap-2"><Button size="sm" onClick={()=>respond.mutate({id:invitation.id,status:"approved"})} disabled={respond.isPending}><CheckCircle className="h-4 w-4 mr-1"/>Accept</Button><Button size="sm" variant="outline" onClick={()=>respond.mutate({id:invitation.id,status:"rejected"})} disabled={respond.isPending}><XCircle className="h-4 w-4 mr-1"/>Decline</Button></div></div>)}
+    </CardContent></Card>
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><GraduationCap className="h-5 w-5"/>My affiliations</CardTitle></CardHeader><CardContent className="space-y-2">
+      {(affiliationData?.affiliations || []).length === 0 ? <p className="text-sm text-muted-foreground">Your approved school affiliations will appear here.</p> : affiliationData!.affiliations.map(({affiliation,organization})=><div key={affiliation.id} className="rounded-md border p-3"><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{affiliation.relationshipType} · {affiliation.educationLevel || "level not specified"} · {affiliation.status}</p><p className="text-xs text-muted-foreground">Admitted {affiliation.admissionYear || "—"} · {affiliation.relationshipType === "alumni" ? (affiliation.graduationYear || "Did not graduate") : (affiliation.expectedGraduationYear || "—")}</p></div>)}
+    </CardContent></Card>
+  </div>;
+}
