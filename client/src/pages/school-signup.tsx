@@ -43,6 +43,7 @@ export default function SchoolSignup() {
   const [form, setForm] = useState({
     // Step 1: Organization Info
     schoolName: "",
+    organizationType: "secondary_school",
     yearFounded: "",
     website: "",
     
@@ -147,7 +148,7 @@ export default function SchoolSignup() {
           return false;
         }
         if (!form.accreditationDocument) {
-          setError("Please upload an official school approval or registration document");
+          setError("Please upload an official organization registration or verification document");
           return false;
         }
         if (form.accreditationDocument.size > 10 * 1024 * 1024) {
@@ -218,6 +219,7 @@ export default function SchoolSignup() {
       formData.append('username', form.adminUsername);
       formData.append('password', form.adminPassword);
       formData.append('schoolName', form.schoolName);
+      formData.append('organizationType', form.organizationType);
       formData.append('country', selectedCountry?.name || "");
       formData.append('state', selectedState?.name || "");
       formData.append('city', form.city);
@@ -392,7 +394,7 @@ export default function SchoolSignup() {
           <div className="mx-auto w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mb-4">
             <School className="w-8 h-8 text-orange-600" />
           </div>
-          <CardTitle className="text-2xl text-white">School Registration</CardTitle>
+          <CardTitle className="text-2xl text-white">Organization Registration</CardTitle>
           <CardDescription
             className="text-white">
             Step {displayStep} of {totalSteps}: {
@@ -420,6 +422,21 @@ export default function SchoolSignup() {
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-white border-b border-white/20 pb-2">Organization Information</h3>
                 
+                <div>
+                  <Label className="text-sm font-medium text-white">Organization Type</Label>
+                  <Select value={form.organizationType} onValueChange={(value) => handleFormChange("organizationType", value)}>
+                    <SelectTrigger className="mt-1 bg-white/10 border border-white/20 text-white">
+                      <SelectValue placeholder="Select organization type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="secondary_school">Secondary School</SelectItem>
+                      <SelectItem value="university">University / Tertiary Institution</SelectItem>
+                      <SelectItem value="nysc">NYSC</SelectItem>
+                      <SelectItem value="other">Other Organization</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <div>
                   <Label className="text-sm font-medium text-white">Organization Name</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                   <Input
@@ -675,13 +692,13 @@ export default function SchoolSignup() {
                 </p>
 
                 <div>
-                  <Label className="text-sm font-medium text-blue-50">School Approval / Registration Number</Label><Label className="text-sm font-medium text-red-500"> *</Label>
+                  <Label className="text-sm font-medium text-blue-50">Organization Approval / Registration Number</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                   <Input
                     type="text"
                     value={form.registrationNumber}
                     onChange={(e) => handleFormChange('registrationNumber', e.target.value)}
                     required
-                    placeholder="Enter the number shown on the school's approval document"
+                    placeholder="Enter the number shown on the organization's official registration or approval document"
                     className="mt-1 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
                     data-testid="input-registration-number"
                   />
@@ -691,7 +708,7 @@ export default function SchoolSignup() {
                 </div>
 
                 <div>
-                  <Label className="text-sm font-medium text-blue-50">Official School Approval Document</Label><Label className="text-sm font-medium text-red-500"> *</Label>
+                  <Label className="text-sm font-medium text-blue-50">Official Organization Verification Document</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                   <div className="mt-1">
                     <div className="flex items-center justify-center w-full">
                       <label className="flex flex-col items-center justify-center w-full min-h-32 px-4 border-2 border-white/30 border-dashed rounded-lg cursor-pointer bg-white/10 hover:bg-white/15 backdrop-blur-lg transition-colors">
