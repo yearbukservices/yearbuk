@@ -1124,7 +1124,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .innerJoin(schools, eq(schools.organizationId, organizations.id))
         .where(and(
           eq(organizationMemberships.userId, req.user.id),
-          eq(organizationMemberships.status, "active")
+          eq(organizationMemberships.status, "active"),
+          eq(organizations.approvalStatus, "approved")
         ));
 
       const manageable = contexts.filter((item: any) =>
@@ -2722,14 +2723,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         school = await storage.getSchoolByAdminUserId(req.params.id);
       }
       if (!school) {
-        const memberships = await db.select({ schoolId: schools.id })
+        const memberships = await db.select({
+          schoolId: schools.id,
+          role: organizationMemberships.role,
+          approvalStatus: organizations.approvalStatus,
+        })
           .from(organizationMemberships)
-          .innerJoin(schools, eq(schools.organizationId, organizationMemberships.organizationId))
+          .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
+          .innerJoin(schools, eq(schools.organizationId, organizations.id))
           .where(and(
             eq(organizationMemberships.userId, req.params.id),
-            eq(organizationMemberships.status, "active")
+            eq(organizationMemberships.status, "active"),
+            eq(organizations.approvalStatus, "approved")
           ));
-        const manageable = memberships[0];
+        const manageable = memberships.find((membership: any) =>
+          ["owner", "admin", "yearbook_manager"].includes(membership.role)
+        );
         if (manageable) school = await storage.getSchoolById(manageable.schoolId);
       }
       
