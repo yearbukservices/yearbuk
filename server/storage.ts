@@ -2507,10 +2507,11 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getAllPublishedYearbooks(schoolId: string): Promise<{ id: string; year: number; title: string | null; isPublished: boolean; price: string; isFree: boolean; frontCoverUrl: string | null }[]> {
+  async getAllPublishedYearbooks(schoolId: string): Promise<{ id: string; year: number; educationLevel: "primary" | "secondary"; title: string | null; isPublished: boolean; price: string; isFree: boolean; frontCoverUrl: string | null }[]> {
     const result = await db.select({
       id: yearbooks.id,
       year: yearbooks.year,
+      educationLevel: yearbooks.educationLevel,
       title: yearbooks.title,
       isPublished: yearbooks.isPublished,
       price: yearbooks.price,
@@ -2540,6 +2541,7 @@ export class DatabaseStorage implements IStorage {
     return result.filter(yearbook => yearbookIdsWithPages.has(yearbook.id)).map(yearbook => ({ 
       id: yearbook.id,
       year: yearbook.year,
+      educationLevel: yearbook.educationLevel || "secondary",
       title: yearbook.title,
       isPublished: true,
       price: yearbook.price || "14.99",
