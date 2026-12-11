@@ -1899,7 +1899,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/interactive-yearbooks/:yearbookId/memories", requireAuth, async (req: any, res) => {
+  app.post("/api/interactive-yearbooks/:yearbookId/memories", requireAuth, upload.single("memoryFile"), async (req: any, res) => {
+    let uploadedFilePath: string | null = null;
     try {
       const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
       if (!access) return res.status(404).json({ message: "Interactive yearbook not found" });
@@ -1907,7 +1908,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Active community membership is required to add memories" });
       }
 
-      const mediaUrl = typeof req.body?.mediaUrl === "string" ? req.body.mediaUrl.trim() : "";
+      let mediaUrl = typeof req.body?.mediaUrl === "string" ? req.body.mediaUrl.trim() : "";
+      let cloudinaryPublicId = typeof req.body?.cloudinaryPublicId === "string" ? req.body.cloudinaryPublicId : null;
+      const mediaType = req.body?.mediaType ?? "image";
+      if (req.file) {
+        if (!req.file.mimetype.startsWith("image/")) {
+          return res.status(400).json({ message: "Interactive yearbook memories currently support image uploads" });
+        }
+        uploadedFilePath = req.file.path || path.join(process.cwd(), "public/uploads/memories", req.file.filename);
+        try {
+          const uploaded = await uploadToCloudinary(
+            uploadedFilePath,
+            `yearbuk/interactive-yearbooks/${access.yearbook.id}/memories`
+          );
+          mediaUrl = uploaded.secureUrl;
+          cloudinaryPublicId = uploaded.publicId;
+        } catch (uploadError) {
+          console.error("Cloudinary upload failed for interactive yearbook memory:", uploadError);
+          return res.status(503).json({ message: "Image storage is temporarily unavailable. Please try again." });
+        }
+      }
+
       let isCloudinaryMedia = false;
       try {
         const parsedUrl = new URL(mediaUrl);
@@ -1928,8 +1949,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         title: typeof req.body?.title === "string" ? req.body.title.trim() : "",
         description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
         mediaUrl,
-        cloudinaryPublicId: typeof req.body?.cloudinaryPublicId === "string" ? req.body.cloudinaryPublicId : null,
-        mediaType: req.body?.mediaType ?? "image",
+        cloudinaryPublicId,
+        mediaType,
         eventDate: req.body?.eventDate ? new Date(req.body.eventDate) : null,
         category: typeof req.body?.category === "string" ? req.body.category : null,
         tags: Array.isArray(req.body?.tags)
@@ -1954,6 +1975,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating interactive yearbook memory:", error);
       res.status(500).json({ message: "Could not create yearbook memory" });
+    } finally {
+      if (uploadedFilePath) {
+        try {
+          await fs.unlink(uploadedFilePath);
+        } catch (cleanupError) {
+          console.warn("Could not remove temporary interactive memory upload:", cleanupError);
+        }
+      }
     }
   });
 
