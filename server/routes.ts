@@ -1618,7 +1618,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const emailHtml = createSchoolVerificationEmail(verificationLink, schoolName);
       
-      await sendEmail(email, "Verify Your Yearbuk School Registration", emailHtml);
+      await sendEmail(email, `Verify Your Yearbuk Organization Registration`, emailHtml);
       
       res.json({ 
         school: {
@@ -1627,7 +1627,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           email: school.email,
           approvalStatus: school.approvalStatus
         },
-        message: "Registration submitted! Please check your email to verify your school account." 
+        message: "Registration submitted! Please check your email to verify your organization." 
       });
     } catch (error) {
       console.error("School registration error:", error);
