@@ -7624,8 +7624,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const newSlots = currentSlots + (item.quantity || 1);
             await storage.updateUser(userId, { badgeSlots: newSlots });
             console.log(`✅ Added ${item.quantity} badge slot(s) to user ${userId}. Total: ${newSlots}`);
-          } else if (user.userType === "school" && (item.itemType === 'year' || item.itemType === 'yearbook' || !item.itemType)) {
-            // School accounts purchase workspace years, never viewer library access.
+          } else if (
+            item.schoolId &&
+            await hasSchoolManagementAccess(user, item.schoolId, ["owner", "admin"]) &&
+            (item.itemType === 'year' || item.itemType === 'yearbook' || !item.itemType)
+          ) {
+            // Organization owners/admins purchase workspace years for organizations they manage.
             await storage.createYearPurchase({
               schoolId: item.schoolId,
               year: item.year,
@@ -7658,8 +7662,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 });
               }
             }
-          } else if (user.userType === "viewer" && (item.itemType === 'yearbook' || !item.itemType)) {
-            // Viewer accounts purchase access to an already published yearbook.
+          } else if ((user.userType === "viewer" || user.userType === "user") && (item.itemType === 'yearbook' || !item.itemType)) {
+            // Regular User accounts purchase access to an already published yearbook.
             await storage.createViewerYearPurchase({
               userId: userId,
               schoolId: item.schoolId,
