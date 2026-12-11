@@ -2948,16 +2948,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-      
-      // For school admins, verify they can access the specified school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
       
       if (!req.file) {
@@ -4008,23 +4000,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(userId);
       console.log("4. User found:", user ? user.userType : "Not found");
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        console.log("AUTH FAIL: Insufficient privileges");
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // For school admins, verify they can access the specified school  
-      // Super admins have access to all schools, so skip this check for them
-      console.log("5. User type check:", user.userType);
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        console.log("6. Checking school access for non-super-admin");
-        const userSchool = await storage.getSchoolByAdminUserId(userId);
-        if (!userSchool || userSchool.id !== schoolId) {
-          console.log("SCHOOL ACCESS FAIL");
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
-      } else {
-        console.log("6. Skipping school check for super_admin");
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        console.log("AUTH FAIL: User is not an active organization manager");
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       console.log("7. About to call getSimplePendingMemories");
@@ -4135,10 +4113,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         uploaderUserId = userId;
         const user = await storage.getUser(userId);
         
-        // Only school admins and super admins can auto-approve their uploads
-        if (user && (user.userType === 'school' || user.userType === 'school_admin' || user.userType === 'super_admin')) {
+        // Only active organization managers and platform admins can auto-approve uploads.
+        if (user && await hasSchoolManagementAccess(user, schoolId)) {
           memoryStatus = 'approved';
-          uploaderName = user.fullName; // Use authenticated user's name
+          uploaderName = user.fullName;
         } else if (user) {
           // For viewers, etc. - set their name as uploader
           uploaderName = user.fullName;
@@ -6969,10 +6947,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Verify user belongs to this school
-      if (user.schoolId !== schoolId) {
+      if (!(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
         return res.status(403).json({
           status: false,
-          message: 'Unauthorized access'
+          message: 'Unauthorized organization access'
         });
       }
 
@@ -8334,16 +8312,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify school access
-      if (user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
+        return res.status(403).json({ message: "Organization owner/admin privileges required" });
       }
 
       // Get payment records where this school received revenue
