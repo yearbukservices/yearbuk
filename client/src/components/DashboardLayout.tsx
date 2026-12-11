@@ -115,6 +115,7 @@ interface DashboardLayoutProps {
   children: ReactNode;
   userType?: "viewer" | "school";
   onSearchTabClick?: () => void;
+  userOverride?: UserType | null;
 }
 
 function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
@@ -157,7 +158,7 @@ function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
   );
 }
 
-export function DashboardLayout({ children, userType = "viewer", onSearchTabClick }: DashboardLayoutProps) {
+export function DashboardLayout({ children, userType = "viewer", onSearchTabClick, userOverride }: DashboardLayoutProps) {
   const [location, setLocation] = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -200,6 +201,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
   // Initialise from the existing session immediately so route changes do not
   // briefly unmount the dashboard while the effect below reads localStorage.
   const [user, setUser] = useState<UserType | null>(() => {
+    if (userOverride) return userOverride;
     try {
       const userData = localStorage.getItem("user");
       return userData ? JSON.parse(userData) as UserType : null;
@@ -221,13 +223,13 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     try {
       const parsedUser = JSON.parse(userData);
       console.log('DashboardLayout - Parsed user:', parsedUser);
-      setUser(currentUser => currentUser?.id === parsedUser.id ? currentUser : parsedUser);
+      setUser(userOverride || (currentUser => currentUser?.id === parsedUser.id ? currentUser : parsedUser));
     } catch (error) {
       console.error('DashboardLayout - Failed to parse user data:', error);
       setUser(null);
       setLocation("/home");
     }
-  }, [setLocation]);
+  }, [setLocation, userOverride?.id, userOverride?.schoolId, userOverride?.userType, (userOverride as any)?.activeOrganizationId]);
 
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ["/api/notifications", user?.id],
@@ -253,11 +255,12 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
   });
 
   const { data: pendingAlumniRequestCount = 0 } = useQuery<number>({
-    queryKey: ["/api/alumni-requests/school/count", user?.schoolId],
-    enabled: user?.userType === "school" && !!user?.schoolId,
+    queryKey: ["/api/alumni-requests/school/count", userOverride?.schoolId || user?.schoolId],
+    enabled: userType === "school" && !!(userOverride?.schoolId || user?.schoolId),
     queryFn: async () => {
-      if (!user?.schoolId) return 0;
-      const res = await fetch(`/api/alumni-requests/school/${user.schoolId}/count`);
+      const schoolId = userOverride?.schoolId || user?.schoolId;
+      if (!schoolId) return 0;
+      const res = await fetch(`/api/alumni-requests/school/${schoolId}/count`);
       if (!res.ok) throw new Error("Failed to fetch alumni request count");
       const data = await res.json();
       return data.count || 0;
@@ -266,12 +269,13 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
   });
 
   const { data: pendingMemoriesCount = 0 } = useQuery<number>({
-    queryKey: ["/api/memories/school/pending-count", user?.schoolId],
-    enabled: user?.userType === "school" && !!user?.schoolId,
+    queryKey: ["/api/memories/school/pending-count", userOverride?.schoolId || user?.schoolId],
+    enabled: userType === "school" && !!(userOverride?.schoolId || user?.schoolId),
     queryFn: async () => {
-      if (!user?.schoolId) return 0;
+      const schoolId = userOverride?.schoolId || user?.schoolId;
+      if (!schoolId) return 0;
       try {
-        const url = `/api/memories/school/${user.schoolId}/pending-count`;
+        const url = `/api/memories/school/${schoolId}/pending-count`;
         console.log('Fetching pending memories from:', url);
         const res = await fetch(url);
         console.log('Response status:', res.status);
