@@ -70,7 +70,7 @@ export default function UserAffiliationCenter() {
         relationshipType, admissionYear: Number(admissionYear),
         customDetails: {
           studentRegistrationNumber: studentNumber.trim() || null,
-          alumniName: relationshipType === "alumni" ? alumniName.trim() : null,
+          alumniName: relationshipType === "alumni" ? (nameUnchanged ? JSON.parse(localStorage.getItem("user") || "{}").fullName || "" : alumniName.trim()) : null,
           alumniNameUnchanged: relationshipType === "alumni" ? nameUnchanged : null,
           additionalInformation: additionalDetails.trim() || null,
         },
