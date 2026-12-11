@@ -2197,10 +2197,11 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async getAllYearbooksForSchool(schoolId: string): Promise<{ id: string; year: number; price: string | null; isFree: boolean; isPublished: boolean; pageCount: number }[]> {
+  async getAllYearbooksForSchool(schoolId: string): Promise<{ id: string; year: number; educationLevel: "primary" | "secondary"; price: string | null; isFree: boolean; isPublished: boolean; pageCount: number }[]> {
     const result = await db.select({
       id: yearbooks.id,
       year: yearbooks.year,
+      educationLevel: yearbooks.educationLevel,
       price: yearbooks.price,
       isFree: yearbooks.isFree,
       isPublished: yearbooks.isPublished
@@ -2226,6 +2227,7 @@ export class DatabaseStorage implements IStorage {
     return result.map(yb => ({
       id: yb.id,
       year: yb.year,
+      educationLevel: yb.educationLevel || "secondary",
       price: yb.price,
       isFree: yb.isFree || false,
       isPublished: yb.isPublished || false,
@@ -2233,9 +2235,14 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getPublishedYearbook(schoolId: string, year: number): Promise<Yearbook | undefined> {
+  async getPublishedYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
     const result = await db.select().from(yearbooks).where(
-      and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.year, year), eq(yearbooks.isPublished, true))
+      and(
+        eq(yearbooks.schoolId, schoolId),
+        eq(yearbooks.year, year),
+        eq(yearbooks.educationLevel, educationLevel),
+        eq(yearbooks.isPublished, true)
+      )
     ).limit(1);
     
     const yearbook = result[0];
