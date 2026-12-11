@@ -783,7 +783,7 @@ export default function ViewerSettings() {
             <div className="grid gap-2">
               <Label data-testid="label-account-status" className="text-sm font-medium text-white">Account Type / Status</Label>
               <div className="min-h-10 sm:min-h-11 flex flex-col justify-center rounded-md border border-white/20 bg-white/5 px-3 py-2">
-                <span className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${"border-blue-400/30 bg-blue-500/20 text-blue-200"}`}>{accountStatus}</span>
+                <span className="inline-flex w-fit items-center rounded-full border border-blue-400/30 bg-blue-500/20 px-2.5 py-0.5 text-xs font-medium text-blue-200">{accountStatus}</span>
               </div>
               <p className="text-xs text-white/60">Your account type is based on your account settings.</p>
             </div>
