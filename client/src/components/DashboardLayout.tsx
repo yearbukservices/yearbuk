@@ -260,7 +260,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     queryFn: async () => {
       const schoolId = userOverride?.schoolId || user?.schoolId;
       if (!schoolId) return 0;
-      const res = await fetch(`/api/alumni-requests/school/${schoolId}/count`);
+      const res = await fetch(`/api/alumni-requests/school/${schoolId}/count`, { headers: { Authorization: `Bearer ${user?.id}` } });
       if (!res.ok) throw new Error("Failed to fetch alumni request count");
       const data = await res.json();
       return data.count || 0;
@@ -277,7 +277,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       try {
         const url = `/api/memories/school/${schoolId}/pending-count`;
         console.log('Fetching pending memories from:', url);
-        const res = await fetch(url);
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${user?.id}` } });
         console.log('Response status:', res.status);
         if (!res.ok) {
           const error = await res.text();
