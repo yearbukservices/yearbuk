@@ -1713,31 +1713,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/me/interactive-yearbooks", requireAuth, async (req: any, res) => {
     try {
       const yearbooksForUser = await db.select().from(interactiveYearbooks);
-      const organizationMembershipsForUser = await db.select().from(organizationMemberships)
-        .where(and(
-          eq(organizationMemberships.userId, req.user.id),
-          eq(organizationMemberships.status, "active")
-        ));
-      const groupMembershipsForUser = await db.select().from(communityGroupMemberships)
-        .where(and(
-          eq(communityGroupMemberships.userId, req.user.id),
-          eq(communityGroupMemberships.status, "active")
-        ));
-      const organizationIds = new Set(organizationMembershipsForUser.map((item: any) => item.organizationId));
-      const manageableOrganizationIds = new Set(organizationMembershipsForUser
-        .filter((item: any) => ["owner", "admin", "yearbook_manager"].includes(item.role))
-        .map((item: any) => item.organizationId));
-      const groupIds = new Set(groupMembershipsForUser.map((item: any) => item.groupId));
-      const currentUser = await storage.getUserById(req.user.id);
-      const isPlatformAdmin = isPlatformSuperAdmin(currentUser);
-      const accessible = yearbooksForUser.filter((item: any) =>
-        isPlatformAdmin ||
-        (item.groupId && (
-          groupIds.has(item.groupId) ||
-          (item.organizationId && manageableOrganizationIds.has(item.organizationId))
-        )) ||
-        (!item.groupId && item.organizationId && organizationIds.has(item.organizationId))
-      );
+      const accessResults = await Promise.all(yearbooksForUser.map(async (yearbook: any) => ({
+        yearbook,
+        access: await getInteractiveYearbookAccess(yearbook.id, req.user.id),
+      })));
+
+      const accessible = accessResults
+        .filter(({ yearbook, access }) => {
+          if (!access || (!access.isMember && !access.isManager)) return false;
+          // Members see only published content. Managers can also see drafts
+          // and archived yearbooks while preparing or maintaining them.
+          if (yearbook.status !== "published" && !access.isManager) return false;
+          if (yearbook.visibility === "private" && !access.isManager) return false;
+          if (yearbook.visibility === "paid" && !access.isManager) return false;
+          return true;
+        })
+        .map(({ yearbook }) => yearbook);
+
       res.json({ yearbooks: accessible });
     } catch (error) {
       console.error("Error loading interactive yearbooks:", error);
