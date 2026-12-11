@@ -4946,20 +4946,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Crop yearbook page for profile photo (verified alumni only)
-  app.post("/api/users/:id/crop-yearbook-photo", async (req, res) => {
-    try {
-      const userId = req.params.id;
-      const { yearbookId, pageId, cropData } = req.body;
-      
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ message: 'Authorization required' });
-      }
-      
-      const requestingUserId = authHeader.substring(7);
-      
-      // Verify user is cropping for their own profile
+Verify user is cropping for their own profile
       if (userId !== requestingUserId) {
         return res.status(403).json({ message: 'Unauthorized' });
       }
@@ -6055,18 +6042,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const cartItemData = req.body;
       
+      // Alumni badge slots are retired; only yearbook products can be added.
+      if (cartItemData.itemType === "badge_slot") return res.status(400).json({ message: "Alumni badge slots are no longer available" });
       // Check if item already exists in cart
       const educationLevel = cartItemData.educationLevel === "primary" ? "primary" : "secondary";
       cartItemData.educationLevel = educationLevel;
-      if (cartItemData.itemType !== "badge_slot") {
-        const school = await storage.getSchool(cartItemData.schoolId);
-        if (!school) return res.status(404).json({ message: "School not found" });
-        const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
-          ? school.educationLevels
-          : ["secondary"];
-        if (!enabledLevels.includes(educationLevel)) {
-          return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
-        }
+      const school = await storage.getSchool(cartItemData.schoolId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
       }
       const existingItem = await storage.getCartItem(
         cartItemData.userId,
