@@ -34,6 +34,7 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
       if (!school.organizationId) throw new Error("This school is not yet available for affiliation requests.");
       const relationshipType = isCurrentStudent ? "student" : "alumni";
       const payload: Record<string, unknown> = {
+        schoolId: school.id,
         relationshipType,
         admissionYear: Number(admissionYear),
         customDetails: {
