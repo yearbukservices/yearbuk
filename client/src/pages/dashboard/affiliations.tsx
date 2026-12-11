@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { GraduationCap, Users, Search, Loader2, CheckCircle, XCircle } from "lucide-react";
+import { GraduationCap, Users, Search, Loader2, CheckCircle, XCircle, Trash2 } from "lucide-react";
 
 type SchoolResult = { id: string; organizationId?: string | null; name: string; city?: string; state?: string; country?: string; educationLevels?: Array<"primary" | "secondary"> };
 type Invitation = { invitation: { id: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; currentClass?: string | null }; organization: { id: string; name: string } };
@@ -91,6 +91,14 @@ export default function UserAffiliationCenter() {
     },
     onError: (error: Error) => toast({ title: "Could not respond", description: error.message, variant: "destructive" }),
   });
+  const leaveAffiliation = useMutation({
+    mutationFn: async (id: string) => apiRequest("DELETE", `/api/me/affiliations/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/me/affiliations"] });
+      toast({ title: "School affiliation removed" });
+    },
+    onError: (error: Error) => toast({ title: "Could not remove affiliation", description: error.message, variant: "destructive" }),
+  });
   const levels = school?.educationLevels?.length ? school.educationLevels : ["secondary"];
   return <div className="space-y-6">
     <div><h2 className="text-2xl font-bold">School affiliations</h2><p className="text-sm text-muted-foreground">Use one User account to request Student or Alumni affiliation with any school.</p></div>
@@ -115,10 +123,10 @@ export default function UserAffiliationCenter() {
       {(requestData?.requests || []).length === 0 ? <p className="text-sm text-muted-foreground">You have not submitted any school affiliation requests.</p> : requestData!.requests.map(({request,organization})=><div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"><div><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{request.relationshipType} · {request.educationLevel || "level not specified"} · admitted {request.admissionYear || "—"}</p></div><span className={`rounded-full px-2 py-1 text-xs capitalize ${request.status === "approved" ? "bg-green-100 text-green-800" : request.status === "rejected" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>{request.status}</span></div>)}
     </CardContent></Card>
     <Card><CardHeader><CardTitle>School invitations</CardTitle></CardHeader><CardContent className="space-y-3">
-      {(invitationsData?.invitations || []).length === 0 ? <p className="text-sm text-muted-foreground">You have no pending school invitations.</p> : invitationsData!.invitations.map(({invitation,organization})=><div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"><div><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{invitation.relationshipType} · {invitation.educationLevel || "level not specified"}</p></div><div className="flex gap-2"><Button size="sm" onClick={()=>respond.mutate({id:invitation.id,status:"approved"})} disabled={respond.isPending}><CheckCircle className="h-4 w-4 mr-1"/>Accept</Button><Button size="sm" variant="outline" onClick={()=>respond.mutate({id:invitation.id,status:"rejected"})} disabled={respond.isPending}><XCircle className="h-4 w-4 mr-1"/>Decline</Button></div></div>)}
+      {(invitationsData?.invitations || []).length === 0 ? <p className="text-sm text-muted-foreground">You have no pending school invitations.</p> : invitationsData!.invitations.map(({invitation,organization})=><div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"><div><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{invitation.relationshipType} · {invitation.educationLevel || "level not specified"}</p></div>{invitation.status === "awaiting_school_approval" ? <span className="text-sm text-muted-foreground">You accepted — awaiting school approval</span> : <div className="flex gap-2"><Button size="sm" onClick={()=>respond.mutate({id:invitation.id,status:"approved"})} disabled={respond.isPending}><CheckCircle className="h-4 w-4 mr-1"/>Accept</Button><Button size="sm" variant="outline" onClick={()=>respond.mutate({id:invitation.id,status:"rejected"})} disabled={respond.isPending}><XCircle className="h-4 w-4 mr-1"/>Decline</Button></div>}</div>)}
     </CardContent></Card>
     <Card><CardHeader><CardTitle className="flex items-center gap-2"><GraduationCap className="h-5 w-5"/>My affiliations</CardTitle></CardHeader><CardContent className="space-y-2">
-      {(affiliationData?.affiliations || []).length === 0 ? <p className="text-sm text-muted-foreground">Your approved school affiliations will appear here.</p> : affiliationData!.affiliations.map(({affiliation,organization})=><div key={affiliation.id} className="rounded-md border p-3"><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{affiliation.relationshipType} · {affiliation.educationLevel || "level not specified"} · {affiliation.status}</p><p className="text-xs text-muted-foreground">Admitted {affiliation.admissionYear || "—"} · {affiliation.relationshipType === "alumni" ? (affiliation.graduationYear || "Did not graduate") : (affiliation.expectedGraduationYear || "—")}</p></div>)}
+      {(affiliationData?.affiliations || []).length === 0 ? <p className="text-sm text-muted-foreground">Your approved school affiliations will appear here.</p> : affiliationData!.affiliations.map(({affiliation,organization})=><div key={affiliation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"><div><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{affiliation.relationshipType} · {affiliation.educationLevel || "level not specified"} · {affiliation.status === "active" ? "Accepted" : "Removed"}</p><p className="text-xs text-muted-foreground">Admitted {affiliation.admissionYear || "—"} · {affiliation.relationshipType === "alumni" ? (affiliation.graduationYear || "Did not graduate") : (affiliation.expectedGraduationYear || "—")}</p></div>{affiliation.status === "active" && <Button size="sm" variant="outline" onClick={()=>leaveAffiliation.mutate(affiliation.id)} disabled={leaveAffiliation.isPending}><Trash2 className="h-4 w-4 mr-1"/>Leave school list</Button>}</div>)}
     </CardContent></Card>
   </div>;
 }
