@@ -1419,21 +1419,11 @@ export default function ViewerSettings() {
             <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
               {/* Mobile Circle Status Indicator - Show only on small screens */}
               <div className="sm:hidden relative">
-                {false ? (
-                  <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                    {0}
-                  </div>
-                ) : (
-                  <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
-                )}
+                <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
               </div>
               
               {/* Desktop Account Status Indicator - Hidden on small screens */}
-              <div className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                false 
-                  ? "bg-green-500/20 text-green-200 border border-green-400/30" 
-                  : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
-              }`}>
+              <div className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">
                 <span className="hidden md:inline">Account Status: </span>{accountStatus}
               </div>
               
