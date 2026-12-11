@@ -94,7 +94,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
         const res = await fetch(`/api/users/search?q=${encodeURIComponent(normalizedSearchTerm)}`);
         if (res.ok) {
           const data: SearchUser[] = await res.json();
-          setUserResults(data.filter(u => u.userType === "viewer"));
+          setUserResults(data.filter(u => u.userType === "viewer" || u.userType === "user"));
         }
       } catch {}
     }, 300);
