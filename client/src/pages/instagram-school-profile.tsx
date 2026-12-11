@@ -202,36 +202,6 @@ export default function InstagramSchoolProfile({
     }
   };
 
-  // Handle phone privacy toggle
-  const handlePhonePrivacyToggle = async (checked: boolean) => {
-    if (!user) return;
-    
-    try {
-      const response = await fetch(`/api/users/${user.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.id}`,
-        },
-        body: JSON.stringify({ showPhoneToAlumni: checked }),
-      });
-      
-      if (response.ok) {
-        toast({
-          title: "Privacy setting updated",
-          description: checked ? "Your phone number will be visible to alumni" : "Your phone number will be hidden from alumni",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to update privacy setting. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
-
-
   const handleAddToCart = async () => {
     if (!selectedYearForCart || !user || !profileData?.school.id) return;
     
