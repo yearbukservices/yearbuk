@@ -399,11 +399,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               <>
                 {/* Desktop Account Status Indicator - Hidden on small screens */}
                 <div 
-                  className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                    accountStatus.startsWith("Alumni") 
-                      ? "bg-green-500/20 text-green-200 border border-green-400/30" 
-                      : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
-                  }`}
+                  className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30"
                   data-testid="account-status-desktop"
                 >
                   <span className="hidden md:inline">Account Status: </span>{accountStatus}
