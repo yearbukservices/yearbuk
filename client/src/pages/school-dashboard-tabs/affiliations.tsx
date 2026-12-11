@@ -91,6 +91,23 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     },
     onError: (error: Error) => toast({ title: "Could not send invitation", description: error.message, variant: "destructive" }),
   });
+  const addDirect = useMutation({
+    mutationFn: async () => {
+      if (!invitee) throw new Error("Select a user first");
+      return apiRequest("POST", `/api/organizations/${organizationId}/affiliations`, {
+        userId: invitee.id, relationshipType: section, educationLevel: inviteLevel,
+        admissionYear: inviteAdmission ? Number(inviteAdmission) : null,
+        graduationYear: section === "alumni" && inviteGraduation ? Number(inviteGraduation) : null,
+        expectedGraduationYear: section === "student" && inviteGraduation ? Number(inviteGraduation) : null,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliations"] });
+      setInvitee(null); setInviteSearch(""); setInviteAdmission(""); setInviteGraduation("");
+      toast({ title: "Person added to school list" });
+    },
+    onError: (error: Error) => toast({ title: "Could not add person", description: error.message, variant: "destructive" }),
+  });
   const remove = useMutation({
     mutationFn: async (id: string) => apiRequest("DELETE", `/api/organizations/${organizationId}/affiliations/${id}`),
     onSuccess: () => {
@@ -106,7 +123,8 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     item.affiliation.relationshipType === section && item.affiliation.status === "active"
   ), [affiliationData, section]);
   const pendingInvites = useMemo(() => (data?.requests || []).filter(item =>
-    item.request.relationshipType === section && item.request.initiatedBy === "organization" && item.request.status === "pending"
+    item.request.relationshipType === section && item.request.initiatedBy === "organization" &&
+    ["pending", "awaiting_school_approval"].includes(item.request.status)
   ), [data, section]);
 
   if (!organizationId) return <Card><CardContent className="p-6 text-sm text-muted-foreground">This school is not yet linked to an organization. Its affiliation workspace will appear after the organization link is configured.</CardContent></Card>;
@@ -129,7 +147,11 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
           <div className="space-y-1"><Label>Admission year</Label><Input type="number" value={inviteAdmission} onChange={event => setInviteAdmission(event.target.value)} placeholder="Optional"/></div>
           <div className="space-y-1"><Label>{section === "alumni" ? "Graduation year" : "Expected graduation"}</Label><Input type="number" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)} placeholder="Optional"/></div>
         </div>
-        <Button onClick={() => invite.mutate()} disabled={!invitee || invite.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Send invitation</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => invite.mutate()} disabled={!invitee || invite.isPending || addDirect.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Invite and request acceptance</Button>
+          <Button variant="outline" onClick={() => addDirect.mutate()} disabled={!invitee || addDirect.isPending || invite.isPending}>{addDirect.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Add directly</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Invitations require the person's response and your school's final approval. Add directly when the school has already confirmed the person's details.</p>
       </CardContent>
     </Card>
     <Card>
@@ -151,9 +173,12 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       </CardContent>
     </Card>
     <Card>
-      <CardHeader><CardTitle>Invitations awaiting a response</CardTitle></CardHeader>
+      <CardHeader><CardTitle>School invitations and responses</CardTitle></CardHeader>
       <CardContent className="space-y-2">
-        {pendingInvites.length === 0 ? <p className="text-sm text-muted-foreground">No outstanding invitations.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"><div><p className="font-medium">{user.fullName}</p><p className="text-sm text-muted-foreground">@{user.username} · invited as {request.relationshipType}</p></div><Badge>Awaiting response</Badge></div>)}
+        {pendingInvites.length === 0 ? <p className="text-sm text-muted-foreground">No outstanding invitations or responses.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+          <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-muted-foreground">@{user.username} · invited as {request.relationshipType} · {(request.educationLevel || "level not specified").toUpperCase()}</p></div>
+          {request.status === "awaiting_school_approval" ? <div className="flex flex-wrap items-center gap-2"><Badge>Accepted by user — your approval needed</Badge><Button size="sm" onClick={() => review.mutate({id: request.id, status: "approved"})} disabled={review.isPending}>Approve</Button><Button size="sm" variant="outline" onClick={() => review.mutate({id: request.id, status: "rejected"})} disabled={review.isPending}>Reject</Button></div> : <Badge>Awaiting user response</Badge>}
+        </div>)}
       </CardContent>
     </Card>
     <Card>
