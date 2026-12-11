@@ -167,6 +167,56 @@ async function migrate() {
         created_at timestamp DEFAULT now()
       )
     `);
+    // Link existing school records to canonical organizations before moving
+    // alumni history. Only unlinked schools are considered; legacy rows remain.
+    const unlinkedSchools = await client.query(`
+      SELECT s.*, u.id AS owner_user_id
+      FROM schools s
+      LEFT JOIN LATERAL (
+        SELECT id FROM users
+        WHERE school_id = s.id AND user_type = 'school'
+        ORDER BY created_at ASC NULLS FIRST
+        LIMIT 1
+      ) u ON true
+      WHERE s.organization_id IS NULL
+    `);
+    for (const school of unlinkedSchools.rows) {
+      const baseSlug = String(school.username || school.name || "school")
+        .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "school";
+      const slug = `${baseSlug}-${String(school.id).replace(/[^a-z0-9]/gi, "").slice(-8).toLowerCase()}`;
+      const result = await client.query(`
+        INSERT INTO organizations
+          (slug, organization_type, name, email, phone_number, country, state, city,
+           address, year_founded, registration_number, website, logo, cover_photo,
+           approval_status, created_by, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+        RETURNING id
+      `, [
+        slug, school.organization_type || "secondary_school", school.name,
+        school.email, school.phone_number, school.country, school.state || null,
+        school.city, school.address || null, school.year_founded || null,
+        school.registration_number || null, school.website || null, school.logo || null,
+        school.cover_photo || null, school.approval_status || "pending",
+        school.owner_user_id || null, school.created_at || new Date()
+      ]);
+      const organizationId = result.rows[0].id;
+      await client.query(
+        "UPDATE schools SET organization_id = $1 WHERE id = $2 AND organization_id IS NULL",
+        [organizationId, school.id]
+      );
+      if (school.owner_user_id) {
+        await client.query(`
+          INSERT INTO organization_memberships
+            (organization_id, user_id, role, status, verification_status, joined_at)
+          SELECT $1, $2, 'owner', 'active', 'verified', now()
+          WHERE NOT EXISTS (
+            SELECT 1 FROM organization_memberships
+            WHERE organization_id = $1 AND user_id = $2
+          )
+        `, [organizationId, school.owner_user_id]);
+      }
+    }
+
     await client.query(`
       CREATE TABLE IF NOT EXISTS organization_affiliation_requests (
         id varchar PRIMARY KEY DEFAULT gen_random_uuid(),
