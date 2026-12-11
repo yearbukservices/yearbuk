@@ -182,6 +182,8 @@ export const communityGroupMemberships = pgTable("community_group_memberships", 
 // formats can coexist for the same organization or cohort.
 export const interactiveYearbooks = pgTable("interactive_yearbooks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id),
+  educationLevel: text("education_level").notNull().default("secondary"),
   organizationId: varchar("organization_id").references(() => organizations.id),
   groupId: varchar("group_id").references(() => communityGroups.id),
   title: text("title").notNull(),
@@ -194,9 +196,12 @@ export const interactiveYearbooks = pgTable("interactive_yearbooks", {
   createdAt: timestamp("created_at").defaultNow(),
   publishedAt: timestamp("published_at"),
 }, (table) => ({
+  schoolSlugUnique: uniqueIndex("interactive_yearbooks_school_slug_unique")
+    .on(table.schoolId, table.slug)
+    .where(sql`${table.schoolId} is not null`),
   organizationSlugUnique: uniqueIndex("interactive_yearbooks_org_slug_unique")
     .on(table.organizationId, table.slug)
-    .where(sql`${table.organizationId} is not null`),
+    .where(sql`${table.schoolId} is null and ${table.organizationId} is not null`),
   creatorSlugUnique: uniqueIndex("interactive_yearbooks_creator_slug_unique")
     .on(table.createdBy, table.slug)
     .where(sql`${table.organizationId} is null`),
