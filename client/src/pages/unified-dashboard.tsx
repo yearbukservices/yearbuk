@@ -36,7 +36,9 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     queryKey: ["/api/me/school-affiliation-context"],
     enabled: !!user && user.userType === "school" && !!user.schoolId,
     queryFn: async () => {
-      const response = await fetch("/api/me/school-affiliation-context");
+      const response = await fetch("/api/me/school-affiliation-context", {
+        headers: { Authorization: `Bearer ${user?.id || ""}` },
+      });
       if (!response.ok) throw new Error("Could not resolve school affiliation workspace");
       return response.json();
     },
