@@ -965,7 +965,7 @@ text-white">
                               setShowLoginDialog(true);
                             } else if (accessible) {
                               onYearbookOpen?.();
-                              setLocation(`/yearbook/${school.id}/${yearbook.year}`);
+                              setLocation(`/yearbook/${school.id}/${yearbook.year}?educationLevel=${yearbook.educationLevel || "secondary"}`);
                             } else if (canPurchase) {
                               setSelectedYearForCart({
                                 year: yearbook.year.toString(),
