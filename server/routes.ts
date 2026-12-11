@@ -359,7 +359,7 @@ const canAccessYearbook = async (
 
   // Beta mode and explicitly free yearbooks are available to regular Users.
   if (BETA_VERSION) return true;
-  const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
+  const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year, yearbookOverride?.educationLevel || "secondary");
   if (yearbook?.isFree) return true;
 
   // Organization owners/admins can manage yearbooks owned by their organization.
@@ -7648,7 +7648,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel);
           
           // Check if yearbook exists
-          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year);
+          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
           
           if (existingYearbook) {
             // Update existing yearbook with orientation, uploadType, and isInitialized
@@ -7686,7 +7686,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             newStatus: unlock,
             orientation: unlock ? orientation : undefined,
             uploadType: unlock ? uploadType : undefined,
-            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year) : 0
+            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel) : 0
           }
         );
         
@@ -7711,10 +7711,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // If unlocking, create yearbook with orientation and upload type
         if (unlock) {
           // Delete any cart items for this school and year
-          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year);
+          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel);
           
           // Check if yearbook exists
-          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year);
+          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
           
           if (existingYearbook) {
             // Update existing yearbook
@@ -7728,7 +7728,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createYearbook({
               schoolId,
               year,
-              title: `${school.name} ${year}`,
+              educationLevel,
+              title: `${school.name} ${year} ${educationLevel === "primary" ? "Primary" : "Secondary"}`,
               orientation,
               uploadType,
               isInitialized: true,
@@ -7750,7 +7751,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             newStatus: unlock,
             orientation: unlock ? orientation : undefined,
             uploadType: unlock ? uploadType : undefined,
-            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year) : 0
+            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel) : 0
           }
         );
         
