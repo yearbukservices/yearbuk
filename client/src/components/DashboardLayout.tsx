@@ -857,7 +857,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 data-testid="tab-alumni-communities-mobile"
               >
                 <UserCheck className={`h-6 w-6 mb-1 ${location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "text-white" : ""}`} />
-                <span className="text-xs">Alumni &amp; Communities</span>
+                <span className="max-w-[4.5rem] text-center text-[10px] leading-tight">Alumni &amp; Communities</span>
                 {pendingAlumniRequestCount > 0 && (
                   <span 
                     className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"
