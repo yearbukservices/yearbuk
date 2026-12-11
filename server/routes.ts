@@ -2029,9 +2029,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!access.isMember && !access.isManager) {
         return res.status(403).json({ message: "Active community membership is required to add events" });
       }
+      const eventTitle = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+      if (!eventTitle || eventTitle.length > 160) {
+        return res.status(400).json({ message: "Event title is required and must be 160 characters or fewer" });
+      }
       const parsed = insertInteractiveYearbookEventSchema.safeParse({
         interactiveYearbookId: access.yearbook.id,
-        title: typeof req.body?.title === "string" ? req.body.title.trim() : "",
+        title: eventTitle,
         description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
         eventDate: req.body?.eventDate ? new Date(req.body.eventDate) : null,
         location: typeof req.body?.location === "string" ? req.body.location.trim() : null,
@@ -2090,11 +2094,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const mediaType = "image";
 
+      const memoryTitle = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+      if (!memoryTitle || memoryTitle.length > 160) {
+        return res.status(400).json({ message: "Memory title is required and must be 160 characters or fewer" });
+      }
       const parsed = insertInteractiveYearbookMemorySchema.safeParse({
         interactiveYearbookId: access.yearbook.id,
         eventId: typeof req.body?.eventId === "string" ? req.body.eventId : null,
         userId: req.user.id,
-        title: typeof req.body?.title === "string" ? req.body.title.trim() : "",
+        title: memoryTitle,
         description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
         mediaUrl,
         cloudinaryPublicId,
