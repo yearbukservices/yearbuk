@@ -367,7 +367,7 @@ export default function ViewerDashboard() {
     setIsEditingPhone(false);
   };
   
-Verify this is a viewer or student account, not a school admin account
+    // Verify this is a viewer or student account, not a school admin account
     if (parsedUser.userType === "school") {
       console.log("School admin account detected in viewer dashboard, redirecting to correct dashboard");
       localStorage.removeItem("user"); // Clear the session
@@ -377,7 +377,7 @@ Verify this is a viewer or student account, not a school admin account
     
     setUser(parsedUser);
     
-    // Refresh user data from server to get latest badge slots and other updates
+    // Refresh user data from server to get the latest account details
     if (parsedUser?.id) {
       fetch(`/api/users/${parsedUser.id}`)
         .then(res => res.json())
