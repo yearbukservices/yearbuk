@@ -51,9 +51,15 @@ export default function SchoolSettingsTab({ user }: SchoolSettingsTabProps) {
         <p className="text-white/80 mb-6">
           Manage your organization account settings, security preferences, and contact information.
         </p>
-        <Button onClick={() => setLocation("/school-settings")} className="bg-blue-600 hover:bg-blue-700">
-          Go to Settings
-        </Button>
+        {user?.userType === "school" ? (
+          <Button onClick={() => setLocation("/school-settings")} className="bg-blue-600 hover:bg-blue-700">
+            Go to Settings
+          </Button>
+        ) : (
+          <p className="text-sm text-white/70">
+            Organization profile and billing controls are being moved into the organization workspace. Existing school account settings remain available to legacy school accounts.
+          </p>
+        )}
       </div>
 
       {organizationId && ["owner", "admin"].includes(user?.organizationRole) && (
