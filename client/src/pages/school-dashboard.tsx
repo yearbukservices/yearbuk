@@ -307,6 +307,19 @@ export default function SchoolDashboard() {
     },
   });
 
+  const { data: schoolAffiliationContext } = useQuery<{ organizationId: string }>({
+    queryKey: ["/api/me/school-affiliation-context"],
+    enabled: user?.userType === "school" && !!user?.schoolId,
+    queryFn: async () => {
+      const response = await fetch("/api/me/school-affiliation-context", {
+        headers: { Authorization: `Bearer ${user?.id || ""}` },
+      });
+      if (!response.ok) throw new Error("Could not resolve school affiliation workspace");
+      return response.json();
+    },
+    retry: 1,
+  });
+
   // Fetch pending memories for approval
   const { data: pendingMemories = [] } = useQuery<Memory[]>({
     queryKey: ["/api/memories/pending", school?.id],
@@ -1013,7 +1026,7 @@ const mockMemories = [
 
 
         {(activeTab === "viewers" || activeTab === "students") && (
-          <SchoolAffiliations key={activeTab} initialSection={activeTab === "students" ? "student" : "alumni"} educationLevels={school?.educationLevels} organizationId={school?.organizationId || (user as any)?.activeOrganizationId} />
+          <SchoolAffiliations key={activeTab} initialSection={activeTab === "students" ? "student" : "alumni"} educationLevels={school?.educationLevels} organizationId={schoolAffiliationContext?.organizationId || school?.organizationId || (user as any)?.activeOrganizationId} />
         )}
 
         {/* Year Management Tab */}
