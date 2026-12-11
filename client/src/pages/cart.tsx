@@ -13,6 +13,7 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 export default function Cart() {
   const [, setLocation] = useLocation();
   const [user, setUser] = useState<any>(null);
+  const isIndividualAccount = Boolean(user && user.userType !== "school" && user.userType !== "super_admin" && user.role !== "super_admin");
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const { toast } = useToast();
@@ -77,7 +78,6 @@ export default function Cart() {
     enabled: isIndividualAccount
   });
 
-  const isIndividualAccount = Boolean(user && user.userType !== "school" && user.userType !== "super_admin" && user.role !== "super_admin");
   const unreadNotificationCount = notifications.filter(n => !n.isRead).length;
   
   // Notification mutations
