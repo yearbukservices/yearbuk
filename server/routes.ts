@@ -7641,6 +7641,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!school) {
         return res.status(404).json({ message: "School not found" });
       }
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
+      }
 
       // Check if a purchase record exists for this school/year
       const purchases = await storage.getYearPurchasesBySchool(schoolId);
