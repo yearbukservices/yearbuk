@@ -188,7 +188,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <CardContent className="space-y-3">
         {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : active.map(({affiliation, user}) => <div key={affiliation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/20 bg-white/5 p-3">
           <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · admitted {affiliation.admissionYear || "—"}</p>{affiliation.customDetails?.studentRegistrationNumber && <p className="text-xs text-white/60">Student number: {String(affiliation.customDetails.studentRegistrationNumber)}</p>}{affiliation.customDetails?.alumniName && <p className="text-xs text-white/60">Name while attending: {String(affiliation.customDetails.alumniName)}</p>}</div>
-          <Button size="sm" variant="outline" onClick={() => {
+          <Button size="sm" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => {
             const retainAsAlumni = affiliation.relationshipType === "student"
               ? window.confirm(`Would you like to retain ${user.fullName} in your school's records as an Alumnus? Select OK for Yes or Cancel for No.`)
               : false;
