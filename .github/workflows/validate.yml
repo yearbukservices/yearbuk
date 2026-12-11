@@ -12,6 +12,22 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://yearbuk:yearbuk_test@localhost:5432/yearbuk_test
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: yearbuk
+          POSTGRES_PASSWORD: yearbuk_test
+          POSTGRES_DB: yearbuk_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U yearbuk -d yearbuk_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     timeout-minutes: 20
     steps:
       - name: Check out source
@@ -22,6 +38,8 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Push schema to a fresh PostgreSQL database
+        run: npm run db:push
       - name: Type-check application
         run: npx tsc --noEmit
       - name: Build server and client
