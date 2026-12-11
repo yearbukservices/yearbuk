@@ -343,6 +343,7 @@ export default function ViewerDashboard() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.id}`,
         },
         body: JSON.stringify({ phoneNumber: editingPhoneNumber }),
       });
@@ -387,6 +388,7 @@ export default function ViewerDashboard() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.id}`,
         },
         body: JSON.stringify({ showPhoneToAlumni: checked }),
       });
