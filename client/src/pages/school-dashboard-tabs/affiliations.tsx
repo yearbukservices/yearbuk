@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ type Affiliation = {
 };
 type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null };
 
-export default function SchoolAffiliations({ organizationId, initialSection = "alumni" }: { organizationId?: string; initialSection?: Relationship }) {
+export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels }: { organizationId?: string; initialSection?: Relationship; educationLevels?: Array<"primary" | "secondary"> }) {
   const { toast } = useToast();
   const [section, setSection] = useState<Relationship>(initialSection);
   const [inviteSearch, setInviteSearch] = useState("");
@@ -30,6 +30,10 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   const [inviteLevel, setInviteLevel] = useState<"primary" | "secondary">("secondary");
   const [inviteAdmission, setInviteAdmission] = useState("");
   const [inviteGraduation, setInviteGraduation] = useState("");
+  const availableLevels = educationLevels?.length ? educationLevels : ["secondary" as const];
+  useEffect(() => {
+    if (!availableLevels.includes(inviteLevel)) setInviteLevel(availableLevels[0]);
+  }, [availableLevels.join(","), inviteLevel]);
   const auth = () => ({ Authorization: `Bearer ${JSON.parse(localStorage.getItem("user") || "{}").id || ""}` });
   const { data: inviteResults = [] } = useQuery<Person[]>({
     queryKey: ["/api/search", inviteSearch],
@@ -120,7 +124,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <CardContent className="space-y-3">
         {invitee ? <div className="flex items-center justify-between rounded-md border p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-muted-foreground">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)}>Change</Button></div> : <div className="space-y-2"><Input value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{inviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-md border p-2 text-left hover:bg-muted"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-muted-foreground">@{person.username}</span></button>)}</div>}
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="space-y-1"><Label>Education level</Label><select className="h-10 w-full rounded-md border bg-background px-3" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}><option value="primary">Primary</option><option value="secondary">Secondary</option></select></div>
+          <div className="space-y-1"><Label>Education level</Label><select className="h-10 w-full rounded-md border bg-background px-3" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}>{availableLevels.map(level => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>}</select></div>
           <div className="space-y-1"><Label>Admission year</Label><Input type="number" value={inviteAdmission} onChange={event => setInviteAdmission(event.target.value)} placeholder="Optional"/></div>
           <div className="space-y-1"><Label>{section === "alumni" ? "Graduation year" : "Expected graduation"}</Label><Input type="number" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)} placeholder="Optional"/></div>
         </div>
