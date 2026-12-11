@@ -208,9 +208,12 @@ export default function InteractiveYearbookDetailPage() {
               {(["profiles", "events", "memories"] as const).map((type) =>
                 (moderationQueue?.[type] || []).map((item: any) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/10 p-3">
-                    <div>
-                      <p className="text-sm font-medium">{item.title || item.headline || "Member profile"}</p>
-                      <p className="text-xs text-slate-300">{type === "profiles" ? "profile" : type === "events" ? "event" : "memory"} · submitted by {item.userId || item.createdBy}</p>
+                    <div className="flex items-center gap-3">
+                      {item.mediaUrl && <img src={item.mediaUrl} alt={item.title || "Submitted memory"} className="h-14 w-20 rounded-lg object-cover" />}
+                      <div>
+                        <p className="text-sm font-medium">{item.title || item.headline || "Member profile"}</p>
+                        <p className="text-xs text-slate-300">{type === "profiles" ? "profile" : type === "events" ? "event" : "memory"} · submitted by {item.userId || item.createdBy}</p>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <Button size="sm" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate({ itemType: type === "profiles" ? "profile" : type === "events" ? "event" : "memory", itemId: item.id, status: "approved" })}>Approve</Button>
