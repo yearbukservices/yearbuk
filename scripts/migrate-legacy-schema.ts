@@ -99,6 +99,15 @@ async function migrate() {
     `);
 
     await client.query(`
+      ALTER TABLE IF EXISTS viewer_year_purchases
+        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
+    `);
+    await client.query(`
+      ALTER TABLE IF EXISTS cart_items
+        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
+    `);
+
+    await client.query(`
       ALTER TABLE IF EXISTS alumni_requests
         ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
     `);
