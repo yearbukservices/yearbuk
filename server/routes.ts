@@ -1411,6 +1411,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
+  // Existing school accounts are themselves the organization. Lazily create the
+  // canonical organization row for legacy school records that predate that link.
+  app.get("/api/me/school-affiliation-context", requireAuth, async (req: any, res) => {
+    try {
+      if (req.user.userType !== "school" || !req.user.schoolId) {
+        return res.status(404).json({ message: "School account not found" });
+      }
+      const school = await storage.getSchoolById(req.user.schoolId);
+      if (!school || !(await hasSchoolManagementAccess(req.user, school.id))) {
+        return res.status(403).json({ message: "School administrator access required" });
+      }
+
+      let organizationId = school.organizationId;
+      if (!organizationId) {
+        const baseSlug = String(school.username || school.name || "school")
+          .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "school";
+        const [organization] = await db.insert(organizations).values({
+          slug: `${baseSlug}-${crypto.randomBytes(4).toString("hex")}`,
+          organizationType: school.organizationType || "secondary_school",
+          name: school.name,
+          email: school.email,
+          phoneNumber: school.phoneNumber || null,
+          country: school.country,
+          state: school.state || null,
+          city: school.city,
+          address: school.address || null,
+          website: school.website || null,
+          yearFounded: school.yearFounded || null,
+          registrationNumber: school.registrationNumber || null,
+          logo: school.logo || null,
+          approvalStatus: school.approvalStatus || "pending",
+          approvedBy: school.approvedBy || null,
+          approvedAt: school.approvedAt || null,
+          createdBy: req.user.id,
+        }).returning({ id: organizations.id });
+        organizationId = organization.id;
+        await db.update(schools).set({ organizationId }).where(eq(schools.id, school.id));
+      }
+
+      await db.insert(organizationMemberships).values({
+        organizationId,
+        userId: req.user.id,
+        role: "owner",
+        status: "active",
+        verificationStatus: "verified",
+        joinedAt: new Date(),
+      }).onConflictDoNothing();
+
+      res.json({ organizationId, schoolId: school.id, schoolName: school.name, educationLevels: school.educationLevels || ["secondary"] });
+    } catch (error) {
+      console.error("Error resolving school affiliation context:", error);
+      res.status(500).json({ message: "Could not load school affiliation workspace" });
+    }
+  });
+
   // Two-way student/alumni affiliation flow. These records never change User account type.
   const getOrganizationManager = async (organizationId: string, userId: string) => {
     const memberships = await db.select().from(organizationMemberships)
