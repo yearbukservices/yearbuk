@@ -800,7 +800,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               data-testid="tab-alumni-communities-desktop"
             >
               <UserCheck className="h-5 w-5" />
-              <span>Alumni &amp; Communities</span>
+              <span>Schools and Communities</span>
             </button>
           )}
         </div>
@@ -949,7 +949,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               data-testid="tab-alumni-communities-mobile"
             >
               <UserCheck className={`h-6 w-6 mb-1 ${isActive("/interactive-yearbooks") ? "text-white" : ""}`} />
-              <span className="max-w-[4.5rem] text-center text-[10px] leading-tight">Alumni &amp; Communities</span>
+              <span className="max-w-[6rem] text-center text-[10px] leading-tight">Schools and Communities</span>
             </button>
           )}
         </div>
