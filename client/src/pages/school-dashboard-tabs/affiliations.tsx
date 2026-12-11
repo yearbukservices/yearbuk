@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Users, GraduationCap, Clock, CheckCircle, XCircle, Trash2, Loader2 } from "lucide-react";
+import { Users, GraduationCap, Clock, CheckCircle, XCircle, Loader2, School } from "lucide-react";
 
 type Relationship = "student" | "alumni";
 type AffiliationRequest = {
@@ -24,7 +24,7 @@ type Affiliation = {
 };
 type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null };
 
-export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels }: { organizationId?: string; initialSection?: Relationship; educationLevels?: Array<"primary" | "secondary"> }) {
+export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels, schoolName, schoolLogo }: { organizationId?: string; initialSection?: Relationship; educationLevels?: Array<"primary" | "secondary">; schoolName?: string; schoolLogo?: string | null }) {
   const { toast } = useToast();
   const [section, setSection] = useState<Relationship>(initialSection);
   const [inviteSearch, setInviteSearch] = useState("");
@@ -109,15 +109,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     },
     onError: (error: Error) => toast({ title: "Could not add person", description: error.message, variant: "destructive" }),
   });
-  const remove = useMutation({
-    mutationFn: async ({ id, retainAsAlumni }: { id: string; retainAsAlumni: boolean }) =>
-      apiRequest("DELETE", `/api/organizations/${organizationId}/affiliations/${id}`, { retainAsAlumni }),
-    onSuccess: (_result, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliations"] });
-      toast({ title: variables.retainAsAlumni ? "Moved to Alumni" : "Affiliation removed" });
-    },
-    onError: (error: Error) => toast({ title: "Could not update affiliation", description: error.message, variant: "destructive" }),
-  });
+
   const requests = useMemo(() => (data?.requests || []).filter(item =>
     item.request.relationshipType === section && item.request.initiatedBy === "user"
   ), [data, section]);
@@ -186,15 +178,37 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
       <CardHeader><CardTitle className="text-white">Current {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : active.map(({affiliation, user}) => <div key={affiliation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/20 bg-white/5 p-3">
-          <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · admitted {affiliation.admissionYear || "—"}</p>{affiliation.customDetails?.studentRegistrationNumber && <p className="text-xs text-white/60">Student number: {String(affiliation.customDetails.studentRegistrationNumber)}</p>}{affiliation.customDetails?.alumniName && <p className="text-xs text-white/60">Name while attending: {String(affiliation.customDetails.alumniName)}</p>}</div>
-          <Button size="sm" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => {
-            const retainAsAlumni = affiliation.relationshipType === "student"
-              ? window.confirm(`Would you like to retain ${user.fullName} in your school's records as an Alumnus? Select OK for Yes or Cancel for No.`)
-              : false;
-            remove.mutate({ id: affiliation.id, retainAsAlumni });
-          }} disabled={remove.isPending}><Trash2 className="h-4 w-4 mr-1"/>{affiliation.relationshipType === "student" ? "Remove student" : "Remove"}</Button>
-        </div>)}
+        {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {active.map(({affiliation, user}) => {
+              const endYear = affiliation.relationshipType === "student"
+                ? affiliation.expectedGraduationYear
+                : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
+              return (
+                <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/5 p-4 shadow-lg">
+                  {schoolLogo ? (
+                    <img
+                      src={schoolLogo.startsWith("http") ? schoolLogo : `/public${schoolLogo}`}
+                      alt={schoolName || "School logo"}
+                      className="h-12 w-12 shrink-0 rounded-full border border-white/20 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10">
+                      <School className="h-6 w-6 text-blue-200" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-white">{schoolName || "School"}</p>
+                    <p className="truncate text-xs text-white/70">{user.fullName} · {affiliation.educationLevel === "primary" ? "Primary" : "Secondary"}</p>
+                    <p className="mt-1 text-sm font-medium text-blue-100">
+                      {affiliation.admissionYear ?? ""} – {endYear ?? ""}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </CardContent>
     </Card>
   </div>;
