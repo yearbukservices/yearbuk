@@ -2308,9 +2308,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Alumni request routes
-  app.get("/api/alumni-requests/school/:schoolId", async (req, res) => {
+  app.get("/api/alumni-requests/school/:schoolId", requireAuth, async (req: any, res) => {
     try {
       const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
       const requests = await storage.getAlumniRequestsBySchool(schoolId);
       res.json(requests);
     } catch (error) {
@@ -2320,9 +2323,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get count of pending alumni requests for a school
-  app.get("/api/alumni-requests/school/:schoolId/count", async (req, res) => {
+  app.get("/api/alumni-requests/school/:schoolId/count", requireAuth, async (req: any, res) => {
     try {
       const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
       const requests = await storage.getAlumniRequestsBySchool(schoolId);
       const pendingCount = requests.filter(r => r.status === 'pending').length;
       res.json({ count: pendingCount });
@@ -2333,9 +2339,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get count of pending memories for a school
-  app.get("/api/memories/school/:schoolId/pending-count", async (req, res) => {
+  app.get("/api/memories/school/:schoolId/pending-count", requireAuth, async (req: any, res) => {
     try {
       const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
       const pendingMemories = await storage.getPendingMemoriesBySchool(schoolId);
       const count = pendingMemories.length;
       res.json({ count });
@@ -2506,7 +2515,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/alumni-requests/:requestId/approve", async (req, res) => {
+  app.patch("/api/alumni-requests/:requestId/approve", requireAuth, async (req: any, res) => {
     try {
       const { requestId } = req.params;
       const { reviewedBy, reviewNotes } = req.body;
@@ -2515,6 +2524,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const request = await storage.getAlumniRequestById(requestId);
       if (!request) {
         return res.status(404).json({ message: "Alumni request not found" });
+      }
+      if (!(await hasSchoolManagementAccess(req.user, request.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       // Update the existing pending badge to verified status
@@ -2557,7 +2569,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Update request status to approved (keep for history)
-      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "approved", reviewedBy, reviewNotes);
+      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "approved", req.user.id, reviewNotes);
       
       res.json({ message: "Alumni request approved successfully", request: updatedRequest });
     } catch (error) {
@@ -2566,12 +2578,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/alumni-requests/:requestId/deny", async (req, res) => {
+  app.patch("/api/alumni-requests/:requestId/deny", requireAuth, async (req: any, res) => {
     try {
       const { requestId } = req.params;
-      const { reviewedBy, reviewNotes } = req.body;
-      
-      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "denied", reviewedBy, reviewNotes);
+      const { reviewNotes } = req.body;
+      const request = await storage.getAlumniRequestById(requestId);
+      if (!request) {
+        return res.status(404).json({ message: "Alumni request not found" });
+      }
+      if (!(await hasSchoolManagementAccess(req.user, request.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+
+      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "denied", req.user.id, reviewNotes);
       
       if (!updatedRequest) {
         return res.status(404).json({ message: "Alumni request not found" });
