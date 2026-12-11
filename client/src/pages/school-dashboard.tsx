@@ -1023,7 +1023,7 @@ const mockMemories = [
 
 
         {(activeTab === "viewers" || activeTab === "students") && (
-          <SchoolAffiliations organizationId={school?.organizationId || (user as any)?.activeOrganizationId} />
+          <SchoolAffiliations key={activeTab} initialSection={activeTab === "students" ? "student" : "alumni"} organizationId={school?.organizationId || (user as any)?.activeOrganizationId} />
         )}
 
         {/* Year Management Tab */}
