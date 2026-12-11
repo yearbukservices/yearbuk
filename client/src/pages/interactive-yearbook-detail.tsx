@@ -187,11 +187,11 @@ export default function InteractiveYearbookDetailPage() {
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/10 p-3">
                     <div>
                       <p className="text-sm font-medium">{item.title || item.headline || "Member profile"}</p>
-                      <p className="text-xs text-slate-300">{type.slice(0, -1)} · submitted by {item.userId || item.createdBy}</p>
+                      <p className="text-xs text-slate-300">{type === "profiles" ? "profile" : type === "events" ? "event" : "memory"} · submitted by {item.userId || item.createdBy}</p>
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate({ itemType: type.slice(0, -1), itemId: item.id, status: "approved" })}>Approve</Button>
-                      <Button size="sm" variant="outline" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate({ itemType: type.slice(0, -1), itemId: item.id, status: "rejected" })}>Reject</Button>
+                      <Button size="sm" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate({ itemType: type === "profiles" ? "profile" : type === "events" ? "event" : "memory", itemId: item.id, status: "approved" })}>Approve</Button>
+                      <Button size="sm" variant="outline" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate({ itemType: type === "profiles" ? "profile" : type === "events" ? "event" : "memory", itemId: item.id, status: "rejected" })}>Reject</Button>
                     </div>
                   </div>
                 ))
