@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Eye, LogOut, BookOpen, Calendar, GraduationCap, Search, MapPin, ShoppingCart, Grid3X3, List, Menu, Settings, Bell, X, Home, ArrowUpDown } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { School, AlumniBadge, Notification } from "@shared/schema";
+import type { School, Notification } from "@shared/schema";
 // Cart functionality - removed CheckoutOverlay
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -41,19 +41,7 @@ export default function YearbookFinder() {
     }
   }, []);
 
-  // Fetch user's alumni badges to determine account status
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ["/api/alumni-badges", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const res = await fetch(`/api/alumni-badges/${user.id}`);
-      if (!res.ok) throw new Error("Failed to fetch alumni badges");
-      return res.json();
-    }
-  });
-
-  // Fetch school data if schoolId is provided
+ if schoolId is provided
   const { data: selectedSchool } = useQuery<School>({
     queryKey: ["/api/schools", selectedSchoolId],
     enabled: !!selectedSchoolId,
@@ -64,7 +52,7 @@ export default function YearbookFinder() {
     if (!levels.includes(selectedEducationLevel)) setSelectedEducationLevel(levels[0] || "secondary");
   }, [selectedSchool?.id, selectedSchool?.educationLevels?.join(","), selectedEducationLevel]);
 
-  const accountStatus = alumniBadges.length > 0 ? "Alumni" : "Viewer";
+  const accountStatus = "Viewer";
 
   // Fetch notifications
   const { data: notifications = [] } = useQuery<Notification[]>({
@@ -79,12 +67,7 @@ export default function YearbookFinder() {
     refetchInterval: 30000, // Refetch every 30 seconds
   });
   
-  // Find alumni info for the selected school
-  const alumniInfo = selectedSchool ? alumniBadges.find(badge => 
-    badge.school === selectedSchool.name
-  ) : null;
 
-  // Fetch viewer's purchased years
   const { data: viewerPurchases = [] } = useQuery({
     queryKey: ["/api/viewer-year-purchases", user?.id, selectedSchoolId],
     enabled: !!user && !!selectedSchoolId,
@@ -355,7 +338,7 @@ export default function YearbookFinder() {
               <div className="sm:hidden relative">
                 {accountStatus === "Alumni" ? (
                   <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                    {alumniBadges.filter(b => b.status === "verified").length}
+                    0
                   </div>
                 ) : (
                   <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
@@ -364,7 +347,7 @@ export default function YearbookFinder() {
               
               {/* Desktop Account Status Indicator - Hidden on small screens */}
               <div className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                accountStatus.startsWith("Alumni") 
+                false 
                   ? "bg-green-500/20 text-green-200 border border-green-400/30" 
                   : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
               }`}>
