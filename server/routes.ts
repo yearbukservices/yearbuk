@@ -2078,6 +2078,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(413).json({ message: "Memory images must be 20 MB or smaller" });
       }
 
+      const memoryTitle = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+      if (!memoryTitle || memoryTitle.length > 160) {
+        return res.status(400).json({ message: "Memory title is required and must be 160 characters or fewer" });
+      }
+
       uploadedFilePath = req.file.path || path.join(process.cwd(), "public/uploads/memories", req.file.filename);
       let mediaUrl = "";
       let cloudinaryPublicId: string | null = null;
@@ -2093,11 +2098,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(503).json({ message: "Image storage is temporarily unavailable. Please try again." });
       }
       const mediaType = "image";
-
-      const memoryTitle = typeof req.body?.title === "string" ? req.body.title.trim() : "";
-      if (!memoryTitle || memoryTitle.length > 160) {
-        return res.status(400).json({ message: "Memory title is required and must be 160 characters or fewer" });
-      }
       const parsed = insertInteractiveYearbookMemorySchema.safeParse({
         interactiveYearbookId: access.yearbook.id,
         eventId: typeof req.body?.eventId === "string" ? req.body.eventId : null,
