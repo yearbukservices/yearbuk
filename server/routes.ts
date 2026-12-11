@@ -1819,7 +1819,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const parsed = insertInteractiveYearbookSchema.safeParse({
         schoolId,
         educationLevel,
-        organizationId: school.organizationId || null,
+        // School ownership is canonical; do not attach this Yearbuk to the
+        // legacy organization-level uniqueness or community-group model.
+        organizationId: null,
         groupId: null,
         title,
         slug,
