@@ -3461,6 +3461,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Authenticated viewers can browse the public alumni directory for an approved school.
+  // Only public profile fields are returned; private contact details are never exposed.
+  app.get("/api/schools/:schoolId/alumni", requireAuth, async (req: any, res) => {
+    try {
+      const [school] = await db.select({
+        id: schools.id,
+        organizationId: schools.organizationId,
+        approvalStatus: schools.approvalStatus,
+      }).from(schools).where(eq(schools.id, req.params.schoolId)).limit(1);
+      if (!school || school.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved school not found" });
+      }
+      if (!school.organizationId) return res.json({ alumni: [] });
+      const alumni = await db.select({
+        id: users.id,
+        username: users.username,
+        fullName: users.fullName,
+        profileImage: users.profileImage,
+        educationLevel: organizationAffiliations.educationLevel,
+        admissionYear: organizationAffiliations.admissionYear,
+        graduationYear: organizationAffiliations.graduationYear,
+      }).from(organizationAffiliations)
+        .innerJoin(users, eq(organizationAffiliations.userId, users.id))
+        .where(and(
+          eq(organizationAffiliations.organizationId, school.organizationId),
+          eq(organizationAffiliations.relationshipType, "alumni"),
+          eq(organizationAffiliations.status, "active"),
+        ));
+      res.json({ alumni });
+    } catch (error) {
+      console.error("Error fetching public school alumni directory:", error);
+      res.status(500).json({ message: "Could not load this school's alumni" });
+    }
+  });
+
   app.get("/api/schools/search", async (req, res) => {
     try {
       const query = req.query.q as string;
