@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Trash2, ShoppingCart, ArrowLeft, BookOpen, Menu, Settings, LogOut, Bell, X, Home } from "lucide-react";
-import type { CartItem, School, Notification, AlumniBadge } from "@shared/schema";
+import type { CartItem, School, Notification } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { CheckoutSection } from "@/components/CheckoutSection";
@@ -72,13 +72,7 @@ export default function Cart() {
     enabled: isIndividualAccount
   });
 
-  // Fetch alumni badges for account status (only for viewer accounts)
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ['/api/alumni-badges', user?.id],
-    enabled: isIndividualAccount
-  });
-
-  const unreadNotificationCount = notifications.filter(n => !n.isRead).length;
+ = notifications.filter(n => !n.isRead).length;
   
   // Notification mutations
   const clearAllNotificationsMutation = useMutation({
@@ -132,33 +126,9 @@ export default function Cart() {
     return new Date(date).toLocaleDateString();
   };
   
-  // Determine account status (consistent with viewer-dashboard logic)
-  const getAccountStatus = () => {
-    if (!user || !user.userType) return 'Unknown';
-    
-    // Count verified and total badges
-    const verifiedBadges = alumniBadges.filter((badge: any) => badge.status === 'verified');
-    const totalBadges = alumniBadges.length;
-    
-    switch (user.userType.toLowerCase()) {
-      case 'viewer':
-      case 'user':
-        if (verifiedBadges.length > 0) {
-          return `Alumni(${verifiedBadges.length})`;
-        }
-        return "User";
-      case 'school':
-        return 'School Admin';
-      case 'super_admin':
-        return 'Super Admin';
-      default:
-        return isIndividualAccount ? "User" : 'Unknown';
-    }
-  };
-  
-  const accountStatus = getAccountStatus();
+  const accountStatus = !user || !user.userType ? "Unknown" : user.userType.toLowerCase() === "school" ? "School Admin" : user.userType.toLowerCase() === "super_admin" ? "Super Admin" : "User";
 
-  // Remove item from cart mutation with optimistic updates
+ with optimistic updates
   const removeItemMutation = useMutation({
     mutationFn: async (cartItemId: string) => {
       await apiRequest("DELETE", `/api/cart/${cartItemId}`);
@@ -280,7 +250,6 @@ export default function Cart() {
         description: `Your payment has been processed successfully. Updating your library...`
       });
       
-      // Refetch user data to get updated badge slots
       if (parsedUser?.id) {
         fetch(`/api/users/${parsedUser.id}`)
           .then(res => res.json())
@@ -296,7 +265,6 @@ export default function Cart() {
       queryClient.invalidateQueries({ queryKey: ["/api/cart", user?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/year-purchases"] });
       queryClient.invalidateQueries({ queryKey: ["/api/viewer-purchases"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-badges"] });
       
       // Clear stored payment reference since it's successful
       localStorage.removeItem('lastPaymentReference');
@@ -353,10 +321,6 @@ export default function Cart() {
 
   // Get current price for a cart item (prevents price exploit)
   const getCurrentPrice = (item: CartItem): number => {
-    if (item.itemType === 'badge_slot') {
-      return parseFloat(item.price || "0");
-    }
-    
     // For yearbooks, use current yearbook price
     const currentYearbook = currentYearbooks.find(
       yb => yb.schoolId === item.schoolId && yb.year === item.year && (yb.educationLevel || "secondary") === (item.educationLevel || "secondary")
@@ -412,9 +376,9 @@ export default function Cart() {
                   <>
                     {/* Mobile Circle Status Indicator - Show only on small screens */}
                     <div className="sm:hidden relative">
-                      {accountStatus.startsWith("Alumni(") ? (
+                      {false ? (
                         <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                          {alumniBadges.filter(b => b.status === "verified").length}
+                          {0}
                         </div>
                       ) : (
                         <div className="w-6 h-6 bg-blue-500 rounded-full" />
@@ -648,12 +612,12 @@ export default function Cart() {
                     <article key={item.id} className="flex flex-col gap-4 px-5 py-5 transition-colors hover:bg-white/10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                       <div className="flex min-w-0 items-start gap-4">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10">
-                          {item.itemType === "badge_slot" ? <ShoppingCart className="h-5 w-5 text-blue-300" /> : <BookOpen className="h-5 w-5 text-blue-300" />}
+                          <BookOpen className="h-5 w-5 text-blue-300" />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="font-medium text-white">{item.itemType === "badge_slot" ? `Additional Alumni Badge Slot${(item.quantity || 1) > 1 ? "s" : ""} × ${item.quantity || 1}` : `${getSchoolName(item.schoolId || "")} — ${item.year} ${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}`}</h4>
-                          <p className="mt-1 text-sm text-slate-400">{item.itemType === "badge_slot" ? "Additional alumni verification capacity" : "Digital yearbook access"}</p>
-                          <span className="mt-2 inline-flex rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">{item.itemType === "badge_slot" ? "Account add-on" : `${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"} Yearbook`}</span>
+                          <h4 className="font-medium text-white">{`${getSchoolName(item.schoolId || "")} — ${item.year} ${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}`}</h4>
+                          <p className="mt-1 text-sm text-slate-400">{"Digital yearbook access"}</p>
+                          <span className="mt-2 inline-flex rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">{`${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"} Yearbook`}</span>
                         </div>
                       </div>
                       <div className="flex items-center justify-between gap-4 sm:justify-end">
