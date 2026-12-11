@@ -415,6 +415,7 @@ export const viewerYearPurchases = pgTable("viewer_year_purchases", {
   userId: varchar("user_id").references(() => users.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   year: integer("year").notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   purchased: boolean("purchased").default(false),
   purchaseDate: timestamp("purchase_date"),
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
@@ -428,6 +429,7 @@ export const cartItems = pgTable("cart_items", {
   itemType: text("item_type").notNull().default("yearbook"), // 'yearbook' or 'badge_slot'
   schoolId: varchar("school_id").references(() => schools.id), // Required for yearbooks, null for badge slots
   year: integer("year"), // Required for yearbooks, null for badge slots
+  educationLevel: text("education_level").notNull().default("secondary"),
   quantity: integer("quantity").default(1), // For badge slots (number of slots), always 1 for yearbooks
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
   orientation: text("orientation"), // 'portrait', 'landscape' - for yearbooks only
