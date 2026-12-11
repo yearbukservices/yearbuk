@@ -2136,8 +2136,7 @@ export default function SchoolSettings() {
                       </div>
                     </div>
                   </div>
-                  );
-                })}
+                ))}
               </div>
             ) : (
               <div className="text-center py-8 text-white/60">
@@ -2195,8 +2194,7 @@ export default function SchoolSettings() {
                       </div>
                     </div>
                   </div>
-                  );
-                })}
+                ))}
               </div>
             ) : (
               <div className="text-center py-8 text-white/60">
