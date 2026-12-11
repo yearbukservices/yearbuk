@@ -49,6 +49,8 @@ class NavigationTracker {
       case 'school':
         return '/school-dashboard';
       case 'viewer':
+      case 'user':
+      case 'student':
         return '/';
       case 'super_admin':
         return '/super-admin';
