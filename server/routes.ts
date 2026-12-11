@@ -4654,7 +4654,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update user privacy settings and profile
   app.patch("/api/users/:id", requireAuth, async (req: any, res) => {
     try {
-      const { showPhoneToAlumni, phoneNumber, username, fullName } = req.body;
+      const { phoneNumber, username, fullName } = req.body;
       const userId = req.params.id;
       if (req.user.id !== userId) {
         return res.status(403).json({ message: "You can only update your own account" });
@@ -4662,7 +4662,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Validate that only allowed fields are being updated
       const updateData: any = {};
-      if (showPhoneToAlumni !== undefined) updateData.showPhoneToAlumni = showPhoneToAlumni;
       if (phoneNumber !== undefined) updateData.phoneNumber = phoneNumber;
       if (fullName !== undefined) {
         const normalizedFullName = typeof fullName === "string" ? fullName.trim() : "";
@@ -5391,15 +5390,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdBy: userId
       });
 
-      // Notify verified alumni about the new upload code
-      const notifiedCount = await storage.notifyAlumniOfUploadCode(
-        publicLinkData.schoolId,
-        publicLinkData.year.toString(),
-        result.linkCode,
-        expiresAt,
-        result.id
-      );
-      console.log(`Notified ${notifiedCount} verified alumni about upload code ${result.linkCode}`);
 
       res.status(201).json({
         linkCode: result.linkCode,
