@@ -42,6 +42,9 @@ export default function SchoolsAndCommunitiesPage() {
   const [schoolSearch, setSchoolSearch] = useState("");
   const [selectedSchool, setSelectedSchool] = useState<SchoolRecord | null>(null);
   const [alumniSearch, setAlumniSearch] = useState("");
+  const [admissionYearFilter, setAdmissionYearFilter] = useState("");
+  const [graduationYearFilter, setGraduationYearFilter] = useState("");
+  const [didNotGraduateOnly, setDidNotGraduateOnly] = useState(false);
 
   const { data: schools = [], isLoading: schoolsLoading } = useQuery<SchoolRecord[]>({
     queryKey: ["/api/schools"],
@@ -110,11 +113,27 @@ export default function SchoolsAndCommunitiesPage() {
 
   const matchingAlumni = useMemo(() => {
     const q = alumniSearch.trim().toLowerCase();
-    if (!q) return alumniData.alumni;
-    return alumniData.alumni.filter((person) =>
-      person.fullName.toLowerCase().includes(q) || person.username.toLowerCase().includes(q)
-    );
-  }, [alumniData.alumni, alumniSearch]);
+    return alumniData.alumni.filter((person) => {
+      const matchesSearch = !q ||
+        person.fullName.toLowerCase().includes(q) ||
+        person.username.toLowerCase().includes(q);
+      const matchesAdmissionYear = !admissionYearFilter ||
+        String(person.admissionYear ?? "") === admissionYearFilter;
+      const matchesGraduationYear = didNotGraduateOnly
+        ? person.graduationYear == null
+        : (!graduationYearFilter || String(person.graduationYear ?? "") === graduationYearFilter);
+      return matchesSearch && matchesAdmissionYear && matchesGraduationYear;
+    });
+  }, [alumniData.alumni, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
+
+  const admissionYears = useMemo(() =>
+    [...new Set(alumniData.alumni.map((person) => person.admissionYear).filter((year): year is number => year != null))]
+      .sort((a, b) => b - a),
+  [alumniData.alumni]);
+  const graduationYears = useMemo(() =>
+    [...new Set(alumniData.alumni.map((person) => person.graduationYear).filter((year): year is number => year != null))]
+      .sort((a, b) => b - a),
+  [alumniData.alumni]);
 
   const imageUrl = (logo?: string | null) => {
     if (!logo) return null;
@@ -179,7 +198,7 @@ export default function SchoolsAndCommunitiesPage() {
         {!selectedSchool && (
           <div className="grid gap-2 sm:grid-cols-2">
             {matchingSchools.map((school) => (
-              <button key={school.id} type="button" onClick={() => { setSelectedSchool(school); setAlumniSearch(""); }} className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-3 text-left hover:bg-white/10">
+              <button key={school.id} type="button" onClick={() => { setSelectedSchool(school); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-3 text-left hover:bg-white/10">
                 {imageUrl(school.logo) ? <img src={imageUrl(school.logo)!} alt="" className="h-10 w-10 rounded-full object-cover" /> : <School className="h-8 w-8 text-blue-200" />}
                 <span className="min-w-0"><span className="block truncate text-sm font-medium">{school.name}</span><span className="block truncate text-xs text-slate-400">{[school.city, school.state].filter(Boolean).join(", ")}</span></span>
               </button>
@@ -194,11 +213,32 @@ export default function SchoolsAndCommunitiesPage() {
                 {imageUrl(selectedSchool.logo) ? <img src={imageUrl(selectedSchool.logo)!} alt="" className="h-10 w-10 rounded-full object-cover" /> : <School className="h-8 w-8 text-blue-200" />}
                 <div><p className="font-semibold">{selectedSchool.name}</p><p className="text-xs text-slate-400">Alumni directory</p></div>
               </div>
-              <button type="button" onClick={() => { setSelectedSchool(null); setAlumniSearch(""); }} className="text-sm text-blue-200 underline">Choose another school</button>
+              <button type="button" onClick={() => { setSelectedSchool(null); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className="text-sm text-blue-200 underline">Choose another school</button>
             </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <input value={alumniSearch} onChange={(event) => setAlumniSearch(event.target.value)} placeholder="Search alumni by name or username…" className="w-full rounded-lg border border-white/15 bg-white/10 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-400" />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-sm">
+                <span className="text-slate-300">Admission Year</span>
+                <select value={admissionYearFilter} onChange={(event) => setAdmissionYearFilter(event.target.value)} className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2.5 text-white">
+                  <option value="">All admission years</option>
+                  {admissionYears.map((year) => <option key={year} value={String(year)}>{year}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1 text-sm">
+                <span className="text-slate-300">Graduation Year</span>
+                <select value={graduationYearFilter} onChange={(event) => setGraduationYearFilter(event.target.value)} disabled={didNotGraduateOnly} className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2.5 text-white disabled:cursor-not-allowed disabled:opacity-50">
+                  <option value="">All graduation years</option>
+                  {graduationYears.map((year) => <option key={year} value={String(year)}>{year}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-sm text-slate-200 sm:col-span-2">
+                <input type="checkbox" checked={didNotGraduateOnly} onChange={(event) => { setDidNotGraduateOnly(event.target.checked); if (event.target.checked) setGraduationYearFilter(""); }} className="h-4 w-4 rounded border-white/30 bg-slate-900 text-blue-500 focus:ring-blue-500" />
+                Did not graduate
+                <span className="text-xs text-slate-400">(show only alumni without a graduation year)</span>
+              </label>
             </div>
             {alumniLoading ? <div className="flex items-center gap-2 py-6 text-slate-300"><Loader2 className="h-5 w-5 animate-spin" />Loading alumni…</div> : matchingAlumni.length === 0 ? (
               <p className="py-5 text-sm text-slate-400">No alumni found for this school{alumniSearch ? " matching your search" : ""}.</p>
