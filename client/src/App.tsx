@@ -223,6 +223,11 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
+      <Route path="/interactive-yearbooks">
+        <RootRedirect>
+          <UnifiedDashboard />
+        </RootRedirect>
+      </Route>
       <Route path="/school-settings" component={SchoolSettings} />
       <Route path="/viewer-settings" component={ViewerSettings} />
       <Route path="/cart" component={Cart} />
