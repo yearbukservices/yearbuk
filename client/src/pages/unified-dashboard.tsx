@@ -29,7 +29,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const [selectedOrganizationId, setSelectedOrganizationId] = useState(() => localStorage.getItem("activeOrganizationId") || "");
   const { data: organizationDashboardData, isLoading: organizationDashboardLoading } = useQuery<{ contexts: Array<{ organizationId: string; organizationName: string; organizationType: string; role: string; schoolId: string; schoolName: string }> }>({
     queryKey: ["/api/me/organization-dashboard-context"],
-    enabled: !!user && user.userType !== "school" && user.userType !== "super_admin",
+    enabled: !!user && user.userType !== "super_admin",
   });
   const organizationContexts = organizationDashboardData?.contexts || [];
   const selectedOrganizationContext = organizationContexts.find((context) => context.organizationId === selectedOrganizationId) || organizationContexts[0];
@@ -64,9 +64,9 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const dashboardUser = userType === "school" && user
     ? ({
         ...user,
-        ...(user.userType !== "school" && selectedOrganizationContext ? {
-          userType: "school",
-          schoolId: selectedOrganizationContext.schoolId,
+        ...(selectedOrganizationContext ? {
+          ...(user.userType !== "school" ? { userType: "school" } : {}),
+          schoolId: selectedOrganizationContext.schoolId || user.schoolId,
           activeOrganizationId: selectedOrganizationContext.organizationId,
           activeOrganizationName: selectedOrganizationContext.organizationName,
           organizationRole: selectedOrganizationContext.role,
@@ -230,7 +230,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
           </select>
         </div>
       )}
-      {organizationDashboardLoading && user && user.userType !== "school" && user.userType !== "super_admin" ? (
+      {organizationDashboardLoading && user && user.userType !== "super_admin" ? (
         <LoadingSplash />
       ) : userType === "school" ? (
         renderSchoolContent()
