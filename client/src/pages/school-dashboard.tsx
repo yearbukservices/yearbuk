@@ -171,10 +171,6 @@ export default function SchoolDashboard() {
   }, []);
   const [showAddViewer, setShowAddViewer] = useState(false);
   const [yearSearchTerm, setYearSearchTerm] = useState(""); // Added search state
-  const [alumniSearchTerm, setAlumniSearchTerm] = useState(""); // Alumni search state
-  const [alumniGraduationYearFilter, setAlumniGraduationYearFilter] = useState<string>("all"); // Graduation year filter
-  const [alumniAdmissionYearFilter, setAlumniAdmissionYearFilter] = useState<string>("all"); // Admission year filter
-  const [showDidNotGraduate, setShowDidNotGraduate] = useState(false); // Did not graduate filter checkbox
   const [showPurchaseOverlay, setShowPurchaseOverlay] = useState(false);
   const [editableSchoolData, setEditableSchoolData] = useState({ email: "", city: "" });
   const [isEditingSchool, setIsEditingSchool] = useState(false);
@@ -293,7 +289,7 @@ export default function SchoolDashboard() {
     queryKey: ["/api/config/prices"],
   });
 
-  // Fetch school info to get founding year (moved before alumni queries)
+  // Fetch school information
   const { data: school } = useQuery<School>({
     queryKey: ["/api/schools", user?.id],
     enabled: !!user,
