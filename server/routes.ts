@@ -1795,6 +1795,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         item.visibility === "public" || (canSeeMembersOnlyContent && item.visibility === "members");
       res.json({
         yearbook,
+        canContribute: isMember || isManager,
+        canManage: isManager,
         profiles: profiles.filter(visible),
         events: events.filter(visible),
         memories: memories.filter(visible),
