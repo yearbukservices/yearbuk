@@ -2116,12 +2116,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Create alumni badge request
-  app.post("/api/alumni-badges", async (req, res) => {
+  app.post("/api/alumni-badges", requireAuth, async (req: any, res) => {
     try {
       const { userId, school, admissionYear, graduationYear } = req.body;
       
       if (!userId || !school || !admissionYear || !graduationYear) {
         return res.status(400).json({ message: "Missing required fields" });
+      }
+      if (req.user.id !== userId) {
+        return res.status(403).json({ message: "You can only submit an alumni request for your own account" });
       }
 
       // Get user information for fullName
@@ -2147,7 +2150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete alumni badge
-  app.delete("/api/alumni-badges/:badgeId", async (req, res) => {
+  app.delete("/api/alumni-badges/:badgeId", requireAuth, async (req: any, res) => {
     try {
       const { badgeId } = req.params;
       
@@ -2157,6 +2160,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!badgeToDelete) {
         return res.status(404).json({ message: "Alumni badge not found" });
+      }
+
+      const isBadgeOwner = badgeToDelete.userId === req.user.id;
+      const matchingSchools = (await storage.getSchools()).filter((school) => school.name === badgeToDelete.school);
+      const isOrganizationManager = await Promise.all(
+        matchingSchools.map((school) => hasSchoolManagementAccess(req.user, school.id))
+      ).then((results) => results.some(Boolean));
+      if (!isBadgeOwner && !isOrganizationManager) {
+        return res.status(403).json({ message: "Only the badge owner or organization administrators can delete this badge" });
       }
       
       // Delete the badge
