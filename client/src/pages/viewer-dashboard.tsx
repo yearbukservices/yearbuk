@@ -214,14 +214,7 @@ export default function ViewerDashboard() {
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [editingPhoneNumber, setEditingPhoneNumber] = useState("");
   
-  // Alumni tab state
-  const [selectedAlumniSchool, setSelectedAlumniSchool] = useState("");
-  const [selectedGraduationYear, setSelectedGraduationYear] = useState("");
-  const [expandedSchools, setExpandedSchools] = useState<Set<string>>(new Set());
-  const [memoryFilter, setMemoryFilter] = useState<string>('all');
-  const [showDidNotGraduate, setShowDidNotGraduate] = useState(false);
-  
-  // Image preview modal state
+
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(-1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -374,50 +367,7 @@ export default function ViewerDashboard() {
     setIsEditingPhone(false);
   };
   
-  // Handle phone privacy toggle
-  const handlePhonePrivacyToggle = async (checked: boolean) => {
-    if (!user) return;
-    
-    try {
-      const response = await fetch(`/api/users/${user.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.id}`,
-        },
-        body: JSON.stringify({ showPhoneToAlumni: checked }),
-      });
-      
-      if (response.ok) {
-        const updatedUser = { ...user, showPhoneToAlumni: checked };
-        setUser(updatedUser);
-        localStorage.setItem('user', JSON.stringify(updatedUser));
-        toast({
-          title: "Privacy setting updated",
-          description: checked ? "Your phone number will be visible to alumni" : "Your phone number will be hidden from alumni",
-        });
-      } else {
-        throw new Error('Failed to update privacy setting');
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to update privacy setting. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
-
-
-    const userData = localStorage.getItem("user");
-    if (!userData) {
-      setLocation("/");
-      return;
-    }
-    
-    const parsedUser = JSON.parse(userData);
-    
-    // Verify this is a viewer or student account, not a school admin account
+Verify this is a viewer or student account, not a school admin account
     if (parsedUser.userType === "school") {
       console.log("School admin account detected in viewer dashboard, redirecting to correct dashboard");
       localStorage.removeItem("user"); // Clear the session
@@ -543,52 +493,7 @@ export default function ViewerDashboard() {
     },
   });
 
-  // Fetch students by school and graduation year for alumni tab
-  // Query for all students from the selected school (for search across all years)
-  const { data: allSchoolStudents = [] } = useQuery<any[]>({
-    queryKey: ["/api/students", selectedAlumniSchool, "search"],
-    enabled: !!selectedAlumniSchool,
-    queryFn: async () => {
-      if (!selectedAlumniSchool) return [];
-      
-      // Ensure we use the correct school ID
-      let schoolId = selectedAlumniSchool;
-      if (!selectedAlumniSchool.includes('-')) {
-        const schoolObj = schools.find(s => s.name === selectedAlumniSchool);
-        if (schoolObj) {
-          schoolId = schoolObj.id;
-        }
-      }
-      
-      const res = await fetch(`/api/students/${schoolId}/search`);
-      if (!res.ok) throw new Error("Failed to fetch students");
-      return res.json();
-    }
-  });
 
-  // Query for specific graduation year students
-  const { data: yearStudents = [] } = useQuery<any[]>({
-    queryKey: ["/api/students", selectedAlumniSchool, selectedGraduationYear],
-    enabled: !!selectedAlumniSchool && !!selectedGraduationYear,
-    queryFn: async () => {
-      if (!selectedAlumniSchool || !selectedGraduationYear) return [];
-      
-      // Ensure we use the correct school ID
-      let schoolId = selectedAlumniSchool;
-      if (!selectedAlumniSchool.includes('-')) {
-        const schoolObj = schools.find(s => s.name === selectedAlumniSchool);
-        if (schoolObj) {
-          schoolId = schoolObj.id;
-        }
-      }
-      
-      const res = await fetch(`/api/students/${schoolId}/${selectedGraduationYear}`);
-      if (!res.ok) throw new Error("Failed to fetch classmates");
-      return res.json();
-    }
-  });
-
-  // Save selected school to localStorage when it changes
   useEffect(() => {
     if (selectedSchool && user?.id) {
       localStorage.setItem(`selectedSchool_${user.id}`, selectedSchool);
@@ -1704,23 +1609,6 @@ export default function ViewerDashboard() {
               </div>
             </div>
 
-            {/* Privacy Settings */}
-            <div className="pt-4 border-t border-white/20">
-              <h4 className="text-white font-semibold mb-3">Privacy Settings</h4>
-              <div className="flex items-center justify-between bg-white/5 p-4 rounded-lg border border-white/10">
-                <div className="flex-1">
-                  <Label className="text-white font-medium">Show Phone to Alumni</Label>
-                  <p className="text-white/60 text-sm mt-1">
-                    Allow verified alumni to see your phone number
-                  </p>
-                </div>
-                <Switch
-                  checked={user?.showPhoneToAlumni || false}
-                  onCheckedChange={handlePhonePrivacyToggle}
-                  data-testid="switch-phone-privacy"
-                />
-              </div>
-            </div>
           </div>
         </CardContent>
       </Card>
@@ -2356,20 +2244,6 @@ export default function ViewerDashboard() {
             <Upload className="h-5 w-5" />
             <span>Memory Upload</span>
           </button>
-          {false && (
-            <button
-              onClick={() => setActiveTab("alumni")}
-              className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
-                activeTab === "alumni" 
-                  ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                  : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
-              }`}
-              data-testid="tab-alumni-desktop"
-            >
-              <Users className="h-5 w-5" />
-              <span>Alumni</span>
-            </button>
-          )}
         </div>
       </nav>
 
@@ -2439,19 +2313,6 @@ export default function ViewerDashboard() {
             <Upload className={`h-6 w-6 mb-1 ${activeTab === "memory-upload" ? "text-white" : ""}`} />
             <span className="text-xs">Upload</span>
           </button>
-          {false && (
-            <button
-              onClick={() => setActiveTab("alumni")}
-              className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
-                activeTab === "alumni" 
-                  ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
-              }`}
-              data-testid="tab-alumni-mobile"
-            >
-              <Users className={`h-6 w-6 mb-1 ${activeTab === "alumni" ? "text-white" : ""}`} />
-              <span className="text-xs">Alumni</span>
-            </button>
-          )}
         </div>
       </nav>
 
