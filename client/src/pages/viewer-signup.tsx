@@ -315,7 +315,7 @@ export default function ViewerSignup() {
               <Eye className="w-8 h-8 text-green-500" />
             </div>
             <CardTitle className="text-2xl text-white">
-              Viewer/Alumni Registration
+              User/Alumni Registration
             </CardTitle>
             <CardDescription className="text-white/80">
               Step {currentStep} of 3: {
