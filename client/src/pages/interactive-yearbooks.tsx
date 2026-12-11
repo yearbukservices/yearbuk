@@ -235,7 +235,6 @@ export default function InteractiveYearbooksPage() {
             <select value={groupVisibility} onChange={(event) => setGroupVisibility(event.target.value)} className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2.5 text-sm text-white">
               <option value="public">Public</option>
               <option value="members">Members can request to join</option>
-              <option value="private">Private / invitation only</option>
             </select>
             <textarea
               value={groupDescription}
