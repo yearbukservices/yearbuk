@@ -1088,7 +1088,7 @@ export default function ViewerSettings() {
         toast({
           className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
           title: "Code Redeemed!",
-          description: `Successfully unlocked ${data.year} yearbook access`,
+          description: `Successfully unlocked ${data.year} ${data.educationLevel === "primary" ? "Primary" : "Secondary"} yearbook access`,
         });
         setCodeInput("");
         // Invalidate any queries that might show yearbook access
