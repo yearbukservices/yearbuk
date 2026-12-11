@@ -62,6 +62,7 @@ export function YearbookConfigDialog({
       price: string;
       uploadType: string;
       itemType: "year";
+      educationLevel: "primary" | "secondary";
     }) => {
       await apiRequest("POST", "/api/cart", cartData);
     },
@@ -78,6 +79,7 @@ export function YearbookConfigDialog({
         itemType: "year",
         orientation: '',
         uploadType: newCartItem.uploadType,
+        educationLevel: newCartItem.educationLevel,
         addedAt: new Date()
       };
 
@@ -89,7 +91,7 @@ export function YearbookConfigDialog({
       toast({
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Added to cart!",
-        description: `${year} yearbook has been configured and added to your cart.`,
+        description: `${year} ${educationLevel} yearbook has been configured and added to your cart.`,
         action: (
           <Button 
             size="sm" 
@@ -229,7 +231,8 @@ export function YearbookConfigDialog({
       year: parseInt(year),
       price: isFree ? "0.00" : price.toString(),
       uploadType,
-      itemType: "year"
+      itemType: "year",
+      educationLevel
     };
 
     addToCartMutation.mutate(cartData);
