@@ -264,6 +264,23 @@ const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) 
     .where(eq(interactiveYearbooks.id, yearbookId)).limit(1);
   if (!yearbook) return null;
 
+  if (yearbook.schoolId) {
+    const school = await storage.getSchoolById(yearbook.schoolId);
+    if (!school || school.approvalStatus !== "approved") return null;
+    const isManager = await hasSchoolManagementAccess(currentUser, school.id);
+    let isMember = isManager;
+    if (school.organizationId) {
+      const [membership] = await db.select().from(organizationMemberships)
+        .where(and(
+          eq(organizationMemberships.organizationId, school.organizationId),
+          eq(organizationMemberships.userId, userId),
+          eq(organizationMemberships.status, "active")
+        )).limit(1);
+      isMember = isMember || Boolean(membership);
+    }
+    return { yearbook, isMember, isManager };
+  }
+
   let organizationMembership: any = null;
   let groupMembership: any = null;
   let organizationApproved = false;
@@ -1721,6 +1738,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/me/managed-schools", requireAuth, async (req: any, res) => {
+    try {
+      const allSchools = await db.select().from(schools);
+      const manageable = [];
+      for (const school of allSchools) {
+        if (school.approvalStatus !== "approved") continue;
+        if (await hasSchoolManagementAccess(req.user, school.id)) {
+          manageable.push({
+            id: school.id,
+            name: school.name,
+            educationLevels: Array.isArray(school.educationLevels) && school.educationLevels.length
+              ? school.educationLevels
+              : ["secondary"],
+          });
+        }
+      }
+      res.json({ schools: manageable });
+    } catch (error) {
+      console.error("Error loading managed schools for Yearbuks:", error);
+      res.status(500).json({ message: "Could not load your managed schools" });
+    }
+  });
+
   app.get("/api/me/interactive-yearbooks", requireAuth, async (req: any, res) => {
     try {
       const yearbooksForUser = await db.select().from(interactiveYearbooks);
@@ -1750,104 +1790,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/interactive-yearbooks", requireAuth, async (req: any, res) => {
     try {
-      const requestedOrganizationId = typeof req.body?.organizationId === "string" ? req.body.organizationId : null;
-      const groupId = typeof req.body?.groupId === "string" ? req.body.groupId : null;
-      if (!requestedOrganizationId && !groupId) {
-        return res.status(400).json({ message: "Choose an organization or community group for this yearbook" });
+      const schoolId = typeof req.body?.schoolId === "string" ? req.body.schoolId : "";
+      const educationLevel = req.body?.educationLevel === "primary" ? "primary" : "secondary";
+      if (!schoolId) {
+        return res.status(400).json({ message: "Choose the school for this Yearbuk" });
       }
 
-      let group: any = null;
-      if (groupId) {
-        const [foundGroup] = await db.select().from(communityGroups)
-          .where(eq(communityGroups.id, groupId)).limit(1);
-        group = foundGroup;
-        if (!group || group.approvalStatus !== "approved") {
-          return res.status(404).json({ message: "Approved community group not found" });
-        }
+      const school = await storage.getSchoolById(schoolId);
+      if (!school || school.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved school not found" });
       }
-
-      const organizationId = requestedOrganizationId || group?.organizationId || null;
-      if (requestedOrganizationId && groupId && group?.organizationId !== requestedOrganizationId) {
-        return res.status(400).json({ message: "The selected group is not officially linked to the selected organization" });
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "School yearbook management access required" });
       }
-
-      let canCreateYearbook = false;
-      if (organizationId) {
-        const [organization] = await db.select().from(organizations)
-          .where(eq(organizations.id, organizationId)).limit(1);
-        if (!organization || organization.approvalStatus !== "approved") {
-          return res.status(404).json({ message: "Approved organization not found" });
-        }
-        const [membership] = await db.select().from(organizationMemberships)
-          .where(and(
-            eq(organizationMemberships.organizationId, organizationId),
-            eq(organizationMemberships.userId, req.user.id),
-            eq(organizationMemberships.status, "active")
-          )).limit(1);
-        canCreateYearbook = Boolean(membership && ["owner", "admin", "yearbook_manager"].includes(membership.role));
-      }
-      if (groupId) {
-        const [membership] = await db.select().from(communityGroupMemberships)
-          .where(and(
-            eq(communityGroupMemberships.groupId, groupId),
-            eq(communityGroupMemberships.userId, req.user.id),
-            eq(communityGroupMemberships.status, "active")
-          )).limit(1);
-        let hasOfficialOrganizationMembership = true;
-        if (group?.isOfficial && group.organizationId) {
-          const [organizationMembership] = await db.select().from(organizationMemberships)
-            .where(and(
-              eq(organizationMemberships.organizationId, group.organizationId),
-              eq(organizationMemberships.userId, req.user.id),
-              eq(organizationMemberships.status, "active")
-            )).limit(1);
-          hasOfficialOrganizationMembership = Boolean(organizationMembership);
-        }
-        canCreateYearbook = canCreateYearbook || Boolean(
-          membership && ["owner", "admin"].includes(membership.role) && hasOfficialOrganizationMembership
-        );
-      }
-      if (!canCreateYearbook) {
-        return res.status(403).json({
-          message: groupId
-            ? "Organization yearbook manager or group owner/admin access required"
-            : "Organization yearbook management access required",
-        });
+      const availableLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!availableLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: "This school does not offer the selected education level" });
       }
 
       const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
-      const slugSource = typeof req.body?.slug === "string" && req.body.slug.trim()
-        ? req.body.slug
-        : title;
-      const slug = slugSource.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const slug = title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       if (!title || title.length > 160 || !slug) {
-        return res.status(400).json({ message: "A valid yearbook title is required" });
+        return res.status(400).json({ message: "A valid Yearbuk title is required" });
       }
 
       const parsed = insertInteractiveYearbookSchema.safeParse({
-        organizationId,
-        groupId,
+        schoolId,
+        educationLevel,
+        organizationId: school.organizationId || null,
+        groupId: null,
         title,
         slug,
         description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
-        coverImageUrl: typeof req.body?.coverImageUrl === "string" ? req.body.coverImageUrl : null,
-        visibility: req.body?.visibility ?? "members",
+        visibility: "members",
         status: "draft",
         createdBy: req.user.id,
       });
       if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid interactive yearbook details", errors: parsed.error.flatten() });
+        return res.status(400).json({ message: "Invalid Yearbuk details", errors: parsed.error.flatten() });
       }
 
       const [yearbook] = await db.insert(interactiveYearbooks).values(parsed.data).returning();
       res.status(201).json({ yearbook });
     } catch (error: any) {
-      if (error?.code === "23505") return res.status(409).json({ message: "An interactive yearbook with this slug already exists" });
-      console.error("Error creating interactive yearbook:", error);
-      res.status(500).json({ message: "Could not create interactive yearbook" });
+      if (error?.code === "23505") return res.status(409).json({ message: "A Yearbuk with this title already exists for this school" });
+      console.error("Error creating school Yearbuk:", error);
+      res.status(500).json({ message: "Could not create Yearbuk" });
     }
   });
-
 
 
   app.patch("/api/interactive-yearbooks/:yearbookId/publish", requireAuth, async (req: any, res) => {
