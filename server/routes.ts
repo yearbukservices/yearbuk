@@ -5782,7 +5782,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId } = req.params;
       const cartItems = await storage.getCartItems(userId);
-      res.json(cartItems);
+      res.json(cartItems.filter((item) => item.itemType !== "badge_slot"));
     } catch (error) {
       console.error("Error fetching cart items:", error);
       res.status(500).json({ message: "Failed to get cart items" });
@@ -8071,6 +8071,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      if (Array.isArray(cartItems) && cartItems.some((item: any) => item.itemType === "badge_slot")) {
+        return res.status(400).json({ status: false, message: "Alumni badge slots are no longer available" });
+      }
+
       // Create a unique reference for this payment
       const reference = `yearbook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       
@@ -8080,7 +8084,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Determine if revenue sharing should apply
       // Revenue sharing (80% school, 20% platform) ONLY applies to YEARBOOK purchases by VIEWERS
       // Year purchases by schools: 100% to platform (NO subaccount)
-      // Badge slot purchases: 100% to platform (NO subaccount)
       // Yearbook purchases by viewers: 80% to school, 20% to platform (USE subaccount)
       
       let platformAmount = 0;
@@ -8123,7 +8126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
       } else {
-        // Year purchase, badge slot purchase, or mixed cart: 100% to platform
+        // Year purchase or mixed cart: 100% to platform
         platformAmount = totalAmountKobo;
         schoolAmount = 0;
         subaccountCode = null; // Do NOT use subaccount
@@ -8180,7 +8183,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           amount: totalAmountKobo / 100,
           hasYearbookPurchase,
           hasYearPurchase,
-          hasBadgeSlotPurchase,
           usingSubaccount: !!subaccountCode,
           platformAmount: platformAmount / 100,
           schoolAmount: schoolAmount / 100,
