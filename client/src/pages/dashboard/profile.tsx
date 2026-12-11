@@ -368,7 +368,7 @@ export default function ProfilePage() {
                 </div>
               ) : (<>
                 <div className="grid grid-cols-3 gap-2">
-
+                  {publicMemories.map((memory) => (
                     <Card
                       key={memory.id}
                       className="bg-white/5 border-white/10 overflow-hidden cursor-pointer hover:bg-white/10 transition-all"
