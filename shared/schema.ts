@@ -313,6 +313,7 @@ export const interactiveYearbookMemories = pgTable("interactive_yearbook_memorie
 });
 
 
+// Retained legacy records: no active API or UI creates/reads these; storage only cleans them up when related accounts or schools are deleted.
 export const alumniRequests = pgTable("alumni_requests", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -397,6 +398,7 @@ export const tableOfContents = pgTable("table_of_contents", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Retained legacy records for safe cleanup; the badge workflow and all badge APIs have been retired.
 export const alumniBadges = pgTable("alumni_badges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -504,6 +506,7 @@ export const memories = pgTable("memories", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Retained historical request blocks for cleanup only; no new blocks are created.
 export const alumniRequestBlocks = pgTable("alumni_request_blocks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
