@@ -41,7 +41,7 @@ export default function YearbookFinder() {
     }
   }, []);
 
- if schoolId is provided
+  // Fetch the selected school when a schoolId is provided.
   const { data: selectedSchool } = useQuery<School>({
     queryKey: ["/api/schools", selectedSchoolId],
     enabled: !!selectedSchoolId,
