@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -174,7 +174,7 @@ export default function InteractiveYearbookDetailPage() {
   const yearbook = data.yearbook;
   const pendingCount = (moderationQueue?.profiles.length || 0) +
     (moderationQueue?.events.length || 0) + (moderationQueue?.memories.length || 0);
-  const visibleProfiles = useMemo(() => {
+  const visibleProfiles = (() => {
     const term = memberSearch.trim().toLowerCase();
     if (!term) return data.profiles;
     return data.profiles.filter((profile: any) => [
@@ -183,15 +183,15 @@ export default function InteractiveYearbookDetailPage() {
       profile.admissionYear, profile.graduationYear,
       ...(Array.isArray(profile.achievements) ? profile.achievements : []),
     ].filter(Boolean).join(" ").toLowerCase().includes(term));
-  }, [data.profiles, memberSearch]);
-  const visibleMemories = useMemo(() => {
+  })();
+  const visibleMemories = (() => {
     const term = memorySearch.trim().toLowerCase();
     if (!term) return data.memories;
     return data.memories.filter((memory: any) => [
       memory.title, memory.description, memory.authorName, memory.category,
       ...(Array.isArray(memory.tags) ? memory.tags : []),
     ].filter(Boolean).join(" ").toLowerCase().includes(term));
-  }, [data.memories, memorySearch]);
+  })();
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6">
