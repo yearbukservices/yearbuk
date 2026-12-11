@@ -542,6 +542,7 @@ export const insertCommunityGroupSchema = createInsertSchema(communityGroups).om
   groupType: z.enum(["community", "cohort", "class", "batch", "stream", "platoon", "cds", "ppa", "interest"]).default("community"),
   visibility: z.enum(["public", "members", "private"]).default("private"),
   approvalStatus: z.enum(["draft", "pending", "approved", "rejected"]).default("pending"),
+  metadata: z.record(z.unknown()).default({}),
 });
 
 export const insertCommunityGroupMembershipSchema = createInsertSchema(communityGroupMemberships).omit({
@@ -570,6 +571,8 @@ export const insertInteractiveYearbookProfileSchema = createInsertSchema(interac
 }).extend({
   visibility: z.enum(["public", "members", "private"]).default("members"),
   status: z.enum(["pending", "approved", "rejected"]).default("pending"),
+  achievements: z.array(z.string()).default([]),
+  customFields: z.record(z.unknown()).default({}),
 });
 
 export const insertInteractiveYearbookEventSchema = createInsertSchema(interactiveYearbookEvents).omit({
@@ -580,6 +583,7 @@ export const insertInteractiveYearbookEventSchema = createInsertSchema(interacti
 }).extend({
   visibility: z.enum(["public", "members", "private"]).default("members"),
   status: z.enum(["pending", "approved", "rejected"]).default("pending"),
+  metadata: z.record(z.unknown()).default({}),
 });
 
 export const insertInteractiveYearbookMemorySchema = createInsertSchema(interactiveYearbookMemories).omit({
@@ -590,6 +594,7 @@ export const insertInteractiveYearbookMemorySchema = createInsertSchema(interact
   mediaType: z.enum(["image", "video"]).default("image"),
   visibility: z.enum(["public", "members", "private"]).default("members"),
   status: z.enum(["pending", "approved", "rejected"]).default("pending"),
+  tags: z.array(z.string()).default([]),
 });
 
 export const insertSchoolSchema = createInsertSchema(schools).omit({
