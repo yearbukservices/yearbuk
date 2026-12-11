@@ -514,7 +514,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({
       schoolYearPrice: parseFloat(process.env.SCHOOL_YEAR_PRICE || '16.99'),
       viewerYearPrice: parseFloat(process.env.VIEWER_YEAR_PRICE || '6.99'),
-      badgeSlotPrice: parseFloat(process.env.BADGE_SLOT_PRICE || '0.99'),
     });
   });
   
