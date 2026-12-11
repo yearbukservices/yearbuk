@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, jsonb, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { VIEWER_YEAR_PRICE } from "./constants";
@@ -52,7 +52,7 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   organizationId: varchar("organization_id").references((): any => organizations.id), // Canonical organization link; legacy school data retained during migration
   organizationType: text("organization_type").notNull().default("secondary_school"), // Legacy registration category retained for compatibility
-  educationLevels: json("education_levels").$type<Array<"primary" | "secondary">>().notNull().default(["secondary"]), // Education sections offered by this school
+  educationLevels: jsonb("education_levels").$type<Array<"primary" | "secondary">>().notNull().default(["secondary"]), // Education sections offered by this school
   username: text("username").notNull().unique(),
   name: text("name").notNull(),
   address: text("address"),
