@@ -7067,11 +7067,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Verify user belongs to this school
-      if (user.schoolId !== schoolId) {
+      if (!(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
         return res.status(403).json({
           status: false,
-          message: 'Unauthorized access'
+          message: 'Unauthorized organization access'
         });
       }
 
@@ -8043,9 +8042,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      // School admins can access their own content
-      if (user.userType === "school" && user.schoolId === yearbook.schoolId) {
-        console.log(`✅ School admin access granted for ${user.email}`);
+      // Active organization managers can access content owned by their organization.
+      if (await hasSchoolManagementAccess(user, yearbook.schoolId)) {
+        console.log(`✅ Organization manager access granted for ${user.email}`);
         res.sendFile(resolvedPath);
         return;
       }
@@ -8191,9 +8190,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
       }
 
-      // School admins can always access their own content
-      if (user.userType === "school" && user.schoolId === yearbook.schoolId) {
-        console.log(`✅ School admin access granted for ${user.email}`);
+      // Active organization managers can access content owned by their organization.
+      if (await hasSchoolManagementAccess(user, yearbook.schoolId)) {
+        console.log(`✅ Organization manager access granted for ${user.email}`);
         return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
       }
 
