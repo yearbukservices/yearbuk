@@ -3322,8 +3322,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required fields" });
       }
 
-      // Check for existing alumni request for the same school (duplicate prevention)
-      const hasExistingRequest = await storage.hasExistingAlumniRequest(requestData.userId, requestData.schoolId);
+      const school = await storage.getSchool(requestData.schoolId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      const educationLevel = requestData.educationLevel === "primary" ? "primary" : "secondary";
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
+      }
+      requestData.educationLevel = educationLevel;
+
+      // One account may hold separate Primary and Secondary histories at the same school.
+      const hasExistingRequest = await storage.hasExistingAlumniRequest(requestData.userId, requestData.schoolId, educationLevel);
       if (hasExistingRequest) {
         const school = await storage.getSchool(requestData.schoolId);
         const errorMessage = "You already have a pending alumni request for this school";
@@ -3365,10 +3374,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check for existing badge from same school (prevent duplicates)
-      const school = await storage.getSchool(requestData.schoolId);
       if (school) {
         const existingBadges = await storage.getAlumniBadgesByUser(requestData.userId);
-        const duplicateSchoolBadge = existingBadges.find(badge => badge.school === school.name);
+        const duplicateSchoolBadge = existingBadges.find(badge =>
+          badge.school === school.name && (badge.educationLevel || "secondary") === educationLevel
+        );
         if (duplicateSchoolBadge) {
           const errorMessage = `You already have an alumni badge for ${school.name}. You cannot have multiple badges from the same school.`;
           
@@ -3450,6 +3460,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             fullName: user.fullName,
             admissionYear: requestData.admissionYear,
             graduationYear: requestData.graduationYear,
+            educationLevel,
             status: "pending"
           });
         } else {
