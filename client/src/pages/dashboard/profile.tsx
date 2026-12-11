@@ -681,6 +681,6 @@ export default function ProfilePage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-
+    </div>
+  );
 }
