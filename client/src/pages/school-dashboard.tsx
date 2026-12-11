@@ -238,16 +238,53 @@ export default function SchoolDashboard() {
       setLocation("/");
       return;
     }
-    const parsedUser = JSON.parse(userData);
-    
-    // Verify this is a school admin account, not a viewer account  
-    if (parsedUser.userType !== "school") {
-      console.log("Non-school account detected in school dashboard, redirecting to correct dashboard");
-      localStorage.removeItem("user"); // Clear the session
+
+    let parsedUser: any;
+    try {
+      parsedUser = JSON.parse(userData);
+    } catch {
+      localStorage.removeItem("user");
       setLocation("/");
       return;
     }
-    setUser(parsedUser);
+
+    // Keep existing school and platform-admin accounts on their established path.
+    if (parsedUser.userType === "school" || parsedUser.userType === "super_admin") {
+      setUser(parsedUser);
+      return;
+    }
+
+    // A regular User can administer an organization through an active membership.
+    fetch("/api/me/organization-dashboard-context", {
+      headers: { Authorization: `Bearer ${parsedUser.id}` }
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not verify organization access");
+        return response.json();
+      })
+      .then((data) => {
+        const context = data.contexts?.[0];
+        if (!context) {
+          setLocation("/");
+          return;
+        }
+
+        // This is a temporary, scoped compatibility object for legacy dashboard
+        // components. It is not written back to localStorage and does not change
+        // the user's persisted global identity or organization membership.
+        setUser({
+          ...parsedUser,
+          userType: "school",
+          schoolId: context.schoolId,
+          activeOrganizationId: context.organizationId,
+          activeOrganizationName: context.organizationName,
+          organizationRole: context.role,
+        } as any);
+      })
+      .catch((error) => {
+        console.error("Organization dashboard access check failed:", error);
+        setLocation("/");
+      });
   }, [setLocation]);
 
   const currentYear = CURRENT_YEAR;
