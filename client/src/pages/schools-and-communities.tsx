@@ -237,7 +237,6 @@ export default function SchoolsAndCommunitiesPage() {
               <label className="flex items-center gap-2 text-sm text-slate-200 sm:col-span-2">
                 <input type="checkbox" checked={didNotGraduateOnly} onChange={(event) => { setDidNotGraduateOnly(event.target.checked); if (event.target.checked) setGraduationYearFilter(""); }} className="h-4 w-4 rounded border-white/30 bg-slate-900 text-blue-500 focus:ring-blue-500" />
                 Did not graduate
-                <span className="text-xs text-slate-400">(show only alumni without a graduation year)</span>
               </label>
             </div>
             {alumniLoading ? <div className="flex items-center gap-2 py-6 text-slate-300"><Loader2 className="h-5 w-5 animate-spin" />Loading alumni…</div> : matchingAlumni.length === 0 ? (
