@@ -1088,7 +1088,6 @@ export default function ViewerSettings() {
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
             <p className="text-sm text-white/60">Your profile and contact details are private unless you choose to share them.</p>
-            </div>
           </CardContent>
         </Card>
 
@@ -1124,7 +1123,7 @@ export default function ViewerSettings() {
             <div>
               <p className="font-medium text-white">Delete your account</p>
               <p className="mt-1 max-w-2xl text-sm text-white/65">
-                Permanently remove your profile, memories, badges, and account activity. Completed payment records are retained when required for accounting.
+                Permanently remove your profile, memories, and account activity. Completed payment records are retained when required for accounting.
               </p>
             </div>
             <Button
@@ -1795,7 +1794,7 @@ export default function ViewerSettings() {
             </DialogTitle>
             <DialogDescription className="text-white/70">
               {deleteStep === "warning"
-                ? "This cannot be undone. Your profile, memories, badges, saved activity, and account access will be removed."
+                ? "This cannot be undone. Your profile, memories, saved activity, and account access will be removed."
                 : "Enter your current password to permanently delete your Yearbuk account."}
             </DialogDescription>
           </DialogHeader>
