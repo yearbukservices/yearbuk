@@ -35,7 +35,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     queryKey: ["/api/search", inviteSearch],
     enabled: inviteSearch.trim().length >= 2 && !invitee,
     queryFn: async () => {
-      const response = await fetch(`/api/search?q=${encodeURIComponent(inviteSearch)}`);
+      const response = await fetch(`/api/users/search?q=${encodeURIComponent(inviteSearch)}`);
       if (!response.ok) throw new Error("User search failed");
       return response.json();
     },
