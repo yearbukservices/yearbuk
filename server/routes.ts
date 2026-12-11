@@ -1465,6 +1465,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(400).json({ message: "This school does not offer that education level" });
         }
       }
+      const [existingPending] = await db.select().from(organizationAffiliationRequests)
+        .where(and(eq(organizationAffiliationRequests.organizationId, organizationId),
+          eq(organizationAffiliationRequests.userId, req.user.id),
+          eq(organizationAffiliationRequests.relationshipType, relationshipType),
+          eq(organizationAffiliationRequests.status, "pending"),
+          eq(organizationAffiliationRequests.initiatedBy, "user"))).limit(1);
+      if (existingPending && (existingPending.educationLevel || null) === (educationLevel || null)) {
+        return res.status(409).json({ message: "You already have a pending request for this school relationship" });
+      }
       const [request] = await db.insert(organizationAffiliationRequests).values({
         organizationId, userId: req.user.id, relationshipType, initiatedBy: "user",
         educationLevel: educationLevel || null, admissionYear,
@@ -1549,8 +1558,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!userId || !["student", "alumni"].includes(relationshipType)) {
         return res.status(400).json({ message: "A user and Student or Alumni relationship are required" });
       }
+      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
+        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
+      }
+      if (admissionYear != null && (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200)) {
+        return res.status(400).json({ message: "Admission year must be a valid year" });
+      }
+      if (relationshipType === "student" && expectedGraduationYear != null &&
+          (!Number.isInteger(expectedGraduationYear) || (admissionYear != null && expectedGraduationYear < admissionYear))) {
+        return res.status(400).json({ message: "Expected graduation year is invalid" });
+      }
+      if (relationshipType === "alumni" && graduationYear != null &&
+          (!Number.isInteger(graduationYear) || (admissionYear != null && graduationYear < admissionYear))) {
+        return res.status(400).json({ message: "Graduation year is invalid" });
+      }
       const [targetUser] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
       if (!targetUser) return res.status(404).json({ message: "User not found" });
+      const [school] = await db.select().from(schools)
+        .where(eq(schools.organizationId, organizationId)).limit(1);
+      if (school && educationLevel) {
+        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length
+          ? school.educationLevels : ["secondary"];
+        if (!levels.includes(educationLevel)) {
+          return res.status(400).json({ message: "This school does not offer that education level" });
+        }
+      }
       const [invitation] = await db.insert(organizationAffiliationRequests).values({
         organizationId, userId, relationshipType, initiatedBy: "organization",
         educationLevel: educationLevel || null, admissionYear: admissionYear ?? null,
@@ -1589,19 +1621,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!request || request.status !== "pending" || request.initiatedBy !== "user") {
         return res.status(404).json({ message: "Pending user affiliation request not found" });
       }
-      const [updated] = await db.update(organizationAffiliationRequests).set({
-        status, reviewedBy: req.user.id, reviewedAt: new Date(), reviewNotes: reviewNotes || null,
-      }).where(eq(organizationAffiliationRequests.id, requestId)).returning();
-      if (status === "approved") {
-        await db.insert(organizationAffiliations).values({
-          organizationId, userId: request.userId, relationshipType: request.relationshipType,
-          educationLevel: request.educationLevel, admissionYear: request.admissionYear,
-          graduationYear: request.graduationYear, expectedGraduationYear: request.expectedGraduationYear,
-          didNotGraduate: request.didNotGraduate, currentClass: request.currentClass,
-          customDetails: request.customDetails, status: "active",
-          verifiedBy: req.user.id, verifiedAt: new Date(), sourceRequestId: request.id,
-        });
-      }
+      const [updated] = await db.transaction(async (tx) => {
+        const [next] = await tx.update(organizationAffiliationRequests).set({
+          status, reviewedBy: req.user.id, reviewedAt: new Date(), reviewNotes: reviewNotes || null,
+        }).where(and(eq(organizationAffiliationRequests.id, requestId),
+          eq(organizationAffiliationRequests.status, "pending"))).returning();
+        if (!next) throw new Error("Affiliation request is no longer pending");
+        if (status === "approved") {
+          await tx.insert(organizationAffiliations).values({
+            organizationId, userId: request.userId, relationshipType: request.relationshipType,
+            educationLevel: request.educationLevel, admissionYear: request.admissionYear,
+            graduationYear: request.graduationYear, expectedGraduationYear: request.expectedGraduationYear,
+            didNotGraduate: request.didNotGraduate, currentClass: request.currentClass,
+            customDetails: request.customDetails, status: "active",
+            verifiedBy: req.user.id, verifiedAt: new Date(), sourceRequestId: request.id,
+          });
+        }
+        return [next];
+      });
       await storage.createNotification({
         userId: request.userId, type: status === "approved" ? "affiliation_approved" : "affiliation_rejected",
         title: status === "approved" ? "Affiliation approved" : "Affiliation request rejected",
