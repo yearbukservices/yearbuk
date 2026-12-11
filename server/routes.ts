@@ -1564,6 +1564,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
       }
+      // Preserve notifications for legacy school administrators who have not
+      // yet received an organization membership during the migration.
+      if (school) {
+        const legacyAdmin = await storage.getSchoolAdminUser(school.id);
+        const alreadyNotified = managers.some((manager: any) => manager.userId === legacyAdmin?.id);
+        if (legacyAdmin?.id && !alreadyNotified) {
+          await storage.createNotification({
+            userId: legacyAdmin.id, type: "affiliation_request_received",
+            title: "New affiliation request",
+            message: `${req.user.fullName || "A user"} requested to join ${organization.name} as ${relationshipType}.`,
+            isRead: false, relatedId: request.id,
+          });
+        }
+      }
       res.status(201).json({ request });
     } catch (error) {
       console.error("Error creating affiliation request:", error);
