@@ -918,9 +918,6 @@ export default function ViewerSettings() {
               <Label data-testid="label-account-status" className="text-sm font-medium text-white">Account Type / Status</Label>
               <div className="min-h-10 sm:min-h-11 flex flex-col justify-center rounded-md border border-white/20 bg-white/5 px-3 py-2">
                 <span className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${accountStatus === "Verified Alumni" ? "border-green-400/30 bg-green-500/20 text-green-200" : "border-blue-400/30 bg-blue-500/20 text-blue-200"}`}>{accountStatus}</span>
-                {accountStatus === "Verified Alumni" && verifiedAlumniSchool && (
-                  <span className="mt-1 text-xs text-white/60">School: {verifiedAlumniSchool}</span>
-                )}
               </div>
               <p className="text-xs text-white/60">Managed by Yearbuk verification.</p>
             </div>
@@ -2133,7 +2130,6 @@ export default function ViewerSettings() {
       <YearbookPhotoSelectionDialog
         isOpen={showYearbookPhotoDialog}
         onClose={() => setShowYearbookPhotoDialog(false)}
-        alumniBadges={[]}
         userId={user?.id || ''}
         onPhotoSelected={async (blob) => {
           try {
