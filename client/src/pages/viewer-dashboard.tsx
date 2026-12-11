@@ -438,7 +438,7 @@ export default function ViewerDashboard() {
   });
 
   const maxAlumniBadges = user?.badgeSlots || 4;
-  const accountStatus = alumniBadges.length > 0 ? "Alumni" : user?.userType === "user" ? "User" : "Viewer";
+  const accountStatus = alumniBadges.length > 0 ? "Alumni" : "User";
   const [showAllBadges, setShowAllBadges] = useState(false);
   const [showBuySlotsDialog, setShowBuySlotsDialog] = useState(false);
   const [slotsToBuy, setSlotsToBuy] = useState(1);
