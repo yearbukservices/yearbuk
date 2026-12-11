@@ -1931,7 +1931,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         memories: memories.filter(visible).map((memory: any) => ({
           ...memory,
           mediaUrl: memory.cloudinaryPublicId
-            ? generateSignedUrl(memory.cloudinaryPublicId, { expirySeconds: 3600 })
+            ? generateSignedUrl(memory.cloudinaryPublicId, { expirySeconds: 900 })
             : null,
         })),
       });
@@ -2101,7 +2101,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         memory: {
           ...memory,
           mediaUrl: memory.cloudinaryPublicId
-            ? generateSignedUrl(memory.cloudinaryPublicId, { expirySeconds: 3600 })
+            ? generateSignedUrl(memory.cloudinaryPublicId, { expirySeconds: 900 })
             : null,
         },
         message: "Memory submitted for review",
