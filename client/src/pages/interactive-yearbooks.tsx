@@ -59,6 +59,10 @@ export default function InteractiveYearbooksPage() {
     useQuery<{ groups: GroupMembership[] }>({ queryKey: ["/api/me/community-groups"] });
   const { data: discoverData = { groups: [] } } =
     useQuery<{ groups: Array<GroupMembership["group"]> }>({ queryKey: ["/api/community-groups/discover"] });
+  const { data: groupRequestData = { requests: [] } } =
+    useQuery<{ requests: Array<{ membershipId: string; groupId: string; groupName: string; fullName: string; username: string; profileImage: string | null }> }>({
+      queryKey: ["/api/me/community-group-membership-requests"],
+    });
   const { data: yearbookData = { yearbooks: [] }, isLoading: yearbooksLoading } =
     useQuery<{ yearbooks: InteractiveYearbook[] }>({ queryKey: ["/api/me/interactive-yearbooks"] });
 
@@ -124,6 +128,27 @@ export default function InteractiveYearbooksPage() {
     onError: (error: any) => toast({
       title: "Could not join group",
       description: error?.message || "Please try again later.",
+      variant: "destructive",
+    }),
+  });
+
+  const groupReviewMutation = useMutation({
+    mutationFn: async (input: { groupId: string; membershipId: string; status: "active" | "rejected" }) => {
+      const response = await apiRequest(
+        "PATCH",
+        `/api/community-groups/${input.groupId}/memberships/${input.membershipId}`,
+        { status: input.status }
+      );
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/me/community-group-membership-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/me/community-groups"] });
+      toast({ title: "Membership request reviewed", description: "The group membership status has been updated." });
+    },
+    onError: (error: any) => toast({
+      title: "Could not review request",
+      description: error?.message || "Please try again.",
       variant: "destructive",
     }),
   });
@@ -292,6 +317,26 @@ export default function InteractiveYearbooksPage() {
           </div>
         )}
       </section>
+
+      {groupRequestData.requests.length > 0 && (
+        <section className="rounded-2xl border border-amber-300/20 bg-amber-400/10 p-5 text-white shadow-lg">
+          <h2 className="mb-3 text-lg font-semibold">Group membership requests</h2>
+          <div className="space-y-3">
+            {groupRequestData.requests.map((request) => (
+              <div key={request.membershipId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/10 p-3">
+                <div>
+                  <p className="font-medium">{request.fullName || request.username}</p>
+                  <p className="text-xs text-amber-100">Request to join {request.groupName}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" disabled={groupReviewMutation.isPending} onClick={() => groupReviewMutation.mutate({ groupId: request.groupId, membershipId: request.membershipId, status: "active" })}>Approve</Button>
+                  <Button size="sm" variant="outline" disabled={groupReviewMutation.isPending} onClick={() => groupReviewMutation.mutate({ groupId: request.groupId, membershipId: request.membershipId, status: "rejected" })}>Reject</Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white shadow-lg">
         <div className="mb-4 flex items-center gap-2">
