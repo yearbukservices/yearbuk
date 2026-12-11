@@ -4057,7 +4057,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           city: school.city,
           country: school.country,
           yearFounded: school.yearFounded,
-          website: school.website
+          website: school.website,
+          educationLevels: school.educationLevels || ["secondary"]
         },
         yearbooks: publishedYearbooks,
         memories: approvedMemories
@@ -4109,7 +4110,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           state: school.state,
           address: school.address,
           yearFounded: school.yearFounded,
-          website: school.website
+          website: school.website,
+          educationLevels: school.educationLevels || ["secondary"]
         },
         yearbooks: publishedYearbooks,
         memories: approvedMemories
