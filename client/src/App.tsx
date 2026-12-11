@@ -224,7 +224,11 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
-      <Route path="/interactive-yearbooks/:yearbookId" component={InteractiveYearbookDetailPage} />
+      <Route path="/interactive-yearbooks/:yearbookId">
+        <RootRedirect>
+          <InteractiveYearbookDetailPage />
+        </RootRedirect>
+      </Route>
       <Route path="/interactive-yearbooks">
         <RootRedirect>
           <UnifiedDashboard />
