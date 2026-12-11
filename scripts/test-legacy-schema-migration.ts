@@ -53,6 +53,42 @@ async function run() {
           about_description text
         )
       `);
+      await legacy.query(`
+        CREATE TABLE alumni_requests (
+          id varchar PRIMARY KEY, user_id varchar NOT NULL, school_id varchar NOT NULL,
+          full_name text NOT NULL, admission_year text NOT NULL, graduation_year text NOT NULL,
+          status text NOT NULL DEFAULT 'pending'
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE alumni_badges (
+          id varchar PRIMARY KEY, user_id varchar NOT NULL, school text NOT NULL,
+          full_name text NOT NULL, graduation_year text NOT NULL, admission_year text NOT NULL,
+          status text NOT NULL DEFAULT 'pending'
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE viewer_year_purchases (
+          id varchar PRIMARY KEY, user_id varchar NOT NULL, school_id varchar NOT NULL,
+          year integer NOT NULL, purchased boolean DEFAULT false
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE cart_items (
+          id varchar PRIMARY KEY, user_id varchar NOT NULL, item_type text NOT NULL,
+          school_id varchar, year integer
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE yearbooks (
+          id varchar PRIMARY KEY, school_id varchar NOT NULL, year integer NOT NULL, title text NOT NULL
+        )
+      `);
+      await legacy.query("INSERT INTO alumni_requests (id, user_id, school_id, full_name, admission_year, graduation_year) VALUES ('legacy-request-1', 'legacy-user-1', 'legacy-school-1', 'Legacy User', '2000', '2006')");
+      await legacy.query("INSERT INTO alumni_badges (id, user_id, school, full_name, graduation_year, admission_year) VALUES ('legacy-badge-1', 'legacy-user-1', 'Legacy School', 'Legacy User', '2006', '2000')");
+      await legacy.query("INSERT INTO viewer_year_purchases (id, user_id, school_id, year) VALUES ('legacy-viewer-purchase-1', 'legacy-user-1', 'legacy-school-1', 2006)");
+      await legacy.query("INSERT INTO cart_items (id, user_id, item_type, school_id, year) VALUES ('legacy-cart-1', 'legacy-user-1', 'yearbook', 'legacy-school-1', 2006)");
+      await legacy.query("INSERT INTO yearbooks (id, school_id, year, title) VALUES ('legacy-yearbook-1', 'legacy-school-1', 2006, 'Legacy Yearbook')");
       await legacy.query("INSERT INTO users (id, username, role) VALUES ('legacy-user-1', 'legacy', 'user')");
       await legacy.query(`
         INSERT INTO schools (id, username, name, country, city, email, phone_number)
@@ -77,7 +113,8 @@ async function run() {
         FROM information_schema.columns
         WHERE table_schema = 'public'
           AND ((table_name = 'users' AND column_name IN ('verification_reminder_7_sent_at', 'verification_reminder_14_sent_at'))
-            OR (table_name = 'schools' AND column_name IN ('organization_id', 'organization_type', 'verification_reminder_7_sent_at', 'verification_reminder_14_sent_at')))
+            OR (table_name = 'schools' AND column_name IN ('organization_id', 'organization_type', 'verification_reminder_7_sent_at', 'verification_reminder_14_sent_at'))
+            OR (table_name IN ('alumni_requests', 'alumni_badges', 'viewer_year_purchases', 'cart_items', 'yearbooks') AND column_name = 'education_level'))
       `);
       const found = new Set(required.rows.map((row) => `${row.table_name}.${row.column_name}`));
       for (const key of [
@@ -87,6 +124,11 @@ async function run() {
         "schools.organization_type",
         "schools.verification_reminder_7_sent_at",
         "schools.verification_reminder_14_sent_at",
+        "alumni_requests.education_level",
+        "alumni_badges.education_level",
+        "viewer_year_purchases.education_level",
+        "cart_items.education_level",
+        "yearbooks.education_level",
       ]) {
         if (!found.has(key)) throw new Error(`Migration did not create ${key}`);
       }
@@ -94,11 +136,16 @@ async function run() {
         SELECT
           (SELECT count(*)::int FROM users WHERE id = 'legacy-user-1') AS users,
           (SELECT count(*)::int FROM schools WHERE id = 'legacy-school-1') AS schools,
+          (SELECT count(*)::int FROM alumni_requests WHERE id = 'legacy-request-1' AND education_level = 'secondary') AS legacy_alumni_request,
+          (SELECT count(*)::int FROM alumni_badges WHERE id = 'legacy-badge-1' AND education_level = 'secondary') AS legacy_alumni_badge,
+          (SELECT count(*)::int FROM viewer_year_purchases WHERE id = 'legacy-viewer-purchase-1' AND education_level = 'secondary') AS legacy_viewer_purchase,
+          (SELECT count(*)::int FROM cart_items WHERE id = 'legacy-cart-1' AND education_level = 'secondary') AS legacy_cart_item,
+          (SELECT count(*)::int FROM yearbooks WHERE id = 'legacy-yearbook-1' AND education_level = 'secondary') AS legacy_yearbook,
           to_regclass('public.organizations') IS NOT NULL AS organizations,
           to_regclass('public.organization_memberships') IS NOT NULL AS memberships
       `);
       const row = preserved.rows[0];
-      if (row.users !== 1 || row.schools !== 1 || !row.organizations || !row.memberships) {
+      if (row.users !== 1 || row.schools !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
       console.log("Legacy-schema migration passed; existing user and school rows were preserved.");
