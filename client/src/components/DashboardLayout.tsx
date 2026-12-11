@@ -797,10 +797,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                   ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
                   : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
               }`}
-              data-testid="tab-interactive-yearbooks-desktop"
+              data-testid="tab-alumni-communities-desktop"
             >
-              <Users className="h-5 w-5" />
-              <span>Communities</span>
+              <UserCheck className="h-5 w-5" />
+              <span>Alumni &amp; Communities</span>
             </button>
           )}
         </div>
@@ -946,10 +946,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                   ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10"
                   : "border border-transparent text-blue-200 hover:bg-white/5"
               }`}
-              data-testid="tab-interactive-yearbooks-mobile"
+              data-testid="tab-alumni-communities-mobile"
             >
-              <Users className={`h-6 w-6 mb-1 ${isActive("/interactive-yearbooks") ? "text-white" : ""}`} />
-              <span className="text-xs">Groups</span>
+              <UserCheck className={`h-6 w-6 mb-1 ${isActive("/interactive-yearbooks") ? "text-white" : ""}`} />
+              <span className="max-w-[4.5rem] text-center text-[10px] leading-tight">Alumni &amp; Communities</span>
             </button>
           )}
         </div>
