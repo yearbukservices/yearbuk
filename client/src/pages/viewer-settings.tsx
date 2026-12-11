@@ -1469,7 +1469,6 @@ export default function ViewerSettings() {
                 setTwoFactorTarget(null);
               }}
               disabled={isRequestingTwoFactorCode}
-              variant="outline"
               className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
             >
               Cancel
