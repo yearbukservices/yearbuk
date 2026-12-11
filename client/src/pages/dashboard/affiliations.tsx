@@ -44,6 +44,15 @@ export default function UserAffiliationCenter() {
       return response.json();
     },
   });
+  const { data: requestData } = useQuery<{ requests: Array<{ request: { id: string; relationshipType: string; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; status: string; createdAt?: string | null }; organization: { name: string } }> }>({
+    queryKey: ["/api/me/affiliation-requests"],
+    queryFn: async () => {
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const response = await fetch("/api/me/affiliation-requests", { headers: { Authorization: `Bearer ${user.id || ""}` } });
+      if (!response.ok) throw new Error("Could not load your affiliation requests");
+      return response.json();
+    },
+  });
   const { data: affiliationData } = useQuery<{ affiliations: Affiliation[] }>({
     queryKey: ["/api/me/affiliations"],
     queryFn: async () => {
@@ -101,6 +110,9 @@ export default function UserAffiliationCenter() {
         <div className="space-y-1"><Label>Additional information</Label><Textarea value={additionalDetails} onChange={event=>setAdditionalDetails(event.target.value)} placeholder="Add any other details that may help the school verify your affiliation." rows={3}/></div>
         <Button onClick={()=>submit.mutate()} disabled={submit.isPending || !school.organizationId || !admissionYear || (relationshipType === "student" ? !expectedGraduationYear : (!didNotGraduate && !graduationYear))}>{submit.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Submit request</Button>
       </>}
+    </CardContent></Card>
+    <Card><CardHeader><CardTitle>My affiliation requests</CardTitle></CardHeader><CardContent className="space-y-2">
+      {(requestData?.requests || []).length === 0 ? <p className="text-sm text-muted-foreground">You have not submitted any school affiliation requests.</p> : requestData!.requests.map(({request,organization})=><div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"><div><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{request.relationshipType} · {request.educationLevel || "level not specified"} · admitted {request.admissionYear || "—"}</p></div><span className={`rounded-full px-2 py-1 text-xs capitalize ${request.status === "approved" ? "bg-green-100 text-green-800" : request.status === "rejected" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>{request.status}</span></div>)}
     </CardContent></Card>
     <Card><CardHeader><CardTitle>School invitations</CardTitle></CardHeader><CardContent className="space-y-3">
       {(invitationsData?.invitations || []).length === 0 ? <p className="text-sm text-muted-foreground">You have no pending school invitations.</p> : invitationsData!.invitations.map(({invitation,organization})=><div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"><div><p className="font-medium">{organization.name}</p><p className="text-sm text-muted-foreground capitalize">{invitation.relationshipType} · {invitation.educationLevel || "level not specified"}</p></div><div className="flex gap-2"><Button size="sm" onClick={()=>respond.mutate({id:invitation.id,status:"approved"})} disabled={respond.isPending}><CheckCircle className="h-4 w-4 mr-1"/>Accept</Button><Button size="sm" variant="outline" onClick={()=>respond.mutate({id:invitation.id,status:"rejected"})} disabled={respond.isPending}><XCircle className="h-4 w-4 mr-1"/>Decline</Button></div></div>)}
