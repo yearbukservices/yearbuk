@@ -331,6 +331,7 @@ export default function YearbookPhotoSelectionDialog({
                     >
                       <div className="text-left">
                         <div className="font-semibold">{badge.school}</div>
+                        <div className="text-xs text-blue-200">{(badge.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}</div>
                         <div className="text-sm text-white/60">
                           {badge.admissionYear} - {badge.graduationYear}
                         </div>
