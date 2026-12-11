@@ -194,7 +194,7 @@ export default function ProfilePage() {
       .catch(err => console.error("Failed to refresh user data:", err));
   }, [authUser, authLoading]);
 
- = useQuery<School[]>({
+  const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
     enabled: !!user,
   });
@@ -223,7 +223,7 @@ export default function ProfilePage() {
   const getMemorySchoolName = (memory: Memory): string =>
     schools.find((school) => school.id === memory.schoolId)?.name || "Unknown school";
 
- = useQuery<Memory[]>({
+  const { data: taggedMemories = [] } = useQuery<Memory[]>({
     queryKey: ["/api/memories/tagged", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
