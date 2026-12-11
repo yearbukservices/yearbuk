@@ -384,6 +384,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
           userId={user.id}
           isFree={mockYears.find((y: any) => y && y.year === selectedYearForPurchase)?.isFree || false}
           educationLevel={selectedEducationLevel}
+          alreadyPurchased={purchasedYears.some((purchase: any) => Number(purchase.year) === Number(selectedYearForPurchase) && purchase.purchased)}
         />
       )}
     </div>
