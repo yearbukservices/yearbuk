@@ -42,6 +42,8 @@ jobs:
         run: npm run db:push
       - name: Verify additive compatibility migration is safe and repeatable
         run: npx tsx scripts/migrate-legacy-schema.ts && npx tsx scripts/migrate-legacy-schema.ts
+      - name: Test migration against a legacy database schema and preserve existing rows
+        run: npx tsx scripts/test-legacy-schema-migration.ts
       - name: Run database startup initialization
         env:
           SUPER_ADMIN_PASSWORD: ci-temporary-password
