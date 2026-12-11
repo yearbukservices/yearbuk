@@ -344,6 +344,9 @@ async function migrate() {
         INNER JOIN schools s ON lower(trim(s.name)) = lower(trim(b.school))
         WHERE b.status = 'verified'
           AND s.organization_id IS NOT NULL
+          AND (b.alumni_request_id IS NULL OR NOT EXISTS (
+            SELECT 1 FROM alumni_requests ar WHERE ar.id = b.alumni_request_id
+          ))
           AND (SELECT count(*) FROM schools s2
                WHERE lower(trim(s2.name)) = lower(trim(b.school))) = 1
       `);
