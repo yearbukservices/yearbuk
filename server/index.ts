@@ -91,15 +91,6 @@ app.use((req, res, next) => {
 });
 
 
-app.get("/api/alumni-badges/:userId", async (req, res) => {
-  const { userId } = req.params;
-  const badges = await storage.getAlumniBadgesByUser(userId);
-  res.json(badges);
-});
-
-
-
-
 
 (async () => {
   // Initialize database tables and default data
