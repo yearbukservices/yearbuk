@@ -270,7 +270,6 @@ async function migrate() {
         FROM alumni_requests ar
         INNER JOIN schools s ON s.id = ar.school_id
         WHERE s.organization_id IS NOT NULL
-        ORDER BY ar.created_at ASC NULLS FIRST
       `);
       for (const legacy of legacyRequests.rows) {
         const marker = String(legacy.id);
