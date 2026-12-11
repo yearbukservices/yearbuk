@@ -58,6 +58,7 @@ export default function InteractiveYearbookDetailPage() {
   const { data: moderationQueue } = useQuery<ModerationQueue>({
     queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"],
     enabled: !!yearbookId && !!data?.canManage,
+    refetchInterval: 10 * 60 * 1000,
   });
 
   const profileMutation = useMutation({
