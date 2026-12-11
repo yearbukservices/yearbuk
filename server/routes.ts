@@ -1527,6 +1527,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/organizations/:organizationId/affiliations", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const { userId, relationshipType, educationLevel, admissionYear, graduationYear,
+        expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {} } = req.body || {};
+      if (!userId || !["student", "alumni"].includes(relationshipType)) {
+        return res.status(400).json({ message: "A user and Student or Alumni relationship are required" });
+      }
+      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
+        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
+      }
+      if (admissionYear != null && (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200)) {
+        return res.status(400).json({ message: "Admission year must be a valid year" });
+      }
+      if (relationshipType === "student" && expectedGraduationYear != null &&
+          (!Number.isInteger(expectedGraduationYear) || (admissionYear != null && expectedGraduationYear < admissionYear))) {
+        return res.status(400).json({ message: "Expected graduation year is invalid" });
+      }
+      if (relationshipType === "alumni" && graduationYear != null &&
+          (!Number.isInteger(graduationYear) || (admissionYear != null && graduationYear < admissionYear))) {
+        return res.status(400).json({ message: "Graduation year is invalid" });
+      }
+      const [targetUser] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+      if (!targetUser) return res.status(404).json({ message: "User not found" });
+      const [school] = await db.select().from(schools).where(eq(schools.organizationId, organizationId)).limit(1);
+      if (school && educationLevel) {
+        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
+        if (!levels.includes(educationLevel)) return res.status(400).json({ message: "This school does not offer that education level" });
+      }
+      const [existing] = await db.select().from(organizationAffiliations).where(and(
+        eq(organizationAffiliations.organizationId, organizationId),
+        eq(organizationAffiliations.userId, userId),
+        eq(organizationAffiliations.relationshipType, relationshipType),
+        eq(organizationAffiliations.educationLevel, educationLevel || "secondary"),
+        eq(organizationAffiliations.status, "active")
+      )).limit(1);
+      if (existing) return res.status(409).json({ message: "This person already has this active school affiliation" });
+      const [affiliation] = await db.insert(organizationAffiliations).values({
+        organizationId, userId, relationshipType, educationLevel: educationLevel || null,
+        admissionYear: admissionYear ?? null,
+        graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
+        expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
+        didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
+        currentClass: currentClass || null,
+        customDetails: customDetails && typeof customDetails === "object" && !Array.isArray(customDetails) ? customDetails : {},
+        status: "active", verifiedBy: req.user.id, verifiedAt: new Date(),
+      }).returning();
+      await storage.createNotification({
+        userId, type: "affiliation_added", title: "School affiliation added",
+        message: `Your school affiliation as ${relationshipType} has been added by the school.`,
+        isRead: false, relatedId: affiliation.id,
+      });
+      res.status(201).json({ affiliation });
+    } catch (error) {
+      console.error("Error directly adding school affiliation:", error);
+      res.status(500).json({ message: "Could not add school affiliation" });
+    }
+  });
+
   app.get("/api/organizations/:organizationId/affiliations", requireAuth, async (req: any, res) => {
     try {
       const { organizationId } = req.params;
@@ -1618,14 +1680,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [request] = await db.select().from(organizationAffiliationRequests)
         .where(and(eq(organizationAffiliationRequests.id, requestId),
           eq(organizationAffiliationRequests.organizationId, organizationId))).limit(1);
-      if (!request || request.status !== "pending" || request.initiatedBy !== "user") {
-        return res.status(404).json({ message: "Pending user affiliation request not found" });
+      const isUserApplication = request?.initiatedBy === "user" && request.status === "pending";
+      const isAcceptedInvitation = request?.initiatedBy === "organization" && request.status === "awaiting_school_approval";
+      if (!request || (!isUserApplication && !isAcceptedInvitation)) {
+        return res.status(404).json({ message: "No affiliation request or accepted invitation is awaiting school review" });
       }
       const [updated] = await db.transaction(async (tx) => {
         const [next] = await tx.update(organizationAffiliationRequests).set({
           status, reviewedBy: req.user.id, reviewedAt: new Date(), reviewNotes: reviewNotes || null,
         }).where(and(eq(organizationAffiliationRequests.id, requestId),
-          eq(organizationAffiliationRequests.status, "pending"))).returning();
+          eq(organizationAffiliationRequests.status, request.status))).returning();
         if (!next) throw new Error("Affiliation request is no longer pending");
         if (status === "approved") {
           await tx.insert(organizationAffiliations).values({
@@ -1662,7 +1726,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .innerJoin(organizations, eq(organizationAffiliationRequests.organizationId, organizations.id))
         .where(and(eq(organizationAffiliationRequests.userId, req.user.id),
           eq(organizationAffiliationRequests.initiatedBy, "organization"),
-          eq(organizationAffiliationRequests.status, "pending")));
+          sql`${organizationAffiliationRequests.status} in ('pending', 'awaiting_school_approval')`));
       res.json({ invitations });
     } catch (error) {
       console.error("Error fetching affiliation invitations:", error);
@@ -1683,24 +1747,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(organizationAffiliationRequests.initiatedBy, "organization"),
           eq(organizationAffiliationRequests.status, "pending"))).limit(1);
       if (!invitation) return res.status(404).json({ message: "Pending invitation not found" });
-      const [updated] = await db.transaction(async (tx) => {
-        const [next] = await tx.update(organizationAffiliationRequests)
-          .set({ status, reviewedAt: new Date() })
-          .where(and(eq(organizationAffiliationRequests.id, requestId),
-            eq(organizationAffiliationRequests.status, "pending"))).returning();
-        if (!next) throw new Error("Invitation is no longer pending");
-        if (status === "approved") {
-          await tx.insert(organizationAffiliations).values({
-            organizationId: invitation.organizationId, userId: req.user.id,
-            relationshipType: invitation.relationshipType, educationLevel: invitation.educationLevel,
-            admissionYear: invitation.admissionYear, graduationYear: invitation.graduationYear,
-            expectedGraduationYear: invitation.expectedGraduationYear, didNotGraduate: invitation.didNotGraduate,
-            currentClass: invitation.currentClass, customDetails: invitation.customDetails,
-            status: "active", verifiedAt: new Date(), verifiedBy: null, sourceRequestId: invitation.id,
-          });
-        }
-        return [next];
-      });
+      const nextStatus = status === "approved" ? "awaiting_school_approval" : "rejected";
+      const [updated] = await db.update(organizationAffiliationRequests)
+        .set({ status: nextStatus, reviewedAt: new Date() })
+        .where(and(eq(organizationAffiliationRequests.id, requestId),
+          eq(organizationAffiliationRequests.status, "pending"))).returning();
+      if (!updated) return res.status(409).json({ message: "Invitation is no longer awaiting your response" });
       const [organization] = await db.select().from(organizations)
         .where(eq(organizations.id, invitation.organizationId)).limit(1);
       const managers = await db.select().from(organizationMemberships)
@@ -1710,7 +1762,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.createNotification({
           userId: manager.userId, type: "affiliation_invitation_response",
           title: "Affiliation invitation response",
-          message: `${req.user.fullName || "A user"} ${status === "approved" ? "accepted" : "declined"} the invitation to join ${organization?.name || "your organization"} as ${invitation.relationshipType}.`,
+          message: `${req.user.fullName || "A user"} ${status === "approved" ? "accepted; awaiting school approval" : "declined"} the invitation to join ${organization?.name || "your organization"} as ${invitation.relationshipType}.`,
           isRead: false, relatedId: invitation.id,
         });
       }
@@ -1749,6 +1801,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user affiliations:", error);
       res.status(500).json({ message: "Could not load affiliations" });
+    }
+  });
+
+  app.delete("/api/me/affiliations/:affiliationId", requireAuth, async (req: any, res) => {
+    try {
+      const [removed] = await db.update(organizationAffiliations).set({ status: "removed" })
+        .where(and(eq(organizationAffiliations.id, req.params.affiliationId),
+          eq(organizationAffiliations.userId, req.user.id),
+          eq(organizationAffiliations.status, "active"))).returning();
+      if (!removed) return res.status(404).json({ message: "Active affiliation not found" });
+      res.json({ affiliation: removed });
+    } catch (error) {
+      console.error("Error leaving school affiliation:", error);
+      res.status(500).json({ message: "Could not leave school affiliation" });
     }
   });
 
