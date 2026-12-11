@@ -138,6 +138,120 @@ export const organizationMemberships = pgTable("organization_memberships", {
 }));
 
 
+// Community groups unify cohorts, classes, batches, streams, platoons and
+// interest groups without treating every group as an organization.
+export const communityGroups = pgTable("community_groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references(() => organizations.id),
+  name: text("name").notNull(),
+  slug: text("slug").notNull(),
+  groupType: text("group_type").notNull().default("community"),
+  description: text("description"),
+  visibility: text("visibility").notNull().default("private"), // public, members, private
+  approvalStatus: text("approval_status").notNull().default("pending"), // draft, pending, approved, rejected
+  isOfficial: boolean("is_official").notNull().default(false), // Set only after organization approval
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  organizationSlugUnique: uniqueIndex("community_groups_org_slug_unique").on(table.organizationId, table.slug),
+}));
+
+export const communityGroupMemberships = pgTable("community_group_memberships", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  groupId: varchar("group_id").references(() => communityGroups.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  role: text("role").notNull().default("member"),
+  status: text("status").notNull().default("pending"), // pending, active, rejected, removed
+  verificationStatus: text("verification_status").notNull().default("unverified"),
+  joinedAt: timestamp("joined_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  groupUserUnique: uniqueIndex("community_group_memberships_group_user_unique").on(table.groupId, table.userId),
+}));
+
+// Interactive yearbooks are separate from fixed-page yearbooks so both
+// formats can coexist for the same organization or cohort.
+export const interactiveYearbooks = pgTable("interactive_yearbooks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references(() => organizations.id),
+  groupId: varchar("group_id").references(() => communityGroups.id),
+  title: text("title").notNull(),
+  slug: text("slug").notNull(),
+  description: text("description"),
+  coverImageUrl: text("cover_image_url"),
+  visibility: text("visibility").notNull().default("members"), // public, members, paid, private
+  status: text("status").notNull().default("draft"), // draft, published, archived
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  publishedAt: timestamp("published_at"),
+}, (table) => ({
+  organizationSlugUnique: uniqueIndex("interactive_yearbooks_org_slug_unique").on(table.organizationId, table.slug),
+}));
+
+// A member's contribution to a particular interactive yearbook. The same
+// account can have distinct profiles in different communities/yearbooks.
+export const interactiveYearbookProfiles = pgTable("interactive_yearbook_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  headline: text("headline"),
+  bio: text("bio"),
+  department: text("department"),
+  programme: text("programme"),
+  className: text("class_name"),
+  admissionYear: integer("admission_year"),
+  graduationYear: integer("graduation_year"),
+  achievements: json("achievements").$type<string[]>().default([]),
+  visibility: text("visibility").notNull().default("members"), // public, members, private
+  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  reviewedBy: varchar("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  yearbookUserUnique: uniqueIndex("interactive_yearbook_profiles_yearbook_user_unique").on(table.interactiveYearbookId, table.userId),
+}));
+
+export const interactiveYearbookEvents = pgTable("interactive_yearbook_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id).notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  eventDate: timestamp("event_date"),
+  location: text("location"),
+  coverImageUrl: text("cover_image_url"),
+  visibility: text("visibility").notNull().default("members"), // public, members, private
+  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  reviewedBy: varchar("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const interactiveYearbookMemories = pgTable("interactive_yearbook_memories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id).notNull(),
+  eventId: varchar("event_id").references(() => interactiveYearbookEvents.id),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  mediaUrl: text("media_url").notNull(),
+  cloudinaryPublicId: text("cloudinary_public_id"),
+  mediaType: text("media_type").notNull().default("image"), // image, video
+  eventDate: timestamp("event_date"),
+  category: text("category"),
+  tags: json("tags").$type<string[]>().default([]),
+  visibility: text("visibility").notNull().default("members"), // public, members, private
+  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  reviewedBy: varchar("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+
 export interface AlumniBadge {
   id: string;
   userId: string;        // the user this badge belongs to
@@ -408,6 +522,42 @@ export const insertOrganizationMembershipSchema = createInsertSchema(organizatio
   createdAt: true,
 });
 
+export const insertCommunityGroupSchema = createInsertSchema(communityGroups).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCommunityGroupMembershipSchema = createInsertSchema(communityGroupMemberships).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertInteractiveYearbookSchema = createInsertSchema(interactiveYearbooks).omit({
+  id: true,
+  createdAt: true,
+  publishedAt: true,
+});
+
+export const insertInteractiveYearbookProfileSchema = createInsertSchema(interactiveYearbookProfiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  reviewedAt: true,
+});
+
+export const insertInteractiveYearbookEventSchema = createInsertSchema(interactiveYearbookEvents).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  reviewedAt: true,
+});
+
+export const insertInteractiveYearbookMemorySchema = createInsertSchema(interactiveYearbookMemories).omit({
+  id: true,
+  createdAt: true,
+  reviewedAt: true,
+});
+
 export const insertSchoolSchema = createInsertSchema(schools).omit({
   id: true,
   createdAt: true,
@@ -455,6 +605,19 @@ export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type Organization = typeof organizations.$inferSelect;
 export type InsertOrganizationMembership = z.infer<typeof insertOrganizationMembershipSchema>;
 export type OrganizationMembership = typeof organizationMemberships.$inferSelect;
+
+export type InsertCommunityGroup = z.infer<typeof insertCommunityGroupSchema>;
+export type CommunityGroup = typeof communityGroups.$inferSelect;
+export type InsertCommunityGroupMembership = z.infer<typeof insertCommunityGroupMembershipSchema>;
+export type CommunityGroupMembership = typeof communityGroupMemberships.$inferSelect;
+export type InsertInteractiveYearbook = z.infer<typeof insertInteractiveYearbookSchema>;
+export type InteractiveYearbook = typeof interactiveYearbooks.$inferSelect;
+export type InsertInteractiveYearbookProfile = z.infer<typeof insertInteractiveYearbookProfileSchema>;
+export type InteractiveYearbookProfile = typeof interactiveYearbookProfiles.$inferSelect;
+export type InsertInteractiveYearbookEvent = z.infer<typeof insertInteractiveYearbookEventSchema>;
+export type InteractiveYearbookEvent = typeof interactiveYearbookEvents.$inferSelect;
+export type InsertInteractiveYearbookMemory = z.infer<typeof insertInteractiveYearbookMemorySchema>;
+export type InteractiveYearbookMemory = typeof interactiveYearbookMemories.$inferSelect;
 
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type School = typeof schools.$inferSelect;
