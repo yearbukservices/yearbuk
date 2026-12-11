@@ -436,7 +436,7 @@ export default function ViewerDashboard() {
   });
 
   const maxAlumniBadges = user?.badgeSlots || 4;
-  const accountStatus = alumniBadges.length > 0 ? "Alumni" : "Viewer";
+  const accountStatus = alumniBadges.length > 0 ? "Alumni" : user?.userType === "user" ? "User" : "Viewer";
   const [showAllBadges, setShowAllBadges] = useState(false);
   const [showBuySlotsDialog, setShowBuySlotsDialog] = useState(false);
   const [slotsToBuy, setSlotsToBuy] = useState(1);
@@ -1674,7 +1674,7 @@ export default function ViewerDashboard() {
                 <Search className="w-12 h-12 text-white" />
               </div>
               <div>
-                <h3 className="text-2xl font-bold text-white mb-3">Welcome to your Viewer Dashboard</h3>
+                <h3 className="text-2xl font-bold text-white mb-3">Welcome to your Yearbuk Dashboard</h3>
                 <p className="text-blue-200 text-lg leading-relaxed max-w-2xl mx-auto">
                   Search for schools above to explore yearbooks, browse memories, and connect with alumni from your educational journey. 
                   Start by typing a school name, city, or state in the search box.
@@ -3004,7 +3004,7 @@ export default function ViewerDashboard() {
                 alt="Logo" 
                 className="w-6 h-6 sm:w-8 sm:h-8 object-contain flex-shrink-0"
               />
-              <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Viewer/Alumni Portal</h1>
+              <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Member Portal</h1>
             </div>
 
             <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
