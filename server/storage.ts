@@ -554,7 +554,8 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const school: School = { 
       ...insertSchool, 
-      id, 
+      id,
+      educationLevels: insertSchool.educationLevels ?? ["secondary"],
       createdAt: new Date(),
       address: insertSchool.address ?? null,
       state: insertSchool.state ?? null
@@ -879,6 +880,8 @@ export class MemStorage implements IStorage {
     const cartItem: CartItem = {
       ...insertCartItem,
       id,
+      itemType: insertCartItem.itemType || "yearbook",
+      quantity: insertCartItem.quantity ?? 1,
       price: insertCartItem.price ?? "4.99",
       educationLevel: insertCartItem.educationLevel || "secondary",
       addedAt: new Date(),
@@ -1267,6 +1270,7 @@ export class MemStorage implements IStorage {
     const yearbook: Yearbook = {
       ...insertYearbook,
       id,
+      educationLevel: insertYearbook.educationLevel || "secondary",
       isPublished: insertYearbook.isPublished ?? false,
       isInitialized: insertYearbook.isInitialized ?? false,
       frontCoverUrl: insertYearbook.frontCoverUrl || null,
