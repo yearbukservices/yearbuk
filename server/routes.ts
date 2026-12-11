@@ -1616,6 +1616,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/me/affiliation-invitations", requireAuth, async (req: any, res) => {
+    try {
+      const invitations = await db.select({
+        invitation: organizationAffiliationRequests,
+        organization: { id: organizations.id, name: organizations.name, slug: organizations.slug },
+      }).from(organizationAffiliationRequests)
+        .innerJoin(organizations, eq(organizationAffiliationRequests.organizationId, organizations.id))
+        .where(and(eq(organizationAffiliationRequests.userId, req.user.id),
+          eq(organizationAffiliationRequests.initiatedBy, "organization"),
+          eq(organizationAffiliationRequests.status, "pending")));
+      res.json({ invitations });
+    } catch (error) {
+      console.error("Error fetching affiliation invitations:", error);
+      res.status(500).json({ message: "Could not load affiliation invitations" });
+    }
+  });
+
   app.patch("/api/me/affiliation-invitations/:requestId", requireAuth, async (req: any, res) => {
     try {
       const { requestId } = req.params;
@@ -1629,16 +1646,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(organizationAffiliationRequests.initiatedBy, "organization"),
           eq(organizationAffiliationRequests.status, "pending"))).limit(1);
       if (!invitation) return res.status(404).json({ message: "Pending invitation not found" });
-      const [updated] = await db.update(organizationAffiliationRequests)
-        .set({ status, reviewedAt: new Date() }).where(eq(organizationAffiliationRequests.id, requestId)).returning();
-      if (status === "approved") {
-        await db.insert(organizationAffiliations).values({
-          organizationId: invitation.organizationId, userId: req.user.id,
-          relationshipType: invitation.relationshipType, educationLevel: invitation.educationLevel,
-          admissionYear: invitation.admissionYear, graduationYear: invitation.graduationYear,
-          expectedGraduationYear: invitation.expectedGraduationYear, didNotGraduate: invitation.didNotGraduate,
-          currentClass: invitation.currentClass, customDetails: invitation.customDetails,
-          status: "active", verifiedAt: new Date(), sourceRequestId: invitation.id,
+      const [updated] = await db.transaction(async (tx) => {
+        const [next] = await tx.update(organizationAffiliationRequests)
+          .set({ status, reviewedAt: new Date() })
+          .where(and(eq(organizationAffiliationRequests.id, requestId),
+            eq(organizationAffiliationRequests.status, "pending"))).returning();
+        if (!next) throw new Error("Invitation is no longer pending");
+        if (status === "approved") {
+          await tx.insert(organizationAffiliations).values({
+            organizationId: invitation.organizationId, userId: req.user.id,
+            relationshipType: invitation.relationshipType, educationLevel: invitation.educationLevel,
+            admissionYear: invitation.admissionYear, graduationYear: invitation.graduationYear,
+            expectedGraduationYear: invitation.expectedGraduationYear, didNotGraduate: invitation.didNotGraduate,
+            currentClass: invitation.currentClass, customDetails: invitation.customDetails,
+            status: "active", verifiedAt: new Date(), verifiedBy: null, sourceRequestId: invitation.id,
+          });
+        }
+        return [next];
+      });
+      const [organization] = await db.select().from(organizations)
+        .where(eq(organizations.id, invitation.organizationId)).limit(1);
+      const managers = await db.select().from(organizationMemberships)
+        .where(and(eq(organizationMemberships.organizationId, invitation.organizationId),
+          eq(organizationMemberships.status, "active")));
+      for (const manager of managers.filter((item: any) => ["owner", "admin"].includes(item.role))) {
+        await storage.createNotification({
+          userId: manager.userId, type: "affiliation_invitation_response",
+          title: "Affiliation invitation response",
+          message: `${req.user.fullName || "A user"} ${status === "approved" ? "accepted" : "declined"} the invitation to join ${organization?.name || "your organization"} as ${invitation.relationshipType}.`,
+          isRead: false, relatedId: invitation.id,
         });
       }
       res.json({ invitation: updated });
