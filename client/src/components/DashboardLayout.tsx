@@ -602,7 +602,9 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
               onClick={() => {
                 setShowHamburgerMenu(false);
-                setLocation(userType === "school" ? "/school-settings" : "/viewer-settings");
+                setLocation(userType === "school"
+                  ? (userOverride?.activeOrganizationId ? "/settings" : "/school-settings")
+                  : "/viewer-settings");
               }}
               data-testid="menu-settings"
             >
