@@ -2083,12 +2083,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Memory title is required and must be 160 characters or fewer" });
       }
 
-      uploadedFilePath = req.file.path || path.join(process.cwd(), "public/uploads/memories", req.file.filename);
+      const filePath = req.file.path || path.join(process.cwd(), "public/uploads/memories", req.file.filename);
+      uploadedFilePath = filePath;
       let mediaUrl = "";
       let cloudinaryPublicId: string | null = null;
       try {
         const uploaded = await uploadSecureYearbookPage(
-          uploadedFilePath,
+          filePath,
           `yearbuk/interactive-yearbooks/${access.yearbook.id}/memories`
         );
         mediaUrl = uploaded.secureUrl;
