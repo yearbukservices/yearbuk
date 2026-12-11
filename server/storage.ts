@@ -882,7 +882,7 @@ export class MemStorage implements IStorage {
     );
   }
 
- {
+  async getYearbookPages(yearbookId: string): Promise<YearbookPage[]> {
     return Array.from(this.yearbookPages.values()).filter(
       (page) => page.yearbookId === yearbookId
     ).sort((a, b) => a.pageNumber - b.pageNumber);
@@ -906,7 +906,7 @@ export class MemStorage implements IStorage {
     return updatedPage;
   }
 
- {
+  async getNotificationsByUser(userId: string): Promise<Notification[]> {
     return Array.from(this.notifications.values())
       .filter((notification) => notification.userId === userId)
       .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
@@ -2448,7 +2448,7 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
- {
+  async getYearbookPages(yearbookId: string): Promise<YearbookPage[]> {
     // Query database first for pages stored in database
     const result = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbookId));
     if (result.length > 0) {
@@ -2462,7 +2462,7 @@ export class DatabaseStorage implements IStorage {
     return this.memStorage.updateYearbookPage(id, updates);
   }
 
- so they survive server restarts and page refreshes.
+  // Notifications are stored in PostgreSQL so they survive server restarts and page refreshes.
   async getNotificationsByUser(userId: string): Promise<Notification[]> {
     return db.select()
       .from(notifications)
