@@ -4223,6 +4223,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return {
               id: yb.id,
               year: yb.year,
+              educationLevel: yb.educationLevel || "secondary",
               title: yb.title,
               // Use page imageUrl if available, otherwise fall back to legacy column
               frontCoverUrl: frontCoverPage?.imageUrl || yb.frontCoverUrl,
@@ -6016,9 +6017,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const requestedYearbookId = typeof req.query.yearbookId === "string"
         ? req.query.yearbookId.trim()
         : "";
+      const requestedEducationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
       const yearbook = requestedYearbookId
         ? await storage.getYearbookById(requestedYearbookId)
-        : await storage.getYearbookBySchoolAndYear(schoolId, validYear);
+        : await storage.getYearbookBySchoolAndYear(schoolId, validYear, requestedEducationLevel);
 
       // Prefer the exact record from the list page, but verify it still belongs
       // to the requested school/year before returning any management data.
@@ -6154,6 +6156,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/yearbooks", async (req, res) => {
     try {
       const { year, schoolId } = req.body;
+      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
       
       // Validate required fields
       if (!schoolId) {
@@ -6165,13 +6168,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid or missing year parameter" });
       }
 
-      // If a yearbook already exists for this school/year, return it (idempotent)
-      const existing = await storage.getYearbook(schoolId, year);
+      const school = await storage.getSchool(schoolId);
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ error: `This school does not have a ${educationLevel} section enabled` });
+      }
+
+      // A school may publish separate Primary and Secondary yearbooks for the same year.
+      const existing = await storage.getYearbook(schoolId, year, educationLevel);
       if (existing) {
         return res.status(200).json(existing);
       }
-      
-      const yearbook = await storage.createYearbook(req.body);
+
+      const yearbook = await storage.createYearbook({ ...req.body, educationLevel });
       res.status(201).json(yearbook);
     } catch (error) {
       console.error("Error creating yearbook:", error);
