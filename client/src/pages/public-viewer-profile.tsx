@@ -93,7 +93,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
     },
   });
 
- = useQuery<School[]>({
+  const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
   });
 
