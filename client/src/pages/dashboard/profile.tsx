@@ -1,11 +1,10 @@
 import { useState, useEffect, useMemo, useRef, type TouchEvent as ReactTouchEvent } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Settings, Award, Plus, Heart, Trash2, ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -290,7 +289,7 @@ export default function ProfilePage() {
       schoolName: badge.school,
       schoolLogo: getSchoolLogo(badge.school),
       schoolUsername: getSchoolUsername(badge.school),
-      educationLevel: badge.educationLevel || "secondary",
+      educationLevel: "secondary",
       relationshipType: "alumni" as const,
       admissionYear: badge.admissionYear || "",
       endYear: badge.graduationYear?.startsWith("Did not graduate from") ? "" : (badge.graduationYear || ""),
@@ -300,7 +299,7 @@ export default function ProfilePage() {
       .filter(({ affiliation }) => !alumniBadges.some((badge) => {
         const school = schools.find((item) => (item as any).organizationId === affiliation.organizationId);
         return badge.school === (school?.name || "") &&
-          (badge.educationLevel || "secondary") === (affiliation.educationLevel || "secondary") &&
+          "secondary" === (affiliation.educationLevel || "secondary") &&
           String(badge.admissionYear || "") === String(affiliation.admissionYear || "") &&
           String(badge.graduationYear || "") === String(affiliation.graduationYear || "");
       }))
