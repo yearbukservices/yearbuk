@@ -11,7 +11,7 @@ import { BookOpen, Award, Image as ImageIcon, MapPin, Globe, Calendar, Share2, A
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/logo_background_null.png";
-import AlumniRequestDialog from "@/components/AlumniRequestDialog";
+import JoinSchoolDialog from "@/components/JoinSchoolDialog";
 
 interface SchoolProfile {
   school: {
@@ -50,7 +50,7 @@ export default function SchoolProfile() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showAlumniRequestDialog, setShowAlumniRequestDialog] = useState(false);
+  const [showJoinSchoolDialog, setShowJoinSchoolDialog] = useState(false);
   const { toast } = useToast();
 
   const { data: profileData, isLoading } = useQuery<SchoolProfile>({
@@ -385,7 +385,7 @@ export default function SchoolProfile() {
           </div>
         </div>
 
-        {/* Request Alumni Status Section */}
+        {/* Join School Section */}
         {user && (user.userType === 'viewer' || user.userType === 'user') && (
           <div className="mt-8">
             <div className="bg-gradient-to-r from-cyan-500/20 to-purple-500/20 backdrop-blur-lg rounded-2xl p-6 border border-white/20 shadow-2xl">
@@ -393,10 +393,10 @@ export default function SchoolProfile() {
                 <div>
                   <h3 className="text-xl font-semibold mb-2 flex items-center gap-2 text-white">
                     <Award className="h-5 w-5" />
-                    Alumni of {school.name}?
+                    Join {school.name}
                   </h3>
                   <p className="text-blue-100">
-                    Request alumni status to connect with classmates and access exclusive features
+                    Apply to join this school as a current student or alumnus.
                   </p>
                 </div>
                 <Button
@@ -404,10 +404,10 @@ export default function SchoolProfile() {
                     if (!user) {
                       setShowLoginModal(true);
                     } else {
-                      setShowAlumniRequestDialog(true);
+                      setShowJoinSchoolDialog(true);
                     }
                   }}
-                  data-testid="button-request-alumni"
+                  data-testid="button-join-school"
                   className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg hover:from-blue-600 hover:to-cyan-600 border-0 whitespace-nowrap"
                 >
                   Request Alumni Status
@@ -449,6 +449,14 @@ export default function SchoolProfile() {
           </div>
         </DialogContent>
       </Dialog>
+      {user && (user.userType === "viewer" || user.userType === "user") && (
+        <JoinSchoolDialog
+          open={showJoinSchoolDialog}
+          onClose={() => setShowJoinSchoolDialog(false)}
+          school={school}
+          registeredName={user.fullName}
+        />
+      )}
     </>
   );
 
@@ -498,11 +506,6 @@ export default function SchoolProfile() {
         {profileContent}
       </div>
 
-      <AlumniRequestDialog
-        open={showAlumniRequestDialog}
-        onClose={() => setShowAlumniRequestDialog(false)}
-        initialSchoolId={profileData?.school.id}
-      />
     </div>
   );
 }
