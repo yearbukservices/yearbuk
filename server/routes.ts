@@ -1788,7 +1788,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eq(communityGroupMemberships.userId, req.user.id),
             eq(communityGroupMemberships.status, "active")
           )).limit(1);
-        canCreateYearbook = canCreateYearbook || Boolean(membership && ["owner", "admin"].includes(membership.role));
+        let hasOfficialOrganizationMembership = true;
+        if (group?.isOfficial && group.organizationId) {
+          const [organizationMembership] = await db.select().from(organizationMemberships)
+            .where(and(
+              eq(organizationMemberships.organizationId, group.organizationId),
+              eq(organizationMemberships.userId, req.user.id),
+              eq(organizationMemberships.status, "active")
+            )).limit(1);
+          hasOfficialOrganizationMembership = Boolean(organizationMembership);
+        }
+        canCreateYearbook = canCreateYearbook || Boolean(
+          membership && ["owner", "admin"].includes(membership.role) && hasOfficialOrganizationMembership
+        );
       }
       if (!canCreateYearbook) {
         return res.status(403).json({
