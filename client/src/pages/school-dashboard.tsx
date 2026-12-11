@@ -175,7 +175,6 @@ export default function SchoolDashboard() {
   const [alumniGraduationYearFilter, setAlumniGraduationYearFilter] = useState<string>("all"); // Graduation year filter
   const [alumniAdmissionYearFilter, setAlumniAdmissionYearFilter] = useState<string>("all"); // Admission year filter
   const [showDidNotGraduate, setShowDidNotGraduate] = useState(false); // Did not graduate filter checkbox
-    const [showRequestDialog, setShowRequestDialog] = useState(false);
   const [showPurchaseOverlay, setShowPurchaseOverlay] = useState(false);
   const [editableSchoolData, setEditableSchoolData] = useState({ email: "", city: "" });
   const [isEditingSchool, setIsEditingSchool] = useState(false);
