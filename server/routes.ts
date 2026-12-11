@@ -6102,7 +6102,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid or missing year parameter" });
       }
       
-      const yearbook = await storage.getPublishedYearbook(schoolId, validYear);
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      const yearbook = await storage.getPublishedYearbook(schoolId, validYear, educationLevel);
       if (!yearbook) {
         return res.status(404).json({ message: "Published yearbook not found" });
       }
