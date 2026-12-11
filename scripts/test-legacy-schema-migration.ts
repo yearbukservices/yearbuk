@@ -170,10 +170,15 @@ async function run() {
           (SELECT count(*)::int FROM cart_items WHERE id = 'legacy-cart-1' AND education_level = 'secondary') AS legacy_cart_item,
           (SELECT count(*)::int FROM yearbooks WHERE id = 'legacy-yearbook-1' AND education_level = 'secondary') AS legacy_yearbook,
           to_regclass('public.organizations') IS NOT NULL AS organizations,
-          to_regclass('public.organization_memberships') IS NOT NULL AS memberships
+          to_regclass('public.organization_memberships') IS NOT NULL AS memberships,
+          to_regclass('public.organization_affiliation_requests') IS NOT NULL AS affiliation_requests,
+          to_regclass('public.organization_affiliations') IS NOT NULL AS affiliations,
+          (SELECT count(*)::int FROM organization_affiliation_requests
+            WHERE custom_details->>'legacyAlumniRequestId' = 'legacy-request-1') AS migrated_affiliation_request
       `);
       const row = preserved.rows[0];
-      if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships) {
+      if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
+          !row.affiliation_requests || !row.affiliations || row.migrated_affiliation_request !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
       console.log("Legacy-schema migration passed; existing user and school rows were preserved.");
