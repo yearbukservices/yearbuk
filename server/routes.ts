@@ -1618,10 +1618,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eq(organizationAffiliations.organizationId, organizationId),
         eq(organizationAffiliations.userId, userId),
         eq(organizationAffiliations.relationshipType, relationshipType),
-        eq(organizationAffiliations.educationLevel, educationLevel || "secondary"),
         eq(organizationAffiliations.status, "active")
       )).limit(1);
       if (existing) return res.status(409).json({ message: "This person already has this active school affiliation" });
+      if (relationshipType === "student") {
+        const [otherStudent] = await db.select().from(organizationAffiliations).where(and(
+          eq(organizationAffiliations.userId, userId),
+          eq(organizationAffiliations.relationshipType, "student"),
+          eq(organizationAffiliations.status, "active")
+        )).limit(1);
+        if (otherStudent) return res.status(409).json({ message: "This person is already an active student at another school. They must apply to the new school and receive approval before their current school record can move to Alumni." });
+      }
       const [affiliation] = await db.insert(organizationAffiliations).values({
         organizationId, userId, relationshipType, educationLevel: educationLevel || null,
         admissionYear: admissionYear ?? null,
@@ -1740,13 +1747,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!request || (!isUserApplication && !isAcceptedInvitation)) {
         return res.status(404).json({ message: "No affiliation request or accepted invitation is awaiting school review" });
       }
-      const [updated] = await db.transaction(async (tx) => {
+      const result = await db.transaction(async (tx) => {
+        // Serialize approvals for this account so two schools cannot both become
+        // the user's active Student school at the same time.
+        await tx.execute(sql`SELECT id FROM users WHERE id = ${request.userId} FOR UPDATE`);
         const [next] = await tx.update(organizationAffiliationRequests).set({
           status, reviewedBy: req.user.id, reviewedAt: new Date(), reviewNotes: reviewNotes || null,
         }).where(and(eq(organizationAffiliationRequests.id, requestId),
           eq(organizationAffiliationRequests.status, request.status))).returning();
         if (!next) throw new Error("Affiliation request is no longer pending");
+        const previousStudentAffiliations: any[] = [];
         if (status === "approved") {
+          if (request.relationshipType === "student") {
+            const activeStudents = await tx.select().from(organizationAffiliations).where(and(
+              eq(organizationAffiliations.userId, request.userId),
+              eq(organizationAffiliations.relationshipType, "student"),
+              eq(organizationAffiliations.status, "active")
+            ));
+            const alreadyAtThisSchool = activeStudents.some((item: any) => item.organizationId === organizationId);
+            if (alreadyAtThisSchool) throw new Error("This user is already an active student at this school");
+            for (const previous of activeStudents) {
+              const [moved] = await tx.update(organizationAffiliations).set({
+                relationshipType: "alumni",
+                graduationYear: null,
+                expectedGraduationYear: null,
+              }).where(and(eq(organizationAffiliations.id, previous.id),
+                eq(organizationAffiliations.status, "active"))).returning();
+              if (moved) previousStudentAffiliations.push(moved);
+            }
+          }
           await tx.insert(organizationAffiliations).values({
             organizationId, userId: request.userId, relationshipType: request.relationshipType,
             educationLevel: request.educationLevel, admissionYear: request.admissionYear,
@@ -1756,8 +1785,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             verifiedBy: req.user.id, verifiedAt: new Date(), sourceRequestId: request.id,
           });
         }
-        return [next];
+        return { request: next, previousStudentAffiliations };
       });
+      const updated = result.request;
       await storage.createNotification({
         userId: request.userId, type: status === "approved" ? "affiliation_approved" : "affiliation_rejected",
         title: status === "approved" ? "Affiliation approved" : "Affiliation request rejected",
@@ -1765,6 +1795,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
           `Your organization affiliation request was rejected.${reviewNotes ? " " + reviewNotes : ""}`,
         isRead: false, relatedId: request.id,
       });
+      // Notify every previous school after the new school has approved the student.
+      for (const previous of result.previousStudentAffiliations) {
+        const [previousOrganization] = await db.select().from(organizations)
+          .where(eq(organizations.id, previous.organizationId)).limit(1);
+        const managers = await db.select().from(organizationMemberships)
+          .where(and(eq(organizationMemberships.organizationId, previous.organizationId),
+            eq(organizationMemberships.status, "active")));
+        const recipientIds = new Set<string>(managers
+          .filter((item: any) => ["owner", "admin"].includes(item.role))
+          .map((item: any) => item.userId));
+        const [previousSchool] = await db.select().from(schools)
+          .where(eq(schools.organizationId, previous.organizationId)).limit(1);
+        if (previousSchool) {
+          const legacyAdmin = await storage.getSchoolAdminUser(previousSchool.id);
+          if (legacyAdmin?.id) recipientIds.add(legacyAdmin.id);
+        }
+        for (const recipientId of recipientIds) {
+          await storage.createNotification({
+            userId: recipientId, type: "student_moved_to_alumni",
+            title: "Former student joined another school",
+            message: `A student has been approved by another school. Their affiliation with ${previousOrganization?.name || "your school"} has automatically moved to Alumni.`,
+            isRead: false, relatedId: previous.id,
+          });
+        }
+      }
       res.json({ request: updated });
     } catch (error) {
       console.error("Error reviewing affiliation request:", error);
@@ -1879,12 +1934,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!(await getOrganizationManager(organizationId, req.user.id))) {
         return res.status(403).json({ message: "Organization administrator access required" });
       }
-      const [removed] = await db.update(organizationAffiliations)
-        .set({ status: "removed" })
+      const [current] = await db.select().from(organizationAffiliations)
         .where(and(eq(organizationAffiliations.id, affiliationId),
           eq(organizationAffiliations.organizationId, organizationId),
-          eq(organizationAffiliations.status, "active"))).returning();
-      if (!removed) return res.status(404).json({ message: "Active affiliation not found" });
+          eq(organizationAffiliations.status, "active"))).limit(1);
+      if (!current) return res.status(404).json({ message: "Active affiliation not found" });
+      const retainAsAlumni = req.body?.retainAsAlumni === true;
+      const [removed] = await db.update(organizationAffiliations).set(
+        current.relationshipType === "student" && retainAsAlumni
+          ? { relationshipType: "alumni", graduationYear: null, expectedGraduationYear: null }
+          : { status: "removed" }
+      ).where(and(eq(organizationAffiliations.id, affiliationId),
+        eq(organizationAffiliations.organizationId, organizationId),
+        eq(organizationAffiliations.status, "active"))).returning();
+      if (!removed) return res.status(409).json({ message: "Affiliation has already changed" });
+      await storage.createNotification({
+        userId: removed.userId,
+        type: current.relationshipType === "student" && retainAsAlumni ? "affiliation_moved_to_alumni" : "affiliation_removed",
+        title: current.relationshipType === "student" && retainAsAlumni ? "School record updated" : "School affiliation removed",
+        message: current.relationshipType === "student" && retainAsAlumni
+          ? "Your school has moved your Student record to its Alumni records."
+          : "Your school has removed your affiliation from its records.",
+        isRead: false, relatedId: removed.id,
+      });
       res.json({ affiliation: removed });
     } catch (error) {
       console.error("Error removing affiliation:", error);
@@ -4543,6 +4615,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         school: {
           id: school.id,
+          organizationId: school.organizationId,
           username: school.username,
           name: school.name,
           logo: school.logo,
