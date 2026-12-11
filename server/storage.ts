@@ -283,8 +283,8 @@ export interface IStorage {
   clearUserCart(userId: string): Promise<boolean>;
 
   // Yearbook code operations
-  createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]>;
-  redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }>;
+  createYearbookCodes(schoolId: string, year: number, count: number, educationLevel?: "primary" | "secondary"): Promise<YearbookCode[]>;
+  redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number; educationLevel?: "primary" | "secondary" }>;
   getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]>;
   checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<boolean>;
   deleteYearbookCode(codeId: string): Promise<void>;
@@ -1426,7 +1426,7 @@ export class MemStorage implements IStorage {
   }
 
   // Yearbook code operations
-  async createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]> {
+  async createYearbookCodes(schoolId: string, year: number, count: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<YearbookCode[]> {
     const codes: YearbookCode[] = [];
     
     for (let i = 0; i < count; i++) {
@@ -1445,6 +1445,7 @@ export class MemStorage implements IStorage {
         id,
         schoolId,
         year,
+        educationLevel,
         code,
         isUsed: false,
         usedBy: null,
@@ -1459,7 +1460,7 @@ export class MemStorage implements IStorage {
     return codes;
   }
 
-  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }> {
+  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number; educationLevel?: "primary" | "secondary" }> {
     // Find the code
     const yearbookCode = Array.from(this.yearbookCodes.values()).find(c => c.code === code);
     
@@ -1472,7 +1473,7 @@ export class MemStorage implements IStorage {
     }
     
     // Check if user already has access to this year for this school
-    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year);
+    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year, yearbookCode.educationLevel || "secondary");
     if (hasAccess) {
       const school = await this.getSchool(yearbookCode.schoolId);
       return { 
@@ -1492,11 +1493,12 @@ export class MemStorage implements IStorage {
       userId,
       schoolId: yearbookCode.schoolId,
       year: yearbookCode.year,
+      educationLevel: yearbookCode.educationLevel || "secondary",
       purchased: true,
       price: "0.00" // Free access via code
     });
     
-    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year };
+    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year, educationLevel: yearbookCode.educationLevel || "secondary" };
   }
 
   async getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]> {
@@ -3395,7 +3397,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Yearbook code operations
-  async createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]> {
+  async createYearbookCodes(schoolId: string, year: number, count: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<YearbookCode[]> {
     const codes: YearbookCode[] = [];
     
     for (let i = 0; i < count; i++) {
@@ -3416,6 +3418,7 @@ export class DatabaseStorage implements IStorage {
       const result = await db.insert(yearbookCodes).values({
         schoolId,
         year,
+        educationLevel,
         code,
       }).returning();
       
@@ -3425,7 +3428,7 @@ export class DatabaseStorage implements IStorage {
     return codes;
   }
 
-  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }> {
+  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number; educationLevel?: "primary" | "secondary" }> {
     // Find the code
     const result = await db.select().from(yearbookCodes).where(eq(yearbookCodes.code, code)).limit(1);
     const yearbookCode = result[0];
@@ -3439,7 +3442,7 @@ export class DatabaseStorage implements IStorage {
     }
     
     // Check if user already has access to this year for this school
-    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year);
+    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year, yearbookCode.educationLevel || "secondary");
     if (hasAccess) {
       return { 
         success: false, 
@@ -3461,12 +3464,13 @@ export class DatabaseStorage implements IStorage {
       userId,
       schoolId: yearbookCode.schoolId,
       year: yearbookCode.year,
+      educationLevel: yearbookCode.educationLevel || "secondary",
       purchased: true,
       price: "0.00", // Free access via code
       purchaseDate: new Date()
     });
     
-    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year };
+    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year, educationLevel: yearbookCode.educationLevel || "secondary" };
   }
 
   async getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]> {
