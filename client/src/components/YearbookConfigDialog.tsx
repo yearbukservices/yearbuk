@@ -75,6 +75,7 @@ export function YearbookConfigDialog({
         userId: newCartItem.userId,
         schoolId: newCartItem.schoolId,
         year: newCartItem.year,
+        quantity: 1,
         price: newCartItem.price,
         itemType: "year",
         orientation: '',
