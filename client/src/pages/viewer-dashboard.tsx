@@ -1964,7 +1964,7 @@ Verify this is a viewer or student account, not a school admin account
               
               {/* Desktop Account Status Indicator - Hidden on small screens */}
               <div className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">
-                <span className="hidden md:inline">Account Status: </span>{accountStatus}
+                <span className="hidden md:inline">Account Status: </span>{"Viewer"}
               </div>
               
               {/* Notification Bell */}
