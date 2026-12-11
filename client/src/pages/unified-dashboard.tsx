@@ -164,11 +164,11 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       case "home":
         return <SchoolDashboardHome user={dashboardUser} />;
       case "yearbooks":
-        return <SchoolYearbooks />;
+        return <SchoolYearbooks schoolId={dashboardUser?.schoolId} />;
       case "memories":
-        return <SchoolMemories />;
+        return <SchoolMemories schoolId={dashboardUser?.schoolId} />;
       case "alumni":
-        return <SchoolAlumni />;
+        return <SchoolAlumni schoolId={dashboardUser?.schoolId} />;
       case "orders":
         return <SchoolOrders user={dashboardUser} />;
       case "settings":
