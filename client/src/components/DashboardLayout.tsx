@@ -788,6 +788,18 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
             </>
           )}
+          <button
+            onClick={() => setLocation("/interactive-yearbooks")}
+            className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
+              isActive("/interactive-yearbooks")
+                ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
+                : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+            }`}
+            data-testid="tab-interactive-yearbooks-desktop"
+          >
+            <Users className="h-5 w-5" />
+            <span>Communities</span>
+          </button>
         </div>
       </nav>
 
@@ -923,6 +935,18 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
             </>
           )}
+          <button
+            onClick={() => setLocation("/interactive-yearbooks")}
+            className={`flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
+              isActive("/interactive-yearbooks")
+                ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10"
+                : "border border-transparent text-blue-200 hover:bg-white/5"
+            }`}
+            data-testid="tab-interactive-yearbooks-mobile"
+          >
+            <Users className={`h-6 w-6 mb-1 ${isActive("/interactive-yearbooks") ? "text-white" : ""}`} />
+            <span className="text-xs">Groups</span>
+          </button>
         </div>
       </nav>
 
