@@ -456,6 +456,7 @@ export const publicUploadLinks = pgTable("public_upload_links", {
 export const memories = pgTable("memories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   title: text("title").notNull(),
   description: text("description"),
   imageUrl: text("image_url").notNull(),
