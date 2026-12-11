@@ -350,8 +350,8 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
               )}
             </div>
           )}
-
-
+        </div>
+      </div>
 
       {/* Posts Lightbox */}
       <Dialog open={selectedPostIndex !== null} onOpenChange={() => setSelectedPostIndex(null)}>
