@@ -17,6 +17,9 @@ import {
   insertRecentSearchSchema,
   insertCommunityGroupSchema,
   insertInteractiveYearbookSchema,
+  insertInteractiveYearbookProfileSchema,
+  insertInteractiveYearbookEventSchema,
+  insertInteractiveYearbookMemorySchema,
   passwordResetTokens,
   users,
   schools,
@@ -25,6 +28,9 @@ import {
   communityGroups,
   communityGroupMemberships,
   interactiveYearbooks,
+  interactiveYearbookProfiles,
+  interactiveYearbookEvents,
+  interactiveYearbookMemories,
   yearbooks,
   yearbookPages,
   tableOfContents,
@@ -250,6 +256,54 @@ const isPlatformSuperAdmin = (user: any): boolean =>
 const isRegularUserAccount = (user: any): boolean =>
   Boolean(user && user.userType !== "school" && !isPlatformSuperAdmin(user) &&
     user.userType !== "deleted" && user.role !== "deleted");
+
+const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) => {
+  const [yearbook] = await db.select().from(interactiveYearbooks)
+    .where(eq(interactiveYearbooks.id, yearbookId)).limit(1);
+  if (!yearbook) return null;
+
+  let organizationMembership: any = null;
+  let groupMembership: any = null;
+  let organizationApproved = false;
+  let groupApproved = false;
+
+  if (yearbook.organizationId) {
+    const [organization] = await db.select().from(organizations)
+      .where(eq(organizations.id, yearbook.organizationId)).limit(1);
+    organizationApproved = organization?.approvalStatus === "approved";
+    const [membership] = await db.select().from(organizationMemberships)
+      .where(and(
+        eq(organizationMemberships.organizationId, yearbook.organizationId),
+        eq(organizationMemberships.userId, userId),
+        eq(organizationMemberships.status, "active")
+      )).limit(1);
+    organizationMembership = membership;
+  }
+
+  if (yearbook.groupId) {
+    const [group] = await db.select().from(communityGroups)
+      .where(eq(communityGroups.id, yearbook.groupId)).limit(1);
+    groupApproved = group?.approvalStatus === "approved";
+    const [membership] = await db.select().from(communityGroupMemberships)
+      .where(and(
+        eq(communityGroupMemberships.groupId, yearbook.groupId),
+        eq(communityGroupMemberships.userId, userId),
+        eq(communityGroupMemberships.status, "active")
+      )).limit(1);
+    groupMembership = membership;
+  }
+
+  const organizationRole = organizationMembership?.role;
+  const groupRole = groupMembership?.role;
+  const isOrganizationManager = organizationApproved &&
+    ["owner", "admin", "yearbook_manager"].includes(organizationRole);
+  const isGroupManager = groupApproved && ["owner", "admin"].includes(groupRole);
+  const isMember = (organizationApproved && Boolean(organizationMembership)) ||
+    (groupApproved && Boolean(groupMembership));
+  const isManager = yearbook.createdBy === userId || isOrganizationManager || isGroupManager;
+
+  return { yearbook, isMember, isManager };
+};
 
 // Organization membership is the authority for organization-level dashboard access.
 // Legacy school administrators remain supported while schoolId-based features are migrated.
@@ -1672,6 +1726,277 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error?.code === "23505") return res.status(409).json({ message: "An interactive yearbook with this slug already exists" });
       console.error("Error creating interactive yearbook:", error);
       res.status(500).json({ message: "Could not create interactive yearbook" });
+    }
+  });
+
+
+  app.get("/api/interactive-yearbooks/:yearbookId", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Interactive yearbook not found" });
+      const { yearbook, isMember, isManager } = access;
+      if (yearbook.status !== "published" && !isManager) {
+        return res.status(404).json({ message: "Interactive yearbook not found" });
+      }
+      if (yearbook.visibility === "paid" && !isManager) {
+        return res.status(403).json({ message: "Paid access for interactive yearbooks is not available yet" });
+      }
+      if (yearbook.visibility === "members" && !isMember && !isManager) {
+        return res.status(403).json({ message: "Active community membership is required" });
+      }
+      if (yearbook.visibility === "private" && !isManager) {
+        return res.status(403).json({ message: "This interactive yearbook is private" });
+      }
+
+      const [profiles, events, memories] = await Promise.all([
+        db.select().from(interactiveYearbookProfiles)
+          .where(and(
+            eq(interactiveYearbookProfiles.interactiveYearbookId, yearbook.id),
+            eq(interactiveYearbookProfiles.status, "approved")
+          )),
+        db.select().from(interactiveYearbookEvents)
+          .where(and(
+            eq(interactiveYearbookEvents.interactiveYearbookId, yearbook.id),
+            eq(interactiveYearbookEvents.status, "approved")
+          )),
+        db.select().from(interactiveYearbookMemories)
+          .where(and(
+            eq(interactiveYearbookMemories.interactiveYearbookId, yearbook.id),
+            eq(interactiveYearbookMemories.status, "approved")
+          )),
+      ]);
+
+      const canSeeMembersOnlyContent = isMember || isManager;
+      const visible = (item: any) =>
+        item.visibility === "public" || (canSeeMembersOnlyContent && item.visibility === "members");
+      res.json({
+        yearbook,
+        profiles: profiles.filter(visible),
+        events: events.filter(visible),
+        memories: memories.filter(visible),
+      });
+    } catch (error) {
+      console.error("Error loading interactive yearbook:", error);
+      res.status(500).json({ message: "Could not load interactive yearbook" });
+    }
+  });
+
+  app.post("/api/interactive-yearbooks/:yearbookId/profile", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Interactive yearbook not found" });
+      if (!access.isMember && !access.isManager) {
+        return res.status(403).json({ message: "Active community membership is required to submit a profile" });
+      }
+
+      const parsed = insertInteractiveYearbookProfileSchema.safeParse({
+        interactiveYearbookId: access.yearbook.id,
+        userId: req.user.id,
+        headline: typeof req.body?.headline === "string" ? req.body.headline.trim() : null,
+        bio: typeof req.body?.bio === "string" ? req.body.bio.trim() : null,
+        department: typeof req.body?.department === "string" ? req.body.department.trim() : null,
+        programme: typeof req.body?.programme === "string" ? req.body.programme.trim() : null,
+        className: typeof req.body?.className === "string" ? req.body.className.trim() : null,
+        admissionYear: req.body?.admissionYear ? Number(req.body.admissionYear) : null,
+        graduationYear: req.body?.graduationYear ? Number(req.body.graduationYear) : null,
+        achievements: Array.isArray(req.body?.achievements)
+          ? req.body.achievements.filter((item: unknown) => typeof item === "string").slice(0, 30)
+          : [],
+        customFields: req.body?.customFields && typeof req.body.customFields === "object" && !Array.isArray(req.body.customFields)
+          ? req.body.customFields
+          : {},
+        visibility: req.body?.visibility ?? "members",
+        status: "pending",
+        reviewedBy: null,
+      });
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid yearbook profile", errors: parsed.error.flatten() });
+      }
+
+      const [profile] = await db.insert(interactiveYearbookProfiles).values(parsed.data)
+        .onConflictDoUpdate({
+          target: [interactiveYearbookProfiles.interactiveYearbookId, interactiveYearbookProfiles.userId],
+          set: {
+            headline: parsed.data.headline,
+            bio: parsed.data.bio,
+            department: parsed.data.department,
+            programme: parsed.data.programme,
+            className: parsed.data.className,
+            admissionYear: parsed.data.admissionYear,
+            graduationYear: parsed.data.graduationYear,
+            achievements: parsed.data.achievements,
+            customFields: parsed.data.customFields,
+            visibility: parsed.data.visibility,
+            status: "pending",
+            reviewedBy: null,
+            reviewedAt: null,
+            updatedAt: new Date(),
+          },
+        }).returning();
+      res.status(201).json({ profile, message: "Profile submitted for review" });
+    } catch (error) {
+      console.error("Error submitting interactive yearbook profile:", error);
+      res.status(500).json({ message: "Could not submit yearbook profile" });
+    }
+  });
+
+  app.post("/api/interactive-yearbooks/:yearbookId/events", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Interactive yearbook not found" });
+      if (!access.isMember && !access.isManager) {
+        return res.status(403).json({ message: "Active community membership is required to add events" });
+      }
+      const parsed = insertInteractiveYearbookEventSchema.safeParse({
+        interactiveYearbookId: access.yearbook.id,
+        title: typeof req.body?.title === "string" ? req.body.title.trim() : "",
+        description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
+        eventDate: req.body?.eventDate ? new Date(req.body.eventDate) : null,
+        location: typeof req.body?.location === "string" ? req.body.location.trim() : null,
+        coverImageUrl: typeof req.body?.coverImageUrl === "string" ? req.body.coverImageUrl : null,
+        metadata: req.body?.metadata && typeof req.body.metadata === "object" && !Array.isArray(req.body.metadata)
+          ? req.body.metadata
+          : {},
+        visibility: req.body?.visibility ?? "members",
+        status: "pending",
+        createdBy: req.user.id,
+        reviewedBy: null,
+      });
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid yearbook event", errors: parsed.error.flatten() });
+      }
+      const [event] = await db.insert(interactiveYearbookEvents).values(parsed.data).returning();
+      res.status(201).json({ event, message: "Event submitted for review" });
+    } catch (error) {
+      console.error("Error creating interactive yearbook event:", error);
+      res.status(500).json({ message: "Could not create yearbook event" });
+    }
+  });
+
+  app.post("/api/interactive-yearbooks/:yearbookId/memories", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Interactive yearbook not found" });
+      if (!access.isMember && !access.isManager) {
+        return res.status(403).json({ message: "Active community membership is required to add memories" });
+      }
+
+      const mediaUrl = typeof req.body?.mediaUrl === "string" ? req.body.mediaUrl.trim() : "";
+      let isCloudinaryMedia = false;
+      try {
+        const parsedUrl = new URL(mediaUrl);
+        isCloudinaryMedia = parsedUrl.protocol === "https:" &&
+          parsedUrl.hostname === "res.cloudinary.com" &&
+          parsedUrl.pathname.split("/").filter(Boolean).length >= 3;
+      } catch {
+        isCloudinaryMedia = false;
+      }
+      if (!isCloudinaryMedia) {
+        return res.status(400).json({ message: "Memory media must be uploaded to Yearbuk's Cloudinary storage first" });
+      }
+
+      const parsed = insertInteractiveYearbookMemorySchema.safeParse({
+        interactiveYearbookId: access.yearbook.id,
+        eventId: typeof req.body?.eventId === "string" ? req.body.eventId : null,
+        userId: req.user.id,
+        title: typeof req.body?.title === "string" ? req.body.title.trim() : "",
+        description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
+        mediaUrl,
+        cloudinaryPublicId: typeof req.body?.cloudinaryPublicId === "string" ? req.body.cloudinaryPublicId : null,
+        mediaType: req.body?.mediaType ?? "image",
+        eventDate: req.body?.eventDate ? new Date(req.body.eventDate) : null,
+        category: typeof req.body?.category === "string" ? req.body.category : null,
+        tags: Array.isArray(req.body?.tags)
+          ? req.body.tags.filter((item: unknown) => typeof item === "string").slice(0, 30)
+          : [],
+        visibility: req.body?.visibility ?? "members",
+        status: "pending",
+        reviewedBy: null,
+      });
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid yearbook memory", errors: parsed.error.flatten() });
+      }
+      if (parsed.data.eventId) {
+        const [event] = await db.select().from(interactiveYearbookEvents)
+          .where(eq(interactiveYearbookEvents.id, parsed.data.eventId)).limit(1);
+        if (!event || event.interactiveYearbookId !== access.yearbook.id) {
+          return res.status(400).json({ message: "Selected event does not belong to this yearbook" });
+        }
+      }
+      const [memory] = await db.insert(interactiveYearbookMemories).values(parsed.data).returning();
+      res.status(201).json({ memory, message: "Memory submitted for review" });
+    } catch (error) {
+      console.error("Error creating interactive yearbook memory:", error);
+      res.status(500).json({ message: "Could not create yearbook memory" });
+    }
+  });
+
+  app.get("/api/interactive-yearbooks/:yearbookId/moderation-queue", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Interactive yearbook not found" });
+      if (!access.isManager) return res.status(403).json({ message: "Yearbook manager access required" });
+
+      const [profiles, events, memories] = await Promise.all([
+        db.select().from(interactiveYearbookProfiles).where(and(
+          eq(interactiveYearbookProfiles.interactiveYearbookId, access.yearbook.id),
+          eq(interactiveYearbookProfiles.status, "pending")
+        )),
+        db.select().from(interactiveYearbookEvents).where(and(
+          eq(interactiveYearbookEvents.interactiveYearbookId, access.yearbook.id),
+          eq(interactiveYearbookEvents.status, "pending")
+        )),
+        db.select().from(interactiveYearbookMemories).where(and(
+          eq(interactiveYearbookMemories.interactiveYearbookId, access.yearbook.id),
+          eq(interactiveYearbookMemories.status, "pending")
+        )),
+      ]);
+      res.json({ profiles, events, memories });
+    } catch (error) {
+      console.error("Error loading interactive yearbook moderation queue:", error);
+      res.status(500).json({ message: "Could not load moderation queue" });
+    }
+  });
+
+  app.patch("/api/interactive-yearbooks/:yearbookId/moderation/:itemType/:itemId", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Interactive yearbook not found" });
+      if (!access.isManager) return res.status(403).json({ message: "Yearbook manager access required" });
+      const status = req.body?.status;
+      if (!["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Moderation status must be approved or rejected" });
+      }
+
+      const { itemType, itemId } = req.params;
+      let item: any;
+      const reviewed = { status, reviewedBy: req.user.id, reviewedAt: new Date() };
+      if (itemType === "profile") {
+        [item] = await db.update(interactiveYearbookProfiles).set(reviewed).where(and(
+          eq(interactiveYearbookProfiles.id, itemId),
+          eq(interactiveYearbookProfiles.interactiveYearbookId, access.yearbook.id),
+          eq(interactiveYearbookProfiles.status, "pending")
+        )).returning();
+      } else if (itemType === "event") {
+        [item] = await db.update(interactiveYearbookEvents).set(reviewed).where(and(
+          eq(interactiveYearbookEvents.id, itemId),
+          eq(interactiveYearbookEvents.interactiveYearbookId, access.yearbook.id),
+          eq(interactiveYearbookEvents.status, "pending")
+        )).returning();
+      } else if (itemType === "memory") {
+        [item] = await db.update(interactiveYearbookMemories).set(reviewed).where(and(
+          eq(interactiveYearbookMemories.id, itemId),
+          eq(interactiveYearbookMemories.interactiveYearbookId, access.yearbook.id),
+          eq(interactiveYearbookMemories.status, "pending")
+        )).returning();
+      } else {
+        return res.status(400).json({ message: "Unsupported moderation item type" });
+      }
+      if (!item) return res.status(404).json({ message: "Pending item not found" });
+      res.json({ item });
+    } catch (error) {
+      console.error("Error moderating interactive yearbook content:", error);
+      res.status(500).json({ message: "Could not moderate yearbook content" });
     }
   });
 
