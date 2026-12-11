@@ -204,7 +204,7 @@ export const interactiveYearbooks = pgTable("interactive_yearbooks", {
     .where(sql`${table.schoolId} is null and ${table.organizationId} is not null`),
   creatorSlugUnique: uniqueIndex("interactive_yearbooks_creator_slug_unique")
     .on(table.createdBy, table.slug)
-    .where(sql`${table.organizationId} is null`),
+    .where(sql`${table.schoolId} is null and ${table.organizationId} is null`),
 }));
 
 // A member's contribution to a particular interactive yearbook. The same
