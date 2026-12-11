@@ -225,10 +225,10 @@ export interface IStorage {
   deleteOldNotifications(daysOld: number): Promise<number>;
   
   // Yearbook operations
-  getYearbook(schoolId: string, year: number): Promise<Yearbook | undefined>;
+  getYearbook(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<Yearbook | undefined>;
   getYearbookById(id: string): Promise<Yearbook | undefined>;
-  getYearbookBySchoolAndYear(schoolId: string, year: number): Promise<Yearbook | undefined>;
-  getPublishedYearbook(schoolId: string, year: number): Promise<Yearbook | undefined>;
+  getYearbookBySchoolAndYear(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<Yearbook | undefined>;
+  getPublishedYearbook(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<Yearbook | undefined>;
   createYearbook(yearbook: InsertYearbook): Promise<Yearbook>;
   updateYearbook(yearbookId: string, updates: Partial<Yearbook>): Promise<Yearbook | undefined>;
   updateYearbookPublishStatus(yearbookId: string, isPublished: boolean): Promise<Yearbook | undefined>;
@@ -1206,9 +1206,9 @@ export class MemStorage implements IStorage {
   }
   
   // Yearbook operations
-  async getYearbook(schoolId: string, year: number): Promise<Yearbook | undefined> {
+  async getYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
     const yearbook = Array.from(this.yearbooks.values()).find(
-      (yb) => yb.schoolId === schoolId && yb.year === year
+      (yb) => yb.schoolId === schoolId && yb.year === year && (yb.educationLevel || "secondary") === educationLevel
     );
     
     if (!yearbook) return undefined;
@@ -1233,9 +1233,9 @@ export class MemStorage implements IStorage {
     return this.yearbooks.get(id);
   }
 
-  async getPublishedYearbook(schoolId: string, year: number): Promise<Yearbook | undefined> {
+  async getPublishedYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
     const yearbook = Array.from(this.yearbooks.values()).find(
-      (yb) => yb.schoolId === schoolId && yb.year === year && yb.isPublished === true
+      (yb) => yb.schoolId === schoolId && yb.year === year && (yb.educationLevel || "secondary") === educationLevel && yb.isPublished === true
     );
     
     if (!yearbook) return undefined;
@@ -1286,8 +1286,8 @@ export class MemStorage implements IStorage {
     return updatedYearbook;
   }
 
-  async getYearbookBySchoolAndYear(schoolId: string, year: number): Promise<Yearbook | undefined> {
-    return this.getYearbook(schoolId, year);
+  async getYearbookBySchoolAndYear(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
+    return this.getYearbook(schoolId, year, educationLevel);
   }
 
   async updateYearbook(yearbookId: string, updates: Partial<Yearbook>): Promise<Yearbook | undefined> {
@@ -2164,13 +2164,13 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async getYearbook(schoolId: string, year: number): Promise<Yearbook | undefined> {
-    return this.getYearbookBySchoolAndYear(schoolId, year);
+  async getYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
+    return this.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
   }
 
-  async getYearbookBySchoolAndYear(schoolId: string, year: number): Promise<Yearbook | undefined> {
+  async getYearbookBySchoolAndYear(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
     const result = await db.select().from(yearbooks).where(
-      and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.year, year))
+      and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.year, year), eq(yearbooks.educationLevel, educationLevel))
     ).limit(1);
     
     const yearbook = result[0];
