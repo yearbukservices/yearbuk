@@ -29,6 +29,7 @@ export default function DynamicYearbookViewer() {
   const urlParams = new URLSearchParams(window.location.search);
   const schoolIdFromQuery = urlParams.get('school');
   const schoolId = schoolIdFromRoute || schoolIdFromQuery;
+  const educationLevel = urlParams.get('educationLevel') === 'primary' ? 'primary' : 'secondary';
   const isPreviewMode = urlParams.get('preview') === 'true';
   
   const [user, setUser] = useState<any>(null);
@@ -61,7 +62,9 @@ export default function DynamicYearbookViewer() {
   }, [currentPage, viewMode]);
 
   // Fetch yearbook data - use regular endpoint for preview mode, published endpoint for viewers
-  const apiEndpoint = isPreviewMode ? `/api/yearbooks/${schoolId}/${year}` : `/api/published-yearbooks/${schoolId}/${year}`;
+  const apiEndpoint = isPreviewMode
+    ? `/api/yearbooks/${schoolId}/${year}?educationLevel=${educationLevel}`
+    : `/api/published-yearbooks/${schoolId}/${year}?educationLevel=${educationLevel}`;
   const { data: yearbook, isLoading: yearbookLoading } = useQuery<Yearbook>({
     queryKey: [apiEndpoint, user?.id],
     enabled: !!schoolId && !!year,
