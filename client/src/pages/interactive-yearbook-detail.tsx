@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CalendarDays, ImagePlus, ShieldCheck, Users, BookOpen, Search } from "lucide-react";
+import { ArrowLeft, CalendarDays, ImagePlus, ShieldCheck, Users, BookOpen, Search, ChevronDown, ChevronUp } from "lucide-react";
 
 type YearbookContent = {
   yearbook: {
@@ -50,6 +50,7 @@ export default function InteractiveYearbookDetailPage() {
   const [memoryFile, setMemoryFile] = useState<File | null>(null);
   const [memberSearch, setMemberSearch] = useState("");
   const [memorySearch, setMemorySearch] = useState("");
+  const [expandedProfileId, setExpandedProfileId] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery<YearbookContent>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
@@ -325,6 +326,35 @@ export default function InteractiveYearbookDetailPage() {
                   <p className="mt-2 text-xs text-blue-200">{[profile.department, profile.programme, profile.className].filter(Boolean).join(" · ")}</p>
                   {(profile.admissionYear || profile.graduationYear) && <p className="mt-1 text-xs text-slate-400">Timeline: {profile.admissionYear || "—"} – {profile.graduationYear || "Present"}</p>}
                   {profile.achievements?.length > 0 && <p className="mt-2 text-xs text-slate-400">Achievements: {profile.achievements.join(", ")}</p>}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="mt-3 px-0 text-blue-200 hover:bg-transparent hover:text-white"
+                    onClick={() => setExpandedProfileId((current) => current === profile.id ? null : profile.id)}
+                  >
+                    {expandedProfileId === profile.id ? <><ChevronUp className="mr-1 h-4 w-4" />Hide profile</> : <><ChevronDown className="mr-1 h-4 w-4" />View profile timeline</>}
+                  </Button>
+                  {expandedProfileId === profile.id && (
+                    <div className="mt-3 border-t border-white/10 pt-3">
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-200">Personal memory timeline</p>
+                      {data.memories.filter((memory: any) => memory.userId === profile.userId).sort((a: any, b: any) => new Date(b.eventDate || 0).getTime() - new Date(a.eventDate || 0).getTime()).length === 0 ? (
+                        <p className="text-xs text-slate-400">No approved memories shared by this member yet.</p>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2">
+                          {data.memories.filter((memory: any) => memory.userId === profile.userId).sort((a: any, b: any) => new Date(b.eventDate || 0).getTime() - new Date(a.eventDate || 0).getTime()).slice(0, 6).map((memory: any) => (
+                            <div key={memory.id} className="overflow-hidden rounded-lg bg-black/20">
+                              {memory.mediaUrl && <img src={memory.mediaUrl} alt={memory.title} className="h-24 w-full object-cover" loading="lazy" />}
+                              <div className="p-2">
+                                <p className="line-clamp-2 text-xs font-medium">{memory.title}</p>
+                                {memory.eventDate && <p className="mt-1 text-[10px] text-slate-400">{new Date(memory.eventDate).toLocaleDateString()}</p>}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </article>
               ))}
             </div>
