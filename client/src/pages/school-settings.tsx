@@ -2195,7 +2195,8 @@ export default function SchoolSettings() {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="text-center py-8 text-white/60">
@@ -2447,7 +2448,7 @@ export default function SchoolSettings() {
                           variant="destructive"
                           size="sm"
                           onClick={() => setYearToDeleteAll({ year: parseInt(year), educationLevel: educationLevel as "primary" | "secondary" })}
-                          data-testid={`button-delete-all-${year}`}
+                          data-testid={`button-delete-all-${year}-${educationLevel}`}
                         >
                           <Trash2 className="h-4 w-4 mr-1" />
                           Delete All
