@@ -1412,11 +1412,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const getOrganizationManager = async (organizationId: string, userId: string) => {
     const memberships = await db.select().from(organizationMemberships)
       .where(eq(organizationMemberships.userId, userId));
-    return memberships.some((membership: any) =>
+    const organizationManager = memberships.some((membership: any) =>
       membership.organizationId === organizationId &&
       membership.status === "active" &&
-      ["owner", "admin"].includes(membership.role)
+      ["owner", "admin", "yearbook_manager"].includes(membership.role)
     );
+    if (organizationManager) return true;
+    // Legacy school administrators are still valid managers while school
+    // administration is being migrated to organization memberships.
+    const [school] = await db.select({ id: schools.id }).from(schools)
+      .where(eq(schools.organizationId, organizationId)).limit(1);
+    return school ? hasSchoolManagementAccess({ id: userId }, school.id) : false;
   };
 
   app.post("/api/organizations/:organizationId/affiliation-requests", requireAuth, async (req: any, res) => {
@@ -1505,6 +1511,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching affiliation requests:", error);
       res.status(500).json({ message: "Could not load affiliation requests" });
+    }
+  });
+
+  app.get("/api/organizations/:organizationId/affiliations", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const affiliations = await db.select({
+        affiliation: organizationAffiliations,
+        user: { id: users.id, username: users.username, fullName: users.fullName,
+          email: users.email, profileImage: users.profileImage },
+      }).from(organizationAffiliations)
+        .innerJoin(users, eq(organizationAffiliations.userId, users.id))
+        .where(eq(organizationAffiliations.organizationId, organizationId));
+      res.json({ affiliations });
+    } catch (error) {
+      console.error("Error fetching organization affiliations:", error);
+      res.status(500).json({ message: "Could not load organization affiliations" });
     }
   });
 
