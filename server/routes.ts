@@ -2146,7 +2146,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(interactiveYearbookMemories.status, "pending")
         )),
       ]);
-      res.json({ profiles, events, memories });
+      res.json({
+        profiles,
+        events,
+        memories: memories.map((memory: any) => ({
+          ...memory,
+          mediaUrl: memory.cloudinaryPublicId
+            ? generateSignedUrl(memory.cloudinaryPublicId, { expirySeconds: 900 })
+            : null,
+        })),
+      });
     } catch (error) {
       console.error("Error loading interactive yearbook moderation queue:", error);
       res.status(500).json({ message: "Could not load moderation queue" });
