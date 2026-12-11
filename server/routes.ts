@@ -2514,12 +2514,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Accept supported organization categories while retaining the legacy school registration workflow.
-      const supportedOrganizationTypes = ["secondary_school", "university", "nysc", "other"];
+      // School level choices share one school identity. Other organization types remain supported.
+      const supportedOrganizationTypes = ["primary_school", "secondary_school", "combined_school", "university", "nysc", "other"];
       if (!supportedOrganizationTypes.includes(organizationType)) {
         if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
         return res.status(400).json({ message: "Choose a supported organization type." });
       }
+      const educationLevels: Array<"primary" | "secondary"> =
+        organizationType === "primary_school" ? ["primary"] :
+        organizationType === "combined_school" ? ["primary", "secondary"] :
+        organizationType === "secondary_school" ? ["secondary"] : [];
 
       // Validate required fields
       if (!username || !password || !schoolName || !country || !city || !email || !phoneNumber || !yearFounded) {
@@ -2593,6 +2597,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         username,
         name: formatTitleCase(schoolName),
         organizationType,
+        educationLevels,
         address: address ? formatTitleCase(address) : undefined,
         country,
         state: state || undefined,
