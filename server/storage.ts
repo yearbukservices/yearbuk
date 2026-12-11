@@ -7,8 +7,6 @@ import {
   type InsertMemory,
   type PhotoTag,
   type InsertPhotoTag,
-  type AlumniRequest,
-  type InsertAlumniRequest,
   type Notification,
   type InsertNotification,
   type YearPurchase,
@@ -17,8 +15,6 @@ import {
   type InsertViewerYearPurchase,
   type CartItem,
   type InsertCartItem,
-  type AlumniRequestBlock,
-  type InsertAlumniRequestBlock,
   type Yearbook,
   type InsertYearbook,
   type YearbookPage,
@@ -98,13 +94,6 @@ pool.on('connect', () => {
 
 const db = drizzle(pool);
 
-// Import AlumniBadge from schema.ts instead of defining it here
-type AlumniBadge = typeof alumniBadges.$inferSelect;
-export type InsertAlumniBadge = Omit<AlumniBadge, "id" | "createdAt">;
-
-
-
-
 
 export interface IStorage {
   // User operations
@@ -181,41 +170,6 @@ export interface IStorage {
   deleteCartItemsBySchoolAndYear(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<number>;
   getCartItem(userId: string, schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<CartItem | undefined>;
   
-  // Alumni request blocking
-  createAlumniRequestBlock(block: InsertAlumniRequestBlock): Promise<AlumniRequestBlock>;
-  getAlumniRequestBlocks(userId: string, schoolId: string): Promise<AlumniRequestBlock[]>;
-  
-  // Alumni request rate limiting
-  getAlumniRequestsInLastWeek(userId: string): Promise<AlumniRequest[]>;
-  hasExistingAlumniRequest(userId: string, schoolId: string, educationLevel?: "primary" | "secondary"): Promise<boolean>;
-
-
-  
-
-
-
-
-
-
-
-
-
-  // Alumni badge operations
-  getAlumniBadgesByUser(userId: string): Promise<AlumniBadge[]>;
-  getAlumniBadgesBySchool(schoolId: string): Promise<AlumniBadge[]>;
-  createAlumniBadge(badge: InsertAlumniBadge): Promise<AlumniBadge>;
-  updateAlumniBadgeStatus(badgeId: string, status: "verified" | "pending"): Promise<AlumniBadge | undefined>;
-  deleteAlumniBadge(badgeId: string): Promise<boolean>;
-  
-  // Alumni Requests
-  getAlumniRequestsBySchool(schoolId: string): Promise<AlumniRequest[]>;
-  getAlumniRequestById(requestId: string): Promise<AlumniRequest | undefined>;
-  getAlumniRequest(requestId: string): Promise<AlumniRequest | undefined>;
-  createAlumniRequest(request: InsertAlumniRequest): Promise<AlumniRequest>;
-  updateAlumniRequestStatus(requestId: string, status: string, reviewedBy: string, reviewNotes?: string): Promise<AlumniRequest | undefined>;
-  updateAlumniRequest(id: string, updates: Partial<AlumniRequest>): Promise<AlumniRequest | undefined>;
-  
-  // Notifications
   getNotificationsByUser(userId: string): Promise<Notification[]>;
   getAllNotifications(): Promise<Notification[]>;
   createNotification(notification: InsertNotification): Promise<Notification>;
@@ -262,9 +216,7 @@ export interface IStorage {
   // Super Admin operations
   getAllUsers(): Promise<User[]>;
   getAllSchools(): Promise<School[]>;
-  getAllAlumniBadges(): Promise<AlumniBadge[]>;
-  getAllAlumniRequests(): Promise<AlumniRequest[]>;
-  getUserById(id: string): Promise<User | undefined>;
+
   deleteUser(id: string): Promise<boolean>;
   deleteUnverifiedViewer(userId: string): Promise<boolean>;
   deleteViewerAccount(userId: string): Promise<boolean>;
@@ -325,13 +277,10 @@ export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private schools: Map<string, School>;
   private memories: Map<string, Memory>;
-  private alumniBadges: Map<string, AlumniBadge>;
-  private alumniRequests: Map<string, AlumniRequest>;
   private notifications: Map<string, Notification>;
   private yearPurchases: Map<string, YearPurchase>;
   private viewerYearPurchases: Map<string, ViewerYearPurchase>;
   private cartItems: Map<string, CartItem>;
-  private alumniRequestBlocks: Map<string, AlumniRequestBlock>;
   private yearbooks: Map<string, Yearbook>;
   private yearbookPages: Map<string, YearbookPage>;
   private tableOfContents: Map<string, TableOfContentsItem>;
@@ -343,13 +292,10 @@ export class MemStorage implements IStorage {
     this.users = new Map();
     this.schools = new Map();
     this.memories = new Map();
-    this.alumniBadges = new Map();
-    this.alumniRequests = new Map();
     this.notifications = new Map();
     this.yearPurchases = new Map();
     this.viewerYearPurchases = new Map();
     this.cartItems = new Map();
-    this.alumniRequestBlocks = new Map();
     this.yearbooks = new Map();
     this.yearbookPages = new Map();
     this.tableOfContents = new Map();
@@ -381,12 +327,6 @@ export class MemStorage implements IStorage {
     for (const [id, memory] of this.memories) {
       if (memory.userId === userId) this.memories.delete(id);
     }
-    for (const [id, badge] of this.alumniBadges) {
-      if (badge.userId === userId) this.alumniBadges.delete(id);
-    }
-    for (const [id, request] of this.alumniRequests) {
-      if (request.userId === userId) this.alumniRequests.delete(id);
-    }
     for (const [id, notification] of this.notifications) {
       if (notification.userId === userId) this.notifications.delete(id);
     }
@@ -395,9 +335,6 @@ export class MemStorage implements IStorage {
     }
     for (const [id, item] of this.cartItems) {
       if (item.userId === userId) this.cartItems.delete(id);
-    }
-    for (const [id, block] of this.alumniRequestBlocks) {
-      if (block.userId === userId) this.alumniRequestBlocks.delete(id);
     }
     for (const [id, search] of this.recentSearches) {
       if (search.userId === userId) this.recentSearches.delete(id);
@@ -945,127 +882,7 @@ export class MemStorage implements IStorage {
     );
   }
 
-  // Alumni request blocking
-  async createAlumniRequestBlock(insertBlock: InsertAlumniRequestBlock): Promise<AlumniRequestBlock> {
-    const id = randomUUID();
-    const block: AlumniRequestBlock = {
-      ...insertBlock,
-      id,
-      createdAt: new Date(),
-    };
-    this.alumniRequestBlocks.set(id, block);
-    return block;
-  }
-
-  async getAlumniRequestBlocks(userId: string, schoolId: string): Promise<AlumniRequestBlock[]> {
-    return Array.from(this.alumniRequestBlocks.values()).filter(
-      (block) => block.userId === userId && block.schoolId === schoolId && 
-      new Date() < new Date(block.blockedUntil),
-    );
-  }
-
-  // Alumni request rate limiting
-  async getAlumniRequestsInLastWeek(userId: string): Promise<AlumniRequest[]> {
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-    
-    return Array.from(this.alumniRequests.values()).filter(
-      (request) => request.userId === userId && 
-      new Date(request.createdAt || '') >= oneWeekAgo,
-    );
-  }
-
-  async hasExistingAlumniRequest(userId: string, schoolId: string, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
-    return Array.from(this.alumniRequests.values()).some(
-      (request) => request.userId === userId &&
-      request.schoolId === schoolId &&
-      (request.educationLevel || "secondary") === educationLevel &&
-      request.status === 'pending',
-    );
-  }
-
-  async getAlumniBadgesByUser(userId: string): Promise<AlumniBadge[]> {
-    return Array.from(this.alumniBadges.values()).filter(
-      (badge) => badge.userId === userId,
-    );
-  }
-
-  async getAlumniBadgesBySchool(schoolId: string): Promise<AlumniBadge[]> {
-    // Find the school by ID to get the school name
-    const school = this.schools.get(schoolId);
-    if (!school) return [];
-    
-    return Array.from(this.alumniBadges.values()).filter(
-      (badge) => badge.school === school.name,
-    );
-  }
-
-  async createAlumniBadge(insertBadge: InsertAlumniBadge): Promise<AlumniBadge> {
-    const id = randomUUID();
-    
-    // Accept the badge with fullName already provided by DatabaseStorage
-    const badge: AlumniBadge = { 
-      ...insertBadge, 
-      id,
-      fullName: insertBadge.fullName || 'Unknown User', // Use provided fullName or fallback
-      educationLevel: insertBadge.educationLevel || "secondary",
-      createdAt: new Date(),
-    };
-    this.alumniBadges.set(id, badge);
-    return badge;
-  }
-
-  async updateAlumniBadgeStatus(badgeId: string, status: "verified" | "pending"): Promise<AlumniBadge | undefined> {
-    const badge = this.alumniBadges.get(badgeId);
-    if (!badge) return undefined;
-    
-    const updatedBadge = { ...badge, status };
-    this.alumniBadges.set(badgeId, updatedBadge);
-    return updatedBadge;
-  }
-
-  async deleteAlumniBadge(badgeId: string): Promise<boolean> {
-    return this.alumniBadges.delete(badgeId);
-  }
-
-  async getAlumniRequestsBySchool(schoolId: string): Promise<AlumniRequest[]> {
-    return Array.from(this.alumniRequests.values()).filter(
-      (request) => request.schoolId === schoolId,
-    );
-  }
-
-  async getAlumniRequestById(requestId: string): Promise<AlumniRequest | undefined> {
-    return this.alumniRequests.get(requestId);
-  }
-
-  async getAlumniRequest(requestId: string): Promise<AlumniRequest | undefined> {
-    return this.alumniRequests.get(requestId);
-  }
-
-  async updateAlumniRequest(id: string, updates: Partial<AlumniRequest>): Promise<AlumniRequest | undefined> {
-    const existing = this.alumniRequests.get(id);
-    if (!existing) return undefined;
-    
-    const updated = { ...existing, ...updates };
-    this.alumniRequests.set(id, updated);
-    return updated;
-  }
-
-  async deleteAlumniRequest(id: string): Promise<boolean> {
-    return this.alumniRequests.delete(id);
-  }
-
-  async getAlumniRequests(): Promise<AlumniRequest[]> {
-    return Array.from(this.alumniRequests.values());
-  }
-
-  async getAlumniBadges(): Promise<AlumniBadge[]> {
-    return Array.from(this.alumniBadges.values());
-  }
-
-
-
-  async getYearbookPages(yearbookId: string): Promise<YearbookPage[]> {
+ {
     return Array.from(this.yearbookPages.values()).filter(
       (page) => page.yearbookId === yearbookId
     ).sort((a, b) => a.pageNumber - b.pageNumber);
@@ -1089,48 +906,7 @@ export class MemStorage implements IStorage {
     return updatedPage;
   }
 
-  async createAlumniRequest(insertRequest: InsertAlumniRequest): Promise<AlumniRequest> {
-    const id = randomUUID();
-    const request: AlumniRequest = {
-      ...insertRequest,
-      id,
-      status: insertRequest.status || "pending",
-      reviewedBy: insertRequest.reviewedBy || null,
-      reviewedAt: null,
-      reviewNotes: insertRequest.reviewNotes || null,
-      postHeld: insertRequest.postHeld || null,
-      studentName: insertRequest.studentName || null,
-      studentAdmissionYear: insertRequest.studentAdmissionYear || null,
-      educationLevel: insertRequest.educationLevel || "secondary",
-      additionalInfo: insertRequest.additionalInfo || null,
-      createdAt: new Date(),
-    };
-    this.alumniRequests.set(id, request);
-    return request;
-  }
-
-  async updateAlumniRequestStatus(
-    requestId: string, 
-    status: string, 
-    reviewedBy: string, 
-    reviewNotes?: string
-  ): Promise<AlumniRequest | undefined> {
-    const request = this.alumniRequests.get(requestId);
-    if (!request) return undefined;
-
-    const updatedRequest: AlumniRequest = {
-      ...request,
-      status,
-      reviewedBy,
-      reviewedAt: new Date(),
-      reviewNotes: reviewNotes || null,
-    };
-    
-    this.alumniRequests.set(requestId, updatedRequest);
-    return updatedRequest;
-  }
-
-  async getNotificationsByUser(userId: string): Promise<Notification[]> {
+ {
     return Array.from(this.notifications.values())
       .filter((notification) => notification.userId === userId)
       .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
@@ -1690,15 +1466,7 @@ export class MemStorage implements IStorage {
     return Array.from(this.schools.values());
   }
 
-  async getAllAlumniBadges(): Promise<AlumniBadge[]> {
-    return Array.from(this.alumniBadges.values());
-  }
-
-  async getAllAlumniRequests(): Promise<AlumniRequest[]> {
-    return Array.from(this.alumniRequests.values());
-  }
-
-  // School gallery image operations (stub implementations - not used since we use DatabaseStorage)
+ (stub implementations - not used since we use DatabaseStorage)
   async getSchoolGalleryImages(schoolId: string): Promise<SchoolGalleryImage[]> {
     return [];
   }
@@ -2695,19 +2463,7 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async createAlumniRequestBlock(block: InsertAlumniRequestBlock): Promise<AlumniRequestBlock> {
-    return this.memStorage.createAlumniRequestBlock(block);
-  }
-
-  async getAlumniRequestBlocks(userId: string, schoolId: string): Promise<AlumniRequestBlock[]> {
-    return this.memStorage.getAlumniRequestBlocks(userId, schoolId);
-  }
-
-  async getAlumniRequests(): Promise<AlumniRequest[]> {
-    return await db.select().from(alumniRequests);
-  }
-
-  async getYearbookPages(yearbookId: string): Promise<YearbookPage[]> {
+ {
     // Query database first for pages stored in database
     const result = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbookId));
     if (result.length > 0) {
@@ -2913,124 +2669,7 @@ export class DatabaseStorage implements IStorage {
     return result.length;
   }
 
-  // Notify verified alumni when upload code is created
-  async notifyAlumniOfUploadCode(
-    schoolId: string, 
-    graduationYear: string, 
-    uploadCode: string, 
-    expiresAt: Date,
-    linkId: string
-  ): Promise<number> {
-    try {
-      // Get school info
-      const school = await db.select().from(schools).where(eq(schools.id, schoolId)).limit(1);
-      if (!school[0]) return 0;
 
-      // Get all verified alumni for this school (all graduation years)
-      const verifiedAlumni = await db
-        .select()
-        .from(alumniBadges)
-        .where(
-          and(
-            eq(alumniBadges.school, school[0].name),
-            eq(alumniBadges.status, 'verified')
-          )
-        );
-
-      if (verifiedAlumni.length === 0) return 0;
-
-      // Create notification for each verified alumni
-      const notifications: InsertNotification[] = verifiedAlumni.map(alumni => ({
-        userId: alumni.userId,
-        type: 'upload_code_created',
-        title: `Upload Code from ${school[0].name}`,
-        message: `Graduation ${graduationYear} — ${uploadCode}`,
-        isRead: false,
-        relatedId: linkId,
-        link: '/alumni/uploads',
-        uploadCode: uploadCode,
-        expiresAt: expiresAt
-      }));
-
-      // Bulk insert notifications using memory storage (which handles both DB and mem)
-      for (const notification of notifications) {
-        await this.createNotification(notification);
-      }
-
-      return notifications.length;
-    } catch (error) {
-      console.error('Error notifying alumni of upload code:', error);
-      return 0;
-    }
-  }
-
-  // Delete upload-code notifications from PostgreSQL when their link is removed.
-  async deleteUploadCodeNotifications(linkId: string): Promise<number> {
-    const deleted = await db.delete(notifications)
-      .where(and(
-        eq(notifications.relatedId, linkId),
-        eq(notifications.type, 'upload_code_created')
-      ))
-      .returning({ id: notifications.id });
-
-    return deleted.length;
-  }
-
-  async createYearbookPage(page: InsertYearbookPage): Promise<YearbookPage> {
-    const result = await db.insert(yearbookPages).values(page).returning();
-    return result[0];
-  }
-
-  async getYearbookPageById(pageId: string): Promise<YearbookPage | undefined> {
-    const result = await db.select().from(yearbookPages).where(eq(yearbookPages.id, pageId)).limit(1);
-    return result[0];
-  }
-
-  async getPagesByBatchId(batchId: string): Promise<YearbookPage[]> {
-    const result = await db.select().from(yearbookPages).where(eq(yearbookPages.pdfUploadBatchId, batchId));
-    return result;
-  }
-
-  async deleteYearbookPage(pageId: string): Promise<boolean> {
-    const result = await db.delete(yearbookPages).where(eq(yearbookPages.id, pageId)).returning();
-    return result.length > 0;
-  }
-
-  async getNextPageNumber(yearbookId: string): Promise<number> {
-    const pages = await db.select().from(yearbookPages).where(
-      and(eq(yearbookPages.yearbookId, yearbookId), eq(yearbookPages.pageType, "content"))
-    );
-    const maxPageNumber = pages.length > 0 ? Math.max(...pages.map(p => p.pageNumber)) : 0;
-    return maxPageNumber + 1;
-  }
-
-  async updateYearbookPageOrder(pageId: string, newPageNumber: number): Promise<YearbookPage | undefined> {
-    const result = await db.update(yearbookPages)
-      .set({ pageNumber: newPageNumber })
-      .where(eq(yearbookPages.id, pageId))
-      .returning();
-    return result[0];
-  }
-
-  async createTableOfContentsItem(insertItem: InsertTableOfContents): Promise<TableOfContentsItem> {
-    const result = await db.insert(tableOfContents).values(insertItem).returning();
-    return result[0];
-  }
-
-  async updateTableOfContentsItem(tocId: string, updates: Partial<TableOfContentsItem>): Promise<TableOfContentsItem | undefined> {
-    const result = await db.update(tableOfContents)
-      .set(updates)
-      .where(eq(tableOfContents.id, tocId))
-      .returning();
-    return result[0];
-  }
-
-  async deleteTableOfContentsItem(tocId: string): Promise<boolean> {
-    const result = await db.delete(tableOfContents).where(eq(tableOfContents.id, tocId)).returning();
-    return result.length > 0;
-  }
-
-  // Super Admin methods
   async getAllUsers(): Promise<User[]> {
     return await db.select().from(users);
   }
