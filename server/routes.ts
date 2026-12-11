@@ -1510,6 +1510,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
+  app.get("/api/community-groups/discover", requireAuth, async (req: any, res) => {
+    try {
+      const [availableGroups, existingMemberships] = await Promise.all([
+        db.select().from(communityGroups).where(eq(communityGroups.approvalStatus, "approved")),
+        db.select().from(communityGroupMemberships)
+          .where(eq(communityGroupMemberships.userId, req.user.id)),
+      ]);
+      const existingGroupIds = new Set(existingMemberships.map((item: any) => item.groupId));
+      const discoverable = availableGroups.filter((group: any) =>
+        group.visibility !== "private" && !existingGroupIds.has(group.id)
+      );
+      res.json({ groups: discoverable });
+    } catch (error) {
+      console.error("Error discovering community groups:", error);
+      res.status(500).json({ message: "Could not discover community groups" });
+    }
+  });
+
   app.post("/api/community-groups/:groupId/membership-request", requireAuth, async (req: any, res) => {
     try {
       const { groupId } = req.params;
