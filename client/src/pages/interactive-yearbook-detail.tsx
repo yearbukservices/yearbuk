@@ -254,7 +254,7 @@ export default function InteractiveYearbookDetailPage() {
             <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
               <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><CalendarDays className="h-5 w-5" />Add a shared event</h2>
               <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); eventMutation.mutate(); }}>
-                <input required value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="Event title" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
+                <input required maxLength={160} value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="Event title" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
                 <input type="datetime-local" value={eventDate} onChange={(event) => setEventDate(event.target.value)} className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white" />
                 <input value={eventLocation} onChange={(event) => setEventLocation(event.target.value)} placeholder="Location" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
                 <textarea value={eventDescription} onChange={(event) => setEventDescription(event.target.value)} rows={2} placeholder="Event details" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
@@ -265,7 +265,7 @@ export default function InteractiveYearbookDetailPage() {
             <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
               <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><ImagePlus className="h-5 w-5" />Share a memory</h2>
               <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); memoryMutation.mutate(); }}>
-                <input required value={memoryTitle} onChange={(event) => setMemoryTitle(event.target.value)} placeholder="Memory title" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
+                <input required maxLength={160} value={memoryTitle} onChange={(event) => setMemoryTitle(event.target.value)} placeholder="Memory title" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
                 <textarea value={memoryDescription} onChange={(event) => setMemoryDescription(event.target.value)} rows={2} placeholder="Tell the story behind the photo" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
                 <input type="date" value={memoryDate} onChange={(event) => setMemoryDate(event.target.value)} className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white" />
                 <input required type="file" accept="image/*" onChange={(event) => setMemoryFile(event.target.files?.[0] || null)} className="w-full text-sm text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-white" />
