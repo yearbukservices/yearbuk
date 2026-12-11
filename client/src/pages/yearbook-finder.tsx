@@ -20,8 +20,9 @@ export default function YearbookFinder() {
   const [user, setUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSchoolId, setSelectedSchoolId] = useState("");
+  const [selectedEducationLevel, setSelectedEducationLevel] = useState<"primary" | "secondary">("secondary");
   const [showCartPopup, setShowCartPopup] = useState(false);
-  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number} | null>(null);
+  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number, educationLevel: "primary" | "secondary"} | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -57,6 +58,11 @@ export default function YearbookFinder() {
     queryKey: ["/api/schools", selectedSchoolId],
     enabled: !!selectedSchoolId,
   });
+
+  useEffect(() => {
+    const levels = selectedSchool?.educationLevels?.length ? selectedSchool.educationLevels : ["secondary"];
+    if (!levels.includes(selectedEducationLevel)) setSelectedEducationLevel(levels[0] || "secondary");
+  }, [selectedSchool?.id, selectedSchool?.educationLevels?.join(","), selectedEducationLevel]);
 
   const accountStatus = alumniBadges.length > 0 ? "Alumni" : "Viewer";
 
@@ -125,7 +131,7 @@ export default function YearbookFinder() {
     const year = endYear - i;
     
     // Check if this year has been published by the school
-    const publishedYearbook = publishedYearbooks.find((p: any) => p.year === year && p.isPublished);
+    const publishedYearbook = publishedYearbooks.find((p: any) => p.year === year && p.isPublished && (p.educationLevel || "secondary") === selectedEducationLevel);
     const isPublished = !!publishedYearbook;
     const isFree = BETA_VERSION || publishedYearbook?.isFree || false;
     
@@ -134,7 +140,7 @@ export default function YearbookFinder() {
     const frontCoverUrl = publishedYearbook?.frontCoverUrl || null;
     
     // Check if this year has been purchased by this viewer for this school
-    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === year && p.schoolId === selectedSchoolId);
+    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === year && p.schoolId === selectedSchoolId && (p.educationLevel || "secondary") === selectedEducationLevel);
     const viewerPurchased = !!viewerYearPurchase?.purchased;
     
     // Access logic: yearbook is accessible if it's published AND (it's free OR viewer purchased it)
@@ -239,7 +245,8 @@ export default function YearbookFinder() {
       // Show cart popup instead of direct payment
       setSelectedYearForCart({
         year: yearData.year.toString(),
-        price: yearData.price
+        price: yearData.price,
+        educationLevel: selectedEducationLevel
       });
       setShowCartPopup(true);
       return;
@@ -256,8 +263,10 @@ export default function YearbookFinder() {
     }
     
     // Include school parameter if available
-    const schoolParam = selectedSchoolId ? `?school=${selectedSchoolId}` : '';
-    setLocation(`/waibuk/${yearData.year}${schoolParam}`);
+    const query = new URLSearchParams();
+    if (selectedSchoolId) query.set("school", selectedSchoolId);
+    query.set("educationLevel", selectedEducationLevel);
+    setLocation(`/waibuk/${yearData.year}?${query.toString()}`);
   };
 
   const handleAddToCart = async () => {
@@ -268,6 +277,7 @@ export default function YearbookFinder() {
         userId: user.id,
         schoolId: selectedSchoolId,
         year: parseInt(selectedYearForCart.year),
+        educationLevel: selectedYearForCart.educationLevel,
         price: selectedYearForCart.price.toString()
       };
       
@@ -553,6 +563,16 @@ export default function YearbookFinder() {
             </div>
           )}
 
+          {selectedSchool?.educationLevels?.length > 1 && (
+            <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Yearbook education level">
+              {selectedSchool.educationLevels.map((level) => (
+                <Button key={level} type="button" size="sm" variant={selectedEducationLevel === level ? "default" : "outline"} onClick={() => setSelectedEducationLevel(level)} aria-pressed={selectedEducationLevel === level}>
+                  {level === "primary" ? "Primary Yearbooks" : "Secondary Yearbooks"}
+                </Button>
+              ))}
+            </div>
+          )}
+
           {/* Alumni Graduation Info */}
           {accountStatus === "Alumni" && alumniInfo && (
             <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-2 mt-2 sm:mt-3 text-green-700">
@@ -777,7 +797,7 @@ export default function YearbookFinder() {
             <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg w-full max-w-md p-6">
               <div className="text-center">
                 <h3 className="text-lg font-semibold text-white mb-2">
-                  {selectedSchool?.name} - {selectedYearForCart.year} Academic Yearbook
+                  {selectedSchool?.name} - {selectedYearForCart.year} {selectedYearForCart.educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook
                 </h3>
                 <p className="text-gray-50 mb-4">
                   Yearbook Price: <span className="font-semibold text-blue-600">{formatPrice(convertPrice(selectedYearForCart.price))}</span>
