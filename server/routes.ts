@@ -1546,7 +1546,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           approvalStatus: "approved",
           approvedBy: school.approvedBy || null,
           approvedAt: school.approvedAt || new Date(),
-          createdBy: school.createdBy || req.user.id,
+          createdBy: req.user.id,
         });
         await db.update(schools).set({ organizationId }).where(eq(schools.id, school.id));
         [organization] = await db.select().from(organizations)
