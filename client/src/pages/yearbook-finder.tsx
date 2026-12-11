@@ -565,7 +565,7 @@ export default function YearbookFinder() {
 
           {selectedSchool?.educationLevels?.length > 1 && (
             <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Yearbook education level">
-              {selectedSchool.educationLevels.map((level) => (
+              {selectedSchool?.educationLevels?.map((level) => (
                 <Button key={level} type="button" size="sm" variant={selectedEducationLevel === level ? "default" : "outline"} onClick={() => setSelectedEducationLevel(level)} aria-pressed={selectedEducationLevel === level}>
                   {level === "primary" ? "Primary Yearbooks" : "Secondary Yearbooks"}
                 </Button>
