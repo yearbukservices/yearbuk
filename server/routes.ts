@@ -9,7 +9,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { storage } from "./storage";
 import { insertUserSchema, insertSchoolSchema, insertMemorySchema, insertPublicUploadLinkSchema, insertSchoolGalleryImageSchema, insertRecentSearchSchema, passwordResetTokens, users, schools, organizations, organizationMemberships, yearbooks, yearbookPages, tableOfContents } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import crypto from "crypto";
 
 // Database connection for direct queries
@@ -238,9 +238,11 @@ const hasSchoolManagementAccess = async (
   const memberships = await db.select({ role: organizationMemberships.role })
     .from(organizationMemberships)
     .innerJoin(schools, eq(schools.organizationId, organizationMemberships.organizationId))
-    .where(eq(schools.id, schoolId))
-    .where(eq(organizationMemberships.userId, user.id))
-    .where(eq(organizationMemberships.status, "active"));
+    .where(and(
+      eq(schools.id, schoolId),
+      eq(organizationMemberships.userId, user.id),
+      eq(organizationMemberships.status, "active")
+    ));
   return memberships.some((membership: any) => allowedRoles.includes(membership.role));
 };
 
@@ -1120,8 +1122,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .from(organizationMemberships)
         .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
         .innerJoin(schools, eq(schools.organizationId, organizations.id))
-        .where(eq(organizationMemberships.userId, req.user.id))
-        .where(eq(organizationMemberships.status, "active"));
+        .where(and(
+          eq(organizationMemberships.userId, req.user.id),
+          eq(organizationMemberships.status, "active")
+        ));
 
       const manageable = contexts.filter((item: any) =>
         ["owner", "admin", "yearbook_manager"].includes(item.role)
@@ -2745,8 +2749,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const memberships = await db.select({ schoolId: schools.id })
           .from(organizationMemberships)
           .innerJoin(schools, eq(schools.organizationId, organizationMemberships.organizationId))
-          .where(eq(organizationMemberships.userId, req.params.id))
-          .where(eq(organizationMemberships.status, "active"));
+          .where(and(
+            eq(organizationMemberships.userId, req.params.id),
+            eq(organizationMemberships.status, "active")
+          ));
         const manageable = memberships[0];
         if (manageable) school = await storage.getSchoolById(manageable.schoolId);
       }
