@@ -22,6 +22,7 @@ import EmailVerificationPage from "@/pages/email-verification";
 import PendingApprovalPage from "@/pages/pending-approval";
 import ResetPasswordPage from "@/pages/reset-password";
 import UnifiedDashboard from "@/pages/unified-dashboard";
+import InteractiveYearbookDetailPage from "@/pages/interactive-yearbook-detail";
 import SuperAdminDashboard from "@/pages/super-admin-dashboard";
 import SuperAdmin from "@/pages/super-admin";
 import YearbookManage from "@/pages/yearbook-manage";
@@ -223,6 +224,7 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
+      <Route path="/interactive-yearbooks/:yearbookId" component={InteractiveYearbookDetailPage} />
       <Route path="/interactive-yearbooks">
         <RootRedirect>
           <UnifiedDashboard />
