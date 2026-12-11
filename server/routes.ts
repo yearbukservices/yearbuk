@@ -1754,6 +1754,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
 
+
+  app.patch("/api/interactive-yearbooks/:yearbookId/publish", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Interactive yearbook not found" });
+      if (!access.isManager) return res.status(403).json({ message: "Yearbook manager access required" });
+      const status = req.body?.status;
+      if (!["draft", "published", "archived"].includes(status)) {
+        return res.status(400).json({ message: "Status must be draft, published or archived" });
+      }
+      const [updatedYearbook] = await db.update(interactiveYearbooks)
+        .set({
+          status,
+          publishedAt: status === "published" ? new Date() : null,
+        })
+        .where(eq(interactiveYearbooks.id, access.yearbook.id))
+        .returning();
+      res.json({ yearbook: updatedYearbook });
+    } catch (error) {
+      console.error("Error updating interactive yearbook publication:", error);
+      res.status(500).json({ message: "Could not update yearbook publication" });
+    }
+  });
+
   app.get("/api/interactive-yearbooks/:yearbookId", requireAuth, async (req: any, res) => {
     try {
       const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
