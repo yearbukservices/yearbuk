@@ -297,18 +297,17 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
 
   const unreadNotificationCount = notifications.filter(n => !n.isRead).length;
 
-  // Determine account status for viewer accounts
+  // All non-organization human accounts use the unified User identity.
   const getAccountStatus = () => {
-    if (!user) return null;
-    if (user.userType !== 'viewer') return null;
-    
-    const verifiedBadges = alumniBadges.filter(badge => badge.status === 'verified');
-    const totalBadges = alumniBadges.length;
-    
+    if (!user || userType === "school" || user.userType === "super_admin" || user.role === "super_admin") {
+      return null;
+    }
+
+    const verifiedBadges = alumniBadges.filter(badge => badge.status === "verified");
     if (verifiedBadges.length > 0) {
       return `Alumni (${verifiedBadges.length})`;
     }
-    return 'Viewer';
+    return "User";
   };
   
   const accountStatus = getAccountStatus();
