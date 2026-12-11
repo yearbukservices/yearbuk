@@ -349,8 +349,11 @@ const hasSchoolManagementAccess = async (
   const school = await storage.getSchoolById(schoolId);
   if (!school) return false;
   // Retain a narrow fallback only for pre-migration schools that have no canonical Organization yet.
+  // The original school administrator identity remains a valid manager for
+  // its linked school during the staged organization-account transition.
+  if (user.userType === "school" && user.schoolId === schoolId) return true;
   if (!school.organizationId) {
-    return user.userType === "school" && user.schoolId === schoolId;
+    return false;
   }
 
   const memberships = await db.select({ role: organizationMemberships.role })
@@ -1422,7 +1425,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // administration is being migrated to organization memberships.
     const [school] = await db.select({ id: schools.id }).from(schools)
       .where(eq(schools.organizationId, organizationId)).limit(1);
-    return school ? hasSchoolManagementAccess({ id: userId }, school.id) : false;
+    const managerUser = await storage.getUserById(userId);
+    return school && managerUser ? hasSchoolManagementAccess(managerUser, school.id) : false;
   };
 
   app.post("/api/organizations/:organizationId/affiliation-requests", requireAuth, async (req: any, res) => {
