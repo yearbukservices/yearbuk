@@ -401,6 +401,7 @@ export const notifications = pgTable("notifications", {
 export const yearPurchases = pgTable("year_purchases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   year: integer("year").notNull(), // e.g., 2024
   purchased: boolean("purchased").default(false),
   purchaseDate: timestamp("purchase_date"),
