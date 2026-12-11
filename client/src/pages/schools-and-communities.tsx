@@ -67,11 +67,19 @@ export default function SchoolsAndCommunitiesPage() {
       },
     });
 
-  const activeAffiliations = affiliationData.affiliations.filter(
-    ({ affiliation }) => affiliation.status === "active"
+  // Normalize API payloads before array operations. Older or malformed responses
+  // may return an object/null where this page expects a list.
+  const schoolRecords = Array.isArray(schools) ? schools : [];
+  const affiliationRecords = Array.isArray(affiliationData?.affiliations)
+    ? affiliationData.affiliations
+    : [];
+  const alumniRecords = Array.isArray(alumniData?.alumni) ? alumniData.alumni : [];
+
+  const activeAffiliations = affiliationRecords.filter(
+    ({ affiliation }) => affiliation?.status === "active"
   );
   const affiliationBadges = activeAffiliations.map(({ affiliation, organization }) => {
-    const school = schools.find((item) =>
+    const school = schoolRecords.find((item) =>
       item.organizationId === organization.id || item.name.toLowerCase() === organization.name.toLowerCase()
     );
     const isStudent = affiliation.relationshipType === "student";
@@ -94,7 +102,7 @@ export default function SchoolsAndCommunitiesPage() {
   const affiliatedOrganizationIds = new Set(
     activeAffiliations.map(({ affiliation }) => affiliation.organizationId)
   );
-  const affiliatedSchools = schools.filter((school) =>
+  const affiliatedSchools = schoolRecords.filter((school) =>
     Boolean(school.organizationId && affiliatedOrganizationIds.has(school.organizationId)) ||
     activeAffiliations.some(({ organization }) =>
       organization.name.trim().toLowerCase() === school.name.trim().toLowerCase()
@@ -113,7 +121,7 @@ export default function SchoolsAndCommunitiesPage() {
 
   const matchingAlumni = useMemo(() => {
     const q = alumniSearch.trim().toLowerCase();
-    return alumniData.alumni.filter((person) => {
+    return alumniRecords.filter((person) => {
       const matchesSearch = !q ||
         person.fullName.toLowerCase().includes(q) ||
         person.username.toLowerCase().includes(q);
@@ -124,14 +132,14 @@ export default function SchoolsAndCommunitiesPage() {
         : (!graduationYearFilter || String(person.graduationYear ?? "") === graduationYearFilter);
       return matchesSearch && matchesAdmissionYear && matchesGraduationYear;
     });
-  }, [alumniData.alumni, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
+  }, [alumniRecords, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
 
   const admissionYears = useMemo(() =>
-    [...new Set(alumniData.alumni.map((person) => person.admissionYear).filter((year): year is number => year != null))]
+    [...new Set(alumniRecords.map((person) => person.admissionYear).filter((year): year is number => year != null))]
       .sort((a, b) => b - a),
   [alumniData.alumni]);
   const graduationYears = useMemo(() =>
-    [...new Set(alumniData.alumni.map((person) => person.graduationYear).filter((year): year is number => year != null))]
+    [...new Set(alumniRecords.map((person) => person.graduationYear).filter((year): year is number => year != null))]
       .sort((a, b) => b - a),
   [alumniData.alumni]);
 
