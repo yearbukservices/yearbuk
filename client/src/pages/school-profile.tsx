@@ -25,10 +25,12 @@ interface SchoolProfile {
     country: string;
     yearFounded: number;
     website: string | null;
+    educationLevels?: Array<"primary" | "secondary">;
   };
   yearbooks: Array<{
     id: string;
     year: number;
+    educationLevel: "primary" | "secondary";
     title: string;
     frontCoverUrl: string | null;
     isFree: boolean;
@@ -325,7 +327,9 @@ export default function SchoolProfile() {
                         <h3 className="font-semibold text-lg mb-1 text-white" data-testid={`text-yearbook-title-${yearbook.year}`}>
                           {yearbook.title}
                         </h3>
-                        <p className="text-sm text-blue-100 mb-2">Year: {yearbook.year}</p>
+                        <p className="text-sm text-blue-100 mb-2">
+                          {yearbook.educationLevel === "primary" ? "Primary" : "Secondary"} · Year: {yearbook.year}
+                        </p>
                         <div className="flex items-center gap-2">
                           {yearbook.isFree ? (
                             <Badge variant="secondary" className="bg-green-500/60 backdrop-blur-lg border border-green-400/30 text-white" data-testid={`badge-free-${yearbook.year}`}>
