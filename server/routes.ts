@@ -1614,31 +1614,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const levels = Array.isArray(school.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
         if (!levels.includes(educationLevel)) return res.status(400).json({ message: "This school does not offer that education level" });
       }
-      const [existing] = await db.select().from(organizationAffiliations).where(and(
-        eq(organizationAffiliations.organizationId, organizationId),
-        eq(organizationAffiliations.userId, userId),
-        eq(organizationAffiliations.relationshipType, relationshipType),
-        eq(organizationAffiliations.status, "active")
-      )).limit(1);
-      if (existing) return res.status(409).json({ message: "This person already has this active school affiliation" });
-      if (relationshipType === "student") {
-        const [otherStudent] = await db.select().from(organizationAffiliations).where(and(
+      const affiliation = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`);
+        const [existing] = await tx.select().from(organizationAffiliations).where(and(
+          eq(organizationAffiliations.organizationId, organizationId),
           eq(organizationAffiliations.userId, userId),
-          eq(organizationAffiliations.relationshipType, "student"),
+          eq(organizationAffiliations.relationshipType, relationshipType),
           eq(organizationAffiliations.status, "active")
         )).limit(1);
-        if (otherStudent) return res.status(409).json({ message: "This person is already an active student at another school. They must apply to the new school and receive approval before their current school record can move to Alumni." });
-      }
-      const [affiliation] = await db.insert(organizationAffiliations).values({
-        organizationId, userId, relationshipType, educationLevel: educationLevel || null,
-        admissionYear: admissionYear ?? null,
-        graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
-        expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
-        didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
-        currentClass: currentClass || null,
-        customDetails: customDetails && typeof customDetails === "object" && !Array.isArray(customDetails) ? customDetails : {},
-        status: "active", verifiedBy: req.user.id, verifiedAt: new Date(),
-      }).returning();
+        if (existing) throw new Error("This person already has this active school affiliation");
+        if (relationshipType === "student") {
+          const [otherStudent] = await tx.select().from(organizationAffiliations).where(and(
+            eq(organizationAffiliations.userId, userId),
+            eq(organizationAffiliations.relationshipType, "student"),
+            eq(organizationAffiliations.status, "active")
+          )).limit(1);
+          if (otherStudent) throw new Error("This person is already an active student at another school. They must apply to the new school and receive approval before their current school record can move to Alumni.");
+        }
+        const [created] = await tx.insert(organizationAffiliations).values({
+          organizationId, userId, relationshipType, educationLevel: educationLevel || null,
+          admissionYear: admissionYear ?? null,
+          graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
+          expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
+          didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
+          currentClass: currentClass || null,
+          customDetails: customDetails && typeof customDetails === "object" && !Array.isArray(customDetails) ? customDetails : {},
+          status: "active", verifiedBy: req.user.id, verifiedAt: new Date(),
+        }).returning();
+        return created;
+      });
       await storage.createNotification({
         userId, type: "affiliation_added", title: "School affiliation added",
         message: `Your school affiliation as ${relationshipType} has been added by the school.`,
