@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -24,7 +25,21 @@ type Person = { id: string; username: string; fullName: string; email?: string |
 export default function SchoolAffiliations({ organizationId, initialSection = "alumni" }: { organizationId?: string; initialSection?: Relationship }) {
   const { toast } = useToast();
   const [section, setSection] = useState<Relationship>(initialSection);
+  const [inviteSearch, setInviteSearch] = useState("");
+  const [invitee, setInvitee] = useState<Person | null>(null);
+  const [inviteLevel, setInviteLevel] = useState<"primary" | "secondary">("secondary");
+  const [inviteAdmission, setInviteAdmission] = useState("");
+  const [inviteGraduation, setInviteGraduation] = useState("");
   const auth = () => ({ Authorization: `Bearer ${JSON.parse(localStorage.getItem("user") || "{}").id || ""}` });
+  const { data: inviteResults = [] } = useQuery<Person[]>({
+    queryKey: ["/api/search", inviteSearch],
+    enabled: inviteSearch.trim().length >= 2 && !invitee,
+    queryFn: async () => {
+      const response = await fetch(`/api/search?q=${encodeURIComponent(inviteSearch)}`);
+      if (!response.ok) throw new Error("User search failed");
+      return response.json();
+    },
+  });
   const { data, isLoading } = useQuery<{ requests: Array<{ request: AffiliationRequest; user: Person }> }>({
     queryKey: ["/api/organizations", organizationId, "affiliation-requests"],
     enabled: !!organizationId,
@@ -53,6 +68,23 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       toast({ title: "Request updated" });
     },
     onError: (error: Error) => toast({ title: "Could not update request", description: error.message, variant: "destructive" }),
+  });
+  const invite = useMutation({
+    mutationFn: async () => {
+      if (!invitee) throw new Error("Select a user first");
+      return apiRequest("POST", `/api/organizations/${organizationId}/affiliation-invitations`, {
+        userId: invitee.id, relationshipType: section, educationLevel: inviteLevel,
+        admissionYear: inviteAdmission ? Number(inviteAdmission) : null,
+        graduationYear: section === "alumni" && inviteGraduation ? Number(inviteGraduation) : null,
+        expectedGraduationYear: section === "student" && inviteGraduation ? Number(inviteGraduation) : null,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliation-requests"] });
+      setInvitee(null); setInviteSearch(""); setInviteAdmission(""); setInviteGraduation("");
+      toast({ title: "Invitation sent" });
+    },
+    onError: (error: Error) => toast({ title: "Could not send invitation", description: error.message, variant: "destructive" }),
   });
   const remove = useMutation({
     mutationFn: async (id: string) => apiRequest("DELETE", `/api/organizations/${organizationId}/affiliations/${id}`),
@@ -83,6 +115,18 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Active {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{active.length}</CardContent></Card>
       <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Pending invitations</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{pendingInvites.length}</CardContent></Card>
     </div>
+    <Card>
+      <CardHeader><CardTitle>Invite a {section === "alumni" ? "former student" : "current student"}</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        {invitee ? <div className="flex items-center justify-between rounded-md border p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-muted-foreground">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)}>Change</Button></div> : <div className="space-y-2"><Input value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{inviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-md border p-2 text-left hover:bg-muted"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-muted-foreground">@{person.username}</span></button>)}</div>}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1"><Label>Education level</Label><select className="h-10 w-full rounded-md border bg-background px-3" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}><option value="primary">Primary</option><option value="secondary">Secondary</option></select></div>
+          <div className="space-y-1"><Label>Admission year</Label><Input type="number" value={inviteAdmission} onChange={event => setInviteAdmission(event.target.value)} placeholder="Optional"/></div>
+          <div className="space-y-1"><Label>{section === "alumni" ? "Graduation year" : "Expected graduation"}</Label><Input type="number" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)} placeholder="Optional"/></div>
+        </div>
+        <Button onClick={() => invite.mutate()} disabled={!invitee || invite.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Send invitation</Button>
+      </CardContent>
+    </Card>
     <Card>
       <CardHeader><CardTitle className="flex items-center gap-2"><Clock className="h-5 w-5"/>Applications to review</CardTitle></CardHeader>
       <CardContent className="space-y-3">
