@@ -128,7 +128,7 @@ export default function Cart() {
   
   const accountStatus = !user || !user.userType ? "Unknown" : user.userType.toLowerCase() === "school" ? "School Admin" : user.userType.toLowerCase() === "super_admin" ? "Super Admin" : "User";
 
- with optimistic updates
+  // Cart mutations use optimistic updates.
   const removeItemMutation = useMutation({
     mutationFn: async (cartItemId: string) => {
       await apiRequest("DELETE", `/api/cart/${cartItemId}`);
