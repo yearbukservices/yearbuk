@@ -297,19 +297,24 @@ export default function ViewerSettings() {
   const verifiedAlumniBadges = alumniBadges.filter((badge: any) => badge.status === "verified");
 
   const getAccountStatus = () => {
-    if (!user || !user.userType) return "Unknown";
+    if (!user) return "Unknown";
+    if (user.role === "super_admin" || user.userType?.toLowerCase() === "super_admin") {
+      return "Super Admin";
+    }
 
-    switch (user.userType.toLowerCase()) {
+    switch (user.userType?.toLowerCase()) {
       case "student":
         return "Student";
       case "viewer":
         return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "Viewer";
+      case "user":
+        return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User";
       case "school":
         return "School Admin";
-      case "super_admin":
-        return "Super Admin";
       default:
-        return "Unknown";
+        return user.role === "user"
+          ? (verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User")
+          : "Unknown";
     }
   };
 
@@ -1359,7 +1364,7 @@ export default function ViewerSettings() {
               <Shield className="h-5 w-5 mr-2 text-green-400" />
               Password &amp; Security
             </CardTitle>
-            <p className="text-sm text-white/70 mt-2">Manage your password and review the security state of your viewer account.</p>
+            <p className="text-sm text-white/70 mt-2">Manage your password and review the security state of your Yearbuk account.</p>
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
             {/* Security overview */}
@@ -2007,7 +2012,7 @@ export default function ViewerSettings() {
             <DialogDescription className="text-white/70">
               {deleteStep === "warning"
                 ? "This cannot be undone. Your profile, memories, badges, saved activity, and account access will be removed."
-                : "Enter your current password to permanently delete this viewer account."}
+                : "Enter your current password to permanently delete your Yearbuk account."}
             </DialogDescription>
           </DialogHeader>
 
