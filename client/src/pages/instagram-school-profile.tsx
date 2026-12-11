@@ -282,7 +282,10 @@ export default function InstagramSchoolProfile({
     try {
       const response = await fetch(`/api/users/${user.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.id}`,
+        },
         body: JSON.stringify({ phoneNumber: editingPhoneNumber }),
       });
       
@@ -309,7 +312,10 @@ export default function InstagramSchoolProfile({
     try {
       const response = await fetch(`/api/users/${user.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.id}`,
+        },
         body: JSON.stringify({ showPhoneToAlumni: checked }),
       });
       
