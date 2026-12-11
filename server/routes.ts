@@ -224,6 +224,13 @@ const requireAuth = async (req: any, res: any, next: any) => {
   }
 };
 
+const isPlatformSuperAdmin = (user: any): boolean =>
+  Boolean(user && (user.userType === "super_admin" || user.role === "super_admin"));
+
+const isRegularUserAccount = (user: any): boolean =>
+  Boolean(user && user.userType !== "school" && !isPlatformSuperAdmin(user) &&
+    user.userType !== "deleted" && user.role !== "deleted");
+
 // Organization membership is the authority for organization-level dashboard access.
 // Legacy school administrators remain supported while schoolId-based features are migrated.
 const hasSchoolManagementAccess = async (
@@ -232,7 +239,7 @@ const hasSchoolManagementAccess = async (
   allowedRoles: string[] = ["owner", "admin", "yearbook_manager"]
 ): Promise<boolean> => {
   if (!user || !schoolId) return false;
-  if (user.userType === "super_admin" || user.role === "super_admin") return true;
+  if (isPlatformSuperAdmin(user)) return true;
 
   const school = await storage.getSchoolById(schoolId);
   if (!school) return false;
@@ -282,7 +289,7 @@ const canAccessYearbook = async (
   }
 
   // All non-admin Users use the existing purchase entitlement model.
-  if (user.userType !== 'school' && user.userType !== 'super_admin') {
+  if (user.userType !== "school" && !isPlatformSuperAdmin(user)) {
     return storage.checkUserYearbookAccess(user.id, schoolId, year);
   }
 
@@ -549,8 +556,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid credentials" });
       }
       
-      // Check email verification status for viewers
-      if (user.userType === "viewer" && !user.isEmailVerified) {
+      // Every regular User account must verify its email before signing in.
+      // School registration retains its separate school-email approval flow.
+      if (isRegularUserAccount(user) && !user.isEmailVerified) {
         await trackLoginActivity(req, user.id, 'failed', 'Email not verified');
         return res.status(403).json({ 
           message: "Please verify your email before logging in.",
@@ -8045,7 +8053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           }
         }
-      } else if (user.userType === "viewer" || user.userType === "super_admin") {
+      } else if (isRegularUserAccount(user) || isPlatformSuperAdmin(user)) {
         const allSchools = await storage.getSchools();
         outerLoop: for (const school of allSchools) {
           const schoolYearbooks = await storage.getYearbooksBySchool(school.id);
@@ -8075,7 +8083,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Super admins can access all content
-      if (user.userType === "super_admin") {
+      if (isPlatformSuperAdmin(user)) {
         console.log(`✅ Super admin access granted for ${user.email}`);
         res.sendFile(resolvedPath);
         return;
@@ -8088,8 +8096,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      // Viewers must have purchased the yearbook
-      if (user.userType === "viewer") {
+      // Regular Users must have purchased the yearbook
+      if (isRegularUserAccount(user)) {
         const purchases = await storage.getAllViewerYearPurchases(userId);
         const hasPurchased = purchases.some(p => 
           p.schoolId === yearbook.schoolId && 
@@ -8170,7 +8178,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           if (page) break;
         }
-      } else if (user.userType === "viewer") {
+      } else if (isRegularUserAccount(user)) {
         // For viewers, we need to search through all yearbooks to find the image
         // Then check if they have purchased access to that specific yearbook
         console.log(`👀 Viewer account - searching all yearbooks for ${filename}`);
@@ -8224,7 +8232,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Super admins can access all media as moderators
-      if (user.userType === "super_admin") {
+      if (isPlatformSuperAdmin(user)) {
         console.log(`✅ Super admin access granted for ${user.email}`);
         return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
       }
@@ -8235,8 +8243,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
       }
 
-      // Check if viewer has purchased this year
-      if (user.userType === "viewer") {
+      // Regular Users must have purchased this year
+      if (isRegularUserAccount(user)) {
         const purchases = await storage.getAllViewerYearPurchases(userId);
         const hasPurchased = purchases.some(p => 
           p.schoolId === yearbook.schoolId && 
