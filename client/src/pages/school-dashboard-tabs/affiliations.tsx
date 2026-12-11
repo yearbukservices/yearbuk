@@ -151,6 +151,12 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       </CardContent>
     </Card>
     <Card>
+      <CardHeader><CardTitle>Invitations awaiting a response</CardTitle></CardHeader>
+      <CardContent className="space-y-2">
+        {pendingInvites.length === 0 ? <p className="text-sm text-muted-foreground">No outstanding invitations.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"><div><p className="font-medium">{user.fullName}</p><p className="text-sm text-muted-foreground">@{user.username} · invited as {request.relationshipType}</p></div><Badge>Awaiting response</Badge></div>)}
+      </CardContent>
+    </Card>
+    <Card>
       <CardHeader><CardTitle>Current {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         {active.length === 0 ? <p className="text-sm text-muted-foreground">No active {section} affiliations yet.</p> : active.map(({affiliation, user}) => <div key={affiliation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
