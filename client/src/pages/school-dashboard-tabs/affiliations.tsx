@@ -20,7 +20,7 @@ type AffiliationRequest = {
 type Affiliation = {
   id: string; userId: string; relationshipType: Relationship; educationLevel?: string | null;
   admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null;
-  didNotGraduate?: boolean; currentClass?: string | null; status: string;
+  didNotGraduate?: boolean; currentClass?: string | null; customDetails?: Record<string, unknown>; status: string;
 };
 type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null };
 
@@ -187,7 +187,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <CardHeader><CardTitle className="text-white">Current {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : active.map(({affiliation, user}) => <div key={affiliation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/20 bg-white/5 p-3">
-          <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · {(affiliation.educationLevel || "level not specified").toUpperCase()} · admitted {affiliation.admissionYear || "—"}</p></div>
+          <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · admitted {affiliation.admissionYear || "—"}</p>{affiliation.customDetails?.studentRegistrationNumber && <p className="text-xs text-white/60">Student number: {String(affiliation.customDetails.studentRegistrationNumber)}</p>}{affiliation.customDetails?.alumniName && <p className="text-xs text-white/60">Name while attending: {String(affiliation.customDetails.alumniName)}</p>}</div>
           <Button size="sm" variant="outline" onClick={() => {
             const retainAsAlumni = affiliation.relationshipType === "student"
               ? window.confirm(`Would you like to retain ${user.fullName} in your school's records as an Alumnus? Select OK for Yes or Cancel for No.`)
