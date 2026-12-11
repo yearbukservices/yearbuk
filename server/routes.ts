@@ -1721,6 +1721,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/me/affiliation-requests", requireAuth, async (req: any, res) => {
+    try {
+      const requests = await db.select({
+        request: organizationAffiliationRequests,
+        organization: { id: organizations.id, name: organizations.name, slug: organizations.slug },
+      }).from(organizationAffiliationRequests)
+        .innerJoin(organizations, eq(organizationAffiliationRequests.organizationId, organizations.id))
+        .where(and(eq(organizationAffiliationRequests.userId, req.user.id),
+          eq(organizationAffiliationRequests.initiatedBy, "user")));
+      res.json({ requests });
+    } catch (error) {
+      console.error("Error fetching user's affiliation requests:", error);
+      res.status(500).json({ message: "Could not load affiliation requests" });
+    }
+  });
+
   app.get("/api/me/affiliations", requireAuth, async (req: any, res) => {
     try {
       const affiliations = await db.select({
