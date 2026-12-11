@@ -5620,6 +5620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { schoolId, year, category, title, description } = req.body;
+      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
       if (!schoolId || !year || !category) {
         return res.status(400).json({ message: "School, year, and category are required" });
       }
@@ -5632,7 +5633,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const badges = await storage.getAlumniBadgesByUser(user.id);
       const hasVerifiedBadge = badges.some((badge) =>
         badge.status === 'verified' &&
-        badge.school.trim().toLowerCase() === school.name.trim().toLowerCase()
+        badge.school.trim().toLowerCase() === school.name.trim().toLowerCase() &&
+        (badge.educationLevel || "secondary") === educationLevel
       );
       if (!hasVerifiedBadge) {
         return res.status(403).json({ message: "You need a verified alumni badge for this school" });
@@ -5669,6 +5671,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const memory = await storage.createMemory(insertMemorySchema.parse({
         schoolId: school.id,
+        educationLevel,
         title: title?.trim() || "Untitled",
         description: description?.trim() || null,
         imageUrl: mediaUrl,
