@@ -14,7 +14,6 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchableSchoolSelect } from "@/components/ui/searchable-school-select";
 import AdvancedSearch from "@/components/ui/advanced-search";
-import AlumniRequestDialog from "@/components/AlumniRequestDialog";
 import UserAffiliationCenter from "./dashboard/affiliations";
 import SchoolProfile from "@/components/ui/school-profile";
 import { Eye, LogOut, Images, BookOpen, UserCheck, GraduationCap, User, Home, Award, Plus, CreditCard, Trash2, Bell, X, Library, Folder, FolderOpen, Users, Search, Mail, Phone, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, Play, Calendar, Video, Menu, Settings, ShoppingCart, Upload, FileImage, FileVideo, AlertCircle, CheckCircle, Copy } from "lucide-react";
@@ -210,7 +209,6 @@ export default function ViewerDashboard() {
 
   
 
-  const [showAlumniRequestDialog, setShowAlumniRequestDialog] = useState(false);
   
   // Phone number editing state
   const [isEditingPhone, setIsEditingPhone] = useState(false);
@@ -1405,14 +1403,6 @@ export default function ViewerDashboard() {
             <span>Find Yearbooks</span>
           </Button>
 
-          <Button 
-            onClick={handleRequestAlumniStatus}
-            className="bg-secondary flex items-center justify-center space-x-2 sm:space-x-3 px-6 sm:px-12 py-6 sm:py-10 text-base sm:text-xl font-bold w-full sm:w-auto bg-blue-500/20 backdrop-blur-lg border border-blue-400 shadow-2xl cursor-pointer transition-all hover:bg-white/15 hover:scale-105 hover:border-blue-400 hover:shadow-blue-500/50 hover:shadow-lg hover:scale-105 transition-all duration-200 transform min-w-fit text-blue-50 hover:text-blue-400"
-            data-testid="button-request-alumni-status"
-          >
-            <UserCheck className="h-5 w-5 sm:h-6 sm:w-6" />
-            <span>Request Alumni Status</span>
-          </Button>
         </div>
       )}
 
@@ -1622,7 +1612,7 @@ export default function ViewerDashboard() {
                 <p className="text-blue-200 mb-2">@{user?.username || 'N/A'}</p>
                 <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
                   <span className="px-3 py-1 text-xs rounded-full bg-blue-500/30 text-blue-100 border border-blue-400/30">
-                    {accountStatus}
+                    {user?.userType === "school" ? "School" : "Viewer"}
                   </span>
           
                   {user?.isEmailVerified && (
@@ -2081,21 +2071,11 @@ export default function ViewerDashboard() {
             <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
               {/* Mobile Circle Status Indicator - Show only on small screens */}
               <div className="sm:hidden relative">
-                {accountStatus === "Alumni" ? (
-                  <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                    {alumniBadges.filter(b => b.status === "verified").length}
-                  </div>
-                ) : (
-                  <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
-                )}
+<div className="w-6 h-6 bg-blue-500 rounded-full"></div>
               </div>
               
               {/* Desktop Account Status Indicator - Hidden on small screens */}
-              <div className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                accountStatus.startsWith("Alumni") 
-                  ? "bg-green-500/20 text-green-200 border border-green-400/30" 
-                  : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
-              }`}>
+              <div className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">
                 <span className="hidden md:inline">Account Status: </span>{accountStatus}
               </div>
               
