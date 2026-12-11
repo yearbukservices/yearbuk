@@ -1868,5 +1868,6 @@ export default function ViewerSettings() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
   );
 }
