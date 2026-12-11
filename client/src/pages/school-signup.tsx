@@ -688,7 +688,7 @@ export default function SchoolSignup() {
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-blue-50 border-b border-white/20 pb-2">Organization Verification</h3>
                 <p className="text-sm text-blue-50/90">
-                  Provide the school's official approval details so Yearbuk can confirm that it is a recognised educational institution.
+                  Provide official registration or approval details so Yearbuk can verify your organization.
                 </p>
 
                 <div>
@@ -703,7 +703,7 @@ export default function SchoolSignup() {
                     data-testid="input-registration-number"
                   />
                   <p className="mt-1 text-xs text-blue-50/80">
-                    Use the number issued by the relevant State Ministry of Education or education authority. Requirements vary by location.
+                    Enter the registration or approval number issued by the relevant authority for your organization type and location.
                   </p>
                 </div>
 
