@@ -52,6 +52,7 @@ export default function InteractiveYearbookDetailPage() {
   const { data, isLoading, isError } = useQuery<YearbookContent>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
     enabled: !!yearbookId,
+    refetchInterval: 10 * 60 * 1000,
   });
 
   const { data: moderationQueue } = useQuery<ModerationQueue>({
