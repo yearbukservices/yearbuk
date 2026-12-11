@@ -306,7 +306,7 @@ export default function ViewerSettings() {
       case "student":
         return "Student";
       case "viewer":
-        return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "Viewer";
+        return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User";
       case "user":
         return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User";
       case "school":
