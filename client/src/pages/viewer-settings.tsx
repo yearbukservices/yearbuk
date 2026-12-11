@@ -7,17 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, User, CreditCard, Bell, Shield, Menu, Eye, EyeOff, Edit, Check, X, Settings, ShoppingCart, LogOut, MenuIcon, Home, Key, RefreshCw, Receipt, Camera, BookOpen, Crop, Phone, AlertTriangle, Trash2, UserX } from "lucide-react";
+import { ArrowLeft, User, CreditCard, Bell, Shield, Menu, Eye, EyeOff, Edit, Check, X, Settings, ShoppingCart, LogOut, MenuIcon, Home, Key, RefreshCw, Receipt, Camera, AlertTriangle, Trash2, UserX } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrency, Currency } from "@/contexts/CurrencyContext";
-import type { User as UserType, AlumniBadge, Notification } from "@shared/schema";
+import type { User as UserType, Notification } from "@shared/schema";
 import { BETA_VERSION } from "@shared/constants";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import Cropper from "react-easy-crop";
-import type { Area } from "react-easy-crop";
-import YearbookPhotoSelectionDialog from "@/components/YearbookPhotoSelectionDialog";
 
 
 function SwipeToDeleteNotification({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
@@ -118,13 +114,6 @@ export default function ViewerSettings() {
   const [isRedeemingCode, setIsRedeemingCode] = useState(false);
 
   // Profile photo states
-  const [showCropDialog, setShowCropDialog] = useState(false);
-  const [showYearbookPhotoDialog, setShowYearbookPhotoDialog] = useState(false);
-  const [selectedYearbook, setSelectedYearbook] = useState<any>(null);
-  const [selectedPage, setSelectedPage] = useState<any>(null);
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
 
   const profileColors = [
     { name: "Cobalt", value: "#2563eb" },
@@ -153,7 +142,6 @@ export default function ViewerSettings() {
     newPassword: "",
     confirmPassword: ""
   });
-  const [showPhoneToAlumni, setShowPhoneToAlumni] = useState(true);
   const [isTwoFactorEnabled, setIsTwoFactorEnabled] = useState(false);
   const [showTwoFactorConfirmDialog, setShowTwoFactorConfirmDialog] = useState(false);
   const [showTwoFactorDialog, setShowTwoFactorDialog] = useState(false);
@@ -187,13 +175,7 @@ export default function ViewerSettings() {
       });
     },
   });
-  // Fetch alumni badges for account status
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ['/api/alumni-badges', user?.id],
-    enabled: !!user
-  });
 
-  // Fetch notifications
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ['/api/notifications', user?.id],
     enabled: !!user
@@ -293,35 +275,21 @@ export default function ViewerSettings() {
     markNotificationReadMutation.mutate(notificationId);
   };
 
-  // Determine account status from the existing viewer and alumni verification data.
-  const verifiedAlumniBadges = alumniBadges.filter((badge: any) => badge.status === "verified");
-
   const getAccountStatus = () => {
     if (!user) return "Unknown";
-    if (user.role === "super_admin" || user.userType?.toLowerCase() === "super_admin") {
-      return "Super Admin";
-    }
-
+    if (user.role === "super_admin" || user.userType?.toLowerCase() === "super_admin") return "Super Admin";
     switch (user.userType?.toLowerCase()) {
-      case "student":
-        return "Student";
+      case "student": return "Student";
       case "viewer":
-        return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User";
-      case "user":
-        return verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User";
-      case "school":
-        return "School Admin";
-      default:
-        return user.role === "user"
-          ? (verifiedAlumniBadges.length > 0 ? "Verified Alumni" : "User")
-          : "Unknown";
+      case "user": return "User";
+      case "school": return "School Admin";
+      default: return user.role === "user" ? "User" : "Unknown";
     }
   };
 
   const accountStatus = getAccountStatus();
-  const verifiedAlumniSchool = verifiedAlumniBadges[0]?.school;
 
-  const formatDateOfBirth = (value: unknown) => {
+
     if (!value) return "Not provided";
 
     const dateOnly = String(value).slice(0, 10);
@@ -353,7 +321,6 @@ export default function ViewerSettings() {
       fullName: parsedUser.fullName || "",
       phoneNumber: parsedUser.phoneNumber || ""
     }));
-    setShowPhoneToAlumni(parsedUser.showPhoneToAlumni !== false);
     setIsTwoFactorEnabled(parsedUser.twoFactorEnabled === true);
   }, [setLocation]);
 
@@ -425,7 +392,6 @@ export default function ViewerSettings() {
         fullName: updatedUser.fullName || "",
         phoneNumber: updatedUser.phoneNumber || ""
       }));
-      setShowPhoneToAlumni(updatedUser.showPhoneToAlumni !== false);
        setIsTwoFactorEnabled(updatedUser.twoFactorEnabled === true);
       
       toast({
@@ -566,36 +532,7 @@ export default function ViewerSettings() {
     }));
   };
 
-  const privacyMutation = useMutation({
-    mutationFn: async (showPhone: boolean) => {
-      if (!user) throw new Error("No user found");
-      const response = await apiRequest("PATCH", `/api/users/${user.id}`, {
-        showPhoneToAlumni: showPhone,
-      });
-      return response.json();
-    },
-    onSuccess: (updatedUser) => {
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      window.dispatchEvent(new Event("userChanged"));
-      setUser(updatedUser);
-      setShowPhoneToAlumni(updatedUser.showPhoneToAlumni !== false);
-      toast({
-        className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Privacy setting updated",
-        description: updatedUser.showPhoneToAlumni === false ? "Your phone number is hidden from verified alumni." : "Your phone number is visible to verified alumni.",
-      });
-    },
-    onError: (error: any, showPhone: boolean) => {
-      setShowPhoneToAlumni(!showPhone);
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Privacy setting failed",
-        description: error.message || "Unable to update your privacy setting.",
-        variant: "destructive",
-      });
-    },
-  });
-  // Profile photo mutations
+
   const selectPresetAvatarMutation = useMutation({
     mutationFn: async (imageUrl: string) => {
       if (!user) throw new Error("No user found");
@@ -625,98 +562,7 @@ export default function ViewerSettings() {
     }
   });
 
-  const cropYearbookPhotoMutation = useMutation({
-    mutationFn: async (cropData: { yearbookId: string; pageId: string; cropData: Area }) => {
-      if (!user) throw new Error("No user found");
-      const response = await apiRequest("POST", `/api/users/${user.id}/crop-yearbook-photo`, cropData);
-      return response.json();
-    },
-    onSuccess: (data) => {
-      localStorage.setItem("user", JSON.stringify(data.user));
-      window.dispatchEvent(new Event('userChanged'));
-      setUser(data.user);
-      setShowCropDialog(false);
-      setSelectedYearbook(null);
-      setSelectedPage(null);
-      toast({
-        className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Profile photo updated",
-        description: "Your cropped yearbook photo has been set as your profile picture.",
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Cropping failed",
-        description: error.message || "Failed to crop yearbook photo",
-        variant: "destructive",
-      });
-    }
-  });
 
-  const uploadYearbookPhoto = async (blob: Blob) => {
-    if (!user) throw new Error("No user found");
-    
-    const formData = new FormData();
-    formData.append('profileImage', blob, 'yearbook-photo.png');
-    
-    const response = await fetch(`/api/users/${user.id}/profile-image`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${user.id}`
-      },
-      body: formData
-    });
-    
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to upload photo');
-    }
-    
-    const updatedUser = await response.json();
-    
-    // Update user in state and localStorage
-    localStorage.setItem("user", JSON.stringify(updatedUser));
-    window.dispatchEvent(new Event('userChanged'));
-    setUser(updatedUser);
-    setShowYearbookPhotoDialog(false);
-    
-    toast({
-      className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-      title: "Profile photo updated",
-      description: "Your yearbook photo has been set as your profile picture.",
-    });
-  };
-
-  const onCropComplete = useCallback((croppedArea: Area, croppedAreaPixels: Area) => {
-    setCroppedAreaPixels(croppedAreaPixels);
-  }, []);
-
-  const handleSaveCrop = () => {
-    if (!croppedAreaPixels || !selectedYearbook || !selectedPage) {
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Error",
-        description: "Please select an area to crop",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    cropYearbookPhotoMutation.mutate({
-      yearbookId: selectedYearbook.id,
-      pageId: selectedPage.id,
-      cropData: croppedAreaPixels
-    });
-  };
-
-  // Fetch user's purchased yearbooks
-  const { data: purchasedYearbooks = [] } = useQuery<any[]>({
-    queryKey: ['/api/viewer-year-purchases', user?.id],
-    enabled: !!user && showCropDialog
-  });
-
-  const renderProfileTab = () => (
     <div className="space-y-4 sm:space-y-6 max-w-4xl">
       <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
         <CardHeader className="p-4 sm:p-6">
@@ -937,12 +783,9 @@ export default function ViewerSettings() {
             <div className="grid gap-2">
               <Label data-testid="label-account-status" className="text-sm font-medium text-white">Account Type / Status</Label>
               <div className="min-h-10 sm:min-h-11 flex flex-col justify-center rounded-md border border-white/20 bg-white/5 px-3 py-2">
-                <span className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${accountStatus === "Verified Alumni" ? "border-green-400/30 bg-green-500/20 text-green-200" : "border-blue-400/30 bg-blue-500/20 text-blue-200"}`}>{accountStatus}</span>
-                {accountStatus === "Verified Alumni" && verifiedAlumniSchool && (
-                  <span className="mt-1 text-xs text-white/60">School: {verifiedAlumniSchool}</span>
-                )}
+                <span className="inline-flex w-fit items-center rounded-full border border-blue-400/30 bg-blue-500/20 px-2.5 py-0.5 text-xs font-medium text-blue-200">{accountStatus}</span>
               </div>
-              <p className="text-xs text-white/60">Managed by Yearbuk verification.</p>
+              <p className="text-xs text-white/60">Your account type is based on your account settings.</p>
             </div>
           </div>
         </CardContent>
@@ -978,7 +821,7 @@ export default function ViewerSettings() {
             Profile Photo
           </CardTitle>
           <p className="text-sm text-white/70 mt-1">
-            Choose from preset avatars or use your yearbook photo (verified alumni only)
+            Choose from preset avatars to personalize your profile photo
           </p>
         </CardHeader>
         <CardContent className="p-4 sm:p-6 pt-0">
@@ -1030,33 +873,6 @@ export default function ViewerSettings() {
               </div>
             </div>
 
-            {/* Use Yearbook Photo Button */}
-            <div className="pt-2">
-              <Button
-                onClick={() => {
-                  // Check if user is verified alumni
-                  const verifiedBadges = alumniBadges.filter((badge: any) => badge.status === 'verified');
-                  if (verifiedBadges.length === 0) {
-                    toast({
-                      className: "bg-amber-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-                      title: "Verification Required",
-                      description: "Only verified alumni can use yearbook photos as profile pictures.",
-                    });
-                    return;
-                  }
-                  setShowYearbookPhotoDialog(true);
-                }}
-                variant="outline"
-                className="w-full h-12 bg-white/5 border-white/30 hover:bg-white/10 text-white"
-                data-testid="button-use-yearbook-photo"
-              >
-                <BookOpen className="h-4 w-4 mr-2" />
-                Use Yearbook Photo
-              </Button>
-              <p className="text-xs text-white/60 mt-2 text-center">
-                Verified alumni can crop their own yearbook photo!
-              </p>
-            </div>
           </div>
         </CardContent>
       </Card>
@@ -1271,30 +1087,7 @@ export default function ViewerSettings() {
             <p className="text-sm text-white/70 mt-2">Control how your personal information is shared across Yearbuk.</p>
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
-            <div className="rounded-lg border border-white/15 bg-white/5 p-4 sm:p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                  <Phone className="mt-0.5 h-5 w-5 flex-shrink-0 text-blue-300" />
-                  <div className="min-w-0">
-                    <h3 className="font-medium text-white">Alumni Information</h3>
-                    <p className="mt-1 text-sm font-medium text-white/90">Phone number visibility</p>
-                    <p className="mt-1 text-sm text-white/60">Choose whether your phone number is shown to verified alumni in school alumni lists.</p>
-                    <p className="mt-2 text-xs text-white/50">{showPhoneToAlumni ? "Visible to verified alumni" : "Hidden from verified alumni"}</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={showPhoneToAlumni}
-                  onCheckedChange={(checked) => privacyMutation.mutate(checked)}
-                  disabled={privacyMutation.isPending || !user.phoneNumber}
-                  aria-label="Show my phone number to verified alumni"
-                  data-testid="switch-phone-visibility"
-                  className="self-end sm:self-center data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-white/20"
-                />
-              </div>
-              {!user.phoneNumber && (
-                <p className="mt-4 border-t border-white/10 pt-3 text-xs text-white/50">Add a phone number in Account Information before changing its visibility.</p>
-              )}
-            </div>
+            <p className="text-sm text-white/60">Your profile and contact details are private unless you choose to share them.</p>
           </CardContent>
         </Card>
 
@@ -1330,7 +1123,7 @@ export default function ViewerSettings() {
             <div>
               <p className="font-medium text-white">Delete your account</p>
               <p className="mt-1 max-w-2xl text-sm text-white/65">
-                Permanently remove your profile, memories, badges, and account activity. Completed payment records are retained when required for accounting.
+                Permanently remove your profile, memories, and account activity. Completed payment records are retained when required for accounting.
               </p>
             </div>
             <Button
@@ -1625,21 +1418,11 @@ export default function ViewerSettings() {
             <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
               {/* Mobile Circle Status Indicator - Show only on small screens */}
               <div className="sm:hidden relative">
-                {accountStatus === "Verified Alumni" ? (
-                  <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                    {alumniBadges.filter(b => b.status === "verified").length}
-                  </div>
-                ) : (
-                  <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
-                )}
+                <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
               </div>
               
               {/* Desktop Account Status Indicator - Hidden on small screens */}
-              <div className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                accountStatus === "Verified Alumni" 
-                  ? "bg-green-500/20 text-green-200 border border-green-400/30" 
-                  : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
-              }`}>
+              <div className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">
                 <span className="hidden md:inline">Account Status: </span>{accountStatus}
               </div>
               
@@ -2011,7 +1794,7 @@ export default function ViewerSettings() {
             </DialogTitle>
             <DialogDescription className="text-white/70">
               {deleteStep === "warning"
-                ? "This cannot be undone. Your profile, memories, badges, saved activity, and account access will be removed."
+                ? "This cannot be undone. Your profile, memories, saved activity, and account access will be removed."
                 : "Enter your current password to permanently delete your Yearbuk account."}
             </DialogDescription>
           </DialogHeader>
@@ -2085,100 +1868,6 @@ export default function ViewerSettings() {
           )}
         </DialogContent>
       </Dialog>
-
-      {/* Crop Dialog */}
-      <Dialog open={showCropDialog} onOpenChange={setShowCropDialog}>
-        <DialogContent className="max-w-2xl bg-blue-600/80 backdrop-blur-lg border border-white/20 text-white">
-          <DialogHeader>
-            <DialogTitle className="text-xl">Crop Yearbook Photo</DialogTitle>
-            <DialogDescription className="text-white/70">
-              Select a yearbook and page, then crop the area you want for your profile photo
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4">
-            {!selectedPage ? (
-              <div className="space-y-4">
-                <p className="text-sm text-white/80">
-                  This feature allows verified alumni to crop a section from their purchased yearbook.
-                  Select a yearbook to get started.
-                </p>
-                <p className="text-xs text-white/60">
-                  Note: For demonstration, you'll need to implement the yearbook page selector.
-                  This would show your purchased yearbooks and allow page selection.
-                </p>
-                <Button
-                  onClick={() => setShowCropDialog(false)}
-                  variant="outline"
-                  className="w-full bg-white/5 border-white/30 text-white"
-                  data-testid="button-close-crop-dialog"
-                >
-                  Close
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="relative h-96 bg-black/30 rounded-lg overflow-hidden">
-                  <Cropper
-                    image={selectedPage.imageUrl}
-                    crop={crop}
-                    zoom={zoom}
-                    aspect={1}
-                    onCropChange={setCrop}
-                    onZoomChange={setZoom}
-                    onCropComplete={onCropComplete}
-                  />
-                </div>
-                
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleSaveCrop}
-                    disabled={cropYearbookPhotoMutation.isPending}
-                    className="flex-1"
-                    data-testid="button-save-crop"
-                  >
-                    <Crop className="h-4 w-4 mr-2" />
-                    {cropYearbookPhotoMutation.isPending ? 'Saving...' : 'Save Crop'}
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setShowCropDialog(false);
-                      setSelectedPage(null);
-                      setSelectedYearbook(null);
-                    }}
-                    variant="outline"
-                    className="bg-white/5 border-white/30 text-white"
-                    data-testid="button-cancel-crop"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Yearbook Photo Selection Dialog */}
-      <YearbookPhotoSelectionDialog
-        isOpen={showYearbookPhotoDialog}
-        onClose={() => setShowYearbookPhotoDialog(false)}
-        alumniBadges={alumniBadges}
-        userId={user?.id || ''}
-        onPhotoSelected={async (blob) => {
-          try {
-            await uploadYearbookPhoto(blob);
-          } catch (error: any) {
-            toast({
-              className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-              title: "Upload failed",
-              description: error.message || "Failed to upload yearbook photo",
-              variant: "destructive",
-            });
-            throw error; // Re-throw to prevent dialog from closing
-          }
-        }}
-      />
     </div>
   );
 }

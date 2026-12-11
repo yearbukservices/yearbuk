@@ -48,7 +48,6 @@ import SchoolYearbooks from "@/pages/school-dashboard-tabs/yearbooks";
 import SchoolMemories from "@/pages/school-dashboard-tabs/memories";
 import SchoolOrders from "@/pages/school-dashboard-tabs/orders";
 import SchoolSettingsTab from "@/pages/school-dashboard-tabs/settings";
-import SchoolAlumni from "@/pages/school-dashboard-tabs/alumni";
 
 interface AppErrorBoundaryState {
   error: Error | null;

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BookOpen, Image as ImageIcon, MapPin, Globe, Calendar, Share2, Award } from "lucide-react";
+import { BookOpen, Image as ImageIcon, MapPin, Globe, Calendar, Share2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/logo_background_null.png";
@@ -364,29 +364,6 @@ export default function StandaloneSchoolProfile({ schoolUsername }: StandaloneSc
             </div>
           </div>
 
-          {/* Join School Section */}
-          <div className="mt-8">
-            <div className="bg-gradient-to-r from-cyan-500/20 to-purple-500/20 backdrop-blur-lg rounded-2xl p-6 border border-white/20 shadow-2xl">
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-xl font-semibold mb-2 flex items-center gap-2 text-white">
-                    <Award className="h-5 w-5" />
-                    Alumni of {school.name}?
-                  </h3>
-                  <p className="text-blue-100">
-                    Request alumni status to connect with classmates and access exclusive features
-                  </p>
-                </div>
-                <Button
-                  onClick={handleInteractiveAction}
-                  data-testid="button-join-school"
-                  className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg hover:from-blue-600 hover:to-cyan-600 border-0 whitespace-nowrap"
-                >
-                  Request Alumni Status
-                </Button>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 

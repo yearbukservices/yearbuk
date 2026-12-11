@@ -8,7 +8,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LoginDialog } from "@/components/LoginDialog";
 import logoImage from "@assets/logo_background_null.png";
 import { Award, Heart, ChevronLeft, ChevronRight, X, ArrowLeft, Trash2 } from "lucide-react";
-import type { AlumniBadge, Memory, School } from "@shared/schema";
+import type { Memory, School } from "@shared/schema";
 
 interface PublicUser {
   id: string;
@@ -27,7 +27,7 @@ interface PublicViewerProfileProps {
 export default function PublicViewerProfile({ username, onBack, inDashboard = false }: PublicViewerProfileProps) {
   const [, setLocation] = useLocation();
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"posts" | "tagged" | "badges">("posts");
+  const [activeTab, setActiveTab] = useState<"posts" | "tagged">("posts");
   const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(null);
   const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(null);
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
@@ -93,17 +93,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
     },
   });
 
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ["/api/alumni-badges", profileUser?.id],
-    enabled: !!profileUser?.id,
-    queryFn: async () => {
-      const res = await fetch(`/api/alumni-badges/${profileUser!.id}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-
-  const { data: schools = [] } = useQuery<School[]>({
+ = useQuery<School[]>({
     queryKey: ["/api/schools"],
   });
 
@@ -264,16 +254,12 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
               <div className="text-3xl font-bold text-white">{taggedMemories.length}</div>
               <div className="text-sm text-white/60 mt-1">Tagged</div>
             </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-white">{alumniBadges.length}</div>
-              <div className="text-sm text-white/60 mt-1">Badges</div>
-            </div>
           </div>
         </div>
 
         {/* Tab Navigation */}
         <div className="flex justify-center gap-8 mb-12 border-b border-white/10">
-          {(["posts", "tagged", "badges"] as const).map((tab) => (
+          {(["posts", "tagged"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -357,74 +343,6 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
                             <Heart className="h-8 w-8 text-white/30" />
                           </div>
                         )}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Badges Tab */}
-          {activeTab === "badges" && (
-            <div className="space-y-6">
-              {alumniBadges.length === 0 ? (
-                <div className="text-center py-12">
-                  <Award className="h-12 w-12 text-white/30 mx-auto mb-4" />
-                  <p className="text-white/60">No alumni badges yet</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {alumniBadges.map((badge) => (
-                    <Card
-                      key={badge.id}
-                      className={`border-2 ${
-                        badge.status === "verified"
-                          ? "bg-green-500/30 border-green-500"
-                          : "bg-orange-500/30 border-orange-500"
-                      }`}
-                    >
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
-                          {getSchoolLogo(badge.school) ? (
-                            <img
-                              src={
-                                getSchoolLogo(badge.school)?.startsWith("http")
-                                  ? getSchoolLogo(badge.school)!
-                                  : `/public${getSchoolLogo(badge.school)}`
-                              }
-                              alt={badge.school}
-                              className="h-7 w-7 rounded-full object-cover border border-white/20 flex-shrink-0"
-                            />
-                          ) : (
-                            <div
-                              className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold border border-white/20 flex-shrink-0 ${
-                                badge.status === "verified"
-                                  ? "bg-green-600/40 text-green-100"
-                                  : "bg-orange-600/40 text-orange-100"
-                              }`}
-                            >
-                              {badge.school.charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span
-                                className={`px-2 py-0.5 text-xs rounded-full ${
-                                  badge.status === "verified"
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-orange-100 text-orange-800"
-                                }`}
-                              >
-                                {badge.status === "verified" ? "Approved" : "Pending"}
-                              </span>
-                            </div>
-                            <h4 className="font-semibold text-white text-sm">{badge.school}</h4>
-                            <p className="text-xs font-medium text-blue-200">{(badge.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}</p>
-                            <p className="text-sm text-gray-50">Class of {badge.graduationYear}</p>
-                            <p className="text-xs text-gray-50">Admitted: {badge.admissionYear}</p>
-                          </div>
-                        </div>
                       </CardContent>
                     </Card>
                   ))}

@@ -9,12 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Settings, Award, Plus, Heart, Trash2, ChevronLeft, ChevronRight, X } from "lucide-react";
-import type { AlumniBadge, User as UserType, Memory, School } from "@shared/schema";
+import type { User as UserType, Memory, School } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import LoadingSplash from "@/components/LoadingSplash";
-import AlumniRequestDialog from "@/components/AlumniRequestDialog";
-import { AlumniMemoryUploadDialog } from "@/components/AlumniMemoryUploadDialog";
 
 type MemoryZoomState = {
   scale: number;
@@ -26,7 +24,7 @@ export default function ProfilePage() {
   const [, setLocation] = useLocation();
   const { user: authUser, isLoading: authLoading } = useAuth();
   const [user, setUser] = useState<UserType | null>(() => authUser as UserType | null);
-  const [activeTab, setActiveTab] = useState<"posts" | "tagged" | "badges">("posts");
+  const [activeTab, setActiveTab] = useState<"posts" | "tagged">("posts");
   const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(null);
   const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -165,8 +163,6 @@ export default function ProfilePage() {
       });
     }
   };
-  const [showAlumniRequestDialog, setShowAlumniRequestDialog] = useState(false);
-  const [showAlumniMemoryUploadDialog, setShowAlumniMemoryUploadDialog] = useState(false);
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const [memoryPendingDeletion, setMemoryPendingDeletion] = useState<{
     memory: Memory;
@@ -198,18 +194,7 @@ export default function ProfilePage() {
       .catch(err => console.error("Failed to refresh user data:", err));
   }, [authUser, authLoading]);
 
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ["/api/alumni-badges", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const res = await fetch(`/api/alumni-badges/${user.id}`);
-      if (!res.ok) throw new Error("Failed to fetch alumni badges");
-      return res.json();
-    }
-  });
-
-  const { data: schools = [] } = useQuery<School[]>({
+ = useQuery<School[]>({
     queryKey: ["/api/schools"],
     enabled: !!user,
   });
@@ -238,20 +223,7 @@ export default function ProfilePage() {
   const getMemorySchoolName = (memory: Memory): string =>
     schools.find((school) => school.id === memory.schoolId)?.name || "Unknown school";
 
-  const deleteAlumniBadgeMutation = useMutation({
-    mutationFn: async (badgeId: string) => {
-      await apiRequest("DELETE", `/api/alumni-badges/${badgeId}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-badges", user?.id] });
-      toast({
-        title: "Badge deleted",
-        description: "Alumni badge has been successfully deleted.",
-      });
-    },
-  });
-
-  const { data: taggedMemories = [] } = useQuery<Memory[]>({
+ = useQuery<Memory[]>({
     queryKey: ["/api/memories/tagged", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
@@ -266,7 +238,6 @@ export default function ProfilePage() {
     userMemories.filter(m => m.status === 'approved'), 
     [userMemories]
   );
-  const hasVerifiedAlumniBadge = alumniBadges.some((badge) => badge.status === "verified");
 
   if (authLoading || !user) return <LoadingSplash />;
 
@@ -349,10 +320,6 @@ export default function ProfilePage() {
               <div className="text-3xl font-bold text-white">{taggedMemories.length}</div>
               <div className="text-sm text-white/60 mt-1">Tagged</div>
             </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-white">{alumniBadges.filter((b: any) => b.status === "verified").length}</div>
-              <div className="text-sm text-white/60 mt-1">Badges</div>
-            </div>
           </div>
 
           {/* Action Buttons */}
@@ -365,21 +332,12 @@ export default function ProfilePage() {
               <Settings className="h-4 w-4 mr-2" />
               Settings
             </Button>
-            <Button
-              onClick={() => setShowAlumniRequestDialog(true)}
-              variant="outline"
-              className="border-cyan-400/30 bg-cyan-40 text-cyan-300 hover:bg-cyan-400/10"
-              data-testid="button-request-alumni"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Request Alumni
-            </Button>
           </div>
         </div>
 
         {/* Tab Navigation */}
         <div className="flex justify-center gap-8 mb-12 border-b border-white/10">
-          {["posts", "tagged", "badges"].map((tab) => (
+          {["posts", "tagged"].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab as typeof activeTab)}
@@ -403,33 +361,13 @@ export default function ProfilePage() {
           {/* Posts Tab */}
           {activeTab === "posts" && (
             <div>
-              {publicMemories.length === 0 && !hasVerifiedAlumniBadge ? (
+              {publicMemories.length === 0 ? (
                 <div className="text-center py-12">
                   <Heart className="h-12 w-12 text-white/30 mx-auto mb-4" />
                   <p className="text-white/60">No posts yet</p>
                 </div>
               ) : (<>
                 <div className="grid grid-cols-3 gap-2">
-                  {hasVerifiedAlumniBadge && (
-                    <Card
-                      className="bg-white/5 border-white/10 overflow-hidden cursor-pointer hover:bg-white/10 transition-all"
-                      onClick={() => setShowAlumniMemoryUploadDialog(true)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          setShowAlumniMemoryUploadDialog(true);
-                        }
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      data-testid="card-add-alumni-memory"
-                    >
-                      <CardContent className="p-0 aspect-square flex flex-col items-center justify-center gap-2">
-                        <Plus className="h-10 w-10 text-cyan-300" />
-                        <span className="text-xs font-medium text-cyan-100">Upload memory</span>
-                      </CardContent>
-                    </Card>
-                  )}
                   {publicMemories.map((memory) => (
                     <Card
                       key={memory.id}
@@ -486,132 +424,6 @@ export default function ProfilePage() {
                             <Heart className="h-8 w-8 text-white/30" />
                           </div>
                         )}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Badges Tab */}
-          {activeTab === "badges" && (
-            <div className="space-y-6">
-              {/* Header */}
-              <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
-                <CardContent className="p-6">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                      <h3 className="text-xl font-bold text-white mb-1">Alumni Badges</h3>
-                      <p className="text-blue-200 text-sm">{alumniBadges.filter((b: any) => b.status === "verified").length} Alumni Badge{alumniBadges.filter((b: any) => b.status === "verified").length !== 1 ? 's' : ''}</p>
-                    </div>
-                    <Button
-                      onClick={() => setShowAlumniRequestDialog(true)}
-                      className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
-                      data-testid="button-request-alumni-badge"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Request Alumni Status
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Badges Grid */}
-              {alumniBadges.length === 0 ? (
-                <div className="text-center py-12">
-                  <Award className="h-12 w-12 text-white/30 mx-auto mb-4" />
-                  <p className="text-white/60 mb-6">No alumni badges yet</p>
-                  <Button
-                    onClick={() => setShowAlumniRequestDialog(true)}
-                    className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Request Alumni Status
-                  </Button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {alumniBadges.map((badge) => (
-                    <Card
-                      key={badge.id}
-                      className={`border-2 ${
-                        badge.status === "verified"
-                          ? "bg-green-500/30 border-green-500"
-                          : "bg-orange-500/30 border-orange-500"
-                      }`}
-                      data-testid={`card-badge-${badge.id}`}
-                    >
-                      <CardContent className="p-4">
-                        <div className="flex items-start justify-between">
-                          <div
-                            className="flex-1 cursor-pointer"
-                            onClick={() => {
-                              const username = getSchoolUsername(badge.school);
-                              if (username) setLocation(`/${username}`);
-                            }}
-                          >
-                            <div className="flex items-center space-x-2 mb-2">
-                              {getSchoolLogo(badge.school) ? (
-                                <img
-                                  src={getSchoolLogo(badge.school)?.startsWith('http') ? getSchoolLogo(badge.school)! : `/public${getSchoolLogo(badge.school)}`}
-                                  alt={badge.school}
-                                  className="h-7 w-7 rounded-full object-cover border border-white/20"
-                                />
-                              ) : (
-                                <div className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold border border-white/20 ${badge.status === "verified" ? "bg-green-600/40 text-green-100" : "bg-orange-600/40 text-orange-100"}`}>
-                                  {badge.school.charAt(0).toUpperCase()}
-                                </div>
-                              )}
-                              <span className={`px-2 py-1 text-xs rounded-full ${badge.status === "verified" ? "bg-green-100 text-green-800" : "bg-orange-100 text-orange-800"}`}>
-                                {badge.status === "verified" ? "Approved" : "Pending"}
-                              </span>
-                            </div>
-                            <h4 className="font-semibold text-white text-sm">{badge.school}</h4>
-                            <p className="text-xs font-medium text-blue-200">{(badge.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}</p>
-                            <p className="text-sm text-gray-50">Class of {badge.graduationYear}</p>
-                            <p className="text-xs text-gray-50">Admitted: {badge.admissionYear}</p>
-                          </div>
-                          <div className="ml-2">
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1"
-                                  data-testid={`button-delete-badge-${badge.id}`}
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete Alumni Badge?</AlertDialogTitle>
-                                  <AlertDialogDescription className="space-y-2 text-white">
-                                    <p>Are you sure you want to delete this alumni badge for <strong>{badge.school}</strong>?</p>
-                                    <div className="bg-amber-500/30 rounded p-3 text-sm">
-                                      <p className="font-medium text-amber-50 mb-1">Important Warning:</p>
-                                      <ul className="text-amber-50 space-y-1">
-                                        <li>• This action is <strong>irreversible</strong></li>
-                                        <li>• You will lose your verified/pending status for this school</li>
-                                      </ul>
-                                    </div>
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel className="bg-white/10 border border-white/20">Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => deleteAlumniBadgeMutation.mutate(badge.id)}
-                                    className="bg-red-600/80 hover:bg-red-600"
-                                    data-testid={`button-confirm-delete-${badge.id}`}
-                                  >
-                                    Delete Badge
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
-                        </div>
                       </CardContent>
                     </Card>
                   ))}
@@ -869,21 +681,6 @@ export default function ProfilePage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <AlumniMemoryUploadDialog
-        open={showAlumniMemoryUploadDialog}
-        onClose={() => setShowAlumniMemoryUploadDialog(false)}
-        userId={user.id}
-        verifiedBadges={alumniBadges}
-        schools={schools}
-        onUploaded={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/memories/user", user.id] });
-        }}
-      />
-      <AlumniRequestDialog
-        open={showAlumniRequestDialog}
-        onClose={() => setShowAlumniRequestDialog(false)}
-      />
     </div>
   );
 }

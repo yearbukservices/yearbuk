@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Eye, LogOut, BookOpen, Calendar, GraduationCap, Search, MapPin, ShoppingCart, Grid3X3, List, Menu, Settings, Bell, X, Home, ArrowUpDown } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { School, AlumniBadge, Notification } from "@shared/schema";
+import type { School, Notification } from "@shared/schema";
 // Cart functionality - removed CheckoutOverlay
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -41,19 +41,7 @@ export default function YearbookFinder() {
     }
   }, []);
 
-  // Fetch user's alumni badges to determine account status
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ["/api/alumni-badges", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const res = await fetch(`/api/alumni-badges/${user.id}`);
-      if (!res.ok) throw new Error("Failed to fetch alumni badges");
-      return res.json();
-    }
-  });
-
-  // Fetch school data if schoolId is provided
+ if schoolId is provided
   const { data: selectedSchool } = useQuery<School>({
     queryKey: ["/api/schools", selectedSchoolId],
     enabled: !!selectedSchoolId,
@@ -64,7 +52,7 @@ export default function YearbookFinder() {
     if (!levels.includes(selectedEducationLevel)) setSelectedEducationLevel(levels[0] || "secondary");
   }, [selectedSchool?.id, selectedSchool?.educationLevels?.join(","), selectedEducationLevel]);
 
-  const accountStatus = alumniBadges.length > 0 ? "Alumni" : "Viewer";
+  const accountStatus = "Viewer";
 
   // Fetch notifications
   const { data: notifications = [] } = useQuery<Notification[]>({
@@ -79,12 +67,7 @@ export default function YearbookFinder() {
     refetchInterval: 30000, // Refetch every 30 seconds
   });
   
-  // Find alumni info for the selected school
-  const alumniInfo = selectedSchool ? alumniBadges.find(badge => 
-    badge.school === selectedSchool.name
-  ) : null;
 
-  // Fetch viewer's purchased years
   const { data: viewerPurchases = [] } = useQuery({
     queryKey: ["/api/viewer-year-purchases", user?.id, selectedSchoolId],
     enabled: !!user && !!selectedSchoolId,
@@ -353,21 +336,11 @@ export default function YearbookFinder() {
             <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
               {/* Mobile Circle Status Indicator - Show only on small screens */}
               <div className="sm:hidden relative">
-                {accountStatus === "Alumni" ? (
-                  <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                    {alumniBadges.filter(b => b.status === "verified").length}
-                  </div>
-                ) : (
-                  <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
-                )}
+                <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
               </div>
               
               {/* Desktop Account Status Indicator - Hidden on small screens */}
-              <div className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                accountStatus.startsWith("Alumni") 
-                  ? "bg-green-500/20 text-green-200 border border-green-400/30" 
-                  : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
-              }`}>
+              <div className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">
                 <span className="hidden md:inline">Account Status: </span>{accountStatus}
               </div>
               
@@ -573,20 +546,6 @@ export default function YearbookFinder() {
             </div>
           )}
 
-          {/* Alumni Graduation Info */}
-          {accountStatus === "Alumni" && alumniInfo && (
-            <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-2 mt-2 sm:mt-3 text-green-700">
-              <div className="flex items-center space-x-2">
-                <GraduationCap className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                <span className="text-xs sm:text-sm font-medium break-words">
-                  {selectedSchool?.name || "Unknown School"} Class of {alumniInfo.graduationYear}
-                </span>
-              </div>
-              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full self-start sm:self-auto">
-                {alumniInfo.status === 'verified' ? 'Verified Alumni' : 'Pending Verification'}
-              </span>
-            </div>
-          )}
         </div>
 
         {/* Search Bar */}

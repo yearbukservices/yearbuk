@@ -45,7 +45,7 @@ import {
   X
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import type { User, School, Memory, AlumniRequest, AlumniBadge, Notification } from "@shared/schema";
+import type { User, School, Memory, Notification } from "@shared/schema";
 import { useToast } from "../hooks/use-toast";
 import { YearbookConfigDialog } from "../components/YearbookConfigDialog";
 import SchoolAffiliations from "./school-dashboard-tabs/affiliations";
@@ -171,12 +171,6 @@ export default function SchoolDashboard() {
   }, []);
   const [showAddViewer, setShowAddViewer] = useState(false);
   const [yearSearchTerm, setYearSearchTerm] = useState(""); // Added search state
-  const [alumniSearchTerm, setAlumniSearchTerm] = useState(""); // Alumni search state
-  const [alumniGraduationYearFilter, setAlumniGraduationYearFilter] = useState<string>("all"); // Graduation year filter
-  const [alumniAdmissionYearFilter, setAlumniAdmissionYearFilter] = useState<string>("all"); // Admission year filter
-  const [showDidNotGraduate, setShowDidNotGraduate] = useState(false); // Did not graduate filter checkbox
-  const [selectedRequest, setSelectedRequest] = useState<AlumniRequest | null>(null);
-  const [showRequestDialog, setShowRequestDialog] = useState(false);
   const [showPurchaseOverlay, setShowPurchaseOverlay] = useState(false);
   const [editableSchoolData, setEditableSchoolData] = useState({ email: "", city: "" });
   const [isEditingSchool, setIsEditingSchool] = useState(false);
@@ -291,11 +285,11 @@ export default function SchoolDashboard() {
   const currentYear = CURRENT_YEAR;
 
   // Fetch pricing configuration from API
-  const { data: priceConfig } = useQuery<{ schoolYearPrice: number; viewerYearPrice: number; badgeSlotPrice: number }>({
+  const { data: priceConfig } = useQuery<{ schoolYearPrice: number; viewerYearPrice: number }>({
     queryKey: ["/api/config/prices"],
   });
 
-  // Fetch school info to get founding year (moved before alumni queries)
+  // Fetch school information
   const { data: school } = useQuery<School>({
     queryKey: ["/api/schools", user?.id],
     enabled: !!user,
@@ -336,38 +330,7 @@ export default function SchoolDashboard() {
     },
   });
 
-  // Fetch alumni requests for this school (moved after school query)
-  const { data: allRequests = [] } = useQuery<AlumniRequest[]>({
-    queryKey: ["/api/alumni-requests", school?.id],
-    enabled: !!school?.id,
-    queryFn: async () => {
-      if (!school?.id) return [];
-      const res = await fetch(`/api/alumni-requests/school/${school.id}`);
-      if (!res.ok) throw new Error("Failed to fetch alumni requests");
-      return res.json();
-    },
-    refetchInterval: 10000, // Refetch every 10 seconds for near real-time updates
-  });
 
-  // Filter only pending requests
-  const pendingRequests = allRequests.filter(request => request.status === 'pending');
-
-  // Fetch pending alumni request count for notification badge
-  const { data: requestCountData } = useQuery<{ pendingCount: number }>({
-    queryKey: ["/api/alumni-requests/count", school?.id],
-    enabled: !!school?.id,
-    queryFn: async () => {
-      if (!school?.id) return { pendingCount: 0 };
-      const res = await fetch(`/api/alumni-requests/school/${school.id}/count`);
-      if (!res.ok) throw new Error("Failed to fetch request count");
-      return res.json();
-    },
-    refetchInterval: 10000, // Refetch every 10 seconds for near real-time updates
-  });
-
-  const pendingRequestCount = requestCountData?.pendingCount || 0;
-
-  // Fetch notifications for this school
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ["/api/notifications", user?.id],
     enabled: !!user,
@@ -422,40 +385,7 @@ export default function SchoolDashboard() {
     },
   });
 
-  // Alumni request mutations (moved after school query)
-  const approveAlumniRequestMutation = useMutation({
-    mutationFn: async ({ requestId, reviewNotes }: { requestId: string; reviewNotes?: string }) => {
-      await apiRequest("PATCH", `/api/alumni-requests/${requestId}/approve`, {
-        reviewedBy: user?.id,
-        reviewNotes
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-requests", school?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-requests/count", school?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-badges/school", school?.id] });
-      toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Alumni request approved successfully" });
-    },
-  });
 
-  const denyAlumniRequestMutation = useMutation({
-    mutationFn: async ({ requestId, reviewNotes }: { requestId: string; reviewNotes?: string }) => {
-      await apiRequest("PATCH", `/api/alumni-requests/${requestId}/deny`, {
-        reviewedBy: user?.id,
-        reviewNotes
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-requests", school?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-requests/count", school?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-badges/school", school?.id] });
-      toast({ title: "Alumni request denied successfully" });
-    },
-  });
-
-  // Notification mutations
   const markNotificationReadMutation = useMutation({
     mutationFn: async (notificationId: string) => {
       await apiRequest("PATCH", `/api/notifications/${notificationId}/read`);
@@ -624,22 +554,7 @@ const mockMemories = [
 
   //gpt coded part end
 
-  // Fetch alumni badges for this school (only verified alumni)
-  const { data: allAlumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ["/api/alumni-badges/school", school?.id],
-    enabled: !!school?.id,
-    queryFn: async () => {
-      if (!school?.id) return [];
-      const res = await fetch(`/api/alumni-badges/school/${school.id}`);
-      if (!res.ok) throw new Error("Failed to fetch alumni badges");
-      return res.json();
-    },
-  });
 
-  // Filter to only show verified alumni in the current alumni list
-  const alumniBadges = allAlumniBadges.filter(badge => badge.status === 'verified');
-
-  // Update school profile mutation
   const updateSchoolProfileMutation = useMutation({
     mutationFn: async (updates: { address?: string; state?: string }) => {
       await apiRequest("PATCH", `/api/schools/${user?.id}`, updates);
@@ -654,21 +569,7 @@ const mockMemories = [
     },
   });
 
-  // Delete alumni badge mutation
-  const deleteAlumniBadgeMutation = useMutation({
-    mutationFn: async (badgeId: string) => {
-      await apiRequest("DELETE", `/api/alumni-badges/${badgeId}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-badges/school", school?.id] });
-      toast({ title: "Alumni badge deleted successfully" });
-    },
-    onError: () => {
-      toast({ title: "Failed to delete alumni badge", variant: "destructive" });
-    },
-  });
-
-  const handleLogout = () => {
+ = () => {
     localStorage.removeItem("user");
     window.dispatchEvent(new Event('userChanged'));
     setLocation("/home");
@@ -683,21 +584,7 @@ const mockMemories = [
     setShowAddViewer(false);
   };
 
-  const handleApproveRequest = (requestId: string) => {
-    approveAlumniRequestMutation.mutate({ requestId });
-  };
-
-  const handleDenyRequest = (requestId: string) => {
-    denyAlumniRequestMutation.mutate({ requestId });
-  };
-
-  const handleViewRequest = (request: AlumniRequest) => {
-    setSelectedRequest(request);
-    setShowRequestDialog(true);
-  };
-
-
-  const handleBuyYear = (year: string) => {
+ = (year: string) => {
     setSelectedYearForPurchase(year);
     setShowPurchaseOverlay(true);
   };
@@ -1016,7 +903,6 @@ const mockMemories = [
             >
               <GraduationCap className="h-4 w-4" />
               <span>Alumni / Students</span>
-              {pendingRequestCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">{pendingRequestCount}</span>}
             </button>
           </div>
         </div>
@@ -1337,425 +1223,7 @@ const mockMemories = [
           </div>
         )}
 
-{/* Alumni Authentication Tab */}
-        {activeTab === "viewers" && (
-          <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-white">Alumni Authentication</h2>      
-            </div>
 
-            {/* Pending Alumni Upgrade Requests */}
-            {pendingRequests.length > 0 && (
-              <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
-                <CardHeader>
-                  <CardTitle className="flex items-center text-white">
-                    <Clock className="h-5 w-5 mr-2 text-orange-500" />
-                    Pending Alumni Upgrade Requests ({pendingRequests.length})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {pendingRequests.map((request) => (
-                      <div key={request.id} className="flex items-center justify-between p-4 bg-orange-500/30 backdrop-blur-lg border border-orange-400 shadow-2xl transition-all hover:text-orange-400 rounded-lg">
-                        <div>
-                          <h4 className="font-medium text-orange-100 ">{request.fullName}</h4>
-                          <p className="text-sm text-orange-100">Requested on {new Date(request.createdAt || "").toLocaleDateString()}</p>
-                          <p className="text-xs text-orange-500">Status: {request.status}</p>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => handleViewRequest(request)}
-                            className="bg-blue-500/40 backdrop-blur-lg border hover:bg-blue-500/50 text-blue-200 border-blue-200 hover:text-blue-100"
-                          >
-                            <Eye className="h-4 w-4 mr-1" />
-                            View
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            onClick={() => handleApproveRequest(request.id)}
-                            disabled={approveAlumniRequestMutation.isPending}
-                            className="bg-green-500/40 backdrop-blur-lg border hover:bg-green-500/50 text-green-400 border-green-200 hover:text-green-100"
-                          >
-                            <CheckCircle className="h-4 w-4 mr-1" />
-                            Approve
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => handleDenyRequest(request.id)}
-                            disabled={denyAlumniRequestMutation.isPending}
-                            className="bg-red-500/40 backdrop-blur-lg border hover:bg-red-500/50 text-red-200 border-red-200 hover:text-red-100"
-                          >
-                            <XCircle className="h-4 w-4 mr-1" />
-                            Deny
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {showAddViewer && (
-              <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
-                <CardHeader>
-                  <CardTitle className="text-white">Add New Viewer Account</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <Label htmlFor="viewerFullName" className="text-white">Full Name</Label>
-                      <Input
-                        id="viewerFullName"
-                        value={newViewer.fullName}
-                        onChange={(e) => setNewViewer({...newViewer, fullName: e.target.value})}
-                        placeholder="Viewer's full name"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="viewerUsername" className="text-white">Username</Label>
-                      <Input
-                        id="viewerUsername"
-                        value={newViewer.username}
-                        onChange={(e) => setNewViewer({...newViewer, username: e.target.value})}
-                        placeholder="Login username"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="viewerPassword" className="text-white">Password</Label>
-                      <Input
-                        id="viewerPassword"
-                        type="password"
-                        value={newViewer.password}
-                        onChange={(e) => setNewViewer({...newViewer, password: e.target.value})}
-                        placeholder="Login password"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    <Button onClick={handleAddViewer}>Add Viewer</Button>
-                    <Button variant="outline" onClick={() => setShowAddViewer(false)}>Cancel</Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between text-white">
-                  <span>Current Alumni Accounts</span>
-                  <span className="text-sm text-blue-200">{alumniBadges.length} total</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {/* Filter Controls */}
-                <div className="mb-6 space-y-4">
-                  {/* Dropdowns Row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Graduation Year Filter */}
-                    <div className="space-y-2">
-                      <Label className="text-white text-sm">Graduation Year</Label>
-                      <Select 
-                        value={alumniGraduationYearFilter} 
-                        onValueChange={setAlumniGraduationYearFilter}
-                        disabled={showDidNotGraduate}
-                      >
-                        <SelectTrigger 
-                          className="bg-white/10 backdrop-blur-lg border border-white/20 text-white disabled:opacity-50 disabled:cursor-not-allowed" 
-                          data-testid="select-graduation-year-filter"
-                        >
-                          <SelectValue placeholder="All years" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20">
-                          <SelectItem value="all" className="text-white hover:bg-white/20">All Years</SelectItem>
-                          {(() => {
-                            const foundingYear = school?.yearFounded || 1980;
-                            const years: number[] = [];
-                            for (let year = CURRENT_YEAR; year >= foundingYear; year--) {
-                              years.push(year);
-                            }
-                            return years.map(year => (
-                              <SelectItem key={year} value={year.toString()} className="text-white hover:bg-white/20">
-                                {year}
-                              </SelectItem>
-                            ));
-                          })()}
-                        </SelectContent>
-                      </Select>
-                      
-                      {/* Did Not Graduate Checkbox */}
-                      <div className="flex items-center space-x-2 mt-3">
-                        <Checkbox 
-                          id="did-not-graduate"
-                          checked={showDidNotGraduate}
-                          onCheckedChange={(checked) => setShowDidNotGraduate(checked === true)}
-                          className="border-white data-[state=checked]:bg-white data-[state=checked]:text-blue-600"
-                          data-testid="checkbox-did-not-graduate"
-                        />
-                        <Label 
-                          htmlFor="did-not-graduate" 
-                          className="text-white text-sm cursor-pointer"
-                        >
-                          Did not graduate
-                        </Label>
-                      </div>
-                    </div>
-
-                    {/* Admission Year Filter */}
-                    <div className="space-y-2">
-                      <Label className="text-white text-sm">Admission Year</Label>
-                      <Select 
-                        value={alumniAdmissionYearFilter} 
-                        onValueChange={setAlumniAdmissionYearFilter}
-                      >
-                        <SelectTrigger className="bg-white/10 backdrop-blur-lg border border-white/20 text-white" data-testid="select-admission-year-filter">
-                          <SelectValue placeholder="All years" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20 text-white">
-                          <SelectItem value="all" className="text-white hover:bg-white/20">All Years</SelectItem>
-                          {(() => {
-                            const foundingYear = school?.yearFounded || 1980;
-                            const years: number[] = [];
-                            for (let year = CURRENT_YEAR; year >= foundingYear; year--) {
-                              years.push(year);
-                            }
-                            return years.map(year => (
-                              <SelectItem key={year} value={year.toString()} className="text-white hover:bg-white/20">
-                                {year}
-                              </SelectItem>
-                            ));
-                          })()}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  {/* Search Bar */}
-                  <div className="relative max-w-full">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/60 h-4 w-4" />
-                    <Input
-                      type="text"
-                      placeholder="Search alumni by name..."
-                      value={alumniSearchTerm}
-                      onChange={(e) => setAlumniSearchTerm(e.target.value)}
-                      className="pl-10 pr-4 py-2 w-full bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/60"
-                      data-testid="input-alumni-search"
-                    />
-                  </div>
-                </div>
-
-                {(() => {
-                  if (alumniBadges.length === 0) {
-                    return <p className="text-blue-200 text-center py-4">No alumni accounts found</p>;
-                  }
-
-                  // Filter alumni based on search term and year filters
-                  const filteredAlumni = alumniBadges.filter((badge) => {
-                    const searchLower = alumniSearchTerm.toLowerCase();
-                    const fullName = badge.fullName?.toLowerCase() || '';
-                    const graduationYear = badge.graduationYear?.toString() || '';
-                    const admissionYear = badge.admissionYear?.toString() || '';
-                    
-                    // Text search filter
-                    const matchesSearch = !alumniSearchTerm || fullName.includes(searchLower);
-                    
-                    // Did not graduate filter
-                    if (showDidNotGraduate) {
-                      const isNonGraduate = graduationYear.startsWith("Did not graduate from");
-                      if (!isNonGraduate) return false;
-                    }
-                    
-                    // Graduation year filter (only apply if not filtering for non-graduates)
-                    const matchesGradYear = showDidNotGraduate || 
-                                           alumniGraduationYearFilter === 'all' || 
-                                           graduationYear === alumniGraduationYearFilter;
-                    
-                    // Admission year filter
-                    const matchesAdmYear = alumniAdmissionYearFilter === 'all' || 
-                                          admissionYear === alumniAdmissionYearFilter;
-                    
-                    return matchesSearch && matchesGradYear && matchesAdmYear;
-                  });
-
-                  // Separate into graduated and non-graduated
-                  const graduated = filteredAlumni.filter(badge => 
-                    badge.graduationYear && badge.graduationYear !== "Did not graduate from " + badge.school
-                  );
-                  const nonGraduated = filteredAlumni.filter(badge => 
-                    badge.graduationYear && badge.graduationYear.startsWith("Did not graduate from")
-                  );
-
-                  // Sort graduated alumni by graduation year (most recent first), then by school name
-                  const sortedGraduated = graduated.sort((a, b) => {
-                    const yearA = parseInt(a.graduationYear) || 0;
-                    const yearB = parseInt(b.graduationYear) || 0;
-                    if (yearA !== yearB) return yearB - yearA; // Most recent first
-                    return (a.school || '').localeCompare(b.school || '');
-                  });
-
-                  // Sort non-graduated by school name
-                  const sortedNonGraduated = nonGraduated.sort((a, b) => 
-                    (a.school || '').localeCompare(b.school || '')
-                  );
-
-                  // Filter based on school founding year if available
-                  const schoolFoundingYear = school?.yearFounded;
-                  const filteredByFoundingYear = schoolFoundingYear ? 
-                    sortedGraduated.filter(badge => {
-                      const gradYear = parseInt(badge.graduationYear);
-                      return !gradYear || gradYear >= schoolFoundingYear;
-                    }) : sortedGraduated;
-
-                  return (
-                    <div className="space-y-6">
-                      {/* Graduated Alumni Section */}
-                      {filteredByFoundingYear.length > 0 && (
-                        <div>
-                          <h4 className="text-lg font-semibold text-green-600 mb-4 flex items-center">
-                            <GraduationCap className="h-5 w-5 mr-2 text-green-600" />
-                            Graduated Alumni ({filteredByFoundingYear.length})
-                          </h4>
-                          <div className="space-y-2">
-                            {filteredByFoundingYear.map((badge) => (
-                              <div key={badge.id} className="flex items-center justify-between p-4 bg-green-300/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg">
-                                <div className="flex items-center space-x-4">
-                                  {/* Profile Picture */}
-                                  <div className="w-32 h-32 rounded-full overflow-hidden flex-shrink-0 bg-white/20">
-                                    {badge.profileImage ? (
-                                      <img 
-                                        src={badge.profileImage} 
-                                        alt={badge.fullName}
-                                        className="w-full h-full object-cover"
-                                      />
-                                    ) : (
-                                      <div className="w-full h-full flex items-center justify-center bg-green-500/20">
-                                        <UserIcon className="w-16 h-16 text-green-200" />
-                                      </div>
-                                    )}
-                                  </div>
-                                  {/* Info */}
-                                  <div>
-                                    <h4 className="text-lg font-semibold text-green-50">{badge.fullName}</h4>
-                                    <p className="text-base text-green-50">
-                                      Class of {badge.graduationYear} • 
-                                      <span className={`ml-1 font-medium ${
-                                        badge.status === 'verified' ? 'text-green-200' : 'text-yellow-600'
-                                      }`}>
-                                        {badge.status === 'verified' ? 'Verified' : 'Pending'}
-                                      </span>
-                                    </p>
-                                    <p className="text-sm text-green-50 mt-1">Admitted: {badge.admissionYear}</p>
-                                    {badge.email && (
-                                      <p className="text-sm text-green-50 mt-1">Email: {badge.email}</p>
-                                    )}
-                                    {badge.phoneNumber && (
-                                      <p className="text-sm text-green-50 mt-1">Phone: {badge.phoneNumber}</p>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline"
-                                    onClick={() => deleteAlumniBadgeMutation.mutate(badge.id)}
-                                    disabled={deleteAlumniBadgeMutation.isPending}
-                                    className="text-red-600 border-red-200 hover:bg-red-50"
-                                  >
-                                    {deleteAlumniBadgeMutation.isPending ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <Trash2 className="h-4 w-4" />
-                                    )}
-                                  </Button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Non-Graduated Alumni Section */}
-                      {sortedNonGraduated.length > 0 && (
-                        <div>
-                          <h4 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                            <UserCheck className="h-5 w-5 mr-2 text-blue-600" />
-                            Did Not Graduate from {school?.name} ({sortedNonGraduated.length})
-                          </h4>
-                          <div className="space-y-2">
-                            {sortedNonGraduated.map((badge) => (
-                              <div key={badge.id} className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                                <div className="flex items-center space-x-4">
-                                  {/* Profile Picture */}
-                                  <div className="w-32 h-32 rounded-full overflow-hidden flex-shrink-0 bg-gray-200">
-                                    {badge.profileImage ? (
-                                      <img 
-                                        src={badge.profileImage} 
-                                        alt={badge.fullName}
-                                        className="w-full h-full object-cover"
-                                      />
-                                    ) : (
-                                      <div className="w-full h-full flex items-center justify-center bg-blue-500/20">
-                                        <UserIcon className="w-16 h-16 text-blue-600" />
-                                      </div>
-                                    )}
-                                  </div>
-                                  {/* Info */}
-                                  <div>
-                                    <h4 className="text-lg font-semibold text-gray-900">{badge.fullName}</h4>
-                                    <p className="text-base text-gray-600">
-                                      Did not graduate • 
-                                      <span className={`ml-1 font-medium ${
-                                        badge.status === 'verified' ? 'text-green-600' : 'text-yellow-600'
-                                      }`}>
-                                        {badge.status === 'verified' ? 'Verified' : 'Pending'}
-                                      </span>
-                                    </p>
-                                    <p className="text-sm text-gray-500 mt-1">Admitted: {badge.admissionYear}</p>
-                                    {badge.email && (
-                                      <p className="text-sm text-gray-500 mt-1">Email: {badge.email}</p>
-                                    )}
-                                    {badge.phoneNumber && (
-                                      <p className="text-sm text-gray-500 mt-1">Phone: {badge.phoneNumber}</p>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline"
-                                    onClick={() => deleteAlumniBadgeMutation.mutate(badge.id)}
-                                    disabled={deleteAlumniBadgeMutation.isPending}
-                                    className="text-red-600 border-red-200 hover:bg-red-50"
-                                  >
-                                    {deleteAlumniBadgeMutation.isPending ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <Trash2 className="h-4 w-4" />
-                                    )}
-                                  </Button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* No results message */}
-                      {filteredAlumni.length === 0 && alumniSearchTerm && (
-                        <p className="text-gray-500 text-center py-4">No alumni found matching "{alumniSearchTerm}"</p>
-                      )}
-                    </div>
-                  );
-                })()}
-              </CardContent>
-            </Card>
-          </div>
-        )}
-        
-        {/* Profile Tab */}
         {activeTab === "profile" && (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
@@ -1813,22 +1281,6 @@ const mockMemories = [
                 </CardContent>
               </Card>
 
-              {/* Alumni Count - Green Stained Glass */}
-              <Card className="bg-green-500/10 backdrop-blur-lg border border-green-300/20 shadow-xl">
-                <CardContent className="p-6">
-                  <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                      <UserCheck className="w-6 h-6 text-green-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-green-50">Alumni Count</h3>
-                      <p className="text-2xl font-bold text-green-600" data-testid="text-alumni-count">
-                        {alumniBadges.length}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
             </div>
 
             {/* Location and Website */}
@@ -1904,109 +1356,7 @@ const mockMemories = [
           </div>
         )}
         
-        {/* Request Details Dialog */}
-        <Dialog open={showRequestDialog} onOpenChange={setShowRequestDialog}>
-          <DialogContent className="max-w-2xl bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-white">Alumni Status Request Details</DialogTitle>
-              <DialogDescription className="text-blue-50">
-                Review the submitted alumni verification information
-              </DialogDescription>
-            </DialogHeader>
-            
-            {selectedRequest && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-sm font-medium text-white">Full Name</Label>
-                    <p className="text-white/80">{selectedRequest.fullName}</p>
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium text-white">Status</Label>
-                    <p className={`text-sm font-medium ${
-                      selectedRequest.status === 'pending' ? 'text-orange-600' :
-                      selectedRequest.status === 'approved' ? 'text-green-600' : 'text-red-600'
-                    }`}>
-                      {selectedRequest.status.charAt(0).toUpperCase() + selectedRequest.status.slice(1)}
-                    </p>
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium text-white">Admission Year</Label>
-                    <p className="text-white/80">{selectedRequest.admissionYear}</p>
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium text-white">Graduation Year</Label>
-                    <p className="text-white/80">{selectedRequest.graduationYear}</p>
-                  </div>
-                </div>
-                
-                {selectedRequest.postHeld && (
-                  <div>
-                    <Label className="text-sm font-medium text-white">Post Held</Label>
-                    <p className="text-white/80">{selectedRequest.postHeld}</p>
-                  </div>
-                )}
-                
-                {selectedRequest.studentName && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-sm font-medium text-white">Student Reference Name</Label>
-                      <p className="text-white/80">{selectedRequest.studentName}</p>
-                    </div>
-                    {selectedRequest.studentAdmissionYear && (
-                      <div>
-                        <Label className="text-sm font-medium text-white">Reference Admission Year</Label>
-                        <p className="text-white/80">{selectedRequest.studentAdmissionYear}</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-                
-                {selectedRequest.additionalInfo && (
-                  <div>
-                    <Label className="text-sm font-medium text-white">Additional Information</Label>
-                    <p className="text-white/80 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl p-3 rounded-md">{selectedRequest.additionalInfo}</p>
-                  </div>
-                )}
-                
-                <div>
-                  <Label className="text-sm font-medium text-white">Request Date</Label>
-                  <p className="text-white/80">{new Date(selectedRequest.createdAt || "").toLocaleDateString()}</p>
-                </div>
-                
-                {selectedRequest.status === 'pending' && (
-                  <div className="flex gap-3 pt-4 border-t border-gray-200">
-                    <Button 
-                      onClick={() => {
-                        handleApproveRequest(selectedRequest.id);
-                        setShowRequestDialog(false);
-                      }}
-                      disabled={approveAlumniRequestMutation.isPending}
-                      className="bg-green-500/20 backdrop-blur-lg border border-white/20 shadow-2xl text-green-600 hover:bg-green-500 hover:text-white"
-                    >
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Approve Request
-                    </Button>
-                    <Button 
-                      variant="outline"
-                      onClick={() => {
-                        handleDenyRequest(selectedRequest.id);
-                        setShowRequestDialog(false);
-                      }}
-                      disabled={denyAlumniRequestMutation.isPending}
-                      className="bg-red-500/20 backdrop-blur-lg border border-white/20 shadow-2xl text-red-600 hover:bg-red-500 hover:text-white"
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Deny Request
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
 
-        {/* Memory Preview Modal */}
         <Dialog open={!!previewMemory} onOpenChange={(open) => !open && setPreviewMemory(null)}>
           <DialogContent className="max-w-4xl w-[95vw] max-h-[90vh] flex flex-col bg-white/95 backdrop-blur-lg border border-white/20 shadow-2xl">
             {previewMemory && (

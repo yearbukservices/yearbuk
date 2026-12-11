@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, ArrowRight, Download, ZoomIn, ZoomOut, Share2, BookOpen, FileText, Calendar, ChevronLeft, Menu, Settings, ShoppingCart, LogOut, Home, Bell, X, BookOpenCheck } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import type { Yearbook, School, TableOfContentsItem, Notification, AlumniBadge } from "@shared/schema";
+import type { Yearbook, School, TableOfContentsItem, Notification } from "@shared/schema";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getSecureImageUrl } from "@/lib/secure-image";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -117,19 +117,7 @@ export default function DynamicYearbookViewer() {
     enabled: !!schoolId,
   });
 
-  // Fetch alumni badges
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
-    queryKey: ["/api/alumni-badges", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const res = await fetch(`/api/alumni-badges/${user.id}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
 
-  // Fetch notifications
   const { data: notifications = [] } = useQuery<Notification[]>({
     queryKey: ["/api/notifications", user?.id],
     enabled: !!user,
@@ -142,7 +130,7 @@ export default function DynamicYearbookViewer() {
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
-  const accountStatus = alumniBadges.length > 0 ? "Alumni" : "Viewer";
+  const accountStatus = "Viewer";
 
   // Mark notification as read mutation
   const markNotificationReadMutation = useMutation({
@@ -1168,21 +1156,11 @@ export default function DynamicYearbookViewer() {
 
                   {/* Mobile Circle Status Indicator - Show only on small screens */}
                   <div className="sm:hidden relative">
-                    {accountStatus === "Alumni" ? (
-                      <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                        {alumniBadges.filter(b => b.status === "verified").length}
-                      </div>
-                    ) : (
-                      <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
-                    )}
+                    <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
                   </div>
                   
                   {/* Desktop Account Status Indicator - Hidden on small screens */}
-                  <div className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                    accountStatus.startsWith("Alumni") 
-                      ? "bg-green-500/20 text-green-200 border border-green-400/30" 
-                      : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
-                  }`}>
+                  <div className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">
                     <span className="hidden md:inline">Account Status: </span>{accountStatus}
                   </div>
                   

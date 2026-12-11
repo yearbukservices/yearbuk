@@ -17,11 +17,9 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   dateOfBirth: date("date_of_birth").notNull(),
   email: text("email"),
   phoneNumber: text("phone_number"), // Format: (country code)(number)
-  showPhoneToAlumni: boolean("show_phone_to_alumni").default(true), // Privacy setting for phone visibility
   preferredCurrency: text("preferred_currency").default("USD"), // User's preferred currency: USD or NGN
   profileImage: text("profile_image"),
   schoolId: varchar("school_id").references((): any => schools.id), // For school admin users
-  badgeSlots: integer("badge_slots").default(4), // Number of alumni badge slots (default 4, can purchase more)
   isEmailVerified: boolean("is_email_verified").default(false),
   emailVerificationToken: text("email_verification_token"),
   emailVerificationTokenExpiresAt: timestamp("email_verification_token_expires_at"),
@@ -315,22 +313,7 @@ export const interactiveYearbookMemories = pgTable("interactive_yearbook_memorie
 });
 
 
-export interface AlumniBadge {
-  id: string;
-  userId: string;        // the user this badge belongs to
-  school: string;        // name of the school
-  fullName: string;      // full name of the alumni
-  graduationYear: string;
-  admissionYear: string;
-  status: "verified" | "pending";
-  createdAt: Date | null;
-  alumniRequestId: string | null;
-  email?: string | null;        // user email
-  phoneNumber?: string | null;  // user phone number
-  profileImage?: string | null;  // user profile image (from join)
-  showPhoneToAlumni?: boolean | null;  // whether to show phone to alumni (from join)
-}
-
+// Retained legacy records: no active API or UI creates/reads these; storage only cleans them up when related accounts or schools are deleted.
 export const alumniRequests = pgTable("alumni_requests", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -415,6 +398,7 @@ export const tableOfContents = pgTable("table_of_contents", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Retained legacy records for safe cleanup; the badge workflow and all badge APIs have been retired.
 export const alumniBadges = pgTable("alumni_badges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -476,11 +460,11 @@ export const viewerYearPurchases = pgTable("viewer_year_purchases", {
 export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  itemType: text("item_type").notNull().default("yearbook"), // 'yearbook' or 'badge_slot'
+  itemType: text("item_type").notNull().default("yearbook"), // yearbook or school year
   schoolId: varchar("school_id").references(() => schools.id), // Required for yearbooks, null for badge slots
   year: integer("year"), // Required for yearbooks, null for badge slots
   educationLevel: text("education_level").notNull().default("secondary"),
-  quantity: integer("quantity").default(1), // For badge slots (number of slots), always 1 for yearbooks
+  quantity: integer("quantity").default(1)
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
   orientation: text("orientation"), // 'portrait', 'landscape' - for yearbooks only
   uploadType: text("upload_type"), // 'image', 'pdf' - for yearbooks only
@@ -522,6 +506,7 @@ export const memories = pgTable("memories", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Retained historical request blocks for cleanup only; no new blocks are created.
 export const alumniRequestBlocks = pgTable("alumni_request_blocks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -669,21 +654,6 @@ export const insertMemorySchema = createInsertSchema(memories).omit({
   mediaType: z.literal('image'),
 });
 
-export const insertAlumniRequestSchema = createInsertSchema(alumniRequests).omit({
-  id: true,
-  createdAt: true,
-  reviewedAt: true,
-});
-
-export const insertAlumniBadgeSchema = createInsertSchema(alumniBadges).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertNotificationSchema = createInsertSchema(notifications).omit({
-  id: true,
-  createdAt: true,
-});
 
 export const insertRecentSearchSchema = createInsertSchema(recentSearches).omit({
   id: true,
@@ -721,10 +691,6 @@ export type School = typeof schools.$inferSelect;
 export type InsertMemory = z.infer<typeof insertMemorySchema>;
 export type Memory = typeof memories.$inferSelect;
 
-export type InsertAlumniRequest = z.infer<typeof insertAlumniRequestSchema>;
-export type AlumniRequest = typeof alumniRequests.$inferSelect;
-
-export type InsertAlumniBadge = z.infer<typeof insertAlumniBadgeSchema>;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
 export const insertYearPurchaseSchema = createInsertSchema(yearPurchases).omit({
@@ -742,15 +708,6 @@ export const insertCartItemSchema = createInsertSchema(cartItems).omit({
   addedAt: true,
 });
 
-export const insertAlumniRequestBlockSchema = createInsertSchema(alumniRequestBlocks).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertAdminLogSchema = createInsertSchema(adminLogs).omit({
-  id: true,
-  createdAt: true,
-});
 
 export const insertPaymentRecordSchema = createInsertSchema(paymentRecords).omit({
   id: true,
@@ -779,8 +736,6 @@ export type InsertViewerYearPurchase = z.infer<typeof insertViewerYearPurchaseSc
 export type ViewerYearPurchase = typeof viewerYearPurchases.$inferSelect;
 export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
-export type InsertAlumniRequestBlock = z.infer<typeof insertAlumniRequestBlockSchema>;
-export type AlumniRequestBlock = typeof alumniRequestBlocks.$inferSelect;
 export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;
 export type AdminLog = typeof adminLogs.$inferSelect;
 export type InsertPaymentRecord = z.infer<typeof insertPaymentRecordSchema>;

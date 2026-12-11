@@ -53,12 +53,6 @@ export default function SchoolProfile({ school, galleryImages }: SchoolProfilePr
     }
   });
 
-  // Query for alumni badges (to get alumni count)
-  const { data: alumniBadges = [] } = useQuery({
-    queryKey: [`/api/alumni-badges/school/${school.id}`],
-    enabled: !!school.id,
-  });
-
   // Query for gallery images
   const { data: apiGalleryImages = [], isLoading, refetch } = useQuery({
     queryKey: [`/api/schools/${school.id}/gallery`],
@@ -255,10 +249,6 @@ export default function SchoolProfile({ school, galleryImages }: SchoolProfilePr
                 </Badge>
                 <Badge variant="outline" className="text-white text-lg px-4 py-2">
                   {school.city}, {school.state}
-                </Badge>
-                <Badge variant="outline" className="text-white text-lg px-4 py-2 flex items-center gap-2">
-                  <GraduationCap className="w-5 h-5" />
-                  <span data-testid="text-alumni-count">{alumniBadges.length} Alumni</span>
                 </Badge>
               </div>
             </div>
