@@ -1727,8 +1727,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const organizationId = requestedOrganizationId || group?.organizationId || null;
-      if (requestedOrganizationId && group?.organizationId && requestedOrganizationId !== group.organizationId) {
-        return res.status(400).json({ message: "The selected group does not belong to the selected organization" });
+      if (requestedOrganizationId && groupId && group?.organizationId !== requestedOrganizationId) {
+        return res.status(400).json({ message: "The selected group is not officially linked to the selected organization" });
       }
 
       let canCreateYearbook = false;
