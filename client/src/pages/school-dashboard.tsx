@@ -1026,6 +1026,12 @@ const mockMemories = [
 
 
         {(activeTab === "viewers" || activeTab === "students") && (
+          <div className="mb-6 rounded-2xl border border-cyan-300/30 bg-gradient-to-r from-slate-900/95 via-blue-950/90 to-slate-900/95 px-5 py-5 shadow-lg shadow-cyan-950/20 sm:px-7">
+            <h2 className="text-2xl font-bold tracking-tight text-cyan-200 sm:text-3xl">Alumni / Students</h2>
+            <p className="mt-2 max-w-4xl text-base font-medium leading-relaxed text-slate-100 sm:text-lg">
+              Manage student and alumni affiliations, invitations, and requests for each education level.
+            </p>
+          </div>
           <SchoolAffiliations key={activeTab} initialSection={activeTab === "students" ? "student" : "alumni"} educationLevels={school?.educationLevels} organizationId={schoolAffiliationContext?.organizationId || school?.organizationId || (user as any)?.activeOrganizationId} />
         )}
 
