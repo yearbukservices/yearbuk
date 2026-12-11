@@ -55,6 +55,8 @@ export default function InteractiveYearbooksPage() {
     useQuery<{ organizations: OrganizationMembership[] }>({ queryKey: ["/api/me/organizations"] });
   const { data: groupData = { groups: [] }, isLoading: groupsLoading } =
     useQuery<{ groups: GroupMembership[] }>({ queryKey: ["/api/me/community-groups"] });
+  const { data: discoverData = { groups: [] } } =
+    useQuery<{ groups: Array<GroupMembership["group"]> }>({ queryKey: ["/api/community-groups/discover"] });
   const { data: yearbookData = { yearbooks: [] }, isLoading: yearbooksLoading } =
     useQuery<{ yearbooks: InteractiveYearbook[] }>({ queryKey: ["/api/me/interactive-yearbooks"] });
 
@@ -103,6 +105,23 @@ export default function InteractiveYearbooksPage() {
     onError: (error: any) => toast({
       title: "Could not create group",
       description: error?.message || "Please check your details and try again.",
+      variant: "destructive",
+    }),
+  });
+
+  const joinGroupMutation = useMutation({
+    mutationFn: async (groupId: string) => {
+      const response = await apiRequest("POST", `/api/community-groups/${groupId}/membership-request`, {});
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/community-groups/discover"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/me/community-groups"] });
+      toast({ title: "Request sent", description: "The group owner or admin can now review your request." });
+    },
+    onError: (error: any) => toast({
+      title: "Could not join group",
+      description: error?.message || "Please try again later.",
       variant: "destructive",
     }),
   });
@@ -241,6 +260,35 @@ export default function InteractiveYearbooksPage() {
             {targets.length === 0 && <p className="text-xs text-amber-200">You need to manage an organization or group before creating a yearbook.</p>}
           </form>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white shadow-lg">
+        <div className="mb-4 flex items-center gap-2">
+          <Users className="h-5 w-5 text-blue-200" />
+          <h2 className="text-lg font-semibold">Discover groups</h2>
+        </div>
+        {discoverData.groups.length === 0 ? (
+          <p className="text-sm text-slate-300">There are no public or request-to-join groups available right now.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {discoverData.groups.map((group) => (
+              <div key={group.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
+                <h3 className="font-semibold">{group.name}</h3>
+                <p className="mt-1 text-xs capitalize text-blue-200">{group.groupType.replaceAll("_", " ")} · {group.isOfficial ? "Official" : "Community-led"}</p>
+                {group.description && <p className="mt-2 line-clamp-3 text-sm text-slate-300">{group.description}</p>}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-4 w-full"
+                  disabled={joinGroupMutation.isPending}
+                  onClick={() => joinGroupMutation.mutate(group.id)}
+                >
+                  Request to join
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white shadow-lg">
