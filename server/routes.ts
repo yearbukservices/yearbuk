@@ -8930,7 +8930,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     try {
-      await storage.deleteAllYearbookCodes(schoolId, validYear);
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      await storage.deleteAllYearbookCodes(schoolId, validYear, educationLevel);
       res.json({ message: "All codes deleted successfully" });
     } catch (error) {
       console.error('Error deleting all yearbook codes:', error);
