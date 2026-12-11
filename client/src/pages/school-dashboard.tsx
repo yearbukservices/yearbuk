@@ -239,41 +239,15 @@ export default function SchoolDashboard() {
       return;
     }
     const parsedUser = JSON.parse(userData);
-
-    if (parsedUser.userType === "school" || parsedUser.userType === "super_admin") {
-      setUser(parsedUser);
+    
+    // Verify this is a school admin account, not a viewer account  
+    if (parsedUser.userType !== "school") {
+      console.log("Non-school account detected in school dashboard, redirecting to correct dashboard");
+      localStorage.removeItem("user"); // Clear the session
+      setLocation("/");
       return;
     }
-
-    // Regular User accounts may administer organizations through active memberships.
-    fetch("/api/me/organization-dashboard-context", {
-      headers: { Authorization: `Bearer ${parsedUser.id}` }
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Could not verify organization access");
-        return response.json();
-      })
-      .then((data) => {
-        const context = data.contexts?.[0];
-        if (!context) {
-          setLocation("/");
-          return;
-        }
-        setUser({
-          ...parsedUser,
-          // Legacy dashboard components still consume schoolId and school userType.
-          // The persisted account remains a User; this is a scoped client-side dashboard context.
-          userType: "school",
-          schoolId: context.schoolId,
-          activeOrganizationId: context.organizationId,
-          activeOrganizationName: context.organizationName,
-          organizationRole: context.role,
-        } as any);
-      })
-      .catch((error) => {
-        console.error("Organization dashboard access check failed:", error);
-        setLocation("/");
-      });
+    setUser(parsedUser);
   }, [setLocation]);
 
   const currentYear = CURRENT_YEAR;
