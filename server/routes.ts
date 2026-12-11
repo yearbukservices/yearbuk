@@ -25,6 +25,8 @@ import {
   schools,
   organizations,
   organizationMemberships,
+  organizationAffiliationRequests,
+  organizationAffiliations,
   communityGroups,
   communityGroupMemberships,
   interactiveYearbooks,
@@ -1404,6 +1406,251 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
+
+  // Two-way student/alumni affiliation flow. These records never change User account type.
+  const getOrganizationManager = async (organizationId: string, userId: string) => {
+    const memberships = await db.select().from(organizationMemberships)
+      .where(eq(organizationMemberships.userId, userId));
+    return memberships.some((membership: any) =>
+      membership.organizationId === organizationId &&
+      membership.status === "active" &&
+      ["owner", "admin"].includes(membership.role)
+    );
+  };
+
+  app.post("/api/organizations/:organizationId/affiliation-requests", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      const { relationshipType, educationLevel, admissionYear, graduationYear,
+        expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {} } = req.body || {};
+      if (!["student", "alumni"].includes(relationshipType)) {
+        return res.status(400).json({ message: "Choose Student or Alumni" });
+      }
+      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
+        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
+      }
+      if (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200) {
+        return res.status(400).json({ message: "A valid year of admission is required" });
+      }
+      if (relationshipType === "student" &&
+          (!Number.isInteger(expectedGraduationYear) || expectedGraduationYear < admissionYear)) {
+        return res.status(400).json({ message: "A valid expected graduation year is required for students" });
+      }
+      if (relationshipType === "alumni" && !didNotGraduate &&
+          (!Number.isInteger(graduationYear) || graduationYear < admissionYear)) {
+        return res.status(400).json({ message: "A valid graduation year is required for alumni" });
+      }
+      const [organization] = await db.select().from(organizations)
+        .where(eq(organizations.id, organizationId)).limit(1);
+      if (!organization || organization.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved organization not found" });
+      }
+      const [school] = await db.select().from(schools)
+        .where(eq(schools.organizationId, organizationId)).limit(1);
+      if (school && educationLevel) {
+        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length
+          ? school.educationLevels : ["secondary"];
+        if (!levels.includes(educationLevel)) {
+          return res.status(400).json({ message: "This school does not offer that education level" });
+        }
+      }
+      const [request] = await db.insert(organizationAffiliationRequests).values({
+        organizationId, userId: req.user.id, relationshipType, initiatedBy: "user",
+        educationLevel: educationLevel || null, admissionYear,
+        graduationYear: relationshipType === "alumni" && !didNotGraduate ? graduationYear : null,
+        expectedGraduationYear: relationshipType === "student" ? expectedGraduationYear : null,
+        didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
+        currentClass: relationshipType === "student" ? (currentClass || null) : null,
+        customDetails: customDetails && typeof customDetails === "object" ? customDetails : {},
+      }).returning();
+      const managers = await db.select({ userId: organizationMemberships.userId })
+        .from(organizationMemberships)
+        .where(and(eq(organizationMemberships.organizationId, organizationId),
+          eq(organizationMemberships.status, "active")));
+      for (const manager of managers) {
+        const membership = await db.select().from(organizationMemberships)
+          .where(and(eq(organizationMemberships.organizationId, organizationId),
+            eq(organizationMemberships.userId, manager.userId))).limit(1);
+        if (membership[0] && ["owner", "admin"].includes(membership[0].role)) {
+          await storage.createNotification({
+            userId: manager.userId, type: "affiliation_request_received",
+            title: "New affiliation request",
+            message: `${req.user.fullName || "A user"} requested to join ${organization.name} as ${relationshipType}.`,
+            isRead: false, relatedId: request.id,
+          });
+        }
+      }
+      res.status(201).json({ request });
+    } catch (error) {
+      console.error("Error creating affiliation request:", error);
+      res.status(500).json({ message: "Could not submit affiliation request" });
+    }
+  });
+
+  app.get("/api/organizations/:organizationId/affiliation-requests", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const requests = await db.select({
+        request: organizationAffiliationRequests,
+        user: { id: users.id, username: users.username, fullName: users.fullName,
+          email: users.email, profileImage: users.profileImage },
+      }).from(organizationAffiliationRequests)
+        .innerJoin(users, eq(organizationAffiliationRequests.userId, users.id))
+        .where(eq(organizationAffiliationRequests.organizationId, organizationId));
+      res.json({ requests });
+    } catch (error) {
+      console.error("Error fetching affiliation requests:", error);
+      res.status(500).json({ message: "Could not load affiliation requests" });
+    }
+  });
+
+  app.post("/api/organizations/:organizationId/affiliation-invitations", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const { userId, relationshipType, educationLevel, admissionYear, graduationYear,
+        expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {} } = req.body || {};
+      if (!userId || !["student", "alumni"].includes(relationshipType)) {
+        return res.status(400).json({ message: "A user and Student or Alumni relationship are required" });
+      }
+      const [targetUser] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+      if (!targetUser) return res.status(404).json({ message: "User not found" });
+      const [invitation] = await db.insert(organizationAffiliationRequests).values({
+        organizationId, userId, relationshipType, initiatedBy: "organization",
+        educationLevel: educationLevel || null, admissionYear: admissionYear ?? null,
+        graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
+        expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
+        didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
+        currentClass: currentClass || null,
+        customDetails: customDetails && typeof customDetails === "object" ? customDetails : {},
+      }).returning();
+      await storage.createNotification({
+        userId, type: "affiliation_invitation",
+        title: "Organization invitation",
+        message: `${req.user.fullName || "An organization administrator"} invited you to join an organization as ${relationshipType}.`,
+        isRead: false, relatedId: invitation.id,
+      });
+      res.status(201).json({ invitation });
+    } catch (error) {
+      console.error("Error creating affiliation invitation:", error);
+      res.status(500).json({ message: "Could not send affiliation invitation" });
+    }
+  });
+
+  app.patch("/api/organizations/:organizationId/affiliation-requests/:requestId", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId, requestId } = req.params;
+      const { status, reviewNotes } = req.body || {};
+      if (!["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Choose approved or rejected" });
+      }
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const [request] = await db.select().from(organizationAffiliationRequests)
+        .where(and(eq(organizationAffiliationRequests.id, requestId),
+          eq(organizationAffiliationRequests.organizationId, organizationId))).limit(1);
+      if (!request || request.status !== "pending" || request.initiatedBy !== "user") {
+        return res.status(404).json({ message: "Pending user affiliation request not found" });
+      }
+      const [updated] = await db.update(organizationAffiliationRequests).set({
+        status, reviewedBy: req.user.id, reviewedAt: new Date(), reviewNotes: reviewNotes || null,
+      }).where(eq(organizationAffiliationRequests.id, requestId)).returning();
+      if (status === "approved") {
+        await db.insert(organizationAffiliations).values({
+          organizationId, userId: request.userId, relationshipType: request.relationshipType,
+          educationLevel: request.educationLevel, admissionYear: request.admissionYear,
+          graduationYear: request.graduationYear, expectedGraduationYear: request.expectedGraduationYear,
+          didNotGraduate: request.didNotGraduate, currentClass: request.currentClass,
+          customDetails: request.customDetails, status: "active",
+          verifiedBy: req.user.id, verifiedAt: new Date(), sourceRequestId: request.id,
+        });
+      }
+      await storage.createNotification({
+        userId: request.userId, type: status === "approved" ? "affiliation_approved" : "affiliation_rejected",
+        title: status === "approved" ? "Affiliation approved" : "Affiliation request rejected",
+        message: status === "approved" ? "Your organization affiliation has been approved." :
+          `Your organization affiliation request was rejected.${reviewNotes ? " " + reviewNotes : ""}`,
+        isRead: false, relatedId: request.id,
+      });
+      res.json({ request: updated });
+    } catch (error) {
+      console.error("Error reviewing affiliation request:", error);
+      res.status(500).json({ message: "Could not review affiliation request" });
+    }
+  });
+
+  app.patch("/api/me/affiliation-invitations/:requestId", requireAuth, async (req: any, res) => {
+    try {
+      const { requestId } = req.params;
+      const { status } = req.body || {};
+      if (!["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Choose approved or rejected" });
+      }
+      const [invitation] = await db.select().from(organizationAffiliationRequests)
+        .where(and(eq(organizationAffiliationRequests.id, requestId),
+          eq(organizationAffiliationRequests.userId, req.user.id),
+          eq(organizationAffiliationRequests.initiatedBy, "organization"),
+          eq(organizationAffiliationRequests.status, "pending"))).limit(1);
+      if (!invitation) return res.status(404).json({ message: "Pending invitation not found" });
+      const [updated] = await db.update(organizationAffiliationRequests)
+        .set({ status, reviewedAt: new Date() }).where(eq(organizationAffiliationRequests.id, requestId)).returning();
+      if (status === "approved") {
+        await db.insert(organizationAffiliations).values({
+          organizationId: invitation.organizationId, userId: req.user.id,
+          relationshipType: invitation.relationshipType, educationLevel: invitation.educationLevel,
+          admissionYear: invitation.admissionYear, graduationYear: invitation.graduationYear,
+          expectedGraduationYear: invitation.expectedGraduationYear, didNotGraduate: invitation.didNotGraduate,
+          currentClass: invitation.currentClass, customDetails: invitation.customDetails,
+          status: "active", verifiedAt: new Date(), sourceRequestId: invitation.id,
+        });
+      }
+      res.json({ invitation: updated });
+    } catch (error) {
+      console.error("Error responding to affiliation invitation:", error);
+      res.status(500).json({ message: "Could not respond to invitation" });
+    }
+  });
+
+  app.get("/api/me/affiliations", requireAuth, async (req: any, res) => {
+    try {
+      const affiliations = await db.select({
+        affiliation: organizationAffiliations,
+        organization: { id: organizations.id, name: organizations.name, slug: organizations.slug },
+      }).from(organizationAffiliations)
+        .innerJoin(organizations, eq(organizationAffiliations.organizationId, organizations.id))
+        .where(eq(organizationAffiliations.userId, req.user.id));
+      res.json({ affiliations });
+    } catch (error) {
+      console.error("Error fetching user affiliations:", error);
+      res.status(500).json({ message: "Could not load affiliations" });
+    }
+  });
+
+  app.delete("/api/organizations/:organizationId/affiliations/:affiliationId", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId, affiliationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const [removed] = await db.update(organizationAffiliations)
+        .set({ status: "removed" })
+        .where(and(eq(organizationAffiliations.id, affiliationId),
+          eq(organizationAffiliations.organizationId, organizationId),
+          eq(organizationAffiliations.status, "active"))).returning();
+      if (!removed) return res.status(404).json({ message: "Active affiliation not found" });
+      res.json({ affiliation: removed });
+    } catch (error) {
+      console.error("Error removing affiliation:", error);
+      res.status(500).json({ message: "Could not remove affiliation" });
+    }
+  });
 
   // A user may create an independent community group. It is never official
   // unless an approved organization creates or explicitly adopts it.
