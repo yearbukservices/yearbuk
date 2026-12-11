@@ -2526,21 +2526,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required fields" });
       }
 
-      // School verification evidence is required before a registration can be submitted.
-      if (!registrationNumber || !registrationNumber.trim()) {
-        if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
-        return res.status(400).json({ message: "School approval or registration number is required" });
-      }
-      if (!req.file) {
-        return res.status(400).json({ message: "Please upload an official school approval or registration document" });
-      }
-      if (req.file.size > 10 * 1024 * 1024) {
+      // Organization registration no longer requires an approval/registration number
+      // or an accreditation document. Validate the document only if one is supplied.
+      if (req.file && req.file.size > 10 * 1024 * 1024) {
         await fs.unlink(req.file.path).catch(() => {});
-        return res.status(400).json({ message: "The school verification document must be 10MB or smaller" });
+        return res.status(400).json({ message: "The optional verification document must be 10MB or smaller" });
       }
-      if (!/\.(pdf|png|jpe?g)$/i.test(req.file.originalname)) {
+      if (req.file && !/\.(pdf|png|jpe?g)$/i.test(req.file.originalname)) {
         await fs.unlink(req.file.path).catch(() => {});
-        return res.status(400).json({ message: "The verification document must be a PDF, PNG, JPG or JPEG file" });
+        return res.status(400).json({ message: "The optional verification document must be a PDF, PNG, JPG or JPEG file" });
       }
       
       // Check if username already exists (reserved for when account is created)
@@ -2558,27 +2552,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Hash the temporary admin password for secure storage
       const hashedPassword = await hashPassword(password);
       
-      // Store accreditation evidence in durable private Cloudinary storage.
+      // Store an optional verification document only when one is supplied.
       // Render's application filesystem is ephemeral and must not be used for permanent uploads.
-      let accreditationCloudinaryId: string;
-      const accreditationExtension = path.extname(req.file.originalname).toLowerCase();
-      try {
-        await fs.access(req.file.path);
-        const uploadedDocument = await uploadSecureYearbookPage(
-          req.file.path,
-          "yearbuk/accreditation",
-          { resource_type: accreditationExtension === ".pdf" ? "raw" : "image" }
-        );
-        accreditationCloudinaryId = uploadedDocument.publicId;
-      } catch (uploadError) {
-        console.error("School accreditation document storage failed:", uploadError);
-        await fs.unlink(req.file.path).catch(() => {});
-        return res.status(503).json({
-          message: "We couldn't securely store your verification document. Please try again later."
-        });
-      } finally {
-        // The temporary local upload is only needed while transferring it to Cloudinary.
-        await fs.unlink(req.file.path).catch(() => {});
+      let accreditationCloudinaryId: string | undefined;
+      const accreditationExtension = req.file ? path.extname(req.file.originalname).toLowerCase() : undefined;
+      if (req.file) {
+        try {
+          await fs.access(req.file.path);
+          const uploadedDocument = await uploadSecureYearbookPage(
+            req.file.path,
+            "yearbuk/accreditation",
+            { resource_type: accreditationExtension === ".pdf" ? "raw" : "image" }
+          );
+          accreditationCloudinaryId = uploadedDocument.publicId;
+        } catch (uploadError) {
+          console.error("Optional organization document storage failed:", uploadError);
+          await fs.unlink(req.file.path).catch(() => {});
+          return res.status(503).json({
+            message: "We couldn't securely store the optional verification document. Please try again later."
+          });
+        } finally {
+          await fs.unlink(req.file.path).catch(() => {});
+        }
       }
 
       // Generate email verification token
@@ -2601,7 +2596,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         phoneNumber: phoneNumber, // This maps to phone_number column in DB
         website: website || undefined,
         yearFounded: parseInt(yearFounded),
-        registrationNumber: registrationNumber.trim(),
+        registrationNumber: registrationNumber?.trim() || undefined,
         // Keep the original extension for type detection; the actual file lives in Cloudinary.
         accreditationDocument: accreditationExtension,
         accreditationCloudinaryId,
