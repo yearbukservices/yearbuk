@@ -140,6 +140,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
               <div><p className="text-muted-foreground">{section === "alumni" ? "Graduated" : "Expected graduation"}</p><p>{section === "alumni" ? (request.didNotGraduate ? "Did not graduate" : request.graduationYear || "—") : request.expectedGraduationYear || "—"}</p></div>
               {section === "student" && <div><p className="text-muted-foreground">Current class</p><p>{request.currentClass || "—"}</p></div>}
             </div>
+            {request.customDetails && Object.keys(request.customDetails).length > 0 && <div className="rounded-md bg-muted/50 p-3 text-sm"><p className="mb-1 font-medium">Additional information</p>{Object.entries(request.customDetails).map(([key, value]) => <p key={key}><span className="capitalize text-muted-foreground">{key.replace(/([A-Z])/g, " $1")}: </span>{String(value)}</p>)}</div>}
             <div className="flex gap-2"><Button size="sm" onClick={() => review.mutate({id: request.id, status:"approved"})} disabled={review.isPending}><CheckCircle className="h-4 w-4 mr-1"/>Approve</Button><Button size="sm" variant="outline" onClick={() => review.mutate({id: request.id, status:"rejected"})} disabled={review.isPending}><XCircle className="h-4 w-4 mr-1"/>Reject</Button></div>
           </div>)}
       </CardContent>
