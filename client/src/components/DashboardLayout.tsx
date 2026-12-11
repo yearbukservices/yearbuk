@@ -693,10 +693,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                     ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                     : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
                 }`}
-                data-testid="tab-alumni-communities-desktop"
+                data-testid="tab-alumni-students-desktop"
               >
                 <UserCheck className="h-5 w-5" />
-                <span>Alumni &amp; Communities</span>
+                <span>Alumni / Students</span>
                 {pendingAlumniRequestCount > 0 && (
                   <span 
                     className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"
@@ -854,10 +854,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 relative ${
                   location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
                 }`}
-                data-testid="tab-alumni-communities-mobile"
+                data-testid="tab-alumni-students-mobile"
               >
                 <UserCheck className={`h-6 w-6 mb-1 ${location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "text-white" : ""}`} />
-                <span className="max-w-[4.5rem] text-center text-[10px] leading-tight">Alumni &amp; Communities</span>
+                <span className="max-w-[4.5rem] text-center text-[10px] leading-tight">Alumni / Students</span>
                 {pendingAlumniRequestCount > 0 && (
                   <span 
                     className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"
