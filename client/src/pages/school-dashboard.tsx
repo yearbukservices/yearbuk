@@ -1002,18 +1002,8 @@ const mockMemories = [
               data-testid="tab-alumni"
             >
               <GraduationCap className="h-4 w-4" />
-              <span>Alumni</span>
+              <span>Alumni / Students</span>
               {pendingRequestCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">{pendingRequestCount}</span>}
-            </button>
-            <button
-              onClick={() => setActiveTab("students")}
-              className={`px-4 sm:px-6 py-3 text-sm font-medium rounded-xl flex items-center space-x-2 whitespace-nowrap transition-all duration-300 transform min-w-fit ${
-                activeTab === "students" ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg scale-105" : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
-              }`}
-              data-testid="tab-students"
-            >
-              <Users className="h-4 w-4" />
-              <span>Students</span>
             </button>
           </div>
         </div>
