@@ -47,7 +47,7 @@ export default function Cart() {
   });
 
   // Fetch current yearbook prices for items in cart
-  const yearbookCartItems = cartItems.filter(item => item.itemType === 'yearbook');
+  const yearbookCartItems = cartItems.filter(item => item.itemType === 'yearbook' || item.itemType === 'year');
   const { data: currentYearbooks = [] } = useQuery<any[]>({
     queryKey: ["/api/cart-yearbook-prices", yearbookCartItems.map(i => `${i.schoolId}-${i.year}-${i.educationLevel || "secondary"}`).join(',')],
     enabled: yearbookCartItems.length > 0,
