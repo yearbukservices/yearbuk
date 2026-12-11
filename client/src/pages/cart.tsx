@@ -146,7 +146,7 @@ export default function Cart() {
         if (verifiedBadges.length > 0) {
           return `Alumni(${verifiedBadges.length})`;
         }
-        return user.userType.toLowerCase() === "user" ? "User" : "Viewer";
+        return "User";
       case 'school':
         return 'School Admin';
       case 'super_admin':
