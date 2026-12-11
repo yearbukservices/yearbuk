@@ -74,6 +74,7 @@ export default function InteractiveYearbookDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"] });
       toast({ title: "Profile submitted", description: "Your profile is awaiting yearbook review." });
     },
     onError: (error: any) => toast({ title: "Profile not submitted", description: error?.message || "Please try again.", variant: "destructive" }),
@@ -93,6 +94,7 @@ export default function InteractiveYearbookDetailPage() {
     onSuccess: () => {
       setEventTitle(""); setEventDescription(""); setEventDate(""); setEventLocation("");
       queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"] });
       toast({ title: "Event submitted", description: "The event will appear after a yearbook manager approves it." });
     },
     onError: (error: any) => toast({ title: "Event not submitted", description: error?.message || "Please try again.", variant: "destructive" }),
@@ -122,6 +124,7 @@ export default function InteractiveYearbookDetailPage() {
     onSuccess: () => {
       setMemoryTitle(""); setMemoryDescription(""); setMemoryDate(""); setMemoryFile(null);
       queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"] });
       toast({ title: "Memory uploaded", description: "Your image is saved and awaiting review." });
     },
     onError: (error: any) => toast({ title: "Memory not uploaded", description: error?.message || "Please try again.", variant: "destructive" }),
