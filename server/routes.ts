@@ -359,7 +359,7 @@ const canAccessYearbook = async (
 
   // Beta mode and explicitly free yearbooks are available to regular Users.
   if (BETA_VERSION) return true;
-  const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year);
+  const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
   if (yearbook?.isFree) return true;
 
   // Organization owners/admins can manage yearbooks owned by their organization.
@@ -7614,6 +7614,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/super-admin/unlock-year", requireSuperAdmin, async (req, res) => {
     try {
       const { schoolId, year, unlock, orientation, uploadType } = req.body;
+      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
       
       if (!schoolId || !year || typeof unlock !== 'boolean') {
         return res.status(400).json({ message: "School ID, year, and unlock status are required" });
@@ -7633,7 +7634,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check if a purchase record exists for this school/year
       const purchases = await storage.getYearPurchasesBySchool(schoolId);
-      let existingPurchase = purchases.find(p => Number(p.year) === Number(year));
+      let existingPurchase = purchases.find(p =>
+        Number(p.year) === Number(year) && (p.educationLevel || "secondary") === educationLevel
+      );
       
       if (existingPurchase) {
         // Update existing purchase record
@@ -7642,7 +7645,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // If unlocking, create or update yearbook with orientation and upload type
         if (unlock) {
           // Delete any cart items for this school and year
-          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year);
+          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel);
           
           // Check if yearbook exists
           const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year);
@@ -7659,7 +7662,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createYearbook({
               schoolId,
               year,
-              title: `${school.name} ${year}`,
+              educationLevel,
+              title: `${school.name} ${year} ${educationLevel === "primary" ? "Primary" : "Secondary"}`,
               orientation,
               uploadType,
               isInitialized: true,
@@ -7697,6 +7701,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const newPurchase = await storage.createYearPurchase({
           schoolId,
           year,
+          educationLevel,
           purchased: unlock,
           purchaseDate: unlock ? new Date() : null,
           price: "14.99",
@@ -8610,6 +8615,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createYearPurchase({
               schoolId: item.schoolId,
               year: item.year,
+              educationLevel: item.educationLevel === "primary" ? "primary" : "secondary",
               purchased: true,
               price: item.price || "4.99",
               purchaseDate: new Date(),
@@ -8619,13 +8625,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Initialize the workspace from the selected upload type. Orientation is optional
             // in the school setup dialog and can be selected later in yearbook management.
             if (item.uploadType) {
-              const existingYearbook = await storage.getYearbookBySchoolAndYear(item.schoolId, item.year);
+              const educationLevel = item.educationLevel === "primary" ? "primary" : "secondary";
+              const existingYearbook = await storage.getYearbookBySchoolAndYear(item.schoolId, item.year, educationLevel);
               
               if (!existingYearbook) {
                 await storage.createYearbook({
                   schoolId: item.schoolId,
                   year: item.year,
-                  title: `${item.year} Yearbook`,
+                  educationLevel,
+                  title: `${item.year} ${educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook`,
                   isPublished: false,
                   isInitialized: true,
                   orientation: item.orientation || null,
