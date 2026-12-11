@@ -8821,7 +8821,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     try {
-      const hasAccess = await storage.checkUserYearbookAccess(userId, schoolId, validYear);
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      const hasAccess = await storage.checkUserYearbookAccess(userId, schoolId, validYear, educationLevel);
       res.json({ hasAccess });
     } catch (error) {
       console.error('Error checking yearbook access:', error);
@@ -8835,7 +8836,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { schoolId, year } = req.params;
       
       // Get yearbook and pages
-      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year));
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year), educationLevel);
       if (!yearbook) {
         return res.status(404).json({ message: "Yearbook not found" });
       }
@@ -8876,7 +8878,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { schoolId, year } = req.params;
       
-      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year));
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year), educationLevel);
       if (!yearbook) {
         return res.status(404).json({ message: "Yearbook not found" });
       }
