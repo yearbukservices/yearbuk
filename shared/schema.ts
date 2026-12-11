@@ -51,7 +51,8 @@ export const recentSearches = pgTable("recent_searches", {
 export const schools: PgTableWithColumns<any> = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   organizationId: varchar("organization_id").references((): any => organizations.id), // Canonical organization link; legacy school data retained during migration
-  organizationType: text("organization_type").notNull().default("secondary_school"), // Registration category retained on the legacy record during migration
+  organizationType: text("organization_type").notNull().default("secondary_school"), // Legacy registration category retained for compatibility
+  educationLevels: json("education_levels").$type<Array<"primary" | "secondary">>().notNull().default(["secondary"]), // Education sections offered by this school
   username: text("username").notNull().unique(),
   name: text("name").notNull(),
   address: text("address"),
@@ -303,6 +304,7 @@ export const alumniRequests = pgTable("alumni_requests", {
 export const yearbooks = pgTable("yearbooks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"), // primary or secondary; existing yearbooks remain secondary
   year: integer("year").notNull(),
   title: text("title").notNull(),
   isPublished: boolean("is_published").default(false),
