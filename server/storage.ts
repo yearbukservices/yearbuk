@@ -1451,7 +1451,7 @@ export class MemStorage implements IStorage {
     return Array.from(this.schools.values());
   }
 
- (stub implementations - not used since we use DatabaseStorage)
+  // Stub implementations - not used since we use DatabaseStorage.
   async getSchoolGalleryImages(schoolId: string): Promise<SchoolGalleryImage[]> {
     return [];
   }
