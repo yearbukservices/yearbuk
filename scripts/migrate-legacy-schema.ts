@@ -99,6 +99,15 @@ async function migrate() {
     `);
 
     await client.query(`
+      ALTER TABLE IF EXISTS alumni_requests
+        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
+    `);
+    await client.query(`
+      ALTER TABLE IF EXISTS alumni_badges
+        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
+    `);
+
+    await client.query(`
       ALTER TABLE IF EXISTS schools
         ADD COLUMN IF NOT EXISTS organization_type text NOT NULL DEFAULT 'secondary_school',
         ADD COLUMN IF NOT EXISTS education_levels jsonb NOT NULL DEFAULT '["secondary"]'::jsonb,
