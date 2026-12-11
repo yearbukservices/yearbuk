@@ -196,8 +196,8 @@ export const interactiveYearbooks = pgTable("interactive_yearbooks", {
   createdAt: timestamp("created_at").defaultNow(),
   publishedAt: timestamp("published_at"),
 }, (table) => ({
-  schoolSlugUnique: uniqueIndex("interactive_yearbooks_school_slug_unique")
-    .on(table.schoolId, table.slug)
+  schoolSlugUnique: uniqueIndex("interactive_yearbooks_school_level_slug_unique")
+    .on(table.schoolId, table.educationLevel, table.slug)
     .where(sql`${table.schoolId} is not null`),
   organizationSlugUnique: uniqueIndex("interactive_yearbooks_org_slug_unique")
     .on(table.organizationId, table.slug)
