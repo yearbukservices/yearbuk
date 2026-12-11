@@ -387,7 +387,8 @@ const checkYearbookAccess = async (req: any, res: any, next: any) => {
   try {
     const { schoolId, year } = req.params;
     const yearNumber = parseInt(year);
-    const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, yearNumber);
+    const requestedLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+    const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, yearNumber, requestedLevel);
 
     if (await canAccessYearbook(req.user, schoolId, yearNumber, yearbook)) {
       req.hasAccess = true;
