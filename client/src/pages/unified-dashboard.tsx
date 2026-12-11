@@ -49,6 +49,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     if (pathname === "/profile" || pathname === "/school-profile") return "profile";
     if (pathname === "/memory-upload") return "memory-upload";
     if (pathname === "/interactive-yearbooks") return "interactive-yearbooks";
+    if (pathname === "/alumni-communities") return "alumni-communities";
     if (pathname === "/yearbooks") return "yearbooks";
     if (pathname === "/memories") return "memories";
     if (pathname === "/alumni") return "alumni";
@@ -61,6 +62,9 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const [forcedProfile, setForcedProfile] = useState<string | undefined>(forceSchoolProfile);
   const [forcedViewerProfile, setForcedViewerProfile] = useState<string | undefined>(forceViewerProfile);
   const [profileTab, setProfileTab] = useState<"memories" | "yearbooks" | "alumni">(initialTab);
+  const [alumniCommunitiesSection, setAlumniCommunitiesSection] = useState<"alumni" | "communities">(
+    () => location.split("?")[0] === "/interactive-yearbooks" ? "communities" : "alumni"
+  );
 
   const userType = user?.userType === "school" || isOrganizationManager ? "school" : "viewer";
   const dashboardUser = userType === "school" && user
@@ -117,10 +121,17 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     else if (pathname === "/library") setActiveTab("library");
     else if (pathname === "/profile") setActiveTab("profile");
     else if (pathname === "/memory-upload") setActiveTab("memory-upload");
-    else if (pathname === "/interactive-yearbooks") setActiveTab("interactive-yearbooks");
+    else if (pathname === "/interactive-yearbooks") {
+      setActiveTab(userType === "school" ? "alumni-communities" : "interactive-yearbooks");
+      if (userType === "school") setAlumniCommunitiesSection("communities");
+    }
+    else if (pathname === "/alumni-communities") setActiveTab("alumni-communities");
     else if (pathname === "/yearbooks") setActiveTab("yearbooks");
     else if (pathname === "/memories") setActiveTab("memories");
-    else if (pathname === "/alumni") setActiveTab("alumni");
+    else if (pathname === "/alumni") {
+      setActiveTab("alumni-communities");
+      setAlumniCommunitiesSection("alumni");
+    }
     else if (pathname === "/orders") setActiveTab("orders");
     else if (pathname === "/settings") setActiveTab("settings");
     else if (pathname === "/school-profile") setActiveTab("profile");
@@ -173,7 +184,23 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       case "memories":
         return <SchoolMemories schoolId={dashboardUser?.schoolId} />;
       case "alumni":
-        return <SchoolAlumni schoolId={dashboardUser?.schoolId} />;
+      case "alumni-communities":
+      case "interactive-yearbooks":
+        return (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Alumni &amp; Communities</h1>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Manage your school alumni network and interactive Yearbuks in one place.</p>
+            </div>
+            <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-700">
+              <button type="button" onClick={() => setAlumniCommunitiesSection("alumni")} className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${alumniCommunitiesSection === "alumni" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"}`}>Alumni</button>
+              <button type="button" onClick={() => setAlumniCommunitiesSection("communities")} className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${alumniCommunitiesSection === "communities" ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"}`}>Communities</button>
+            </div>
+            {alumniCommunitiesSection === "alumni"
+              ? <SchoolAlumni schoolId={dashboardUser?.schoolId} />
+              : <InteractiveYearbooksPage />}
+          </div>
+        );
       case "orders":
         if (dashboardUser?.organizationRole === "yearbook_manager") {
           return (
