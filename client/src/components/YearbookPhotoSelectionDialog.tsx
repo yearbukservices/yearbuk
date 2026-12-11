@@ -65,7 +65,7 @@ export default function YearbookPhotoSelectionDialog({
 
   // Check ownership when yearbook is selected
   const { data: purchasesData, isLoading: checkingOwnership } = useQuery<any[]>({
-    queryKey: ['/api/viewer-year-purchases', userId, selectedSchool?.id],
+    queryKey: ['/api/viewer-year-purchases', userId, selectedSchool?.id, selectedSchool?.educationLevel],
     enabled: !!userId && !!selectedSchool && !!selectedYear && step === 'purchase_prompt'
   });
 
