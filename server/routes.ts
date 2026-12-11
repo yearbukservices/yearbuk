@@ -8373,6 +8373,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         for (const item of cartItems) {
           if (
+            item.schoolId &&
+            await hasSchoolManagementAccess(user, item.schoolId, ["owner", "admin"]) &&
+            (item.itemType === "year" || item.itemType === "yearbook" || !item.itemType)
+          ) {
             await storage.createYearPurchase({
               schoolId: item.schoolId,
               year: item.year,

@@ -2517,7 +2517,7 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(schools);
   }
 
-
+  async getUserById(id: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
     if (result[0]) return result[0];
     // Fallback to memory storage for users created in memory
