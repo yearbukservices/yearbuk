@@ -4269,7 +4269,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get school stats (memories, yearbooks, alumni counts)
+  // Get school stats (memories and yearbooks)
   app.get("/api/schools/:schoolId/stats", async (req, res) => {
     try {
       const { schoolId } = req.params;
