@@ -5954,6 +5954,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check if item already exists in cart
       const educationLevel = cartItemData.educationLevel === "primary" ? "primary" : "secondary";
       cartItemData.educationLevel = educationLevel;
+      if (cartItemData.itemType !== "badge_slot") {
+        const school = await storage.getSchool(cartItemData.schoolId);
+        if (!school) return res.status(404).json({ message: "School not found" });
+        const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+          ? school.educationLevels
+          : ["secondary"];
+        if (!enabledLevels.includes(educationLevel)) {
+          return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
+        }
+      }
       const existingItem = await storage.getCartItem(
         cartItemData.userId,
         cartItemData.schoolId,
