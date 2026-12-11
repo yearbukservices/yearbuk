@@ -189,7 +189,7 @@ export function AlumniMemoryUploadDialog({
             <label htmlFor="alumni-upload-school" className="text-sm font-medium text-white">School</label>
             <select
               id="alumni-upload-school"
-              value={schoolId}
+              value={schoolId ? schoolId + "::" + educationLevel : ""}
               onChange={(event) => {
                 const [id, level] = event.target.value.split("::");
                 setSchoolId(id || "");
