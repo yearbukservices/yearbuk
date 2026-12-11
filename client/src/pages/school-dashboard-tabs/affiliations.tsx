@@ -110,12 +110,13 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     onError: (error: Error) => toast({ title: "Could not add person", description: error.message, variant: "destructive" }),
   });
   const remove = useMutation({
-    mutationFn: async (id: string) => apiRequest("DELETE", `/api/organizations/${organizationId}/affiliations/${id}`),
-    onSuccess: () => {
+    mutationFn: async ({ id, retainAsAlumni }: { id: string; retainAsAlumni: boolean }) =>
+      apiRequest("DELETE", `/api/organizations/${organizationId}/affiliations/${id}`, { retainAsAlumni }),
+    onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliations"] });
-      toast({ title: "Affiliation removed" });
+      toast({ title: variables.retainAsAlumni ? "Moved to Alumni" : "Affiliation removed" });
     },
-    onError: (error: Error) => toast({ title: "Could not remove affiliation", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast({ title: "Could not update affiliation", description: error.message, variant: "destructive" }),
   });
   const requests = useMemo(() => (data?.requests || []).filter(item =>
     item.request.relationshipType === section && item.request.initiatedBy === "user"
@@ -187,7 +188,12 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <CardContent className="space-y-3">
         {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : active.map(({affiliation, user}) => <div key={affiliation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/20 bg-white/5 p-3">
           <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · {(affiliation.educationLevel || "level not specified").toUpperCase()} · admitted {affiliation.admissionYear || "—"}</p></div>
-          <Button size="sm" variant="outline" onClick={() => remove.mutate(affiliation.id)} disabled={remove.isPending}><Trash2 className="h-4 w-4 mr-1"/>Remove</Button>
+          <Button size="sm" variant="outline" onClick={() => {
+            const retainAsAlumni = affiliation.relationshipType === "student"
+              ? window.confirm(`Would you like to retain ${user.fullName} in your school's records as an Alumnus? Select OK for Yes or Cancel for No.`)
+              : false;
+            remove.mutate({ id: affiliation.id, retainAsAlumni });
+          }} disabled={remove.isPending}><Trash2 className="h-4 w-4 mr-1"/>{affiliation.relationshipType === "student" ? "Remove student" : "Remove"}</Button>
         </div>)}
       </CardContent>
     </Card>
