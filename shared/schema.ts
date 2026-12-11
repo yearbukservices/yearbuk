@@ -138,6 +138,50 @@ export const organizationMemberships = pgTable("organization_memberships", {
   userOrganizationUnique: uniqueIndex("organization_memberships_user_org_unique").on(table.organizationId, table.userId),
 }));
 
+// Relationship records are independent of a person's User account. Requests
+// support both user-initiated applications and organization-initiated invitations.
+export const organizationAffiliationRequests = pgTable("organization_affiliation_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  relationshipType: text("relationship_type").notNull(), // student | alumni
+  initiatedBy: text("initiated_by").notNull().default("user"), // user | organization
+  educationLevel: text("education_level"), // primary | secondary | null when not applicable
+  admissionYear: integer("admission_year"),
+  graduationYear: integer("graduation_year"),
+  expectedGraduationYear: integer("expected_graduation_year"),
+  didNotGraduate: boolean("did_not_graduate").notNull().default(false),
+  currentClass: text("current_class"),
+  customDetails: jsonb("custom_details").$type<Record<string, unknown>>().notNull().default({}),
+  status: text("status").notNull().default("pending"), // pending | approved | rejected | cancelled
+  reviewedBy: varchar("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewNotes: text("review_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Approved affiliations are durable relationship records. No uniqueness on
+// (organization,user): one person may be both a Primary alumnus and Secondary student.
+export const organizationAffiliations = pgTable("organization_affiliations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  relationshipType: text("relationship_type").notNull(), // student | alumni
+  educationLevel: text("education_level"),
+  admissionYear: integer("admission_year"),
+  graduationYear: integer("graduation_year"),
+  expectedGraduationYear: integer("expected_graduation_year"),
+  didNotGraduate: boolean("did_not_graduate").notNull().default(false),
+  currentClass: text("current_class"),
+  customDetails: jsonb("custom_details").$type<Record<string, unknown>>().notNull().default({}),
+  status: text("status").notNull().default("active"), // active | removed
+  verifiedBy: varchar("verified_by").references(() => users.id),
+  verifiedAt: timestamp("verified_at"),
+  sourceRequestId: varchar("source_request_id").references(() => organizationAffiliationRequests.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+
 
 // Community groups unify cohorts, classes, batches, streams, platoons and
 // interest groups without treating every group as an organization.
