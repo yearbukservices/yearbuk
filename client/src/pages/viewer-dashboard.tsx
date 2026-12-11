@@ -1894,7 +1894,8 @@ export default function ViewerDashboard() {
                         </span>
                       </div>
                       <h4 className="font-semibold text-white text-sm" data-testid={`text-badge-school-${badge.id}`}>{badge.school}</h4>
-                      <p className="text-sm text-gray-50">Class of {badge.graduationYear}</p>
+                      <p className="text-xs font-medium text-blue-200">{(badge.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}</p>
+                            <p className="text-sm text-gray-50">Class of {badge.graduationYear}</p>
                       <p className="text-xs text-gray-50">Admitted: {badge.admissionYear}</p>
                     </div>
                     <div className="ml-2">
