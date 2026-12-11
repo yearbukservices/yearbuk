@@ -7,17 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, User, CreditCard, Bell, Shield, Menu, Eye, EyeOff, Edit, Check, X, Settings, ShoppingCart, LogOut, MenuIcon, Home, Key, RefreshCw, Receipt, Camera, BookOpen, Crop, Phone, AlertTriangle, Trash2, UserX } from "lucide-react";
+import { ArrowLeft, User, CreditCard, Bell, Shield, Menu, Eye, EyeOff, Edit, Check, X, Settings, ShoppingCart, LogOut, MenuIcon, Home, Key, RefreshCw, Receipt, Camera, Phone, AlertTriangle, Trash2, UserX } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrency, Currency } from "@/contexts/CurrencyContext";
 import type { User as UserType, Notification } from "@shared/schema";
 import { BETA_VERSION } from "@shared/constants";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import Cropper from "react-easy-crop";
-import type { Area } from "react-easy-crop";
-import YearbookPhotoSelectionDialog from "@/components/YearbookPhotoSelectionDialog";
 
 
 function SwipeToDeleteNotification({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
@@ -118,13 +114,6 @@ export default function ViewerSettings() {
   const [isRedeemingCode, setIsRedeemingCode] = useState(false);
 
   // Profile photo states
-  const [showCropDialog, setShowCropDialog] = useState(false);
-  const [showYearbookPhotoDialog, setShowYearbookPhotoDialog] = useState(false);
-  const [selectedYearbook, setSelectedYearbook] = useState<any>(null);
-  const [selectedPage, setSelectedPage] = useState<any>(null);
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
 
   const profileColors = [
     { name: "Cobalt", value: "#2563eb" },
@@ -605,98 +594,7 @@ export default function ViewerSettings() {
     }
   });
 
-  const cropYearbookPhotoMutation = useMutation({
-    mutationFn: async (cropData: { yearbookId: string; pageId: string; cropData: Area }) => {
-      if (!user) throw new Error("No user found");
-      const response = await apiRequest("POST", `/api/users/${user.id}/crop-yearbook-photo`, cropData);
-      return response.json();
-    },
-    onSuccess: (data) => {
-      localStorage.setItem("user", JSON.stringify(data.user));
-      window.dispatchEvent(new Event('userChanged'));
-      setUser(data.user);
-      setShowCropDialog(false);
-      setSelectedYearbook(null);
-      setSelectedPage(null);
-      toast({
-        className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Profile photo updated",
-        description: "Your cropped yearbook photo has been set as your profile picture.",
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Cropping failed",
-        description: error.message || "Failed to crop yearbook photo",
-        variant: "destructive",
-      });
-    }
-  });
 
-  const uploadYearbookPhoto = async (blob: Blob) => {
-    if (!user) throw new Error("No user found");
-    
-    const formData = new FormData();
-    formData.append('profileImage', blob, 'yearbook-photo.png');
-    
-    const response = await fetch(`/api/users/${user.id}/profile-image`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${user.id}`
-      },
-      body: formData
-    });
-    
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Failed to upload photo');
-    }
-    
-    const updatedUser = await response.json();
-    
-    // Update user in state and localStorage
-    localStorage.setItem("user", JSON.stringify(updatedUser));
-    window.dispatchEvent(new Event('userChanged'));
-    setUser(updatedUser);
-    setShowYearbookPhotoDialog(false);
-    
-    toast({
-      className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-      title: "Profile photo updated",
-      description: "Your yearbook photo has been set as your profile picture.",
-    });
-  };
-
-  const onCropComplete = useCallback((croppedArea: Area, croppedAreaPixels: Area) => {
-    setCroppedAreaPixels(croppedAreaPixels);
-  }, []);
-
-  const handleSaveCrop = () => {
-    if (!croppedAreaPixels || !selectedYearbook || !selectedPage) {
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Error",
-        description: "Please select an area to crop",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    cropYearbookPhotoMutation.mutate({
-      yearbookId: selectedYearbook.id,
-      pageId: selectedPage.id,
-      cropData: croppedAreaPixels
-    });
-  };
-
-  // Fetch user's purchased yearbooks
-  const { data: purchasedYearbooks = [] } = useQuery<any[]>({
-    queryKey: ['/api/viewer-year-purchases', user?.id],
-    enabled: !!user && showCropDialog
-  });
-
-  const renderProfileTab = () => (
     <div className="space-y-4 sm:space-y-6 max-w-4xl">
       <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
         <CardHeader className="p-4 sm:p-6">
@@ -1007,23 +905,6 @@ export default function ViewerSettings() {
               </div>
             </div>
 
-            {/* Use Yearbook Photo Button */}
-            <div className="pt-2">
-              <Button
-                onClick={() => {
-                  setShowYearbookPhotoDialog(true);
-                }}
-                variant="outline"
-                className="w-full h-12 bg-white/5 border-white/30 hover:bg-white/10 text-white"
-                data-testid="button-use-yearbook-photo"
-              >
-                <BookOpen className="h-4 w-4 mr-2" />
-                Use Yearbook Photo
-              </Button>
-              <p className="text-xs text-white/60 mt-2 text-center">
-                Verified alumni can crop their own yearbook photo!
-              </p>
-            </div>
           </div>
         </CardContent>
       </Card>
@@ -2053,98 +1934,3 @@ export default function ViewerSettings() {
         </DialogContent>
       </Dialog>
 
-      {/* Crop Dialog */}
-      <Dialog open={showCropDialog} onOpenChange={setShowCropDialog}>
-        <DialogContent className="max-w-2xl bg-blue-600/80 backdrop-blur-lg border border-white/20 text-white">
-          <DialogHeader>
-            <DialogTitle className="text-xl">Crop Yearbook Photo</DialogTitle>
-            <DialogDescription className="text-white/70">
-              Select a yearbook and page, then crop the area you want for your profile photo
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4">
-            {!selectedPage ? (
-              <div className="space-y-4">
-                <p className="text-sm text-white/80">
-                  This feature allows verified alumni to crop a section from their purchased yearbook.
-                  Select a yearbook to get started.
-                </p>
-                <p className="text-xs text-white/60">
-                  Note: For demonstration, you'll need to implement the yearbook page selector.
-                  This would show your purchased yearbooks and allow page selection.
-                </p>
-                <Button
-                  onClick={() => setShowCropDialog(false)}
-                  variant="outline"
-                  className="w-full bg-white/5 border-white/30 text-white"
-                  data-testid="button-close-crop-dialog"
-                >
-                  Close
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="relative h-96 bg-black/30 rounded-lg overflow-hidden">
-                  <Cropper
-                    image={selectedPage.imageUrl}
-                    crop={crop}
-                    zoom={zoom}
-                    aspect={1}
-                    onCropChange={setCrop}
-                    onZoomChange={setZoom}
-                    onCropComplete={onCropComplete}
-                  />
-                </div>
-                
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleSaveCrop}
-                    disabled={cropYearbookPhotoMutation.isPending}
-                    className="flex-1"
-                    data-testid="button-save-crop"
-                  >
-                    <Crop className="h-4 w-4 mr-2" />
-                    {cropYearbookPhotoMutation.isPending ? 'Saving...' : 'Save Crop'}
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setShowCropDialog(false);
-                      setSelectedPage(null);
-                      setSelectedYearbook(null);
-                    }}
-                    variant="outline"
-                    className="bg-white/5 border-white/30 text-white"
-                    data-testid="button-cancel-crop"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Yearbook Photo Selection Dialog */}
-      <YearbookPhotoSelectionDialog
-        isOpen={showYearbookPhotoDialog}
-        onClose={() => setShowYearbookPhotoDialog(false)}
-        userId={user?.id || ''}
-        onPhotoSelected={async (blob) => {
-          try {
-            await uploadYearbookPhoto(blob);
-          } catch (error: any) {
-            toast({
-              className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-              title: "Upload failed",
-              description: error.message || "Failed to upload yearbook photo",
-              variant: "destructive",
-            });
-            throw error; // Re-throw to prevent dialog from closing
-          }
-        }}
-      />
-    </div>
-  );
-}
