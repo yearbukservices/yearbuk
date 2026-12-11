@@ -51,6 +51,7 @@ export const recentSearches = pgTable("recent_searches", {
 export const schools: PgTableWithColumns<any> = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   organizationId: varchar("organization_id").references((): any => organizations.id), // Canonical organization link; legacy school data retained during migration
+  organizationType: text("organization_type").notNull().default("secondary_school"), // Registration category retained on the legacy record during migration
   username: text("username").notNull().unique(),
   name: text("name").notNull(),
   address: text("address"),
