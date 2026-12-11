@@ -1988,11 +1988,11 @@ export default function SchoolSettings() {
     
     setIsDeletingCode(true);
     try {
-      await apiRequest("DELETE", `/api/yearbook-codes/school/${user.schoolId}/year/${yearToDeleteAll}`);
+      await apiRequest("DELETE", `/api/yearbook-codes/school/${user.schoolId}/year/${yearToDeleteAll}?educationLevel=${selectedCodeEducationLevel}`);
       
       toast({
         title: "All codes deleted",
-        description: `All codes for year ${yearToDeleteAll} have been deleted`,
+        description: `All ${selectedCodeEducationLevel} codes for year ${yearToDeleteAll} have been deleted`,
       });
       
       // Refresh codes list
