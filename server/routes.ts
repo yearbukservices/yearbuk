@@ -8758,13 +8758,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     try {
-      // Check if the yearbook exists and is published
-      const yearbook = await storage.getPublishedYearbook(schoolId, year);
+      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
+      const school = await storage.getSchool(schoolId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
+      }
+
+      // Codes must unlock the selected published education-level yearbook.
+      const yearbook = await storage.getPublishedYearbook(schoolId, year, educationLevel);
       if (!yearbook) {
-        return res.status(400).json({ message: "Published yearbook not found for this year" });
+        return res.status(400).json({ message: `Published ${educationLevel} yearbook not found for this year` });
       }
       
-      const codes = await storage.createYearbookCodes(schoolId, year, count);
+      const codes = await storage.createYearbookCodes(schoolId, year, count, educationLevel);
       res.json({ codes, message: `${count} codes generated successfully` });
     } catch (error) {
       console.error('Error creating yearbook codes:', error);
