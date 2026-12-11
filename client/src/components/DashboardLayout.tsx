@@ -687,16 +687,16 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 )}
               </button>
               <button
-                onClick={() => setLocation("/alumni")}
+                onClick={() => setLocation("/alumni-communities")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 relative ${
-                  isActive("/alumni")
+                  isActive("/alumni") || isActive("/alumni-communities") || isActive("/interactive-yearbooks")
                     ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                     : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
                 }`}
-                data-testid="tab-alumni-desktop"
+                data-testid="tab-alumni-communities-desktop"
               >
                 <UserCheck className="h-5 w-5" />
-                <span>Alumni</span>
+                <span>Alumni &amp; Communities</span>
                 {pendingAlumniRequestCount > 0 && (
                   <span 
                     className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"
@@ -789,18 +789,20 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
             </>
           )}
-          <button
-            onClick={() => setLocation("/interactive-yearbooks")}
-            className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
-              isActive("/interactive-yearbooks")
-                ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
-                : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
-            }`}
-            data-testid="tab-interactive-yearbooks-desktop"
-          >
-            <Users className="h-5 w-5" />
-            <span>Communities</span>
-          </button>
+          {userType !== "school" && (
+            <button
+              onClick={() => setLocation("/interactive-yearbooks")}
+              className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
+                isActive("/interactive-yearbooks")
+                  ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
+                  : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+              }`}
+              data-testid="tab-interactive-yearbooks-desktop"
+            >
+              <Users className="h-5 w-5" />
+              <span>Communities</span>
+            </button>
+          )}
         </div>
       </nav>
 
@@ -848,14 +850,14 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 )}
               </button>
               <button
-                onClick={() => setLocation("/alumni")}
+                onClick={() => setLocation("/alumni-communities")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 relative ${
-                  location.startsWith("/alumni") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
                 }`}
-                data-testid="tab-alumni-mobile"
+                data-testid="tab-alumni-communities-mobile"
               >
-                <UserCheck className={`h-6 w-6 mb-1 ${location.startsWith("/alumni") ? "text-white" : ""}`} />
-                <span className="text-xs">Alumni</span>
+                <UserCheck className={`h-6 w-6 mb-1 ${location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "text-white" : ""}`} />
+                <span className="text-xs">Alumni &amp; Communities</span>
                 {pendingAlumniRequestCount > 0 && (
                   <span 
                     className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"
@@ -936,18 +938,20 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
             </>
           )}
-          <button
-            onClick={() => setLocation("/interactive-yearbooks")}
-            className={`flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
-              isActive("/interactive-yearbooks")
-                ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10"
-                : "border border-transparent text-blue-200 hover:bg-white/5"
-            }`}
-            data-testid="tab-interactive-yearbooks-mobile"
-          >
-            <Users className={`h-6 w-6 mb-1 ${isActive("/interactive-yearbooks") ? "text-white" : ""}`} />
-            <span className="text-xs">Groups</span>
-          </button>
+          {userType !== "school" && (
+            <button
+              onClick={() => setLocation("/interactive-yearbooks")}
+              className={`flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
+                isActive("/interactive-yearbooks")
+                  ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10"
+                  : "border border-transparent text-blue-200 hover:bg-white/5"
+              }`}
+              data-testid="tab-interactive-yearbooks-mobile"
+            >
+              <Users className={`h-6 w-6 mb-1 ${isActive("/interactive-yearbooks") ? "text-white" : ""}`} />
+              <span className="text-xs">Groups</span>
+            </button>
+          )}
         </div>
       </nav>
 
