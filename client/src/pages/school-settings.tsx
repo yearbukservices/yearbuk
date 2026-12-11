@@ -218,6 +218,7 @@ export default function SchoolSettings() {
 
   // Yearbook codes state
   const [selectedYear, setSelectedYear] = useState<number>(CURRENT_YEAR);
+  const [selectedCodeEducationLevel, setSelectedCodeEducationLevel] = useState<"primary" | "secondary">("secondary");
   const [codeCount, setCodeCount] = useState<number>(10);
   const [isCustomCodeCount, setIsCustomCodeCount] = useState<boolean>(false);
   const [customCodeCount, setCustomCodeCount] = useState<string>("");
@@ -351,6 +352,14 @@ export default function SchoolSettings() {
     queryKey: ["/api/schools", user?.schoolId],
     enabled: !!user?.schoolId,
   });
+  const codeEducationLevels: Array<"primary" | "secondary"> =
+    Array.isArray(school?.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
+  useEffect(() => {
+    if (!codeEducationLevels.includes(selectedCodeEducationLevel)) {
+      setSelectedCodeEducationLevel(codeEducationLevels[0] || "secondary");
+    }
+  }, [school?.id, school?.educationLevels?.join(","), selectedCodeEducationLevel]);
+
   const schoolUsername = user?.username || school?.username || "your school username";
   const isDeleteConfirmationValid = deleteSchoolUsername === schoolUsername && deleteSchoolPassword.length > 0;
 
@@ -1897,7 +1906,8 @@ export default function SchoolSettings() {
       const response = await apiRequest("POST", "/api/yearbook-codes/create", {
         schoolId: user.schoolId,
         year: selectedYear,
-        count: codeCount
+        count: codeCount,
+        educationLevel: selectedCodeEducationLevel
       });
       
       const data = await response.json();
@@ -1907,7 +1917,7 @@ export default function SchoolSettings() {
         toast({
           className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
           title: "Codes Generated!",
-          description: `Successfully generated ${codeCount} yearbook codes for ${selectedYear}`,
+          description: `Successfully generated ${codeCount} ${selectedCodeEducationLevel} yearbook codes for ${selectedYear}`,
         });
         // Refresh existing codes
         queryClient.invalidateQueries({ queryKey: ["/api/yearbook-codes/school", user.schoolId] });
@@ -2264,6 +2274,24 @@ export default function SchoolSettings() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {codeEducationLevels.length > 1 && (
+                <div className="space-y-2">
+                  <Label htmlFor="code-education-level" className="text-sm font-medium text-white">Education Section</Label>
+                  <Select value={selectedCodeEducationLevel} onValueChange={(value) => setSelectedCodeEducationLevel(value as "primary" | "secondary")}>
+                    <SelectTrigger id="code-education-level" className="bg-white/10 backdrop-blur-lg border border-white/20 text-white" data-testid="select-code-education-level">
+                      <SelectValue placeholder="Select section" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20">
+                      {codeEducationLevels.map((level) => (
+                        <SelectItem key={level} value={level} className="text-white hover:bg-white/20">
+                          {level === "primary" ? "Primary" : "Secondary"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               {/* Code Count */}
               <div className="space-y-2">
