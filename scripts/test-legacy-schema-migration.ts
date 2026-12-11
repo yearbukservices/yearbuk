@@ -121,7 +121,7 @@ async function run() {
         WHERE table_schema = 'public'
           AND ((table_name = 'users' AND column_name IN ('verification_reminder_7_sent_at', 'verification_reminder_14_sent_at'))
             OR (table_name = 'schools' AND column_name IN ('organization_id', 'organization_type', 'education_levels', 'verification_reminder_7_sent_at', 'verification_reminder_14_sent_at'))
-            OR (table_name IN ('year_purchases', 'alumni_requests', 'alumni_badges', 'viewer_year_purchases', 'cart_items', 'yearbooks') AND column_name = 'education_level'))
+            OR (table_name IN ('year_purchases', 'alumni_requests', 'alumni_badges', 'viewer_year_purchases', 'cart_items', 'yearbooks', 'memories') AND column_name = 'education_level'))
       `);
       const found = new Set(required.rows.map((row) => `${row.table_name}.${row.column_name}`));
       for (const key of [
@@ -138,6 +138,7 @@ async function run() {
         "viewer_year_purchases.education_level",
         "cart_items.education_level",
         "yearbooks.education_level",
+        "memories.education_level",
       ]) {
         if (!found.has(key)) throw new Error(`Migration did not create ${key}`);
       }
