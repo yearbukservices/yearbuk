@@ -179,7 +179,7 @@ export interface IStorage {
   removeCartItem(cartItemId: string): Promise<boolean>;
   clearCart(userId: string): Promise<boolean>;
   deleteCartItemsBySchoolAndYear(schoolId: string, year: number): Promise<number>;
-  getCartItem(userId: string, schoolId: string, year: number): Promise<CartItem | undefined>;
+  getCartItem(userId: string, schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<CartItem | undefined>;
   
   // Alumni request blocking
   createAlumniRequestBlock(block: InsertAlumniRequestBlock): Promise<AlumniRequestBlock>;
@@ -286,7 +286,7 @@ export interface IStorage {
   createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]>;
   redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }>;
   getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]>;
-  checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean>;
+  checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<boolean>;
   deleteYearbookCode(codeId: string): Promise<void>;
   deleteAllYearbookCodes(schoolId: string, year: number): Promise<void>;
   getViewerPaymentHistory(userId: string): Promise<Array<ViewerYearPurchase & { schoolName: string }>>;
@@ -846,6 +846,7 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
       purchaseDate: insertPurchase.purchaseDate ?? null,
       price: insertPurchase.price ?? "4.99",
+      educationLevel: insertPurchase.educationLevel || "secondary",
       paymentReference: insertPurchase.paymentReference ?? null,
     };
     this.viewerYearPurchases.set(id, purchase);
@@ -878,6 +879,7 @@ export class MemStorage implements IStorage {
       ...insertCartItem,
       id,
       price: insertCartItem.price ?? "4.99",
+      educationLevel: insertCartItem.educationLevel || "secondary",
       addedAt: new Date(),
     };
     this.cartItems.set(id, cartItem);
@@ -933,9 +935,9 @@ export class MemStorage implements IStorage {
     return itemsToDelete.length;
   }
 
-  async getCartItem(userId: string, schoolId: string, year: number): Promise<CartItem | undefined> {
+  async getCartItem(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<CartItem | undefined> {
     return Array.from(this.cartItems.values()).find(
-      (item) => item.userId === userId && item.schoolId === schoolId && item.year === year
+      (item) => item.userId === userId && item.schoolId === schoolId && item.year === year && (item.educationLevel || "secondary") === educationLevel
     );
   }
 
@@ -1496,16 +1498,16 @@ export class MemStorage implements IStorage {
     return Array.from(this.yearbookCodes.values()).filter(c => c.schoolId === schoolId);
   }
 
-  async checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean> {
-    // First check if the yearbook is free for all viewers
-    const yearbook = await this.getYearbookBySchoolAndYear(schoolId, year);
+  async checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
+    // First check if the requested education-level yearbook is free for all viewers
+    const yearbook = await this.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
     if (yearbook?.isFree) {
       return true; // Free yearbook, all logged-in users have access
     }
     
     // Check if user has purchased access to this year
     const purchase = Array.from(this.viewerYearPurchases.values()).find(
-      p => p.userId === userId && p.schoolId === schoolId && p.year === year && p.purchased
+      p => p.userId === userId && p.schoolId === schoolId && p.year === year && (p.educationLevel || "secondary") === educationLevel && p.purchased
     );
     return !!purchase;
   }
@@ -2571,6 +2573,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(yearbooks, and(
         eq(yearbooks.schoolId, viewerYearPurchases.schoolId),
         eq(yearbooks.year, viewerYearPurchases.year),
+        eq(yearbooks.educationLevel, viewerYearPurchases.educationLevel),
         eq(yearbooks.isPublished, true)
       ))
       .where(
@@ -2604,7 +2607,7 @@ export class DatabaseStorage implements IStorage {
     // yearbook rows overlap, so keep the latest purchase for each yearbook.
     const uniquePurchases = new Map<string, (typeof purchases)[number]>();
     for (const entry of purchases) {
-      const key = `${entry.purchase.schoolId}:${entry.purchase.year}`;
+      const key = `${entry.purchase.schoolId}:${entry.purchase.year}:${entry.purchase.educationLevel || "secondary"}`;
       const previous = uniquePurchases.get(key);
       const previousTime = previous?.purchase.purchaseDate
         ? new Date(previous.purchase.purchaseDate).getTime()
@@ -2668,12 +2671,13 @@ export class DatabaseStorage implements IStorage {
     return result.length;
   }
 
-  async getCartItem(userId: string, schoolId: string, year: number): Promise<CartItem | undefined> {
+  async getCartItem(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<CartItem | undefined> {
     const result = await db.select().from(cartItems).where(
       and(
         eq(cartItems.userId, userId),
         eq(cartItems.schoolId, schoolId),
-        eq(cartItems.year, year)
+        eq(cartItems.year, year),
+        eq(cartItems.educationLevel, educationLevel)
       )
     ).limit(1);
     return result[0];
@@ -3459,9 +3463,9 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(yearbookCodes).where(eq(yearbookCodes.schoolId, schoolId));
   }
 
-  async checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean> {
-    // First check if the yearbook is free for all viewers
-    const yearbook = await this.getYearbookBySchoolAndYear(schoolId, year);
+  async checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
+    // First check if the requested education-level yearbook is free for all viewers
+    const yearbook = await this.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
     if (yearbook?.isFree) {
       return true; // Free yearbook, all logged-in users have access
     }
@@ -3472,6 +3476,7 @@ export class DatabaseStorage implements IStorage {
         eq(viewerYearPurchases.userId, userId),
         eq(viewerYearPurchases.schoolId, schoolId),
         eq(viewerYearPurchases.year, year),
+        eq(viewerYearPurchases.educationLevel, educationLevel),
         eq(viewerYearPurchases.purchased, true)
       )
     ).limit(1);
