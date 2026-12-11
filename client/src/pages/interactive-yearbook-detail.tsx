@@ -125,6 +125,19 @@ export default function InteractiveYearbookDetailPage() {
     onError: (error: any) => toast({ title: "Memory not uploaded", description: error?.message || "Please try again.", variant: "destructive" }),
   });
 
+  const publishMutation = useMutation({
+    mutationFn: async (status: "published" | "archived") => {
+      const response = await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/publish`, { status });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/me/interactive-yearbooks"] });
+      toast({ title: "Yearbook status updated", description: "The publication status has been saved." });
+    },
+    onError: (error: any) => toast({ title: "Could not update yearbook", description: error?.message || "Please try again.", variant: "destructive" }),
+  });
+
   const reviewMutation = useMutation({
     mutationFn: async (input: { itemType: string; itemId: string; status: "approved" | "rejected" }) => {
       const response = await apiRequest(
@@ -170,6 +183,15 @@ export default function InteractiveYearbookDetailPage() {
           <h1 className="mt-2 text-2xl font-bold sm:text-3xl">{yearbook.title}</h1>
           {yearbook.description && <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">{yearbook.description}</p>}
           <p className="mt-3 text-xs text-slate-400">Visibility: {yearbook.visibility}</p>
+          {data.canManage && (
+            <Button
+              className="mt-4"
+              disabled={publishMutation.isPending}
+              onClick={() => publishMutation.mutate(yearbook.status === "published" ? "archived" : "published")}
+            >
+              {publishMutation.isPending ? "Saving…" : yearbook.status === "published" ? "Archive yearbook" : "Publish yearbook"}
+            </Button>
+          )}
         </div>
       </header>
 
