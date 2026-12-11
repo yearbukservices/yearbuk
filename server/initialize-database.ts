@@ -93,7 +93,7 @@ async function createTestAccountsIfNeeded(db: any) {
  * This is intentionally idempotent: legacy tables remain the source of truth
  * until the remaining school-keyed routes and screens are migrated.
  */
-async function backfillLegacySchoolsToOrganizations(db: any) {
+export async function backfillLegacySchoolsToOrganizations(db: any) {
   const legacySchools = await db.select().from(schools);
   let organizationsLinked = 0;
   let membershipsCreated = 0;
