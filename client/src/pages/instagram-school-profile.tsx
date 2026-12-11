@@ -17,7 +17,7 @@ import { MapPin, Calendar, Users, BookOpen, Image as ImageIcon, X, ChevronLeft, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LoginDialog } from "@/components/LoginDialog";
-import AlumniRequestDialog from "@/components/AlumniRequestDialog";
+import JoinSchoolDialog from "@/components/JoinSchoolDialog";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useCurrency } from "@/contexts/CurrencyContext";
@@ -28,6 +28,7 @@ import { getPublicFrontCoverUrl, getPublicMemoryUrl } from "@/lib/secure-image";
 interface SchoolProfileData {
   school: {
     id: string;
+    organizationId?: string | null;
     username: string;
     name: string;
     logo: string | null;
@@ -121,7 +122,7 @@ export default function InstagramSchoolProfile({
   const [yearbookSortBy, setYearbookSortBy] = useState<'year-desc' | 'year-asc' | 'price-desc' | 'price-asc'>('year-desc');
   const [showCartPopup, setShowCartPopup] = useState(false);
   const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number, educationLevel: "primary" | "secondary"} | null>(null);
-  const [showAlumniRequestDialog, setShowAlumniRequestDialog] = useState(false);
+  const [showJoinSchoolDialog, setShowJoinSchoolDialog] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -422,17 +423,17 @@ export default function InstagramSchoolProfile({
     setLocation("/cart");
   };
 
-  // Handle Request Alumni Status button
-  const handleRequestAlumni = () => {
+  // Join School is the single entry point for current students and alumni.
+  const handleJoinSchool = () => {
     if (!user) {
       setLoginRedirectContext({
-        intent: 'request-alumni-status',
-        schoolId: profileData?.school.id
+        intent: "join-school",
+        schoolId: profileData?.school.id,
       });
       setShowLoginDialog(true);
       return;
     }
-    setShowAlumniRequestDialog(true);
+    setShowJoinSchoolDialog(true);
   };
 
   // Lightbox navigation
@@ -707,11 +708,11 @@ export default function InstagramSchoolProfile({
               </div>
               {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && !hasAlumniBadgeForSchool && (
                 <Button 
-                  onClick={handleRequestAlumni}
-                  data-testid="button-request-alumni"
+                  onClick={handleJoinSchool}
+                  data-testid="button-join-school"
                   className="shrink-0 bg-blue-700/50 backdrop-blur-lg border border-blue-500/50 shadow-2xl hover:bg-blue-700/60"
                 >
-                  Request Alumni Status
+                  Join School
                 </Button>
               )}
               {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && hasAlumniBadgeForSchool && !isVerifiedAlumni && (
@@ -1171,7 +1172,7 @@ text-white">
                     <p className="text-muted-foreground mb-4 text-white">
                       Want to become one?
                     </p>
-                    <Button onClick={handleRequestAlumni} data-testid="button-request-alumni-tab" className="bg-blue-700/50 backdrop-blur-lg border border-blue-500/50 shadow-2xl hover:bg-blue-700/60">
+                    <Button onClick={handleRequestAlumni} data-testid="button-join-school-tab" className="bg-blue-700/50 backdrop-blur-lg border border-blue-500/50 shadow-2xl hover:bg-blue-700/60">
                       Request Alumni Status
                     </Button>
                   </div>
@@ -1644,12 +1645,14 @@ text-white">
         onOpenChange={setShowLoginDialog}
         redirectContext={loginRedirectContext}
       />
-      {/* Alumni Request Dialog */}
-      <AlumniRequestDialog
-        open={showAlumniRequestDialog}
-        onClose={() => setShowAlumniRequestDialog(false)}
-        initialSchoolId={profileData?.school.id}
-      />
+      {user && profileData?.school && (
+        <JoinSchoolDialog
+          open={showJoinSchoolDialog}
+          onClose={() => setShowJoinSchoolDialog(false)}
+          school={profileData.school}
+          registeredName={user.fullName}
+        />
+      )}
     </div>
   );
 }
