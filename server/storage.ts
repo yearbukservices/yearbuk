@@ -178,7 +178,7 @@ export interface IStorage {
   addCartItem(cartItem: InsertCartItem): Promise<CartItem>;
   removeCartItem(cartItemId: string): Promise<boolean>;
   clearCart(userId: string): Promise<boolean>;
-  deleteCartItemsBySchoolAndYear(schoolId: string, year: number): Promise<number>;
+  deleteCartItemsBySchoolAndYear(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<number>;
   getCartItem(userId: string, schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<CartItem | undefined>;
   
   // Alumni request blocking
@@ -790,6 +790,7 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
       purchaseDate: insertPurchase.purchaseDate ? new Date(insertPurchase.purchaseDate) : null,
       price: insertPurchase.price ?? null,
+      educationLevel: insertPurchase.educationLevel || "secondary",
       paymentReference: insertPurchase.paymentReference ?? null,
     };
     this.yearPurchases.set(id, purchase);
@@ -923,9 +924,9 @@ export class MemStorage implements IStorage {
     return updatedSchool;
   }
 
-  async deleteCartItemsBySchoolAndYear(schoolId: string, year: number): Promise<number> {
+  async deleteCartItemsBySchoolAndYear(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<number> {
     const itemsToDelete = Array.from(this.cartItems.entries()).filter(
-      ([, item]) => item.schoolId === schoolId && item.year === year
+      ([, item]) => item.schoolId === schoolId && item.year === year && (item.educationLevel || "secondary") === educationLevel
     );
     
     for (const [cartItemId] of itemsToDelete) {
@@ -2665,9 +2666,13 @@ export class DatabaseStorage implements IStorage {
     return true;
   }
 
-  async deleteCartItemsBySchoolAndYear(schoolId: string, year: number): Promise<number> {
+  async deleteCartItemsBySchoolAndYear(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<number> {
     const result = await db.delete(cartItems)
-      .where(and(eq(cartItems.schoolId, schoolId), eq(cartItems.year, year)))
+      .where(and(
+        eq(cartItems.schoolId, schoolId),
+        eq(cartItems.year, year),
+        eq(cartItems.educationLevel, educationLevel)
+      ))
       .returning();
     return result.length;
   }
