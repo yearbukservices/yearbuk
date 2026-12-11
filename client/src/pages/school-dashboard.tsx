@@ -48,6 +48,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import type { User, School, Memory, AlumniRequest, AlumniBadge, Notification } from "@shared/schema";
 import { useToast } from "../hooks/use-toast";
 import { YearbookConfigDialog } from "../components/YearbookConfigDialog";
+import SchoolAffiliations from "./school-dashboard-tabs/affiliations";
 import { CURRENT_YEAR, SCHOOL_YEAR_PRICE } from "@shared/constants";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import appLogo from "@assets/logo_background_null.png";
@@ -164,7 +165,7 @@ export default function SchoolDashboard() {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const tab = urlParams.get('tab');
-    if (tab && ['years', 'memories', 'viewers', 'profile'].includes(tab)) {
+    if (tab && ['years', 'memories', 'viewers', 'students', 'profile'].includes(tab)) {
       setActiveTab(tab);
     }
   }, []);
@@ -304,6 +305,19 @@ export default function SchoolDashboard() {
       if (!res.ok) throw new Error("Failed to fetch school");
       return res.json();
     },
+  });
+
+  const { data: schoolAffiliationContext } = useQuery<{ organizationId: string }>({
+    queryKey: ["/api/me/school-affiliation-context"],
+    enabled: user?.userType === "school" && !!user?.schoolId,
+    queryFn: async () => {
+      const response = await fetch("/api/me/school-affiliation-context", {
+        headers: { Authorization: `Bearer ${user?.id || ""}` },
+      });
+      if (!response.ok) throw new Error("Could not resolve school affiliation workspace");
+      return response.json();
+    },
+    retry: 1,
   });
 
   // Fetch pending memories for approval
@@ -996,23 +1010,13 @@ const mockMemories = [
             <button
               onClick={() => setActiveTab("viewers")}
               className={`px-4 sm:px-6 py-3 text-sm font-medium rounded-xl flex items-center space-x-2 whitespace-nowrap transition-all duration-300 transform min-w-fit relative ${
-                activeTab === "viewers" 
-                  ? "bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-lg scale-105 shadow-green-500/25" 
-                  : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white hover:scale-102"
+                activeTab === "viewers" ? "bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-lg scale-105" : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
               }`}
-              data-testid="tab-viewers"
+              data-testid="tab-alumni"
             >
-              <UserCheck className="h-4 w-4 sm:h-4 sm:w-4" />
-              <span className="hidden xs:inline">Alumni</span>
-              {/* Red notification badge for alumni requests */}
-              {pendingRequestCount > 0 && (
-                <span 
-                  className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center shadow-lg ring-2 ring-red-200 dark:ring-red-800 transition-all duration-200 ease-out"
-                  data-testid="notification-badge-pending-requests"
-                >
-                  {pendingRequestCount}
-                </span>
-              )}
+              <GraduationCap className="h-4 w-4" />
+              <span>Alumni / Students</span>
+              {pendingRequestCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">{pendingRequestCount}</span>}
             </button>
           </div>
         </div>
@@ -1020,6 +1024,10 @@ const mockMemories = [
 
       <div className="mx-auto px-2 sm:px-4 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-8">
 
+
+        {(activeTab === "viewers" || activeTab === "students") && (
+          <SchoolAffiliations key={activeTab} initialSection={activeTab === "students" ? "student" : "alumni"} educationLevels={school?.educationLevels} organizationId={schoolAffiliationContext?.organizationId || school?.organizationId || (user as any)?.activeOrganizationId} />
+        )}
 
         {/* Year Management Tab */}
         {activeTab === "years" && (

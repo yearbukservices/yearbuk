@@ -207,6 +207,11 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
+      <Route path="/alumni-communities">
+        <RootRedirect>
+          <UnifiedDashboard />
+        </RootRedirect>
+      </Route>
       
       <Route path="/super-admin-dashboard" component={SuperAdminDashboard} />
       <Route path="/super-admin" component={SuperAdmin} />

@@ -25,6 +25,8 @@ import {
   schools,
   organizations,
   organizationMemberships,
+  organizationAffiliationRequests,
+  organizationAffiliations,
   communityGroups,
   communityGroupMemberships,
   interactiveYearbooks,
@@ -264,6 +266,23 @@ const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) 
     .where(eq(interactiveYearbooks.id, yearbookId)).limit(1);
   if (!yearbook) return null;
 
+  if (yearbook.schoolId) {
+    const school = await storage.getSchoolById(yearbook.schoolId);
+    if (!school || school.approvalStatus !== "approved") return null;
+    const isManager = await hasSchoolManagementAccess(currentUser, school.id);
+    let isMember = isManager;
+    if (school.organizationId) {
+      const [membership] = await db.select().from(organizationMemberships)
+        .where(and(
+          eq(organizationMemberships.organizationId, school.organizationId),
+          eq(organizationMemberships.userId, userId),
+          eq(organizationMemberships.status, "active")
+        )).limit(1);
+      isMember = isMember || Boolean(membership);
+    }
+    return { yearbook, isMember, isManager };
+  }
+
   let organizationMembership: any = null;
   let groupMembership: any = null;
   let organizationApproved = false;
@@ -330,8 +349,11 @@ const hasSchoolManagementAccess = async (
   const school = await storage.getSchoolById(schoolId);
   if (!school) return false;
   // Retain a narrow fallback only for pre-migration schools that have no canonical Organization yet.
+  // The original school administrator identity remains a valid manager for
+  // its linked school during the staged organization-account transition.
+  if (user.userType === "school" && user.schoolId === schoolId) return true;
   if (!school.organizationId) {
-    return user.userType === "school" && user.schoolId === schoolId;
+    return false;
   }
 
   const memberships = await db.select({ role: organizationMemberships.role })
@@ -359,7 +381,7 @@ const canAccessYearbook = async (
 
   // Beta mode and explicitly free yearbooks are available to regular Users.
   if (BETA_VERSION) return true;
-  const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year);
+  const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year, yearbookOverride?.educationLevel || "secondary");
   if (yearbook?.isFree) return true;
 
   // Organization owners/admins can manage yearbooks owned by their organization.
@@ -376,7 +398,7 @@ const canAccessYearbook = async (
 
   // All non-admin Users use the existing purchase entitlement model.
   if (user.userType !== "school" && !isPlatformSuperAdmin(user)) {
-    return storage.checkUserYearbookAccess(user.id, schoolId, year);
+    return storage.checkUserYearbookAccess(user.id, schoolId, year, yearbook?.educationLevel || "secondary");
   }
 
   return false;
@@ -387,7 +409,8 @@ const checkYearbookAccess = async (req: any, res: any, next: any) => {
   try {
     const { schoolId, year } = req.params;
     const yearNumber = parseInt(year);
-    const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, yearNumber);
+    const requestedLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+    const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, yearNumber, requestedLevel);
 
     if (await canAccessYearbook(req.user, schoolId, yearNumber, yearbook)) {
       req.hasAccess = true;
@@ -1387,6 +1410,642 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
 
+
+  // Existing school accounts are themselves the organization. Lazily create the
+  // canonical organization row for legacy school records that predate that link.
+  app.get("/api/me/school-affiliation-context", requireAuth, async (req: any, res) => {
+    try {
+      if (req.user.userType !== "school" || !req.user.schoolId) {
+        return res.status(404).json({ message: "School account not found" });
+      }
+      const school = await storage.getSchoolById(req.user.schoolId);
+      if (!school || !(await hasSchoolManagementAccess(req.user, school.id))) {
+        return res.status(403).json({ message: "School administrator access required" });
+      }
+
+      let organizationId = school.organizationId;
+      if (!organizationId) {
+        const baseSlug = String(school.username || school.name || "school")
+          .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "school";
+        const [organization] = await db.insert(organizations).values({
+          slug: `${baseSlug}-${crypto.randomBytes(4).toString("hex")}`,
+          organizationType: school.organizationType || "secondary_school",
+          name: school.name,
+          email: school.email,
+          phoneNumber: school.phoneNumber || null,
+          country: school.country,
+          state: school.state || null,
+          city: school.city,
+          address: school.address || null,
+          website: school.website || null,
+          yearFounded: school.yearFounded || null,
+          registrationNumber: school.registrationNumber || null,
+          logo: school.logo || null,
+          approvalStatus: school.approvalStatus || "pending",
+          approvedBy: school.approvedBy || null,
+          approvedAt: school.approvedAt || null,
+          createdBy: req.user.id,
+        }).returning({ id: organizations.id });
+        organizationId = organization.id;
+        await db.update(schools).set({ organizationId }).where(eq(schools.id, school.id));
+      }
+
+      await db.insert(organizationMemberships).values({
+        organizationId,
+        userId: req.user.id,
+        role: "owner",
+        status: "active",
+        verificationStatus: "verified",
+        joinedAt: new Date(),
+      }).onConflictDoNothing();
+
+      res.json({ organizationId, schoolId: school.id, schoolName: school.name, educationLevels: school.educationLevels || ["secondary"] });
+    } catch (error) {
+      console.error("Error resolving school affiliation context:", error);
+      res.status(500).json({ message: "Could not load school affiliation workspace" });
+    }
+  });
+
+  // Two-way student/alumni affiliation flow. These records never change User account type.
+  const getOrganizationManager = async (organizationId: string, userId: string) => {
+    const memberships = await db.select().from(organizationMemberships)
+      .where(eq(organizationMemberships.userId, userId));
+    const organizationManager = memberships.some((membership: any) =>
+      membership.organizationId === organizationId &&
+      membership.status === "active" &&
+      ["owner", "admin", "yearbook_manager"].includes(membership.role)
+    );
+    if (organizationManager) return true;
+    // Legacy school administrators are still valid managers while school
+    // administration is being migrated to organization memberships.
+    const [school] = await db.select({ id: schools.id }).from(schools)
+      .where(eq(schools.organizationId, organizationId)).limit(1);
+    const managerUser = await storage.getUserById(userId);
+    return school && managerUser ? hasSchoolManagementAccess(managerUser, school.id) : false;
+  };
+
+  app.post("/api/organizations/:organizationId/affiliation-requests", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      const { relationshipType, educationLevel, admissionYear, graduationYear,
+        expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {}, schoolId } = req.body || {};
+      if (!["student", "alumni"].includes(relationshipType)) {
+        return res.status(400).json({ message: "Choose Student or Alumni" });
+      }
+      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
+        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
+      }
+      if (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200) {
+        return res.status(400).json({ message: "A valid year of admission is required" });
+      }
+      if (relationshipType === "student" &&
+          (!Number.isInteger(expectedGraduationYear) || expectedGraduationYear < admissionYear)) {
+        return res.status(400).json({ message: "A valid expected graduation year is required for students" });
+      }
+      if (relationshipType === "student") {
+        const [sameSchoolStudent] = await db.select().from(organizationAffiliations).where(and(
+          eq(organizationAffiliations.organizationId, organizationId),
+          eq(organizationAffiliations.userId, req.user.id),
+          eq(organizationAffiliations.relationshipType, "student"),
+          eq(organizationAffiliations.status, "active")
+        )).limit(1);
+        if (sameSchoolStudent) return res.status(409).json({ message: "You are already an active student at this school." });
+      }
+      if (relationshipType === "alumni" && !didNotGraduate &&
+          (!Number.isInteger(graduationYear) || graduationYear < admissionYear)) {
+        return res.status(400).json({ message: "A valid graduation year is required for alumni" });
+      }
+      let [organization] = await db.select().from(organizations)
+        .where(eq(organizations.id, organizationId)).limit(1);
+      let [school] = await db.select().from(schools)
+        .where(eq(schools.organizationId, organizationId)).limit(1);
+      if (!school && typeof schoolId === "string") {
+        [school] = await db.select().from(schools).where(eq(schools.id, schoolId)).limit(1);
+      }
+
+      // Repair a missing/stale organization link for an already-approved school.
+      // The public school profile supplies schoolId so this can be done safely.
+      if (!organization && school?.approvalStatus === "approved") {
+        const baseSlug = String(school.username || school.name || "school")
+          .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "school";
+        await db.insert(organizations).values({
+          id: organizationId,
+          slug: `${baseSlug}-${crypto.randomBytes(4).toString("hex")}`,
+          organizationType: school.organizationType || "secondary_school",
+          name: school.name,
+          email: school.email,
+          phoneNumber: school.phoneNumber || null,
+          country: school.country,
+          state: school.state || null,
+          city: school.city,
+          address: school.address || null,
+          website: school.website || null,
+          yearFounded: school.yearFounded || null,
+          registrationNumber: school.registrationNumber || null,
+          logo: school.logo || null,
+          approvalStatus: "approved",
+          approvedBy: school.approvedBy || null,
+          approvedAt: school.approvedAt || new Date(),
+          createdBy: req.user.id,
+        });
+        await db.update(schools).set({ organizationId }).where(eq(schools.id, school.id));
+        [organization] = await db.select().from(organizations)
+          .where(eq(organizations.id, organizationId)).limit(1);
+      }
+
+      // A school may already be approved in the legacy schools table while its
+      // linked organization row is still pending. The school approval is the
+      // source of truth for this compatibility link; keep both records aligned.
+      if (school?.approvalStatus === "approved" && organization && organization.approvalStatus !== "approved") {
+        await db.update(organizations).set({
+          approvalStatus: "approved",
+          approvedBy: school.approvedBy || null,
+          approvedAt: school.approvedAt || new Date(),
+        }).where(eq(organizations.id, organizationId));
+        [organization] = await db.select().from(organizations)
+          .where(eq(organizations.id, organizationId)).limit(1);
+      }
+
+      if (!organization || organization.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved organization not found. The school or its linked organization may still be awaiting approval." });
+      }
+      if (school && educationLevel) {
+        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length
+          ? school.educationLevels : ["secondary"];
+        if (!levels.includes(educationLevel)) {
+          return res.status(400).json({ message: "This school does not offer that education level" });
+        }
+      }
+      const [existingPending] = await db.select().from(organizationAffiliationRequests)
+        .where(and(eq(organizationAffiliationRequests.organizationId, organizationId),
+          eq(organizationAffiliationRequests.userId, req.user.id),
+          eq(organizationAffiliationRequests.relationshipType, relationshipType),
+          eq(organizationAffiliationRequests.status, "pending"),
+          eq(organizationAffiliationRequests.initiatedBy, "user"))).limit(1);
+      if (existingPending && (existingPending.educationLevel || null) === (educationLevel || null)) {
+        return res.status(409).json({ message: "You already have a pending request for this school relationship" });
+      }
+      const [request] = await db.insert(organizationAffiliationRequests).values({
+        organizationId, userId: req.user.id, relationshipType, initiatedBy: "user",
+        educationLevel: educationLevel || null, admissionYear,
+        graduationYear: relationshipType === "alumni" && !didNotGraduate ? graduationYear : null,
+        expectedGraduationYear: relationshipType === "student" ? expectedGraduationYear : null,
+        didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
+        currentClass: relationshipType === "student" ? (currentClass || null) : null,
+        customDetails: customDetails && typeof customDetails === "object" ? customDetails : {},
+      }).returning();
+      const managers = await db.select({ userId: organizationMemberships.userId })
+        .from(organizationMemberships)
+        .where(and(eq(organizationMemberships.organizationId, organizationId),
+          eq(organizationMemberships.status, "active")));
+      for (const manager of managers) {
+        const membership = await db.select().from(organizationMemberships)
+          .where(and(eq(organizationMemberships.organizationId, organizationId),
+            eq(organizationMemberships.userId, manager.userId))).limit(1);
+        if (membership[0] && ["owner", "admin"].includes(membership[0].role)) {
+          await storage.createNotification({
+            userId: manager.userId, type: "affiliation_request_received",
+            title: "New affiliation request",
+            message: `${req.user.fullName || "A user"} requested to join ${organization.name} as ${relationshipType}.`,
+            isRead: false, relatedId: request.id,
+          });
+        }
+      }
+      // Preserve notifications for legacy school administrators who have not
+      // yet received an organization membership during the migration.
+      if (school) {
+        const legacyAdmin = await storage.getSchoolAdminUser(school.id);
+        const alreadyNotified = managers.some((manager: any) => manager.userId === legacyAdmin?.id);
+        if (legacyAdmin?.id && !alreadyNotified) {
+          await storage.createNotification({
+            userId: legacyAdmin.id, type: "affiliation_request_received",
+            title: "New affiliation request",
+            message: `${req.user.fullName || "A user"} requested to join ${organization.name} as ${relationshipType}.`,
+            isRead: false, relatedId: request.id,
+          });
+        }
+      }
+      res.status(201).json({ request });
+    } catch (error) {
+      console.error("Error creating affiliation request:", error);
+      res.status(500).json({ message: "Could not submit affiliation request" });
+    }
+  });
+
+  app.get("/api/organizations/:organizationId/affiliation-requests", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const requests = await db.select({
+        request: organizationAffiliationRequests,
+        user: { id: users.id, username: users.username, fullName: users.fullName,
+          email: users.email, profileImage: users.profileImage },
+      }).from(organizationAffiliationRequests)
+        .innerJoin(users, eq(organizationAffiliationRequests.userId, users.id))
+        .where(eq(organizationAffiliationRequests.organizationId, organizationId));
+      res.json({ requests });
+    } catch (error) {
+      console.error("Error fetching affiliation requests:", error);
+      res.status(500).json({ message: "Could not load affiliation requests" });
+    }
+  });
+
+  app.post("/api/organizations/:organizationId/affiliations", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const { userId, relationshipType, educationLevel, admissionYear, graduationYear,
+        expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {} } = req.body || {};
+      if (!userId || !["student", "alumni"].includes(relationshipType)) {
+        return res.status(400).json({ message: "A user and Student or Alumni relationship are required" });
+      }
+      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
+        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
+      }
+      if (admissionYear != null && (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200)) {
+        return res.status(400).json({ message: "Admission year must be a valid year" });
+      }
+      if (relationshipType === "student" && expectedGraduationYear != null &&
+          (!Number.isInteger(expectedGraduationYear) || (admissionYear != null && expectedGraduationYear < admissionYear))) {
+        return res.status(400).json({ message: "Expected graduation year is invalid" });
+      }
+      if (relationshipType === "alumni" && graduationYear != null &&
+          (!Number.isInteger(graduationYear) || (admissionYear != null && graduationYear < admissionYear))) {
+        return res.status(400).json({ message: "Graduation year is invalid" });
+      }
+      const [targetUser] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+      if (!targetUser) return res.status(404).json({ message: "User not found" });
+      const [school] = await db.select().from(schools).where(eq(schools.organizationId, organizationId)).limit(1);
+      if (school && educationLevel) {
+        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
+        if (!levels.includes(educationLevel)) return res.status(400).json({ message: "This school does not offer that education level" });
+      }
+      const affiliation = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`);
+        const [existing] = await tx.select().from(organizationAffiliations).where(and(
+          eq(organizationAffiliations.organizationId, organizationId),
+          eq(organizationAffiliations.userId, userId),
+          eq(organizationAffiliations.relationshipType, relationshipType),
+          eq(organizationAffiliations.status, "active")
+        )).limit(1);
+        if (existing) throw new Error("This person already has this active school affiliation");
+        if (relationshipType === "student") {
+          const [otherStudent] = await tx.select().from(organizationAffiliations).where(and(
+            eq(organizationAffiliations.userId, userId),
+            eq(organizationAffiliations.relationshipType, "student"),
+            eq(organizationAffiliations.status, "active")
+          )).limit(1);
+          if (otherStudent) throw new Error("This person is already an active student at another school. They must apply to the new school and receive approval before their current school record can move to Alumni.");
+        }
+        const [created] = await tx.insert(organizationAffiliations).values({
+          organizationId, userId, relationshipType, educationLevel: educationLevel || null,
+          admissionYear: admissionYear ?? null,
+          graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
+          expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
+          didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
+          currentClass: currentClass || null,
+          customDetails: customDetails && typeof customDetails === "object" && !Array.isArray(customDetails) ? customDetails : {},
+          status: "active", verifiedBy: req.user.id, verifiedAt: new Date(),
+        }).returning();
+        return created;
+      });
+      await storage.createNotification({
+        userId, type: "affiliation_added", title: "School affiliation added",
+        message: `Your school affiliation as ${relationshipType} has been added by the school.`,
+        isRead: false, relatedId: affiliation.id,
+      });
+      res.status(201).json({ affiliation });
+    } catch (error) {
+      console.error("Error directly adding school affiliation:", error);
+      const message = error instanceof Error ? error.message : "Could not add school affiliation";
+      res.status(/already has this active school affiliation|already an active student at another school/i.test(message) ? 409 : 500).json({ message });
+    }
+  });
+
+  app.get("/api/organizations/:organizationId/affiliations", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const affiliations = await db.select({
+        affiliation: organizationAffiliations,
+        user: { id: users.id, username: users.username, fullName: users.fullName,
+          email: users.email, profileImage: users.profileImage },
+      }).from(organizationAffiliations)
+        .innerJoin(users, eq(organizationAffiliations.userId, users.id))
+        .where(eq(organizationAffiliations.organizationId, organizationId));
+      res.json({ affiliations });
+    } catch (error) {
+      console.error("Error fetching organization affiliations:", error);
+      res.status(500).json({ message: "Could not load organization affiliations" });
+    }
+  });
+
+  app.post("/api/organizations/:organizationId/affiliation-invitations", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const { userId, relationshipType, educationLevel, admissionYear, graduationYear,
+        expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {} } = req.body || {};
+      if (!userId || !["student", "alumni"].includes(relationshipType)) {
+        return res.status(400).json({ message: "A user and Student or Alumni relationship are required" });
+      }
+      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
+        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
+      }
+      if (admissionYear != null && (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200)) {
+        return res.status(400).json({ message: "Admission year must be a valid year" });
+      }
+      if (relationshipType === "student" && expectedGraduationYear != null &&
+          (!Number.isInteger(expectedGraduationYear) || (admissionYear != null && expectedGraduationYear < admissionYear))) {
+        return res.status(400).json({ message: "Expected graduation year is invalid" });
+      }
+      if (relationshipType === "alumni" && graduationYear != null &&
+          (!Number.isInteger(graduationYear) || (admissionYear != null && graduationYear < admissionYear))) {
+        return res.status(400).json({ message: "Graduation year is invalid" });
+      }
+      const [targetUser] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+      if (!targetUser) return res.status(404).json({ message: "User not found" });
+      const [school] = await db.select().from(schools)
+        .where(eq(schools.organizationId, organizationId)).limit(1);
+      if (school && educationLevel) {
+        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length
+          ? school.educationLevels : ["secondary"];
+        if (!levels.includes(educationLevel)) {
+          return res.status(400).json({ message: "This school does not offer that education level" });
+        }
+      }
+      const [invitation] = await db.insert(organizationAffiliationRequests).values({
+        organizationId, userId, relationshipType, initiatedBy: "organization",
+        educationLevel: educationLevel || null, admissionYear: admissionYear ?? null,
+        graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
+        expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
+        didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
+        currentClass: currentClass || null,
+        customDetails: customDetails && typeof customDetails === "object" ? customDetails : {},
+      }).returning();
+      await storage.createNotification({
+        userId, type: "affiliation_invitation",
+        title: "Organization invitation",
+        message: `${req.user.fullName || "An organization administrator"} invited you to join an organization as ${relationshipType}.`,
+        isRead: false, relatedId: invitation.id,
+      });
+      res.status(201).json({ invitation });
+    } catch (error) {
+      console.error("Error creating affiliation invitation:", error);
+      res.status(500).json({ message: "Could not send affiliation invitation" });
+    }
+  });
+
+  app.patch("/api/organizations/:organizationId/affiliation-requests/:requestId", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId, requestId } = req.params;
+      const { status, reviewNotes } = req.body || {};
+      if (!["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Choose approved or rejected" });
+      }
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const [request] = await db.select().from(organizationAffiliationRequests)
+        .where(and(eq(organizationAffiliationRequests.id, requestId),
+          eq(organizationAffiliationRequests.organizationId, organizationId))).limit(1);
+      const isUserApplication = request?.initiatedBy === "user" && request.status === "pending";
+      const isAcceptedInvitation = request?.initiatedBy === "organization" && request.status === "awaiting_school_approval";
+      if (!request || (!isUserApplication && !isAcceptedInvitation)) {
+        return res.status(404).json({ message: "No affiliation request or accepted invitation is awaiting school review" });
+      }
+      const result = await db.transaction(async (tx) => {
+        // Serialize approvals for this account so two schools cannot both become
+        // the user's active Student school at the same time.
+        await tx.execute(sql`SELECT id FROM users WHERE id = ${request.userId} FOR UPDATE`);
+        const [next] = await tx.update(organizationAffiliationRequests).set({
+          status, reviewedBy: req.user.id, reviewedAt: new Date(), reviewNotes: reviewNotes || null,
+        }).where(and(eq(organizationAffiliationRequests.id, requestId),
+          eq(organizationAffiliationRequests.status, request.status))).returning();
+        if (!next) throw new Error("Affiliation request is no longer pending");
+        const previousStudentAffiliations: any[] = [];
+        if (status === "approved") {
+          if (request.relationshipType === "student") {
+            const activeStudents = await tx.select().from(organizationAffiliations).where(and(
+              eq(organizationAffiliations.userId, request.userId),
+              eq(organizationAffiliations.relationshipType, "student"),
+              eq(organizationAffiliations.status, "active")
+            ));
+            const alreadyAtThisSchool = activeStudents.some((item: any) => item.organizationId === organizationId);
+            if (alreadyAtThisSchool) throw new Error("This user is already an active student at this school");
+            for (const previous of activeStudents) {
+              const [moved] = await tx.update(organizationAffiliations).set({
+                relationshipType: "alumni",
+                graduationYear: null,
+                expectedGraduationYear: null,
+              }).where(and(eq(organizationAffiliations.id, previous.id),
+                eq(organizationAffiliations.status, "active"))).returning();
+              if (moved) previousStudentAffiliations.push(moved);
+            }
+          }
+          await tx.insert(organizationAffiliations).values({
+            organizationId, userId: request.userId, relationshipType: request.relationshipType,
+            educationLevel: request.educationLevel, admissionYear: request.admissionYear,
+            graduationYear: request.graduationYear, expectedGraduationYear: request.expectedGraduationYear,
+            didNotGraduate: request.didNotGraduate, currentClass: request.currentClass,
+            customDetails: request.customDetails, status: "active",
+            verifiedBy: req.user.id, verifiedAt: new Date(), sourceRequestId: request.id,
+          });
+        }
+        return { request: next, previousStudentAffiliations };
+      });
+      const updated = result.request;
+      await storage.createNotification({
+        userId: request.userId, type: status === "approved" ? "affiliation_approved" : "affiliation_rejected",
+        title: status === "approved" ? "Affiliation approved" : "Affiliation request rejected",
+        message: status === "approved" ? "Your organization affiliation has been approved." :
+          `Your organization affiliation request was rejected.${reviewNotes ? " " + reviewNotes : ""}`,
+        isRead: false, relatedId: request.id,
+      });
+      // Notify every previous school after the new school has approved the student.
+      for (const previous of result.previousStudentAffiliations) {
+        const [previousOrganization] = await db.select().from(organizations)
+          .where(eq(organizations.id, previous.organizationId)).limit(1);
+        await storage.createNotification({
+          userId: request.userId, type: "affiliation_moved_to_alumni",
+          title: "Your previous school record moved to Alumni",
+          message: `Your Student record at ${previousOrganization?.name || "your previous school"} has automatically moved to Alumni because your new school approved your application.`,
+          isRead: false, relatedId: previous.id,
+        });
+        const managers = await db.select().from(organizationMemberships)
+          .where(and(eq(organizationMemberships.organizationId, previous.organizationId),
+            eq(organizationMemberships.status, "active")));
+        const recipientIds = new Set<string>(managers
+          .filter((item: any) => ["owner", "admin"].includes(item.role))
+          .map((item: any) => item.userId));
+        const [previousSchool] = await db.select().from(schools)
+          .where(eq(schools.organizationId, previous.organizationId)).limit(1);
+        if (previousSchool) {
+          const legacyAdmin = await storage.getSchoolAdminUser(previousSchool.id);
+          if (legacyAdmin?.id) recipientIds.add(legacyAdmin.id);
+        }
+        for (const recipientId of recipientIds) {
+          await storage.createNotification({
+            userId: recipientId, type: "student_moved_to_alumni",
+            title: "Former student joined another school",
+            message: `A student has been approved by another school. Their affiliation with ${previousOrganization?.name || "your school"} has automatically moved to Alumni.`,
+            isRead: false, relatedId: previous.id,
+          });
+        }
+      }
+      res.json({ request: updated });
+    } catch (error) {
+      console.error("Error reviewing affiliation request:", error);
+      const message = error instanceof Error ? error.message : "Could not review affiliation request";
+      res.status(/already an active student|no longer pending/i.test(message) ? 409 : 500).json({ message });
+    }
+  });
+
+  app.get("/api/me/affiliation-invitations", requireAuth, async (req: any, res) => {
+    try {
+      const invitations = await db.select({
+        invitation: organizationAffiliationRequests,
+        organization: { id: organizations.id, name: organizations.name, slug: organizations.slug },
+      }).from(organizationAffiliationRequests)
+        .innerJoin(organizations, eq(organizationAffiliationRequests.organizationId, organizations.id))
+        .where(and(eq(organizationAffiliationRequests.userId, req.user.id),
+          eq(organizationAffiliationRequests.initiatedBy, "organization"),
+          sql`${organizationAffiliationRequests.status} in ('pending', 'awaiting_school_approval')`));
+      res.json({ invitations });
+    } catch (error) {
+      console.error("Error fetching affiliation invitations:", error);
+      res.status(500).json({ message: "Could not load affiliation invitations" });
+    }
+  });
+
+  app.patch("/api/me/affiliation-invitations/:requestId", requireAuth, async (req: any, res) => {
+    try {
+      const { requestId } = req.params;
+      const { status } = req.body || {};
+      if (!["approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Choose approved or rejected" });
+      }
+      const [invitation] = await db.select().from(organizationAffiliationRequests)
+        .where(and(eq(organizationAffiliationRequests.id, requestId),
+          eq(organizationAffiliationRequests.userId, req.user.id),
+          eq(organizationAffiliationRequests.initiatedBy, "organization"),
+          eq(organizationAffiliationRequests.status, "pending"))).limit(1);
+      if (!invitation) return res.status(404).json({ message: "Pending invitation not found" });
+      const nextStatus = status === "approved" ? "awaiting_school_approval" : "rejected";
+      const [updated] = await db.update(organizationAffiliationRequests)
+        .set({ status: nextStatus, reviewedAt: new Date() })
+        .where(and(eq(organizationAffiliationRequests.id, requestId),
+          eq(organizationAffiliationRequests.status, "pending"))).returning();
+      if (!updated) return res.status(409).json({ message: "Invitation is no longer awaiting your response" });
+      const [organization] = await db.select().from(organizations)
+        .where(eq(organizations.id, invitation.organizationId)).limit(1);
+      const managers = await db.select().from(organizationMemberships)
+        .where(and(eq(organizationMemberships.organizationId, invitation.organizationId),
+          eq(organizationMemberships.status, "active")));
+      for (const manager of managers.filter((item: any) => ["owner", "admin"].includes(item.role))) {
+        await storage.createNotification({
+          userId: manager.userId, type: "affiliation_invitation_response",
+          title: "Affiliation invitation response",
+          message: `${req.user.fullName || "A user"} ${status === "approved" ? "accepted; awaiting school approval" : "declined"} the invitation to join ${organization?.name || "your organization"} as ${invitation.relationshipType}.`,
+          isRead: false, relatedId: invitation.id,
+        });
+      }
+      res.json({ invitation: updated });
+    } catch (error) {
+      console.error("Error responding to affiliation invitation:", error);
+      res.status(500).json({ message: "Could not respond to invitation" });
+    }
+  });
+
+  app.get("/api/me/affiliation-requests", requireAuth, async (req: any, res) => {
+    try {
+      const requests = await db.select({
+        request: organizationAffiliationRequests,
+        organization: { id: organizations.id, name: organizations.name, slug: organizations.slug },
+      }).from(organizationAffiliationRequests)
+        .innerJoin(organizations, eq(organizationAffiliationRequests.organizationId, organizations.id))
+        .where(and(eq(organizationAffiliationRequests.userId, req.user.id),
+          eq(organizationAffiliationRequests.initiatedBy, "user")));
+      res.json({ requests });
+    } catch (error) {
+      console.error("Error fetching user's affiliation requests:", error);
+      res.status(500).json({ message: "Could not load affiliation requests" });
+    }
+  });
+
+  app.get("/api/me/affiliations", requireAuth, async (req: any, res) => {
+    try {
+      const affiliations = await db.select({
+        affiliation: organizationAffiliations,
+        organization: { id: organizations.id, name: organizations.name, slug: organizations.slug },
+      }).from(organizationAffiliations)
+        .innerJoin(organizations, eq(organizationAffiliations.organizationId, organizations.id))
+        .where(eq(organizationAffiliations.userId, req.user.id));
+      res.json({ affiliations });
+    } catch (error) {
+      console.error("Error fetching user affiliations:", error);
+      res.status(500).json({ message: "Could not load affiliations" });
+    }
+  });
+
+  app.delete("/api/me/affiliations/:affiliationId", requireAuth, async (req: any, res) => {
+    try {
+      const [removed] = await db.update(organizationAffiliations).set({ status: "removed" })
+        .where(and(eq(organizationAffiliations.id, req.params.affiliationId),
+          eq(organizationAffiliations.userId, req.user.id),
+          eq(organizationAffiliations.status, "active"))).returning();
+      if (!removed) return res.status(404).json({ message: "Active affiliation not found" });
+      res.json({ affiliation: removed });
+    } catch (error) {
+      console.error("Error leaving school affiliation:", error);
+      res.status(500).json({ message: "Could not leave school affiliation" });
+    }
+  });
+
+  app.delete("/api/organizations/:organizationId/affiliations/:affiliationId", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationId, affiliationId } = req.params;
+      if (!(await getOrganizationManager(organizationId, req.user.id))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+      const [current] = await db.select().from(organizationAffiliations)
+        .where(and(eq(organizationAffiliations.id, affiliationId),
+          eq(organizationAffiliations.organizationId, organizationId),
+          eq(organizationAffiliations.status, "active"))).limit(1);
+      if (!current) return res.status(404).json({ message: "Active affiliation not found" });
+      const retainAsAlumni = req.body?.retainAsAlumni === true;
+      const [removed] = await db.update(organizationAffiliations).set(
+        current.relationshipType === "student" && retainAsAlumni
+          ? { relationshipType: "alumni", graduationYear: null, expectedGraduationYear: null }
+          : { status: "removed" }
+      ).where(and(eq(organizationAffiliations.id, affiliationId),
+        eq(organizationAffiliations.organizationId, organizationId),
+        eq(organizationAffiliations.status, "active"))).returning();
+      if (!removed) return res.status(409).json({ message: "Affiliation has already changed" });
+      await storage.createNotification({
+        userId: removed.userId,
+        type: current.relationshipType === "student" && retainAsAlumni ? "affiliation_moved_to_alumni" : "affiliation_removed",
+        title: current.relationshipType === "student" && retainAsAlumni ? "School record updated" : "School affiliation removed",
+        message: current.relationshipType === "student" && retainAsAlumni
+          ? "Your school has moved your Student record to its Alumni records."
+          : "Your school has removed your affiliation from its records.",
+        isRead: false, relatedId: removed.id,
+      });
+      res.json({ affiliation: removed });
+    } catch (error) {
+      console.error("Error removing affiliation:", error);
+      res.status(500).json({ message: "Could not remove affiliation" });
+    }
+  });
+
   // A user may create an independent community group. It is never official
   // unless an approved organization creates or explicitly adopts it.
   app.post("/api/community-groups", requireAuth, async (req: any, res) => {
@@ -1720,6 +2379,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/me/managed-schools", requireAuth, async (req: any, res) => {
+    try {
+      const allSchools = await db.select().from(schools);
+      const manageable = [];
+      for (const school of allSchools) {
+        if (school.approvalStatus !== "approved") continue;
+        if (await hasSchoolManagementAccess(req.user, school.id)) {
+          manageable.push({
+            id: school.id,
+            name: school.name,
+            educationLevels: Array.isArray(school.educationLevels) && school.educationLevels.length
+              ? school.educationLevels
+              : ["secondary"],
+          });
+        }
+      }
+      res.json({ schools: manageable });
+    } catch (error) {
+      console.error("Error loading managed schools for Yearbuks:", error);
+      res.status(500).json({ message: "Could not load your managed schools" });
+    }
+  });
+
   app.get("/api/me/interactive-yearbooks", requireAuth, async (req: any, res) => {
     try {
       const yearbooksForUser = await db.select().from(interactiveYearbooks);
@@ -1749,104 +2431,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/interactive-yearbooks", requireAuth, async (req: any, res) => {
     try {
-      const requestedOrganizationId = typeof req.body?.organizationId === "string" ? req.body.organizationId : null;
-      const groupId = typeof req.body?.groupId === "string" ? req.body.groupId : null;
-      if (!requestedOrganizationId && !groupId) {
-        return res.status(400).json({ message: "Choose an organization or community group for this yearbook" });
+      const schoolId = typeof req.body?.schoolId === "string" ? req.body.schoolId : "";
+      const educationLevel = req.body?.educationLevel === "primary" ? "primary" : "secondary";
+      if (!schoolId) {
+        return res.status(400).json({ message: "Choose the school for this Yearbuk" });
       }
 
-      let group: any = null;
-      if (groupId) {
-        const [foundGroup] = await db.select().from(communityGroups)
-          .where(eq(communityGroups.id, groupId)).limit(1);
-        group = foundGroup;
-        if (!group || group.approvalStatus !== "approved") {
-          return res.status(404).json({ message: "Approved community group not found" });
-        }
+      const school = await storage.getSchoolById(schoolId);
+      if (!school || school.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved school not found" });
       }
-
-      const organizationId = requestedOrganizationId || group?.organizationId || null;
-      if (requestedOrganizationId && groupId && group?.organizationId !== requestedOrganizationId) {
-        return res.status(400).json({ message: "The selected group is not officially linked to the selected organization" });
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "School yearbook management access required" });
       }
-
-      let canCreateYearbook = false;
-      if (organizationId) {
-        const [organization] = await db.select().from(organizations)
-          .where(eq(organizations.id, organizationId)).limit(1);
-        if (!organization || organization.approvalStatus !== "approved") {
-          return res.status(404).json({ message: "Approved organization not found" });
-        }
-        const [membership] = await db.select().from(organizationMemberships)
-          .where(and(
-            eq(organizationMemberships.organizationId, organizationId),
-            eq(organizationMemberships.userId, req.user.id),
-            eq(organizationMemberships.status, "active")
-          )).limit(1);
-        canCreateYearbook = Boolean(membership && ["owner", "admin", "yearbook_manager"].includes(membership.role));
-      }
-      if (groupId) {
-        const [membership] = await db.select().from(communityGroupMemberships)
-          .where(and(
-            eq(communityGroupMemberships.groupId, groupId),
-            eq(communityGroupMemberships.userId, req.user.id),
-            eq(communityGroupMemberships.status, "active")
-          )).limit(1);
-        let hasOfficialOrganizationMembership = true;
-        if (group?.isOfficial && group.organizationId) {
-          const [organizationMembership] = await db.select().from(organizationMemberships)
-            .where(and(
-              eq(organizationMemberships.organizationId, group.organizationId),
-              eq(organizationMemberships.userId, req.user.id),
-              eq(organizationMemberships.status, "active")
-            )).limit(1);
-          hasOfficialOrganizationMembership = Boolean(organizationMembership);
-        }
-        canCreateYearbook = canCreateYearbook || Boolean(
-          membership && ["owner", "admin"].includes(membership.role) && hasOfficialOrganizationMembership
-        );
-      }
-      if (!canCreateYearbook) {
-        return res.status(403).json({
-          message: groupId
-            ? "Organization yearbook manager or group owner/admin access required"
-            : "Organization yearbook management access required",
-        });
+      const availableLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!availableLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: "This school does not offer the selected education level" });
       }
 
       const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
-      const slugSource = typeof req.body?.slug === "string" && req.body.slug.trim()
-        ? req.body.slug
-        : title;
-      const slug = slugSource.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const slug = title.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       if (!title || title.length > 160 || !slug) {
-        return res.status(400).json({ message: "A valid yearbook title is required" });
+        return res.status(400).json({ message: "A valid Yearbuk title is required" });
       }
 
       const parsed = insertInteractiveYearbookSchema.safeParse({
-        organizationId,
-        groupId,
+        schoolId,
+        educationLevel,
+        // School ownership is canonical; do not attach this Yearbuk to the
+        // legacy organization-level uniqueness or community-group model.
+        organizationId: null,
+        groupId: null,
         title,
         slug,
         description: typeof req.body?.description === "string" ? req.body.description.trim() : null,
-        coverImageUrl: typeof req.body?.coverImageUrl === "string" ? req.body.coverImageUrl : null,
-        visibility: req.body?.visibility ?? "members",
+        visibility: "members",
         status: "draft",
         createdBy: req.user.id,
       });
       if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid interactive yearbook details", errors: parsed.error.flatten() });
+        return res.status(400).json({ message: "Invalid Yearbuk details", errors: parsed.error.flatten() });
       }
 
       const [yearbook] = await db.insert(interactiveYearbooks).values(parsed.data).returning();
       res.status(201).json({ yearbook });
     } catch (error: any) {
-      if (error?.code === "23505") return res.status(409).json({ message: "An interactive yearbook with this slug already exists" });
-      console.error("Error creating interactive yearbook:", error);
-      res.status(500).json({ message: "Could not create interactive yearbook" });
+      if (error?.code === "23505") return res.status(409).json({ message: "A Yearbuk with this title already exists for this school" });
+      console.error("Error creating school Yearbuk:", error);
+      res.status(500).json({ message: "Could not create Yearbuk" });
     }
   });
-
 
 
   app.patch("/api/interactive-yearbooks/:yearbookId/publish", requireAuth, async (req: any, res) => {
@@ -2514,12 +3150,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Accept supported organization categories while retaining the legacy school registration workflow.
-      const supportedOrganizationTypes = ["secondary_school", "university", "nysc", "other"];
+      // School level choices share one school identity. Other organization types remain supported.
+      const supportedOrganizationTypes = ["primary_school", "secondary_school", "combined_school", "university", "nysc", "other"];
       if (!supportedOrganizationTypes.includes(organizationType)) {
         if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
         return res.status(400).json({ message: "Choose a supported organization type." });
       }
+      const educationLevels: Array<"primary" | "secondary"> =
+        organizationType === "primary_school" ? ["primary"] :
+        organizationType === "combined_school" ? ["primary", "secondary"] :
+        organizationType === "secondary_school" ? ["secondary"] : [];
 
       // Validate required fields
       if (!username || !password || !schoolName || !country || !city || !email || !phoneNumber || !yearFounded) {
@@ -2588,6 +3228,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         username,
         name: formatTitleCase(schoolName),
         organizationType,
+        educationLevels,
         address: address ? formatTitleCase(address) : undefined,
         country,
         state: state || undefined,
@@ -3312,8 +3953,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Missing required fields" });
       }
 
-      // Check for existing alumni request for the same school (duplicate prevention)
-      const hasExistingRequest = await storage.hasExistingAlumniRequest(requestData.userId, requestData.schoolId);
+      const school = await storage.getSchool(requestData.schoolId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      const educationLevel = requestData.educationLevel === "primary" ? "primary" : "secondary";
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
+      }
+      requestData.educationLevel = educationLevel;
+
+      // One account may hold separate Primary and Secondary histories at the same school.
+      const hasExistingRequest = await storage.hasExistingAlumniRequest(requestData.userId, requestData.schoolId, educationLevel);
       if (hasExistingRequest) {
         const school = await storage.getSchool(requestData.schoolId);
         const errorMessage = "You already have a pending alumni request for this school";
@@ -3355,10 +4005,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check for existing badge from same school (prevent duplicates)
-      const school = await storage.getSchool(requestData.schoolId);
       if (school) {
         const existingBadges = await storage.getAlumniBadgesByUser(requestData.userId);
-        const duplicateSchoolBadge = existingBadges.find(badge => badge.school === school.name);
+        const duplicateSchoolBadge = existingBadges.find(badge =>
+          badge.school === school.name && (badge.educationLevel || "secondary") === educationLevel
+        );
         if (duplicateSchoolBadge) {
           const errorMessage = `You already have an alumni badge for ${school.name}. You cannot have multiple badges from the same school.`;
           
@@ -3440,6 +4091,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             fullName: user.fullName,
             admissionYear: requestData.admissionYear,
             graduationYear: requestData.graduationYear,
+            educationLevel,
             status: "pending"
           });
         } else {
@@ -3484,7 +4136,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (school) {
         const userBadges = await storage.getAlumniBadgesByUser(request.userId);
         const pendingBadge = userBadges.find(badge => 
-          badge.school === school.name && 
+          badge.school === school.name &&
+          (badge.educationLevel || "secondary") === (request.educationLevel || "secondary") &&
           badge.status === 'pending' &&
           badge.admissionYear === request.admissionYear &&
           badge.graduationYear === request.graduationYear
@@ -3554,7 +4207,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (school) {
           const userBadges = await storage.getAlumniBadgesByUser(request.userId);
           const pendingBadge = userBadges.find(badge => 
-            badge.school === school.name && 
+            badge.school === school.name &&
+            (badge.educationLevel || "secondary") === (request.educationLevel || "secondary") &&
             badge.status === 'pending' &&
             badge.admissionYear === request.admissionYear &&
             badge.graduationYear === request.graduationYear
@@ -4038,6 +4692,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         school: {
           id: school.id,
+          organizationId: school.organizationId,
           username: school.username,
           name: school.name,
           logo: school.logo,
@@ -4047,7 +4702,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           city: school.city,
           country: school.country,
           yearFounded: school.yearFounded,
-          website: school.website
+          website: school.website,
+          educationLevels: school.educationLevels || ["secondary"]
         },
         yearbooks: publishedYearbooks,
         memories: approvedMemories
@@ -4088,6 +4744,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         school: {
           id: school.id,
+          organizationId: school.organizationId || null,
           username: school.username,
           name: school.name,
           logo: school.logo,
@@ -4099,7 +4756,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           state: school.state,
           address: school.address,
           yearFounded: school.yearFounded,
-          website: school.website
+          website: school.website,
+          educationLevels: school.educationLevels || ["secondary"]
         },
         yearbooks: publishedYearbooks,
         memories: approvedMemories
@@ -4213,6 +4871,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return {
               id: yb.id,
               year: yb.year,
+              educationLevel: yb.educationLevel || "secondary",
               title: yb.title,
               // Use page imageUrl if available, otherwise fall back to legacy column
               frontCoverUrl: frontCoverPage?.imageUrl || yb.frontCoverUrl,
@@ -4869,7 +5528,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Check if user has purchased this yearbook
-      const hasPurchased = await storage.checkUserYearbookAccess(userId, yearbook.schoolId, yearbook.year);
+      const hasPurchased = await storage.checkUserYearbookAccess(userId, yearbook.schoolId, yearbook.year, yearbook.educationLevel || "secondary");
       if (!hasPurchased) {
         return res.status(403).json({ 
           message: 'You must purchase this yearbook to use it for your profile photo' 
@@ -5593,6 +6252,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { schoolId, year, category, title, description } = req.body;
+      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
       if (!schoolId || !year || !category) {
         return res.status(400).json({ message: "School, year, and category are required" });
       }
@@ -5605,7 +6265,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const badges = await storage.getAlumniBadgesByUser(user.id);
       const hasVerifiedBadge = badges.some((badge) =>
         badge.status === 'verified' &&
-        badge.school.trim().toLowerCase() === school.name.trim().toLowerCase()
+        badge.school.trim().toLowerCase() === school.name.trim().toLowerCase() &&
+        (badge.educationLevel || "secondary") === educationLevel
       );
       if (!hasVerifiedBadge) {
         return res.status(403).json({ message: "You need a verified alumni badge for this school" });
@@ -5642,6 +6303,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const memory = await storage.createMemory(insertMemorySchema.parse({
         schoolId: school.id,
+        educationLevel,
         title: title?.trim() || "Untitled",
         description: description?.trim() || null,
         imageUrl: mediaUrl,
@@ -5927,10 +6589,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const cartItemData = req.body;
       
       // Check if item already exists in cart
+      const educationLevel = cartItemData.educationLevel === "primary" ? "primary" : "secondary";
+      cartItemData.educationLevel = educationLevel;
+      if (cartItemData.itemType !== "badge_slot") {
+        const school = await storage.getSchool(cartItemData.schoolId);
+        if (!school) return res.status(404).json({ message: "School not found" });
+        const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+          ? school.educationLevels
+          : ["secondary"];
+        if (!enabledLevels.includes(educationLevel)) {
+          return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
+        }
+      }
       const existingItem = await storage.getCartItem(
         cartItemData.userId,
         cartItemData.schoolId,
-        cartItemData.year
+        cartItemData.year,
+        educationLevel
       );
       
       if (existingItem) {
@@ -6006,9 +6681,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const requestedYearbookId = typeof req.query.yearbookId === "string"
         ? req.query.yearbookId.trim()
         : "";
+      const requestedEducationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
       const yearbook = requestedYearbookId
         ? await storage.getYearbookById(requestedYearbookId)
-        : await storage.getYearbookBySchoolAndYear(schoolId, validYear);
+        : await storage.getYearbookBySchoolAndYear(schoolId, validYear, requestedEducationLevel);
 
       // Prefer the exact record from the list page, but verify it still belongs
       // to the requested school/year before returning any management data.
@@ -6088,7 +6764,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid or missing year parameter" });
       }
       
-      const yearbook = await storage.getPublishedYearbook(schoolId, validYear);
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      const yearbook = await storage.getPublishedYearbook(schoolId, validYear, educationLevel);
       if (!yearbook) {
         return res.status(404).json({ message: "Published yearbook not found" });
       }
@@ -6133,8 +6810,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/published-yearbooks-list/:schoolId", async (req, res) => {
     try {
       const { schoolId } = req.params;
+      const requestedEducationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
       const publishedYearbooks = await storage.getAllPublishedYearbooks(schoolId);
-      res.json(publishedYearbooks);
+      res.json(publishedYearbooks.filter(yearbook =>
+        (yearbook.educationLevel || "secondary") === requestedEducationLevel
+      ));
     } catch (error) {
       console.error("Error fetching all published yearbooks:", error);
       res.status(500).json({ message: "Failed to get published yearbooks" });
@@ -6144,6 +6824,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/yearbooks", async (req, res) => {
     try {
       const { year, schoolId } = req.body;
+      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
       
       // Validate required fields
       if (!schoolId) {
@@ -6155,13 +6836,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid or missing year parameter" });
       }
 
-      // If a yearbook already exists for this school/year, return it (idempotent)
-      const existing = await storage.getYearbook(schoolId, year);
+      const school = await storage.getSchool(schoolId);
+      if (!school) {
+        return res.status(404).json({ error: "School not found" });
+      }
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ error: `This school does not have a ${educationLevel} section enabled` });
+      }
+
+      // A school may publish separate Primary and Secondary yearbooks for the same year.
+      const existing = await storage.getYearbook(schoolId, year, educationLevel);
       if (existing) {
         return res.status(200).json(existing);
       }
-      
-      const yearbook = await storage.createYearbook(req.body);
+
+      const yearbook = await storage.createYearbook({ ...req.body, educationLevel });
       res.status(201).json(yearbook);
     } catch (error) {
       console.error("Error creating yearbook:", error);
@@ -7572,6 +8264,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/super-admin/unlock-year", requireSuperAdmin, async (req, res) => {
     try {
       const { schoolId, year, unlock, orientation, uploadType } = req.body;
+      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
       
       if (!schoolId || !year || typeof unlock !== 'boolean') {
         return res.status(400).json({ message: "School ID, year, and unlock status are required" });
@@ -7588,10 +8281,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!school) {
         return res.status(404).json({ message: "School not found" });
       }
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
+      }
 
       // Check if a purchase record exists for this school/year
       const purchases = await storage.getYearPurchasesBySchool(schoolId);
-      let existingPurchase = purchases.find(p => Number(p.year) === Number(year));
+      let existingPurchase = purchases.find(p =>
+        Number(p.year) === Number(year) && (p.educationLevel || "secondary") === educationLevel
+      );
       
       if (existingPurchase) {
         // Update existing purchase record
@@ -7600,10 +8301,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // If unlocking, create or update yearbook with orientation and upload type
         if (unlock) {
           // Delete any cart items for this school and year
-          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year);
+          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel);
           
           // Check if yearbook exists
-          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year);
+          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
           
           if (existingYearbook) {
             // Update existing yearbook with orientation, uploadType, and isInitialized
@@ -7617,7 +8318,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createYearbook({
               schoolId,
               year,
-              title: `${school.name} ${year}`,
+              educationLevel,
+              title: `${school.name} ${year} ${educationLevel === "primary" ? "Primary" : "Secondary"}`,
               orientation,
               uploadType,
               isInitialized: true,
@@ -7640,7 +8342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             newStatus: unlock,
             orientation: unlock ? orientation : undefined,
             uploadType: unlock ? uploadType : undefined,
-            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year) : 0
+            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel) : 0
           }
         );
         
@@ -7655,6 +8357,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const newPurchase = await storage.createYearPurchase({
           schoolId,
           year,
+          educationLevel,
           purchased: unlock,
           purchaseDate: unlock ? new Date() : null,
           price: "14.99",
@@ -7664,10 +8367,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // If unlocking, create yearbook with orientation and upload type
         if (unlock) {
           // Delete any cart items for this school and year
-          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year);
+          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel);
           
           // Check if yearbook exists
-          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year);
+          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
           
           if (existingYearbook) {
             // Update existing yearbook
@@ -7681,7 +8384,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createYearbook({
               schoolId,
               year,
-              title: `${school.name} ${year}`,
+              educationLevel,
+              title: `${school.name} ${year} ${educationLevel === "primary" ? "Primary" : "Secondary"}`,
               orientation,
               uploadType,
               isInitialized: true,
@@ -7703,7 +8407,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             newStatus: unlock,
             orientation: unlock ? orientation : undefined,
             uploadType: unlock ? uploadType : undefined,
-            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year) : 0
+            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel) : 0
           }
         );
         
@@ -8568,6 +9272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createYearPurchase({
               schoolId: item.schoolId,
               year: item.year,
+              educationLevel: item.educationLevel === "primary" ? "primary" : "secondary",
               purchased: true,
               price: item.price || "4.99",
               purchaseDate: new Date(),
@@ -8577,13 +9282,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Initialize the workspace from the selected upload type. Orientation is optional
             // in the school setup dialog and can be selected later in yearbook management.
             if (item.uploadType) {
-              const existingYearbook = await storage.getYearbookBySchoolAndYear(item.schoolId, item.year);
+              const educationLevel = item.educationLevel === "primary" ? "primary" : "secondary";
+              const existingYearbook = await storage.getYearbookBySchoolAndYear(item.schoolId, item.year, educationLevel);
               
               if (!existingYearbook) {
                 await storage.createYearbook({
                   schoolId: item.schoolId,
                   year: item.year,
-                  title: `${item.year} Yearbook`,
+                  educationLevel,
+                  title: `${item.year} ${educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook`,
                   isPublished: false,
                   isInitialized: true,
                   orientation: item.orientation || null,
@@ -8603,6 +9310,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               userId: userId,
               schoolId: item.schoolId,
               year: item.year,
+              educationLevel: item.educationLevel || "secondary",
               purchased: true,
               price: item.price || "4.99",
               purchaseDate: new Date(),
@@ -8685,13 +9393,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     try {
-      // Check if the yearbook exists and is published
-      const yearbook = await storage.getPublishedYearbook(schoolId, year);
+      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
+      const school = await storage.getSchool(schoolId);
+      if (!school) return res.status(404).json({ message: "School not found" });
+      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels
+        : ["secondary"];
+      if (!enabledLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
+      }
+
+      // Codes must unlock the selected published education-level yearbook.
+      const yearbook = await storage.getPublishedYearbook(schoolId, year, educationLevel);
       if (!yearbook) {
-        return res.status(400).json({ message: "Published yearbook not found for this year" });
+        return res.status(400).json({ message: `Published ${educationLevel} yearbook not found for this year` });
       }
       
-      const codes = await storage.createYearbookCodes(schoolId, year, count);
+      const codes = await storage.createYearbookCodes(schoolId, year, count, educationLevel);
       res.json({ codes, message: `${count} codes generated successfully` });
     } catch (error) {
       console.error('Error creating yearbook codes:', error);
@@ -8748,7 +9466,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     try {
-      const hasAccess = await storage.checkUserYearbookAccess(userId, schoolId, validYear);
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      const hasAccess = await storage.checkUserYearbookAccess(userId, schoolId, validYear, educationLevel);
       res.json({ hasAccess });
     } catch (error) {
       console.error('Error checking yearbook access:', error);
@@ -8762,7 +9481,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { schoolId, year } = req.params;
       
       // Get yearbook and pages
-      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year));
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year), educationLevel);
       if (!yearbook) {
         return res.status(404).json({ message: "Yearbook not found" });
       }
@@ -8803,7 +9523,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { schoolId, year } = req.params;
       
-      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year));
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year), educationLevel);
       if (!yearbook) {
         return res.status(404).json({ message: "Yearbook not found" });
       }
@@ -8844,7 +9565,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     
     try {
-      await storage.deleteAllYearbookCodes(schoolId, validYear);
+      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
+      await storage.deleteAllYearbookCodes(schoolId, validYear, educationLevel);
       res.json({ message: "All codes deleted successfully" });
     } catch (error) {
       console.error('Error deleting all yearbook codes:', error);

@@ -364,7 +364,7 @@ export default function StandaloneSchoolProfile({ schoolUsername }: StandaloneSc
             </div>
           </div>
 
-          {/* Request Alumni Status Section */}
+          {/* Join School Section */}
           <div className="mt-8">
             <div className="bg-gradient-to-r from-cyan-500/20 to-purple-500/20 backdrop-blur-lg rounded-2xl p-6 border border-white/20 shadow-2xl">
               <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -379,7 +379,7 @@ export default function StandaloneSchoolProfile({ schoolUsername }: StandaloneSc
                 </div>
                 <Button
                   onClick={handleInteractiveAction}
-                  data-testid="button-request-alumni"
+                  data-testid="button-join-school"
                   className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg hover:from-blue-600 hover:to-cyan-600 border-0 whitespace-nowrap"
                 >
                   Request Alumni Status

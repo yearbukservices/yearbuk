@@ -34,6 +34,7 @@ export function AlumniMemoryUploadDialog({
 }: AlumniMemoryUploadDialogProps) {
   const { toast } = useToast();
   const [schoolId, setSchoolId] = useState("");
+  const [educationLevel, setEducationLevel] = useState<"primary" | "secondary">("secondary");
   const [year, setYear] = useState("");
   const [category, setCategory] = useState("");
   const [title, setTitle] = useState("");
@@ -46,16 +47,13 @@ export function AlumniMemoryUploadDialog({
   const verifiedSchools = useMemo(() => {
     return verifiedBadges
       .filter((badge) => badge.status === "verified")
-      .reduce<Array<{ school: School; graduationYear: string }>>((options, badge) => {
+      .flatMap((badge) => {
         const school = schools.find((candidate) => candidate.name.trim().toLowerCase() === badge.school.trim().toLowerCase());
-        if (school && !options.some((option) => option.school.id === school.id)) {
-          options.push({ school, graduationYear: badge.graduationYear });
-        }
-        return options;
-      }, []);
+        return school ? [{ school, graduationYear: badge.graduationYear, educationLevel: (badge.educationLevel || "secondary") as "primary" | "secondary", badgeId: badge.id }] : [];
+      });
   }, [verifiedBadges, schools]);
 
-  const selectedSchool = verifiedSchools.find((option) => option.school.id === schoolId)?.school;
+  const selectedSchool = verifiedSchools.find((option) => option.school.id === schoolId && option.educationLevel === educationLevel)?.school;
   const availableYears = useMemo(() => {
     const foundingYear = Math.min(Number(selectedSchool?.yearFounded) || CURRENT_YEAR, CURRENT_YEAR);
     return Array.from(
@@ -67,6 +65,7 @@ export function AlumniMemoryUploadDialog({
   useEffect(() => {
     if (!open) return;
     setSchoolId("");
+    setEducationLevel("secondary");
     setYear("");
     setCategory("");
     setTitle("");
@@ -131,6 +130,7 @@ export function AlumniMemoryUploadDialog({
       const formData = new FormData();
       formData.append("memoryFile", selectedFile);
       formData.append("schoolId", schoolId);
+      formData.append("educationLevel", educationLevel);
       formData.append("year", year);
       formData.append("category", category);
       formData.append("title", title.trim());
@@ -189,15 +189,19 @@ export function AlumniMemoryUploadDialog({
             <label htmlFor="alumni-upload-school" className="text-sm font-medium text-white">School</label>
             <select
               id="alumni-upload-school"
-              value={schoolId}
-              onChange={(event) => setSchoolId(event.target.value)}
+              value={schoolId ? schoolId + "::" + educationLevel : ""}
+              onChange={(event) => {
+                const [id, level] = event.target.value.split("::");
+                setSchoolId(id || "");
+                setEducationLevel(level === "primary" ? "primary" : "secondary");
+              }}
               className="flex h-10 w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-base sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
               required
             >
               <option value="" className="text-gray-900">Select a school</option>
-              {verifiedSchools.map(({ school, graduationYear }) => (
-                <option key={school.id} value={school.id} className="text-gray-900">
-                  {school.name} (Class of {graduationYear})
+              {verifiedSchools.map(({ school, graduationYear, educationLevel: level, badgeId }) => (
+                <option key={badgeId} value={school.id + "::" + level} className="text-gray-900">
+                  {school.name} — {level === "primary" ? "Primary" : "Secondary"} (Class of {graduationYear})
                 </option>
               ))}
             </select>

@@ -12,7 +12,7 @@ import SchoolYearbooks from "@/pages/school-dashboard-tabs/yearbooks";
 import SchoolMemories from "@/pages/school-dashboard-tabs/memories";
 import SchoolOrders from "@/pages/school-dashboard-tabs/orders";
 import SchoolSettingsTab from "@/pages/school-dashboard-tabs/settings";
-import SchoolAlumni from "@/pages/school-dashboard-tabs/alumni";
+import SchoolAffiliations from "@/pages/school-dashboard-tabs/affiliations";
 import InstagramSchoolProfile from "@/pages/instagram-school-profile";
 import { useQuery } from "@tanstack/react-query";
 import LoadingSplash from "@/components/LoadingSplash";
@@ -32,6 +32,18 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     queryKey: ["/api/me/organization-dashboard-context"],
     enabled: !!user && user.userType !== "super_admin",
   });
+  const { data: schoolAffiliationContext } = useQuery<{ organizationId: string; schoolId: string; schoolName: string; educationLevels: Array<"primary" | "secondary"> }>({
+    queryKey: ["/api/me/school-affiliation-context"],
+    enabled: !!user && user.userType === "school" && !!user.schoolId,
+    queryFn: async () => {
+      const response = await fetch("/api/me/school-affiliation-context", {
+        headers: { Authorization: `Bearer ${user?.id || ""}` },
+      });
+      if (!response.ok) throw new Error("Could not resolve school affiliation workspace");
+      return response.json();
+    },
+    retry: 1,
+  });
   const organizationContexts = organizationDashboardData?.contexts || [];
   const selectedOrganizationContext = organizationContexts.find((context) => context.organizationId === selectedOrganizationId) || organizationContexts[0];
   const isOrganizationManager = organizationContexts.length > 0;
@@ -49,6 +61,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     if (pathname === "/profile" || pathname === "/school-profile") return "profile";
     if (pathname === "/memory-upload") return "memory-upload";
     if (pathname === "/interactive-yearbooks") return "interactive-yearbooks";
+    if (pathname === "/alumni-communities") return "alumni-communities";
     if (pathname === "/yearbooks") return "yearbooks";
     if (pathname === "/memories") return "memories";
     if (pathname === "/alumni") return "alumni";
@@ -61,6 +74,9 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const [forcedProfile, setForcedProfile] = useState<string | undefined>(forceSchoolProfile);
   const [forcedViewerProfile, setForcedViewerProfile] = useState<string | undefined>(forceViewerProfile);
   const [profileTab, setProfileTab] = useState<"memories" | "yearbooks" | "alumni">(initialTab);
+  const [schoolAffiliationsSection, setSchoolAffiliationsSection] = useState<"alumni" | "student">(
+    () => location.split("?")[0] === "/interactive-yearbooks" ? "student" : "alumni"
+  );
 
   const userType = user?.userType === "school" || isOrganizationManager ? "school" : "viewer";
   const dashboardUser = userType === "school" && user
@@ -117,10 +133,17 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     else if (pathname === "/library") setActiveTab("library");
     else if (pathname === "/profile") setActiveTab("profile");
     else if (pathname === "/memory-upload") setActiveTab("memory-upload");
-    else if (pathname === "/interactive-yearbooks") setActiveTab("interactive-yearbooks");
+    else if (pathname === "/interactive-yearbooks") {
+      setActiveTab(userType === "school" ? "alumni-communities" : "interactive-yearbooks");
+      if (userType === "school") setSchoolAffiliationsSection("student");
+    }
+    else if (pathname === "/alumni-communities") setActiveTab("alumni-communities");
     else if (pathname === "/yearbooks") setActiveTab("yearbooks");
     else if (pathname === "/memories") setActiveTab("memories");
-    else if (pathname === "/alumni") setActiveTab("alumni");
+    else if (pathname === "/alumni") {
+      setActiveTab("alumni-communities");
+      setSchoolAffiliationsSection("alumni");
+    }
     else if (pathname === "/orders") setActiveTab("orders");
     else if (pathname === "/settings") setActiveTab("settings");
     else if (pathname === "/school-profile") setActiveTab("profile");
@@ -141,9 +164,9 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     data: schoolData,
     isLoading: schoolDataLoading,
     isError: schoolDataError,
-  } = useQuery<{ id: string; username: string }>({
+  } = useQuery<{ id: string; username: string; educationLevels?: Array<"primary" | "secondary"> }>({
     queryKey: ["/api/schools", schoolLookupId],
-    enabled: !!schoolLookupId && userType === "school" && activeTab === "profile",
+    enabled: !!schoolLookupId && userType === "school" && (activeTab === "profile" || activeTab === "alumni" || activeTab === "alumni-communities"),
   });
 
   // Render non-search content for viewer users
@@ -157,8 +180,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         return <ProfilePage />;
       case "memory-upload":
         return <MemoryUploadPage />;
-      case "interactive-yearbooks":
-        return <InteractiveYearbooksPage />;
       default:
         return null;
     }
@@ -173,7 +194,21 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       case "memories":
         return <SchoolMemories schoolId={dashboardUser?.schoolId} />;
       case "alumni":
-        return <SchoolAlumni schoolId={dashboardUser?.schoolId} />;
+      case "alumni-communities":
+        return (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Alumni / Students</h1>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Manage student and alumni affiliations, invitations, and requests for each education level.</p>
+            </div>
+            <SchoolAffiliations
+              key={schoolAffiliationsSection}
+              organizationId={dashboardUser?.activeOrganizationId || selectedOrganizationContext?.organizationId || schoolAffiliationContext?.organizationId}
+              initialSection={schoolAffiliationsSection}
+              educationLevels={schoolData?.educationLevels}
+            />
+          </div>
+        );
       case "orders":
         if (dashboardUser?.organizationRole === "yearbook_manager") {
           return (

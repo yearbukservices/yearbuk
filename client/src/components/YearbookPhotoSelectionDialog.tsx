@@ -30,7 +30,7 @@ export default function YearbookPhotoSelectionDialog({
   userId
 }: YearbookPhotoSelectionDialogProps) {
   const [step, setStep] = useState<SelectionStep>('school');
-  const [selectedSchool, setSelectedSchool] = useState<{ id: string; name: string } | null>(null);
+  const [selectedSchool, setSelectedSchool] = useState<{ id: string; name: string; educationLevel: "primary" | "secondary" } | null>(null);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [selectedYearbook, setSelectedYearbook] = useState<any>(null);
   const [selectedPage, setSelectedPage] = useState<any>(null);
@@ -54,20 +54,30 @@ export default function YearbookPhotoSelectionDialog({
 
   // Fetch yearbooks for selected school
   const { data: yearbooks = [], isLoading: loadingYearbooks } = useQuery<any[]>({
-    queryKey: ['/api/published-yearbooks-list', selectedSchool?.id],
-    enabled: !!selectedSchool && step === 'yearbook'
+    queryKey: ['/api/published-yearbooks-list', selectedSchool?.id, selectedSchool?.educationLevel],
+    enabled: !!selectedSchool && step === 'yearbook',
+    queryFn: async () => {
+      const res = await fetch(`/api/published-yearbooks-list/${selectedSchool!.id}?educationLevel=${selectedSchool!.educationLevel}`);
+      if (!res.ok) throw new Error("Failed to fetch published yearbooks");
+      return res.json();
+    }
   });
 
   // Check ownership when yearbook is selected
   const { data: purchasesData, isLoading: checkingOwnership } = useQuery<any[]>({
-    queryKey: ['/api/viewer-year-purchases', userId, selectedSchool?.id],
+    queryKey: ['/api/viewer-year-purchases', userId, selectedSchool?.id, selectedSchool?.educationLevel],
     enabled: !!userId && !!selectedSchool && !!selectedYear && step === 'purchase_prompt'
   });
 
   // Fetch pages for selected yearbook (only if owned)
   const { data: yearbookData, isLoading: loadingPages } = useQuery<any>({
-    queryKey: ['/api/published-yearbooks', selectedSchool?.id, selectedYear],
-    enabled: !!selectedSchool && !!selectedYear && step === 'page' && hasOwnership
+    queryKey: ['/api/published-yearbooks', selectedSchool?.id, selectedYear, selectedSchool?.educationLevel],
+    enabled: !!selectedSchool && !!selectedYear && step === 'page' && hasOwnership,
+    queryFn: async () => {
+      const res = await fetch(`/api/published-yearbooks/${selectedSchool!.id}/${selectedYear}?educationLevel=${selectedSchool!.educationLevel}`);
+      if (!res.ok) throw new Error("Failed to fetch published yearbook");
+      return res.json();
+    }
   });
 
   // Filter out covers - only show content pages for photo selection
@@ -81,7 +91,7 @@ export default function YearbookPhotoSelectionDialog({
       // Find the actual school by matching the school name
       const school = schools.find(s => s.name === badge.school);
       if (school) {
-        setSelectedSchool({ id: school.id, name: badge.school });
+        setSelectedSchool({ id: school.id, name: badge.school, educationLevel: badge.educationLevel || "secondary" });
         setStep('yearbook');
       }
     }
@@ -107,7 +117,7 @@ export default function YearbookPhotoSelectionDialog({
       const res = await fetch(`/api/viewer-year-purchases/${userId}/${selectedSchool?.id}`);
       if (res.ok) {
         const purchases = await res.json();
-        const hasPurchased = purchases.some((p: any) => p.year === yearNumber && p.purchased);
+        const hasPurchased = purchases.some((p: any) => p.year === yearNumber && (p.educationLevel || "secondary") === (selectedSchool?.educationLevel || "secondary") && p.purchased);
         
         if (hasPurchased) {
           setHasOwnership(true);
@@ -331,6 +341,7 @@ export default function YearbookPhotoSelectionDialog({
                     >
                       <div className="text-left">
                         <div className="font-semibold">{badge.school}</div>
+                        <div className="text-xs text-blue-200">{(badge.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}</div>
                         <div className="text-sm text-white/60">
                           {badge.admissionYear} - {badge.graduationYear}
                         </div>
@@ -346,7 +357,7 @@ export default function YearbookPhotoSelectionDialog({
           {step === 'yearbook' && (
             <div className="space-y-4">
               <div className="text-sm text-white/80">
-                School: <span className="font-semibold">{selectedSchool?.name}</span>
+                School: <span className="font-semibold">{selectedSchool?.name}</span> <span className="text-blue-200">· {selectedSchool?.educationLevel === "primary" ? "Primary" : "Secondary"}</span>
               </div>
               {loadingYearbooks ? (
                 <div className="flex items-center justify-center py-8">

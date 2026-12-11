@@ -429,7 +429,9 @@ export default function SchoolSignup() {
                       <SelectValue placeholder="Select organization type" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="primary_school">Primary School</SelectItem>
                       <SelectItem value="secondary_school">Secondary School</SelectItem>
+                      <SelectItem value="combined_school">Primary + Secondary School</SelectItem>
                       <SelectItem value="university">University / Tertiary Institution</SelectItem>
                       <SelectItem value="nysc">NYSC</SelectItem>
                       <SelectItem value="other">Other Organization</SelectItem>

@@ -38,6 +38,7 @@ export default function SchoolAlumni({ schoolId: activeSchoolId }: { schoolId?: 
   const [showRequestDialog, setShowRequestDialog] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<AlumniRequest | null>(null);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  const [selectedEducationLevel, setSelectedEducationLevel] = useState<"primary" | "secondary">("secondary");
 
   const toggleSection = (key: string) => {
     setExpandedSections(prev => {
@@ -82,7 +83,14 @@ export default function SchoolAlumni({ schoolId: activeSchoolId }: { schoolId?: 
     refetchInterval: 10000,
   });
 
-  const pendingRequests = allRequests.filter(request => request.status === 'pending');
+  const enabledEducationLevels: Array<"primary" | "secondary"> =
+    Array.isArray(school?.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
+  useEffect(() => {
+    if (!enabledEducationLevels.includes(selectedEducationLevel)) setSelectedEducationLevel(enabledEducationLevels[0] || "secondary");
+  }, [school?.id, school?.educationLevels?.join(","), selectedEducationLevel]);
+  const pendingRequests = allRequests.filter(request =>
+    request.status === 'pending' && (request.educationLevel || "secondary") === selectedEducationLevel
+  );
 
   // Fetch alumni badges
   const { data: allAlumniBadges = [] } = useQuery<AlumniBadge[]>({
@@ -96,7 +104,9 @@ export default function SchoolAlumni({ schoolId: activeSchoolId }: { schoolId?: 
     },
   });
 
-  const alumniBadges = allAlumniBadges.filter(badge => badge.status === 'verified');
+  const alumniBadges = allAlumniBadges.filter(badge =>
+    badge.status === 'verified' && (badge.educationLevel || "secondary") === selectedEducationLevel
+  );
 
   // Mutations
   const approveAlumniRequestMutation = useMutation({
@@ -163,6 +173,16 @@ export default function SchoolAlumni({ schoolId: activeSchoolId }: { schoolId?: 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <h2 className="text-xl sm:text-2xl font-bold text-white">Alumni Authentication</h2>      
       </div>
+
+      {enabledEducationLevels.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Alumni education level">
+          {enabledEducationLevels.map((level) => (
+            <Button key={level} type="button" size="sm" variant={selectedEducationLevel === level ? "default" : "outline"} onClick={() => setSelectedEducationLevel(level)} aria-pressed={selectedEducationLevel === level}>
+              {level === "primary" ? "Primary Alumni" : "Secondary Alumni"}
+            </Button>
+          ))}
+        </div>
+      )}
 
       {/* Pending Alumni Upgrade Requests */}
       {pendingRequests.length > 0 && (

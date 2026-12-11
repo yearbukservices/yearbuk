@@ -21,6 +21,8 @@ interface YearbookConfigDialogProps {
   schoolId: string;
   userId: string;
   isFree?: boolean;
+  educationLevel?: "primary" | "secondary";
+  alreadyPurchased?: boolean;
 }
 
 export function YearbookConfigDialog({ 
@@ -30,7 +32,9 @@ export function YearbookConfigDialog({
   price, 
   schoolId,
   userId,
-  isFree = false
+  isFree = false,
+  educationLevel = "secondary",
+  alreadyPurchased = false
 }: YearbookConfigDialogProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -58,6 +62,7 @@ export function YearbookConfigDialog({
       price: string;
       uploadType: string;
       itemType: "year";
+      educationLevel: "primary" | "secondary";
     }) => {
       await apiRequest("POST", "/api/cart", cartData);
     },
@@ -70,10 +75,12 @@ export function YearbookConfigDialog({
         userId: newCartItem.userId,
         schoolId: newCartItem.schoolId,
         year: newCartItem.year,
+        quantity: 1,
         price: newCartItem.price,
         itemType: "year",
         orientation: '',
         uploadType: newCartItem.uploadType,
+        educationLevel: newCartItem.educationLevel,
         addedAt: new Date()
       };
 
@@ -85,7 +92,7 @@ export function YearbookConfigDialog({
       toast({
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Added to cart!",
-        description: `${year} yearbook has been configured and added to your cart.`,
+        description: `${year} ${educationLevel} yearbook has been configured and added to your cart.`,
         action: (
           <Button 
             size="sm" 
@@ -127,19 +134,22 @@ export function YearbookConfigDialog({
   });
 
   const unlockMutation = useMutation({
-    mutationFn: async (data: { schoolId: string; year: number; uploadType: string }) => {
-      const purchaseRes = await fetch("/api/year-purchases", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          schoolId: data.schoolId,
-          year: data.year,
-          purchased: true,
-          price: "0.00",
-          purchaseDate: new Date().toISOString()
-        })
-      });
-      if (!purchaseRes.ok) throw new Error("Failed to create purchase record");
+    mutationFn: async (data: { schoolId: string; year: number; uploadType: string; educationLevel: "primary" | "secondary"; alreadyPurchased: boolean }) => {
+      if (!data.alreadyPurchased) {
+        const purchaseRes = await fetch("/api/year-purchases", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            schoolId: data.schoolId,
+            year: data.year,
+            educationLevel: data.educationLevel,
+            purchased: true,
+            price: "0.00",
+            purchaseDate: new Date().toISOString()
+          })
+        });
+        if (!purchaseRes.ok) throw new Error("Failed to create purchase record");
+      }
 
       const yearbookRes = await fetch("/api/yearbooks", {
         method: "POST",
@@ -147,7 +157,8 @@ export function YearbookConfigDialog({
         body: JSON.stringify({
           schoolId: data.schoolId,
           year: data.year,
-          title: `${data.year} Yearbook`,
+          title: `${data.year} ${data.educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook`,
+          educationLevel: data.educationLevel,
           uploadType: data.uploadType,
           isInitialized: true
         })
@@ -163,11 +174,12 @@ export function YearbookConfigDialog({
         const nextYearbook = {
           id: createdYearbook.id,
           year: createdYearbook.year ?? parseInt(year),
+          educationLevel: createdYearbook.educationLevel || educationLevel,
           price: createdYearbook.price ?? null,
           isFree: createdYearbook.isFree ?? false
         };
         const existingIndex = current.findIndex((item) =>
-          item.id === nextYearbook.id || Number(item.year) === Number(nextYearbook.year)
+          item.id === nextYearbook.id || (Number(item.year) === Number(nextYearbook.year) && (item.educationLevel || "secondary") === educationLevel)
         );
         if (existingIndex === -1) return [...current, nextYearbook];
         const updated = [...current];
@@ -221,7 +233,8 @@ export function YearbookConfigDialog({
       year: parseInt(year),
       price: isFree ? "0.00" : price.toString(),
       uploadType,
-      itemType: "year"
+      itemType: "year",
+      educationLevel
     };
 
     addToCartMutation.mutate(cartData);
@@ -241,7 +254,9 @@ export function YearbookConfigDialog({
     unlockMutation.mutate({
       schoolId,
       year: parseInt(year),
-      uploadType
+      uploadType,
+      educationLevel,
+      alreadyPurchased
     });
   };
 
@@ -270,7 +285,7 @@ export function YearbookConfigDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center space-x-2 text-white text-base sm:text-lg">
               {BETA_VERSION ? <Lock className="h-4 w-4 sm:h-5 sm:w-5" /> : <Settings className="h-4 w-4 sm:h-5 sm:w-5" />}
-              <span>{BETA_VERSION ? "Unlock" : "Configure"} {year} Yearbook</span>
+              <span>{BETA_VERSION ? "Unlock" : "Configure"} {year} {educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook</span>
             </DialogTitle>
             <DialogDescription className="text-blue-50 text-xs sm:text-sm">
               {BETA_VERSION

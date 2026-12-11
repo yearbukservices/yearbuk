@@ -19,6 +19,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
   const [yearViewMode, setYearViewMode] = useState<'grid' | 'list'>('grid');
   const [showPurchaseOverlay, setShowPurchaseOverlay] = useState(false);
   const [selectedYearForPurchase, setSelectedYearForPurchase] = useState<string>("");
+  const [selectedEducationLevel, setSelectedEducationLevel] = useState<"primary" | "secondary">("secondary");
   const { convertPrice, formatPrice } = useCurrency();
   const { toast } = useToast();
 
@@ -46,6 +47,17 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
       return res.json();
     },
   });
+
+  const enabledEducationLevels: Array<"primary" | "secondary"> =
+    Array.isArray(school?.educationLevels) && school.educationLevels.length
+      ? school.educationLevels
+      : ["secondary"];
+
+  useEffect(() => {
+    if (!enabledEducationLevels.includes(selectedEducationLevel)) {
+      setSelectedEducationLevel(enabledEducationLevels[0] || "secondary");
+    }
+  }, [school?.id, school?.educationLevels?.join(","), selectedEducationLevel]);
 
   const { data: purchasedYears = [], isLoading: isPurchaseDataLoading } = useQuery({
     queryKey: ["/api/year-purchases", school?.id],
@@ -84,9 +96,13 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
       if (year < startYear || year > endYear) return null;
     
       // An existing yearbook record is enough to manage that year, even if its purchase row is missing.
-      const yearPurchase = purchasedYears.find((p: any) => Number(p.year) === Number(year));
+      const yearPurchase = purchasedYears.find((p: any) =>
+        Number(p.year) === Number(year) && (p.educationLevel || "secondary") === selectedEducationLevel
+      );
       
-      const yearbook = schoolYearbooks.find((yb: any) => Number(yb.year) === Number(year));
+      const yearbook = schoolYearbooks.find((yb: any) =>
+        Number(yb.year) === Number(year) && (yb.educationLevel || "secondary") === selectedEducationLevel
+      );
       const hasYearbookRecord = !!yearbook;
       const purchased = !!yearPurchase?.purchased || hasYearbookRecord;
       const isFree = yearbook?.isFree || false;
@@ -131,6 +147,24 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <h2 className="text-xl sm:text-2xl font-bold text-white">Year Management</h2>
       </div>
+
+      {enabledEducationLevels.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Education level">
+          {enabledEducationLevels.map((level) => (
+            <Button
+              key={level}
+              type="button"
+              size="sm"
+              variant={selectedEducationLevel === level ? "default" : "outline"}
+              onClick={() => setSelectedEducationLevel(level)}
+              aria-pressed={selectedEducationLevel === level}
+              data-testid={`button-education-level-${level}`}
+            >
+              {level === "primary" ? "Primary" : "Secondary"}
+            </Button>
+          ))}
+        </div>
+      )}
 
       <div className="mb-6">
         <div className="relative max-w-md">
@@ -304,7 +338,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                          className="flex-1 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white"
                         size="sm" 
                         variant="outline" 
-                        onClick={() => handleManageYear(year.year)}
+                        onClick={() => handleManageYear(year.year, year.yearbookId)}
                         data-testid={`button-manage-year-${year.year}`}
                       >
                         <Settings className="h-4 w-4 mr-2" />
@@ -352,6 +386,8 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
           schoolId={school.id}
           userId={user.id}
           isFree={mockYears.find((y: any) => y && y.year === selectedYearForPurchase)?.isFree || false}
+          educationLevel={selectedEducationLevel}
+          alreadyPurchased={purchasedYears.some((purchase: any) => Number(purchase.year) === Number(selectedYearForPurchase) && (purchase.educationLevel || "secondary") === selectedEducationLevel && purchase.purchased)}
         />
       )}
     </div>

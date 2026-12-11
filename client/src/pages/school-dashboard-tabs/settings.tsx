@@ -51,7 +51,7 @@ export default function SchoolSettingsTab({ user }: SchoolSettingsTabProps) {
         <p className="text-white/80 mb-6">
           Manage your organization account settings, security preferences, and contact information.
         </p>
-        {user?.userType === "school" ? (
+        {user?.userType === "school" && !organizationId ? (
           <Button onClick={() => setLocation("/school-settings")} className="bg-blue-600 hover:bg-blue-700">
             Go to Settings
           </Button>

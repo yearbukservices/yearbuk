@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, jsonb, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { VIEWER_YEAR_PRICE } from "./constants";
@@ -51,7 +51,8 @@ export const recentSearches = pgTable("recent_searches", {
 export const schools: PgTableWithColumns<any> = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   organizationId: varchar("organization_id").references((): any => organizations.id), // Canonical organization link; legacy school data retained during migration
-  organizationType: text("organization_type").notNull().default("secondary_school"), // Registration category retained on the legacy record during migration
+  organizationType: text("organization_type").notNull().default("secondary_school"), // Legacy registration category retained for compatibility
+  educationLevels: jsonb("education_levels").$type<Array<"primary" | "secondary">>().notNull().default(["secondary"]), // Education sections offered by this school
   username: text("username").notNull().unique(),
   name: text("name").notNull(),
   address: text("address"),
@@ -137,6 +138,50 @@ export const organizationMemberships = pgTable("organization_memberships", {
   userOrganizationUnique: uniqueIndex("organization_memberships_user_org_unique").on(table.organizationId, table.userId),
 }));
 
+// Relationship records are independent of a person's User account. Requests
+// support both user-initiated applications and organization-initiated invitations.
+export const organizationAffiliationRequests = pgTable("organization_affiliation_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  relationshipType: text("relationship_type").notNull(), // student | alumni
+  initiatedBy: text("initiated_by").notNull().default("user"), // user | organization
+  educationLevel: text("education_level"), // primary | secondary | null when not applicable
+  admissionYear: integer("admission_year"),
+  graduationYear: integer("graduation_year"),
+  expectedGraduationYear: integer("expected_graduation_year"),
+  didNotGraduate: boolean("did_not_graduate").notNull().default(false),
+  currentClass: text("current_class"),
+  customDetails: jsonb("custom_details").$type<Record<string, unknown>>().notNull().default({}),
+  status: text("status").notNull().default("pending"), // pending | approved | rejected | cancelled
+  reviewedBy: varchar("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewNotes: text("review_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Approved affiliations are durable relationship records. No uniqueness on
+// (organization,user): one person may be both a Primary alumnus and Secondary student.
+export const organizationAffiliations = pgTable("organization_affiliations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  relationshipType: text("relationship_type").notNull(), // student | alumni
+  educationLevel: text("education_level"),
+  admissionYear: integer("admission_year"),
+  graduationYear: integer("graduation_year"),
+  expectedGraduationYear: integer("expected_graduation_year"),
+  didNotGraduate: boolean("did_not_graduate").notNull().default(false),
+  currentClass: text("current_class"),
+  customDetails: jsonb("custom_details").$type<Record<string, unknown>>().notNull().default({}),
+  status: text("status").notNull().default("active"), // active | removed
+  verifiedBy: varchar("verified_by").references(() => users.id),
+  verifiedAt: timestamp("verified_at"),
+  sourceRequestId: varchar("source_request_id").references(() => organizationAffiliationRequests.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+
 
 // Community groups unify cohorts, classes, batches, streams, platoons and
 // interest groups without treating every group as an organization.
@@ -181,6 +226,8 @@ export const communityGroupMemberships = pgTable("community_group_memberships", 
 // formats can coexist for the same organization or cohort.
 export const interactiveYearbooks = pgTable("interactive_yearbooks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id),
+  educationLevel: text("education_level").notNull().default("secondary"),
   organizationId: varchar("organization_id").references(() => organizations.id),
   groupId: varchar("group_id").references(() => communityGroups.id),
   title: text("title").notNull(),
@@ -193,12 +240,15 @@ export const interactiveYearbooks = pgTable("interactive_yearbooks", {
   createdAt: timestamp("created_at").defaultNow(),
   publishedAt: timestamp("published_at"),
 }, (table) => ({
+  schoolSlugUnique: uniqueIndex("interactive_yearbooks_school_level_slug_unique")
+    .on(table.schoolId, table.educationLevel, table.slug)
+    .where(sql`${table.schoolId} is not null`),
   organizationSlugUnique: uniqueIndex("interactive_yearbooks_org_slug_unique")
     .on(table.organizationId, table.slug)
-    .where(sql`${table.organizationId} is not null`),
+    .where(sql`${table.schoolId} is null and ${table.organizationId} is not null`),
   creatorSlugUnique: uniqueIndex("interactive_yearbooks_creator_slug_unique")
     .on(table.createdBy, table.slug)
-    .where(sql`${table.organizationId} is null`),
+    .where(sql`${table.schoolId} is null and ${table.organizationId} is null`),
 }));
 
 // A member's contribution to a particular interactive yearbook. The same
@@ -285,6 +335,7 @@ export const alumniRequests = pgTable("alumni_requests", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   fullName: text("full_name").notNull(),
   admissionYear: text("admission_year").notNull(),
   graduationYear: text("graduation_year").notNull(),
@@ -303,6 +354,7 @@ export const alumniRequests = pgTable("alumni_requests", {
 export const yearbooks = pgTable("yearbooks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"), // primary or secondary; existing yearbooks remain secondary
   year: integer("year").notNull(),
   title: text("title").notNull(),
   isPublished: boolean("is_published").default(false),
@@ -368,6 +420,7 @@ export const alumniBadges = pgTable("alumni_badges", {
   userId: varchar("user_id").references(() => users.id).notNull(),
   alumniRequestId: varchar("alumni_request_id").references(() => alumniRequests.id), // Link to alumni request for sync deletion
   school: text("school").notNull(), // name of the school
+  educationLevel: text("education_level").notNull().default("secondary"),
   fullName: text("full_name").notNull(), // full name of the alumni
   graduationYear: text("graduation_year").notNull(),
   admissionYear: text("admission_year").notNull(),
@@ -397,6 +450,7 @@ export const notifications = pgTable("notifications", {
 export const yearPurchases = pgTable("year_purchases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   year: integer("year").notNull(), // e.g., 2024
   purchased: boolean("purchased").default(false),
   purchaseDate: timestamp("purchase_date"),
@@ -411,6 +465,7 @@ export const viewerYearPurchases = pgTable("viewer_year_purchases", {
   userId: varchar("user_id").references(() => users.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   year: integer("year").notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   purchased: boolean("purchased").default(false),
   purchaseDate: timestamp("purchase_date"),
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
@@ -424,6 +479,7 @@ export const cartItems = pgTable("cart_items", {
   itemType: text("item_type").notNull().default("yearbook"), // 'yearbook' or 'badge_slot'
   schoolId: varchar("school_id").references(() => schools.id), // Required for yearbooks, null for badge slots
   year: integer("year"), // Required for yearbooks, null for badge slots
+  educationLevel: text("education_level").notNull().default("secondary"),
   quantity: integer("quantity").default(1), // For badge slots (number of slots), always 1 for yearbooks
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
   orientation: text("orientation"), // 'portrait', 'landscape' - for yearbooks only
@@ -449,6 +505,7 @@ export const publicUploadLinks = pgTable("public_upload_links", {
 export const memories = pgTable("memories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   title: text("title").notNull(),
   description: text("description"),
   imageUrl: text("image_url").notNull(),
@@ -506,6 +563,7 @@ export const paymentRecords = pgTable("payment_records", {
 export const yearbookCodes = pgTable("yearbook_codes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   year: integer("year").notNull(), // Academic year this code unlocks
   code: varchar("code", { length: 14 }).notNull().unique(), // 12-digit code in XXXX-XXXX-XXXX format
   isUsed: boolean("is_used").default(false),
