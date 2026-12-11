@@ -180,6 +180,8 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         return <ProfilePage />;
       case "memory-upload":
         return <MemoryUploadPage />;
+      case "interactive-yearbooks":
+        return <InteractiveYearbooksPage />;
       default:
         return null;
     }
