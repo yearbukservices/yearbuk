@@ -195,7 +195,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
           />
         );
       default:
-        return <SchoolDashboardHome user={user} />;
+        return <SchoolDashboardHome user={dashboardUser} />;
     }
   };
 
