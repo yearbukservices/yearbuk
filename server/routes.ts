@@ -3506,7 +3506,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (school) {
         const userBadges = await storage.getAlumniBadgesByUser(request.userId);
         const pendingBadge = userBadges.find(badge => 
-          badge.school === school.name && 
+          badge.school === school.name &&
+          (badge.educationLevel || "secondary") === (request.educationLevel || "secondary") &&
           badge.status === 'pending' &&
           badge.admissionYear === request.admissionYear &&
           badge.graduationYear === request.graduationYear
@@ -3576,7 +3577,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (school) {
           const userBadges = await storage.getAlumniBadgesByUser(request.userId);
           const pendingBadge = userBadges.find(badge => 
-            badge.school === school.name && 
+            badge.school === school.name &&
+            (badge.educationLevel || "secondary") === (request.educationLevel || "secondary") &&
             badge.status === 'pending' &&
             badge.admissionYear === request.admissionYear &&
             badge.graduationYear === request.graduationYear
