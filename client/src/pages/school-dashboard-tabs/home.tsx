@@ -33,7 +33,7 @@ export default function SchoolDashboardHome({ user }: SchoolDashboardHomeProps) 
           Welcome back, {school?.name || user?.fullName}
         </h1>
         <p className="text-sm sm:text-base text-white/70">
-          Here's an overview of your yearbook platform
+          Here's an overview of your organization workspace
         </p>
       </div>
 
