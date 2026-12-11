@@ -288,7 +288,7 @@ export interface IStorage {
   getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]>;
   checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<boolean>;
   deleteYearbookCode(codeId: string): Promise<void>;
-  deleteAllYearbookCodes(schoolId: string, year: number): Promise<void>;
+  deleteAllYearbookCodes(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<void>;
   getViewerPaymentHistory(userId: string): Promise<Array<ViewerYearPurchase & { schoolName: string }>>;
   
   // Public upload link operations
@@ -1523,9 +1523,9 @@ export class MemStorage implements IStorage {
     this.yearbookCodes.delete(codeId);
   }
 
-  async deleteAllYearbookCodes(schoolId: string, year: number): Promise<void> {
+  async deleteAllYearbookCodes(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<void> {
     const codesToDelete = Array.from(this.yearbookCodes.values())
-      .filter(c => c.schoolId === schoolId && c.year === year);
+      .filter(c => c.schoolId === schoolId && c.year === year && (c.educationLevel || "secondary") === educationLevel);
     
     codesToDelete.forEach(code => {
       this.yearbookCodes.delete(code.id);
@@ -3502,11 +3502,12 @@ export class DatabaseStorage implements IStorage {
     await db.delete(yearbookCodes).where(eq(yearbookCodes.id, codeId));
   }
 
-  async deleteAllYearbookCodes(schoolId: string, year: number): Promise<void> {
+  async deleteAllYearbookCodes(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<void> {
     await db.delete(yearbookCodes).where(
       and(
         eq(yearbookCodes.schoolId, schoolId),
-        eq(yearbookCodes.year, year)
+        eq(yearbookCodes.year, year),
+        eq(yearbookCodes.educationLevel, educationLevel)
       )
     );
   }
