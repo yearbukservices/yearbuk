@@ -232,13 +232,22 @@ export default function InstagramSchoolProfile({
   });
 
   // Fetch alumni for alumni tab
-  const { data: alumni = [], isLoading: alumniLoading } = useQuery<AlumniMember[]>({
+  const { data: alumni = [], isLoading: alumniLoading } = useQuery<unknown, Error, AlumniMember[]>({
     queryKey: ["/api/schools", profileData?.school.id, "alumni"],
     enabled: !!profileData?.school.id && activeTab === "alumni",
+    // The current API returns { alumni: [...] }; older deployments returned the array directly.
+    // Normalize both response shapes before any .some(), .filter(), or rendering logic uses the data.
+    select: (response) => {
+      if (Array.isArray(response)) return response as AlumniMember[];
+      if (response && typeof response === "object" && "alumni" in response && Array.isArray((response as { alumni?: unknown }).alumni)) {
+        return (response as { alumni: AlumniMember[] }).alumni;
+      }
+      return [];
+    },
   });
 
   // Fetch alumni badges for profile tab
-  const { data: alumniBadges = [] } = useQuery<AlumniBadge[]>({
+  const { data: alumniBadges = [] } = useQuery<unknown, Error, AlumniBadge[]>({
     queryKey: ["/api/alumni-badges", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -246,7 +255,8 @@ export default function InstagramSchoolProfile({
       const res = await fetch(`/api/alumni-badges/${user.id}`);
       if (!res.ok) throw new Error("Failed to fetch alumni badges");
       return res.json();
-    }
+    },
+    select: (response) => Array.isArray(response) ? response as AlumniBadge[] : [],
   });
 
   // Check if current user is verified alumni (from alumni list OR from their badges)
