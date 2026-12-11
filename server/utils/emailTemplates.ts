@@ -264,19 +264,19 @@ export function createVerificationEmail(verificationLink: string): string {
 }
 
 /**
- * School Registration Verification Email Template
+ * Organization Registration Verification Email Template
  */
 export function createSchoolVerificationEmail(verificationLink: string, schoolName: string): string {
   return createEmailTemplate({
-    title: 'Verify Your School Registration',
-    preheader: 'Complete your school registration',
+    title: 'Verify Your Organization Registration',
+    preheader: 'Complete your organization registration',
     greeting: `Hello from ${schoolName}!`,
     body: `
       <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
         Thank you for registering <strong>${schoolName}</strong> with Yearbuk!
       </p>
       <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">
-        To complete your school registration, please verify your email address:
+        To complete your organization registration, please verify your email address:
       </p>
       <div style="
         background: rgba(59, 130, 246, 0.1);
@@ -294,7 +294,7 @@ export function createSchoolVerificationEmail(verificationLink: string, schoolNa
       </div>
     `,
     button: {
-      text: 'Verify School Email',
+      text: 'Verify Organization Email',
       url: verificationLink,
       color: 'purple'
     }
@@ -302,7 +302,7 @@ export function createSchoolVerificationEmail(verificationLink: string, schoolNa
 }
 
 /**
- * School Approval Email Template
+ * Organization Approval Email Template
  */
 export function createSchoolApprovalEmail(
   schoolName: string,
@@ -311,8 +311,8 @@ export function createSchoolApprovalEmail(
   loginUrl: string
 ): string {
   return createEmailTemplate({
-    title: 'School Registration Approved!',
-    preheader: 'Your school has been approved on Yearbuk',
+    title: 'Organization Registration Approved!',
+    preheader: 'Your organization has been approved on Yearbuk',
     greeting: 'Congratulations!',
     body: `
       <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
@@ -353,15 +353,15 @@ export function createSchoolApprovalEmail(
 }
 
 /**
- * School Registration Update/Rejection Email Template
+ * Organization Registration Update/Rejection Email Template
  */
 export function createSchoolRejectionEmail(
   schoolName: string,
   rejectionReason: string
 ): string {
   return createEmailTemplate({
-    title: 'School Registration Update',
-    preheader: 'Update regarding your school registration',
+    title: 'Organization Registration Update',
+    preheader: 'Update regarding your organization registration',
     greeting: 'Hello,',
     body: `
       <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
