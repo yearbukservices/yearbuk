@@ -1669,6 +1669,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "The selected group does not belong to the selected organization" });
       }
 
+      let canCreateYearbook = false;
       if (organizationId) {
         const [organization] = await db.select().from(organizations)
           .where(eq(organizations.id, organizationId)).limit(1);
@@ -1681,19 +1682,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eq(organizationMemberships.userId, req.user.id),
             eq(organizationMemberships.status, "active")
           )).limit(1);
-        if (!membership || !["owner", "admin", "yearbook_manager"].includes(membership.role)) {
-          return res.status(403).json({ message: "Organization yearbook management access required" });
-        }
-      } else if (groupId) {
+        canCreateYearbook = Boolean(membership && ["owner", "admin", "yearbook_manager"].includes(membership.role));
+      }
+      if (groupId) {
         const [membership] = await db.select().from(communityGroupMemberships)
           .where(and(
             eq(communityGroupMemberships.groupId, groupId),
             eq(communityGroupMemberships.userId, req.user.id),
             eq(communityGroupMemberships.status, "active")
           )).limit(1);
-        if (!membership || !["owner", "admin"].includes(membership.role)) {
-          return res.status(403).json({ message: "Group owner or admin access required" });
-        }
+        canCreateYearbook = canCreateYearbook || Boolean(membership && ["owner", "admin"].includes(membership.role));
+      }
+      if (!canCreateYearbook) {
+        return res.status(403).json({
+          message: groupId
+            ? "Organization yearbook manager or group owner/admin access required"
+            : "Organization yearbook management access required",
+        });
       }
 
       const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
