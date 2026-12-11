@@ -703,7 +703,7 @@ export default function InstagramSchoolProfile({
                   <p className="text-muted-foreground italic mt-1">{school.motto}</p>
                 )}
               </div>
-              {user && user.userType === "viewer" && !isSchoolOwner && !hasAlumniBadgeForSchool && (
+              {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && !hasAlumniBadgeForSchool && (
                 <Button 
                   onClick={handleRequestAlumni}
                   data-testid="button-request-alumni"
@@ -712,12 +712,12 @@ export default function InstagramSchoolProfile({
                   Request Alumni Status
                 </Button>
               )}
-              {user && user.userType === "viewer" && !isSchoolOwner && hasAlumniBadgeForSchool && !isVerifiedAlumni && (
+              {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && hasAlumniBadgeForSchool && !isVerifiedAlumni && (
                 <span className="shrink-0 px-3 py-2 text-sm rounded-md bg-orange-500/20 border border-orange-400/40 text-orange-200">
                   Alumni Request Pending
                 </span>
               )}
-              {user && user.userType === "viewer" && !isSchoolOwner && isVerifiedAlumni && (
+              {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && isVerifiedAlumni && (
                 <span className="shrink-0 px-3 py-2 text-sm rounded-md bg-green-500/20 border border-green-400/40 text-green-200">
                   ✓ Verified Alumni
                 </span>
