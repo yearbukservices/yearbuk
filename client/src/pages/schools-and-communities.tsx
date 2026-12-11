@@ -86,15 +86,27 @@ export default function SchoolsAndCommunitiesPage() {
     };
   });
 
+  // Alumni search is limited to schools where this user has an active,
+  // school-approved affiliation. "active" is the accepted/verified state.
+  const affiliatedOrganizationIds = new Set(
+    activeAffiliations.map(({ affiliation }) => affiliation.organizationId)
+  );
+  const affiliatedSchools = schools.filter((school) =>
+    Boolean(school.organizationId && affiliatedOrganizationIds.has(school.organizationId)) ||
+    activeAffiliations.some(({ organization }) =>
+      organization.name.trim().toLowerCase() === school.name.trim().toLowerCase()
+    )
+  );
+
   const matchingSchools = useMemo(() => {
     const q = schoolSearch.trim().toLowerCase();
-    if (!q) return schools.slice(0, 12);
-    return schools.filter((school) =>
+    if (!q) return affiliatedSchools.slice(0, 12);
+    return affiliatedSchools.filter((school) =>
       school.name.toLowerCase().includes(q) ||
       school.username.toLowerCase().includes(q) ||
       [school.city, school.state].some((value) => value?.toLowerCase().includes(q))
     ).slice(0, 20);
-  }, [schools, schoolSearch]);
+  }, [affiliatedSchools, schoolSearch]);
 
   const matchingAlumni = useMemo(() => {
     const q = alumniSearch.trim().toLowerCase();
