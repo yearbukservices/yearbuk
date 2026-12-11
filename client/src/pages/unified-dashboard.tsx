@@ -26,6 +26,20 @@ interface UnifiedDashboardProps {
 export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfile, initialTab = "memories" }: UnifiedDashboardProps = {}) {
   const [location, setLocation] = useLocation();
   const { user } = useAuth();
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState(() => localStorage.getItem("activeOrganizationId") || "");
+  const { data: organizationDashboardData, isLoading: organizationDashboardLoading } = useQuery<{ contexts: Array<{ organizationId: string; organizationName: string; organizationType: string; role: string; schoolId: string; schoolName: string }> }>({
+    queryKey: ["/api/me/organization-dashboard-context"],
+    enabled: !!user && user.userType !== "school" && user.userType !== "super_admin",
+  });
+  const organizationContexts = organizationDashboardData?.contexts || [];
+  const selectedOrganizationContext = organizationContexts.find((context) => context.organizationId === selectedOrganizationId) || organizationContexts[0];
+  const isOrganizationManager = organizationContexts.length > 0;
+  useEffect(() => {
+    if (selectedOrganizationContext && selectedOrganizationContext.organizationId !== selectedOrganizationId) {
+      setSelectedOrganizationId(selectedOrganizationContext.organizationId);
+      localStorage.setItem("activeOrganizationId", selectedOrganizationContext.organizationId);
+    }
+  }, [selectedOrganizationContext?.organizationId, selectedOrganizationId]);
   const [activeTab, setActiveTab] = useState(() => {
     const pathname = location.split("?")[0];
     if (pathname === "/" || pathname === "/home") return "home";
@@ -46,7 +60,19 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const [forcedViewerProfile, setForcedViewerProfile] = useState<string | undefined>(forceViewerProfile);
   const [profileTab, setProfileTab] = useState<"memories" | "yearbooks" | "alumni">(initialTab);
 
-  const userType = user?.userType === "school" ? "school" : "viewer";
+  const userType = user?.userType === "school" || isOrganizationManager ? "school" : "viewer";
+  const dashboardUser = userType === "school" && user
+    ? ({
+        ...user,
+        ...(user.userType !== "school" && selectedOrganizationContext ? {
+          userType: "school",
+          schoolId: selectedOrganizationContext.schoolId,
+          activeOrganizationId: selectedOrganizationContext.organizationId,
+          activeOrganizationName: selectedOrganizationContext.organizationName,
+          organizationRole: selectedOrganizationContext.role,
+        } : {}),
+      } as any)
+    : user;
 
   // If forceSchoolProfile is provided, switch to search tab and load school profile
   useEffect(() => {
@@ -107,7 +133,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     searchTabRef.current = resetFn;
   };
 
-  const schoolLookupId = user?.schoolId || user?.id;
+  const schoolLookupId = dashboardUser?.schoolId || dashboardUser?.id;
   const {
     data: schoolData,
     isLoading: schoolDataLoading,
@@ -136,7 +162,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const renderSchoolContent = () => {
     switch (activeTab) {
       case "home":
-        return <SchoolDashboardHome user={user} />;
+        return <SchoolDashboardHome user={dashboardUser} />;
       case "yearbooks":
         return <SchoolYearbooks />;
       case "memories":
@@ -144,9 +170,9 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       case "alumni":
         return <SchoolAlumni />;
       case "orders":
-        return <SchoolOrders user={user} />;
+        return <SchoolOrders user={dashboardUser} />;
       case "settings":
-        return <SchoolSettingsTab user={user} />;
+        return <SchoolSettingsTab user={dashboardUser} />;
       case "profile":
         if (schoolDataLoading) return <LoadingSplash />;
         if (schoolDataError || !schoolData?.username) {
@@ -176,6 +202,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   return (
     <DashboardLayout
       userType={userType}
+      userOverride={dashboardUser as any}
       onSearchTabClick={() => {
         // DashboardLayout only fires this when already on /search,
         // so this is always a "reset" action — fully remount SearchPage
@@ -184,7 +211,28 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         setSearchResetKey(k => k + 1);
       }}
     >
-      {userType === "school" ? (
+      {isOrganizationManager && organizationContexts.length > 1 && (
+        <div className="mx-auto mb-4 max-w-5xl px-4">
+          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Managing organization</label>
+          <select
+            value={selectedOrganizationContext?.organizationId || ""}
+            onChange={(event) => {
+              setSelectedOrganizationId(event.target.value);
+              localStorage.setItem("activeOrganizationId", event.target.value);
+            }}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          >
+            {organizationContexts.map((context) => (
+              <option key={context.organizationId} value={context.organizationId}>
+                {context.organizationName} · {context.role}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {organizationDashboardLoading && user && user.userType !== "school" && user.userType !== "super_admin" ? (
+        <LoadingSplash />
+      ) : userType === "school" ? (
         renderSchoolContent()
       ) : (
         <>
