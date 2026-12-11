@@ -72,7 +72,7 @@ export default function Cart() {
     enabled: isIndividualAccount
   });
 
- = notifications.filter(n => !n.isRead).length;
+  const unreadNotificationCount = notifications.filter(n => !n.isRead).length;
   
   // Notification mutations
   const clearAllNotificationsMutation = useMutation({

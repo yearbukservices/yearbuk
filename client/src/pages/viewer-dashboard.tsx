@@ -1613,7 +1613,7 @@ export default function ViewerDashboard() {
         </CardContent>
       </Card>
 
- = () => {
+  const renderLibraryTab = () => {
     // Group purchased yearbooks by school to create school folders/shelves
     const groupedYearbooks = purchasedYearbooks.reduce((acc: any, yearbook: any) => {
       const schoolName = yearbook.school?.name || 'Unknown School';

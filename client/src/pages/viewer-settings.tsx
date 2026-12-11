@@ -562,7 +562,7 @@ export default function ViewerSettings() {
     }
   });
 
-
+  const renderProfileTab = () => (
     <div className="space-y-4 sm:space-y-6 max-w-4xl">
       <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
         <CardHeader className="p-4 sm:p-6">
