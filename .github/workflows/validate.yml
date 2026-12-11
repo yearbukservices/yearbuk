@@ -40,6 +40,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Push schema to a fresh PostgreSQL database
         run: npm run db:push
+      - name: Verify organization backfill and membership idempotency
+        run: npx tsx scripts/test-organization-backfill.ts
       - name: Type-check application (legacy baseline issues are tracked separately)
         run: npx tsc --noEmit
         continue-on-error: true
