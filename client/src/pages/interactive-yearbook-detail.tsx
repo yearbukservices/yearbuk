@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CalendarDays, ImagePlus, ShieldCheck, Users, BookOpen } from "lucide-react";
+import { ArrowLeft, CalendarDays, ImagePlus, ShieldCheck, Users, BookOpen, Search } from "lucide-react";
 
 type YearbookContent = {
   yearbook: {
@@ -48,6 +48,8 @@ export default function InteractiveYearbookDetailPage() {
   const [memoryDescription, setMemoryDescription] = useState("");
   const [memoryDate, setMemoryDate] = useState("");
   const [memoryFile, setMemoryFile] = useState<File | null>(null);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memorySearch, setMemorySearch] = useState("");
 
   const { data, isLoading, isError } = useQuery<YearbookContent>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
@@ -172,6 +174,24 @@ export default function InteractiveYearbookDetailPage() {
   const yearbook = data.yearbook;
   const pendingCount = (moderationQueue?.profiles.length || 0) +
     (moderationQueue?.events.length || 0) + (moderationQueue?.memories.length || 0);
+  const visibleProfiles = useMemo(() => {
+    const term = memberSearch.trim().toLowerCase();
+    if (!term) return data.profiles;
+    return data.profiles.filter((profile: any) => [
+      profile.fullName, profile.username, profile.headline, profile.bio,
+      profile.department, profile.programme, profile.className,
+      profile.admissionYear, profile.graduationYear,
+      ...(Array.isArray(profile.achievements) ? profile.achievements : []),
+    ].filter(Boolean).join(" ").toLowerCase().includes(term));
+  }, [data.profiles, memberSearch]);
+  const visibleMemories = useMemo(() => {
+    const term = memorySearch.trim().toLowerCase();
+    if (!term) return data.memories;
+    return data.memories.filter((memory: any) => [
+      memory.title, memory.description, memory.authorName, memory.category,
+      ...(Array.isArray(memory.tags) ? memory.tags : []),
+    ].filter(Boolean).join(" ").toLowerCase().includes(term));
+  }, [data.memories, memorySearch]);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6">
@@ -283,10 +303,16 @@ export default function InteractiveYearbookDetailPage() {
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
-          <h2 className="mb-4 text-lg font-semibold">Members</h2>
-          {data.profiles.length === 0 ? <p className="text-sm text-slate-300">No approved member profiles yet.</p> : (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Members ({visibleProfiles.length})</h2>
+            <label className="relative block w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search members, class or department" aria-label="Search members" className="w-full rounded-lg border border-white/15 bg-white/10 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-400" />
+            </label>
+          </div>
+          {visibleProfiles.length === 0 ? <p className="text-sm text-slate-300">{data.profiles.length === 0 ? "No approved member profiles yet." : "No members match that search."}</p> : (
             <div className="grid gap-3 sm:grid-cols-2">
-              {data.profiles.map((profile: any) => (
+              {visibleProfiles.map((profile: any) => (
                 <article key={profile.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
                   <div className="flex items-center gap-3">
                     {profile.profileImage ? <img src={profile.profileImage} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm">{(profile.fullName || profile.username || "M").slice(0, 1).toUpperCase()}</div>}
@@ -296,7 +322,8 @@ export default function InteractiveYearbookDetailPage() {
                     </div>
                   </div>
                   {profile.bio && <p className="mt-2 text-sm text-slate-300">{profile.bio}</p>}
-                  <p className="mt-2 text-xs text-blue-200">{[profile.department, profile.programme, profile.graduationYear].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-2 text-xs text-blue-200">{[profile.department, profile.programme, profile.className].filter(Boolean).join(" · ")}</p>
+                  {(profile.admissionYear || profile.graduationYear) && <p className="mt-1 text-xs text-slate-400">Timeline: {profile.admissionYear || "—"} – {profile.graduationYear || "Present"}</p>
                   {profile.achievements?.length > 0 && <p className="mt-2 text-xs text-slate-400">Achievements: {profile.achievements.join(", ")}</p>}
                 </article>
               ))}
@@ -322,10 +349,16 @@ export default function InteractiveYearbookDetailPage() {
       </section>
 
       <section className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
-        <h2 className="mb-4 text-lg font-semibold">Community memories</h2>
-        {data.memories.length === 0 ? <p className="text-sm text-slate-300">No approved memories yet.</p> : (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Community memories ({visibleMemories.length})</h2>
+          <label className="relative block w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input value={memorySearch} onChange={(event) => setMemorySearch(event.target.value)} placeholder="Search memories, people or tags" aria-label="Search community memories" className="w-full rounded-lg border border-white/15 bg-white/10 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-400" />
+          </label>
+        </div>
+        {visibleMemories.length === 0 ? <p className="text-sm text-slate-300">{data.memories.length === 0 ? "No approved memories yet." : "No memories match that search."}</p> : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.memories.map((memory: any) => (
+            {visibleMemories.map((memory: any) => (
               <article key={memory.id} className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
                 <img src={memory.mediaUrl} alt={memory.title} className="h-48 w-full object-cover" loading="lazy" />
                 <div className="p-4">
