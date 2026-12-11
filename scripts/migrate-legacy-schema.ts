@@ -338,15 +338,23 @@ async function migrate() {
       "SELECT to_regclass('public.alumni_badges') AS table_name"
     );
     if (legacyBadgeTable.rows[0]?.table_name) {
+      const badgeRequestLink = await client.query(`
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'alumni_badges'
+          AND column_name = 'alumni_request_id'
+      `);
+      const linkedRequestFilter = badgeRequestLink.rows.length
+        ? `AND (b.alumni_request_id IS NULL OR NOT EXISTS (
+            SELECT 1 FROM alumni_requests ar WHERE ar.id = b.alumni_request_id
+          ))`
+        : "";
       const badges = await client.query(`
         SELECT b.*, s.organization_id
         FROM alumni_badges b
         INNER JOIN schools s ON lower(trim(s.name)) = lower(trim(b.school))
         WHERE b.status = 'verified'
           AND s.organization_id IS NOT NULL
-          AND (b.alumni_request_id IS NULL OR NOT EXISTS (
-            SELECT 1 FROM alumni_requests ar WHERE ar.id = b.alumni_request_id
-          ))
+          ${linkedRequestFilter}
           AND (SELECT count(*) FROM schools s2
                WHERE lower(trim(s2.name)) = lower(trim(b.school))) = 1
       `);
