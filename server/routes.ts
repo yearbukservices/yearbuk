@@ -2740,6 +2740,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { username, address, state, email, city, website, name, country, phoneNumber, yearFounded, motto, aboutDescription } = req.body;
       const schoolId = req.params.id;
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      const user = await storage.getUser(authHeader.substring(7));
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
+        return res.status(403).json({ message: "Organization owner/admin access required" });
+      }
       const currentSchool = await storage.getSchoolById(schoolId);
       if (!currentSchool) {
         return res.status(404).json({ message: "School not found" });
@@ -2826,6 +2834,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const updatedSchool = await storage.updateSchoolProfile(schoolId, updateData);
       if (!updatedSchool) return res.status(404).json({ message: "School not found" });
+
+      if (currentSchool.organizationId) {
+        const organizationUpdates: any = {};
+        for (const field of ["name", "address", "state", "email", "city", "country", "phoneNumber", "website", "yearFounded", "aboutDescription"]) {
+          if (updateData[field] !== undefined) {
+            organizationUpdates[field === "aboutDescription" ? "description" : field] = updateData[field];
+          }
+        }
+        if (Object.keys(organizationUpdates).length) {
+          await db.update(organizations).set(organizationUpdates)
+            .where(eq(organizations.id, currentSchool.organizationId));
+        }
+      }
       res.json(updatedSchool);
     } catch (error) {
       console.error("Error updating school profile:", error);
@@ -4276,22 +4297,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Get the memory to verify school ownership
       const memory = await storage.getMemoryById(memoryId);
       if (!memory) {
         return res.status(404).json({ message: "Memory not found" });
       }
-
-      // For school admins, verify they can access the school that owns this memory
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const userSchool = await storage.getSchoolByAdminUserId(userId);
-        if (!userSchool || userSchool.id !== memory.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, memory.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const updatedMemory = await storage.updateMemoryTitle(memoryId, title.trim(), category);
@@ -4379,16 +4390,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7); // Remove 'Bearer ' prefix
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // For school admins, verify they can access the specified school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== req.body.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || typeof req.body.schoolId !== "string" ||
+          !(await hasSchoolManagementAccess(user, req.body.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       // Validate request body structure first
@@ -4547,22 +4551,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Get the link to verify ownership
       const link = await storage.getPublicUploadLinkById(linkId);
       if (!link) {
         return res.status(404).json({ message: "Upload link not found" });
       }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== link.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, link.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       const updatedLink = await storage.updatePublicUploadLinkStatus(linkId, isActive);
@@ -4587,22 +4581,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school_admin' && user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Get the link to verify ownership
       const link = await storage.getPublicUploadLinkById(linkId);
       if (!link) {
         return res.status(404).json({ message: "Upload link not found" });
       }
-
-      // Verify access to the school
-      if (user.userType === 'school_admin' || user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== link.schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, link.schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
       }
 
       // Delete associated notifications first
