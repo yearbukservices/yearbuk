@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, type TouchEvent as ReactTouchEvent } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -214,6 +214,32 @@ export default function ProfilePage() {
     enabled: !!user,
   });
 
+  type UserAffiliation = {
+    affiliation: {
+      id: string;
+      organizationId: string;
+      relationshipType: "student" | "alumni";
+      educationLevel?: string | null;
+      admissionYear?: number | null;
+      graduationYear?: number | null;
+      expectedGraduationYear?: number | null;
+      didNotGraduate?: boolean;
+      status: string;
+    };
+    organization: { id: string; name: string; slug: string };
+  };
+  const { data: affiliationData = { affiliations: [] } } = useQuery<{ affiliations: UserAffiliation[] }>({
+    queryKey: ["/api/me/affiliations"],
+    enabled: !!user,
+    queryFn: async () => {
+      const response = await fetch("/api/me/affiliations", {
+        headers: { Authorization: `Bearer ${user?.id || ""}` },
+      });
+      if (!response.ok) throw new Error("Failed to fetch school affiliations");
+      return response.json();
+    },
+  });
+
   const { data: userMemories = [] } = useQuery<Memory[]>({
     queryKey: ["/api/memories/user", user?.id],
     enabled: !!user?.id,
@@ -238,19 +264,6 @@ export default function ProfilePage() {
   const getMemorySchoolName = (memory: Memory): string =>
     schools.find((school) => school.id === memory.schoolId)?.name || "Unknown school";
 
-  const deleteAlumniBadgeMutation = useMutation({
-    mutationFn: async (badgeId: string) => {
-      await apiRequest("DELETE", `/api/alumni-badges/${badgeId}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/alumni-badges", user?.id] });
-      toast({
-        title: "Badge deleted",
-        description: "Alumni badge has been successfully deleted.",
-      });
-    },
-  });
-
   const { data: taggedMemories = [] } = useQuery<Memory[]>({
     queryKey: ["/api/memories/tagged", user?.id],
     enabled: !!user?.id,
@@ -267,6 +280,47 @@ export default function ProfilePage() {
     [userMemories]
   );
   const hasVerifiedAlumniBadge = alumniBadges.some((badge) => badge.status === "verified");
+
+  const activeAffiliations = affiliationData.affiliations.filter(
+    ({ affiliation }) => affiliation.status === "active"
+  );
+  const affiliationCards = [
+    ...alumniBadges.map((badge) => ({
+      id: `legacy-${badge.id}`,
+      schoolName: badge.school,
+      schoolLogo: getSchoolLogo(badge.school),
+      schoolUsername: getSchoolUsername(badge.school),
+      educationLevel: badge.educationLevel || "secondary",
+      relationshipType: "alumni" as const,
+      admissionYear: badge.admissionYear || "",
+      endYear: badge.graduationYear?.startsWith("Did not graduate from") ? "" : (badge.graduationYear || ""),
+      status: badge.status,
+    })),
+    ...activeAffiliations
+      .filter(({ affiliation }) => !alumniBadges.some((badge) => {
+        const school = schools.find((item) => (item as any).organizationId === affiliation.organizationId);
+        return badge.school === (school?.name || "") &&
+          (badge.educationLevel || "secondary") === (affiliation.educationLevel || "secondary") &&
+          String(badge.admissionYear || "") === String(affiliation.admissionYear || "") &&
+          String(badge.graduationYear || "") === String(affiliation.graduationYear || "");
+      }))
+      .map(({ affiliation, organization }) => {
+        const school = schools.find((item) => (item as any).organizationId === organization.id || item.name === organization.name);
+        return {
+          id: `affiliation-${affiliation.id}`,
+          schoolName: school?.name || organization.name,
+          schoolLogo: school?.logo || null,
+          schoolUsername: school?.username || organization.slug,
+          educationLevel: affiliation.educationLevel || "secondary",
+          relationshipType: affiliation.relationshipType,
+          admissionYear: affiliation.admissionYear == null ? "" : String(affiliation.admissionYear),
+          endYear: affiliation.relationshipType === "student"
+            ? (affiliation.expectedGraduationYear == null ? "" : String(affiliation.expectedGraduationYear))
+            : (affiliation.graduationYear == null || affiliation.didNotGraduate ? "" : String(affiliation.graduationYear)),
+          status: "verified",
+        };
+      }),
+  ];
 
   if (authLoading || !user) return <LoadingSplash />;
 
@@ -517,11 +571,11 @@ export default function ProfilePage() {
                 </CardContent>
               </Card>
 
-              {/* Badges Grid */}
-              {alumniBadges.length === 0 ? (
+              {/* School affiliation badges */}
+              {affiliationCards.length === 0 ? (
                 <div className="text-center py-12">
                   <Award className="h-12 w-12 text-white/30 mx-auto mb-4" />
-                  <p className="text-white/60 mb-6">No alumni badges yet</p>
+                  <p className="text-white/60 mb-6">No school affiliation badges yet</p>
                   <Button
                     onClick={() => setShowAlumniRequestDialog(true)}
                     className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
@@ -532,85 +586,38 @@ export default function ProfilePage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {alumniBadges.map((badge) => (
+                  {affiliationCards.map((badge) => (
                     <Card
                       key={badge.id}
-                      className={`border-2 ${
-                        badge.status === "verified"
-                          ? "bg-green-500/30 border-green-500"
-                          : "bg-orange-500/30 border-orange-500"
-                      }`}
+                      className={`border border-white/20 bg-white/10 backdrop-blur-lg ${badge.status === "verified" ? "border-green-400/40" : "border-orange-400/40"}`}
                       data-testid={`card-badge-${badge.id}`}
                     >
                       <CardContent className="p-4">
-                        <div className="flex items-start justify-between">
-                          <div
-                            className="flex-1 cursor-pointer"
-                            onClick={() => {
-                              const username = getSchoolUsername(badge.school);
-                              if (username) setLocation(`/${username}`);
-                            }}
-                          >
-                            <div className="flex items-center space-x-2 mb-2">
-                              {getSchoolLogo(badge.school) ? (
-                                <img
-                                  src={getSchoolLogo(badge.school)?.startsWith('http') ? getSchoolLogo(badge.school)! : `/public${getSchoolLogo(badge.school)}`}
-                                  alt={badge.school}
-                                  className="h-7 w-7 rounded-full object-cover border border-white/20"
-                                />
-                              ) : (
-                                <div className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold border border-white/20 ${badge.status === "verified" ? "bg-green-600/40 text-green-100" : "bg-orange-600/40 text-orange-100"}`}>
-                                  {badge.school.charAt(0).toUpperCase()}
-                                </div>
-                              )}
-                              <span className={`px-2 py-1 text-xs rounded-full ${badge.status === "verified" ? "bg-green-100 text-green-800" : "bg-orange-100 text-orange-800"}`}>
-                                {badge.status === "verified" ? "Approved" : "Pending"}
-                              </span>
+                        <div
+                          className="flex items-center gap-3 cursor-pointer"
+                          onClick={() => {
+                            if (badge.schoolUsername) setLocation(`/${badge.schoolUsername}`);
+                          }}
+                        >
+                          {badge.schoolLogo ? (
+                            <img
+                              src={badge.schoolLogo.startsWith("http") ? badge.schoolLogo : `/public${badge.schoolLogo}`}
+                              alt={badge.schoolName}
+                              className="h-12 w-12 rounded-full object-cover border border-white/20 flex-shrink-0"
+                            />
+                          ) : (
+                            <div className="h-12 w-12 rounded-full flex items-center justify-center bg-white/10 text-white font-bold border border-white/20 flex-shrink-0">
+                              {badge.schoolName.charAt(0).toUpperCase()}
                             </div>
-                            <h4 className="font-semibold text-white text-sm">{badge.school}</h4>
-                            <p className="text-xs font-medium text-blue-200">{(badge.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}</p>
-                            <p className="text-sm text-gray-50">Class of {badge.graduationYear}</p>
-                            <p className="text-xs text-gray-50">Admitted: {badge.admissionYear}</p>
+                          )}
+                          <div className="min-w-0">
+                            <h4 className="font-semibold text-white text-sm">{badge.schoolName}</h4>
+                            <p className="text-xs text-blue-200">{badge.educationLevel === "primary" ? "Primary" : "Secondary"} · {badge.relationshipType === "student" ? "Student" : "Alumni"}</p>
+                            <p className="text-sm text-white mt-1">{badge.admissionYear} – {badge.endYear}</p>
                           </div>
-                          <div className="ml-2">
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1"
-                                  data-testid={`button-delete-badge-${badge.id}`}
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete Alumni Badge?</AlertDialogTitle>
-                                  <AlertDialogDescription className="space-y-2 text-white">
-                                    <p>Are you sure you want to delete this alumni badge for <strong>{badge.school}</strong>?</p>
-                                    <div className="bg-amber-500/30 rounded p-3 text-sm">
-                                      <p className="font-medium text-amber-50 mb-1">Important Warning:</p>
-                                      <ul className="text-amber-50 space-y-1">
-                                        <li>• This action is <strong>irreversible</strong></li>
-                                        <li>• You will lose your verified/pending status for this school</li>
-                                      </ul>
-                                    </div>
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel className="bg-white/10 border border-white/20">Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => deleteAlumniBadgeMutation.mutate(badge.id)}
-                                    className="bg-red-600/80 hover:bg-red-600"
-                                    data-testid={`button-confirm-delete-${badge.id}`}
-                                  >
-                                    Delete Badge
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
+                          <span className={`ml-auto shrink-0 px-2 py-1 text-xs rounded-full ${badge.status === "verified" ? "bg-green-100 text-green-800" : "bg-orange-100 text-orange-800"}`}>
+                            {badge.status === "verified" ? "Approved" : "Pending"}
+                          </span>
                         </div>
                       </CardContent>
                     </Card>
