@@ -1556,6 +1556,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
+  app.get("/api/me/community-group-membership-requests", requireAuth, async (req: any, res) => {
+    try {
+      const myMemberships = await db.select().from(communityGroupMemberships)
+        .where(and(
+          eq(communityGroupMemberships.userId, req.user.id),
+          eq(communityGroupMemberships.status, "active")
+        ));
+      const manageableGroupIds = new Set(myMemberships
+        .filter((item: any) => ["owner", "admin"].includes(item.role))
+        .map((item: any) => item.groupId));
+      if (manageableGroupIds.size === 0) return res.json({ requests: [] });
+
+      const pendingRequests = await db.select({
+        membershipId: communityGroupMemberships.id,
+        groupId: communityGroups.id,
+        groupName: communityGroups.name,
+        userId: users.id,
+        username: users.username,
+        fullName: users.fullName,
+        profileImage: users.profileImage,
+        requestedAt: communityGroupMemberships.createdAt,
+      })
+        .from(communityGroupMemberships)
+        .innerJoin(communityGroups, eq(communityGroupMemberships.groupId, communityGroups.id))
+        .innerJoin(users, eq(communityGroupMemberships.userId, users.id))
+        .where(eq(communityGroupMemberships.status, "pending"));
+      res.json({ requests: pendingRequests.filter((item: any) => manageableGroupIds.has(item.groupId)) });
+    } catch (error) {
+      console.error("Error loading group membership requests for current user:", error);
+      res.status(500).json({ message: "Could not load your group membership requests" });
+    }
+  });
+
   app.get("/api/community-groups/:groupId/membership-requests", requireAuth, async (req: any, res) => {
     try {
       const { groupId } = req.params;
