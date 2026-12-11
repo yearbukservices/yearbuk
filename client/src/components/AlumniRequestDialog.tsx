@@ -20,6 +20,7 @@ interface School {
   state?: string;
   city: string;
   yearFounded: number;
+  educationLevels?: Array<"primary" | "secondary">;
 }
 
 interface AlumniRequestDialogProps {
@@ -30,6 +31,7 @@ interface AlumniRequestDialogProps {
 
 const EMPTY_FORM = {
   selectedSchool: "",
+  educationLevel: "secondary" as "primary" | "secondary",
   firstName: "",
   middleName: "",
   lastName: "",
@@ -95,7 +97,16 @@ export default function AlumniRequestDialog({ open, onClose, initialSchoolId }: 
     let next: any = { ...formData, [field]: value };
 
     if (field === "selectedSchool") {
-      next = { ...next, admissionYear: "", graduationYear: "", didNotGraduate: false, studentAdmissionYear: "" };
+      const selected = schools.find((school: School) => school.id === value);
+      const levels = selected?.educationLevels || ["secondary"];
+      next = {
+        ...next,
+        educationLevel: levels.includes("primary") && !levels.includes("secondary") ? "primary" : "secondary",
+        admissionYear: "",
+        graduationYear: "",
+        didNotGraduate: false,
+        studentAdmissionYear: ""
+      };
     }
     if (field === "admissionYear" && next.graduationYear && !next.didNotGraduate) {
       if (parseInt(next.graduationYear) < parseInt(value as string)) {
@@ -129,6 +140,7 @@ export default function AlumniRequestDialog({ open, onClose, initialSchoolId }: 
         fullName: requestData.fullName,
         graduationYear: requestData.graduationYear,
         admissionYear: requestData.admissionYear,
+        educationLevel: requestData.educationLevel || "secondary",
         status: "pending"
       };
 
@@ -175,6 +187,7 @@ export default function AlumniRequestDialog({ open, onClose, initialSchoolId }: 
     const requestData = {
       userId: user?.id,
       schoolId: formData.selectedSchool,
+      educationLevel: formData.educationLevel || "secondary",
       fullName: user?.fullName,
       admissionYear: formData.admissionYear,
       graduationYear: formData.graduationYear,
@@ -216,6 +229,19 @@ export default function AlumniRequestDialog({ open, onClose, initialSchoolId }: 
               className="w-full"
             />
           </div>
+
+          {selectedSchool?.educationLevels?.includes("primary") && selectedSchool?.educationLevels?.includes("secondary") && (
+            <div>
+              <Label className="block text-sm font-medium text-white mb-2">Education Section <span className="text-red-400">*</span></Label>
+              <Select value={formData.educationLevel || "secondary"} onValueChange={(value) => handleInputChange("educationLevel", value)}>
+                <SelectTrigger className="bg-white/10 border border-white/20 text-white"><SelectValue placeholder="Choose Primary or Secondary" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="primary">Primary</SelectItem>
+                  <SelectItem value="secondary">Secondary</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {/* Name Information */}
           <div className="space-y-4 border-t border-white/20 pt-6">
