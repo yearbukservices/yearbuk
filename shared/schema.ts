@@ -286,6 +286,7 @@ export const alumniRequests = pgTable("alumni_requests", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   fullName: text("full_name").notNull(),
   admissionYear: text("admission_year").notNull(),
   graduationYear: text("graduation_year").notNull(),
@@ -370,6 +371,7 @@ export const alumniBadges = pgTable("alumni_badges", {
   userId: varchar("user_id").references(() => users.id).notNull(),
   alumniRequestId: varchar("alumni_request_id").references(() => alumniRequests.id), // Link to alumni request for sync deletion
   school: text("school").notNull(), // name of the school
+  educationLevel: text("education_level").notNull().default("secondary"),
   fullName: text("full_name").notNull(), // full name of the alumni
   graduationYear: text("graduation_year").notNull(),
   admissionYear: text("admission_year").notNull(),
