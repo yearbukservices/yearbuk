@@ -217,6 +217,7 @@ export async function initializeDatabase() {
         SET "school_id" = s.id
         FROM "schools" AS s
         WHERE iy."school_id" IS NULL
+          AND iy."group_id" IS NULL
           AND iy."organization_id" = s."organization_id"
       `);
       console.log("✅ Verified school-owned interactive Yearbuk columns");
