@@ -23,6 +23,7 @@ type GroupMembership = {
     name: string;
     groupType: string;
     organizationId: string | null;
+    description: string | null;
     visibility: string;
     approvalStatus: string;
     isOfficial: boolean;
