@@ -170,7 +170,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
               {section === "student" && <div><p className="text-white/60">Current class</p><p>{request.currentClass || "—"}</p></div>}
             </div>
             {request.customDetails && Object.keys(request.customDetails).length > 0 && <div className="rounded-md bg-white/5 p-3 text-sm"><p className="mb-1 font-medium">Additional information</p>{Object.entries(request.customDetails).map(([key, value]) => <p key={key}><span className="capitalize text-white/60">{key.replace(/([A-Z])/g, " $1")}: </span>{String(value)}</p>)}</div>}
-            <div className="flex gap-2"><Button size="sm" onClick={() => review.mutate({id: request.id, status:"approved"})} disabled={review.isPending}><CheckCircle className="h-4 w-4 mr-1"/>Approve</Button><Button size="sm" variant="outline" onClick={() => review.mutate({id: request.id, status:"rejected"})} disabled={review.isPending}><XCircle className="h-4 w-4 mr-1"/>Reject</Button></div>
+            <div className="flex gap-2"><Button size="sm" onClick={() => review.mutate({id: request.id, status:"approved"})} disabled={review.isPending}><CheckCircle className="h-4 w-4 mr-1"/>Approve</Button><Button size="sm" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => review.mutate({id: request.id, status:"rejected"})} disabled={review.isPending}><XCircle className="h-4 w-4 mr-1"/>Reject</Button></div>
           </div>)}
       </CardContent>
     </Card>
@@ -179,7 +179,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <CardContent className="space-y-2">
         {pendingInvites.length === 0 ? <p className="text-sm text-white/60">No outstanding invitations or responses.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/20 bg-white/5 p-3">
           <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · invited as {request.relationshipType} · {(request.educationLevel || "level not specified").toUpperCase()}</p></div>
-          {request.status === "awaiting_school_approval" ? <div className="flex flex-wrap items-center gap-2"><Badge>Accepted by user — your approval needed</Badge><Button size="sm" onClick={() => review.mutate({id: request.id, status: "approved"})} disabled={review.isPending}>Approve</Button><Button size="sm" variant="outline" onClick={() => review.mutate({id: request.id, status: "rejected"})} disabled={review.isPending}>Reject</Button></div> : <Badge>Awaiting user response</Badge>}
+          {request.status === "awaiting_school_approval" ? <div className="flex flex-wrap items-center gap-2"><Badge>Accepted by user — your approval needed</Badge><Button size="sm" onClick={() => review.mutate({id: request.id, status: "approved"})} disabled={review.isPending}>Approve</Button><Button size="sm" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => review.mutate({id: request.id, status: "rejected"})} disabled={review.isPending}>Reject</Button></div> : <Badge>Awaiting user response</Badge>}
         </div>)}
       </CardContent>
     </Card>
