@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import UnifiedDashboard from "@/pages/unified-dashboard";
 import StandaloneSchoolProfileWrapper from "@/pages/standalone-school-profile-wrapper";
 import PublicViewerProfile from "@/pages/public-viewer-profile";
+import PublicOrganizationProfile from "@/pages/public-organization-profile";
 import { useLocation } from "wouter";
 
 export default function DynamicProfileHandler() {
@@ -30,8 +31,21 @@ export default function DynamicProfileHandler() {
     enabled: !!schoolUsername,
   });
 
-  // If not a school, check if it's a viewer/user
+  // Resolve canonical organization slugs before falling back to personal usernames.
+  const { data: organizationData, isLoading: organizationLoading, isError: organizationError } = useQuery({
+    queryKey: ["/api/organizations/by-slug", schoolUsername],
+    queryFn: async () => {
+      const res = await fetch("/api/organizations/by-slug/" + encodeURIComponent(schoolUsername || ""));
+      if (!res.ok) throw new Error("Not an organization");
+      return res.json();
+    },
+    retry: false,
+    enabled: !!schoolUsername && !schoolLoading && !!schoolError,
+  });
+
+  // Only resolve a personal profile after school and organization lookups fail.
   const { data: userData, isLoading: userLoading } = useQuery({
+
     queryKey: ["/api/users/by-username", schoolUsername],
     queryFn: async () => {
       const res = await fetch(`/api/users/by-username/${schoolUsername}`);
@@ -39,17 +53,22 @@ export default function DynamicProfileHandler() {
       return res.json();
     },
     retry: false,
-    enabled: !!schoolUsername && !schoolLoading && !!schoolError,
+    enabled: !!schoolUsername && !schoolLoading && !!schoolError && organizationError,
   });
 
-  const isLoading = authLoading || schoolLoading || (!!schoolError && userLoading);
+  const isLoading = authLoading || schoolLoading || (!!schoolError && (organizationLoading || (!!organizationError && userLoading)));
 
   if (isLoading) {
     return null;
   }
 
+  // Organization accounts have their own public profile.
+  if (schoolError && !organizationError && organizationData) {
+    return <PublicOrganizationProfile organization={organizationData} />;
+  }
+
   // It's a viewer/user profile
-  if (schoolError && userData) {
+  if (schoolError && organizationError && userData) {
     if (user) {
       // Logged-in: show viewer profile inside the dashboard (with sidebar)
       return <UnifiedDashboard forceViewerProfile={schoolUsername} />;
