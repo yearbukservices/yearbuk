@@ -514,6 +514,7 @@ export const paymentRecords = pgTable("payment_records", {
 export const yearbookCodes = pgTable("yearbook_codes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  educationLevel: text("education_level").notNull().default("secondary"),
   year: integer("year").notNull(), // Academic year this code unlocks
   code: varchar("code", { length: 14 }).notNull().unique(), // 12-digit code in XXXX-XXXX-XXXX format
   isUsed: boolean("is_used").default(false),
