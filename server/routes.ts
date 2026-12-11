@@ -1773,7 +1773,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const [profiles, events, memories] = await Promise.all([
-        db.select().from(interactiveYearbookProfiles)
+        db.select({
+          id: interactiveYearbookProfiles.id,
+          userId: interactiveYearbookProfiles.userId,
+          fullName: users.fullName,
+          username: users.username,
+          profileImage: users.profileImage,
+          headline: interactiveYearbookProfiles.headline,
+          bio: interactiveYearbookProfiles.bio,
+          department: interactiveYearbookProfiles.department,
+          programme: interactiveYearbookProfiles.programme,
+          className: interactiveYearbookProfiles.className,
+          admissionYear: interactiveYearbookProfiles.admissionYear,
+          graduationYear: interactiveYearbookProfiles.graduationYear,
+          achievements: interactiveYearbookProfiles.achievements,
+          visibility: interactiveYearbookProfiles.visibility,
+        })
+          .from(interactiveYearbookProfiles)
+          .innerJoin(users, eq(interactiveYearbookProfiles.userId, users.id))
           .where(and(
             eq(interactiveYearbookProfiles.interactiveYearbookId, yearbook.id),
             eq(interactiveYearbookProfiles.status, "approved")
@@ -1783,7 +1800,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             eq(interactiveYearbookEvents.interactiveYearbookId, yearbook.id),
             eq(interactiveYearbookEvents.status, "approved")
           )),
-        db.select().from(interactiveYearbookMemories)
+        db.select({
+          id: interactiveYearbookMemories.id,
+          userId: interactiveYearbookMemories.userId,
+          authorName: users.fullName,
+          title: interactiveYearbookMemories.title,
+          description: interactiveYearbookMemories.description,
+          mediaUrl: interactiveYearbookMemories.mediaUrl,
+          mediaType: interactiveYearbookMemories.mediaType,
+          eventDate: interactiveYearbookMemories.eventDate,
+          category: interactiveYearbookMemories.category,
+          tags: interactiveYearbookMemories.tags,
+          visibility: interactiveYearbookMemories.visibility,
+        })
+          .from(interactiveYearbookMemories)
+          .innerJoin(users, eq(interactiveYearbookMemories.userId, users.id))
           .where(and(
             eq(interactiveYearbookMemories.interactiveYearbookId, yearbook.id),
             eq(interactiveYearbookMemories.status, "approved")
@@ -1792,7 +1823,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const canSeeMembersOnlyContent = isMember || isManager;
       const visible = (item: any) =>
-        item.visibility === "public" || (canSeeMembersOnlyContent && item.visibility === "members");
+        isManager || item.visibility === "public" ||
+        (canSeeMembersOnlyContent && item.visibility === "members");
       res.json({
         yearbook,
         canContribute: isMember || isManager,
