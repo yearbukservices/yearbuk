@@ -222,7 +222,7 @@ export interface IStorage {
   deleteViewerAccount(userId: string): Promise<boolean>;
   deleteSchool(id: string): Promise<boolean>;
   updateUserRole(id: string, userType: string): Promise<User | undefined>;
-  updateUserPrivacySettings(userId: string, updateData: { showPhoneToAlumni?: boolean; phoneNumber?: string; twoFactorEnabled?: boolean }): Promise<User | undefined>;
+  updateUserPrivacySettings(userId: string, updateData: { phoneNumber?: string; twoFactorEnabled?: boolean }): Promise<User | undefined>;
   updateUserProfile(userId: string, updateData: { email?: string; username?: string; fullName?: string; password?: string; preferredCurrency?: string; profileImage?: string }): Promise<User | undefined>;
   logAdminAction(adminUserId: string, action: string, targetType: string, targetId: string, details?: Record<string, any>): Promise<void>;
   getAdminLogs(): Promise<AdminLog[]>;
@@ -2668,7 +2668,6 @@ export class DatabaseStorage implements IStorage {
           dateOfBirth: "1970-01-01",
           email: anonymizedEmail,
           phoneNumber: null,
-          showPhoneToAlumni: false,
           preferredCurrency: "USD",
           profileImage: null,
           schoolId: null,
