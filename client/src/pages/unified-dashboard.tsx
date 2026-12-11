@@ -190,6 +190,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Manage student and alumni affiliations, invitations, and requests for each education level.</p>
             </div>
             <SchoolAffiliations
+              key={schoolAffiliationsSection}
               organizationId={dashboardUser?.activeOrganizationId || selectedOrganizationContext?.organizationId}
               initialSection={schoolAffiliationsSection}
               educationLevels={dashboardUser?.educationLevels}
