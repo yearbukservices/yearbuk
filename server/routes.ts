@@ -7169,11 +7169,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Verify user belongs to this school
-      if (user.schoolId !== schoolId) {
+      if (!(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
         return res.status(403).json({
           status: false,
-          message: 'Unauthorized access'
+          message: 'Unauthorized organization access'
         });
       }
 
