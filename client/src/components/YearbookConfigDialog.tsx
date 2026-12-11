@@ -142,6 +142,7 @@ export function YearbookConfigDialog({
           body: JSON.stringify({
             schoolId: data.schoolId,
             year: data.year,
+            educationLevel: data.educationLevel,
             purchased: true,
             price: "0.00",
             purchaseDate: new Date().toISOString()
