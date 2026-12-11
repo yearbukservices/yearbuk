@@ -155,7 +155,12 @@ export const communityGroups = pgTable("community_groups", {
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => ({
-  organizationSlugUnique: uniqueIndex("community_groups_org_slug_unique").on(table.organizationId, table.slug),
+  organizationSlugUnique: uniqueIndex("community_groups_org_slug_unique")
+    .on(table.organizationId, table.slug)
+    .where(sql`${table.organizationId} is not null`),
+  creatorSlugUnique: uniqueIndex("community_groups_creator_slug_unique")
+    .on(table.createdBy, table.slug)
+    .where(sql`${table.organizationId} is null`),
 }));
 
 export const communityGroupMemberships = pgTable("community_group_memberships", {
@@ -187,7 +192,12 @@ export const interactiveYearbooks = pgTable("interactive_yearbooks", {
   createdAt: timestamp("created_at").defaultNow(),
   publishedAt: timestamp("published_at"),
 }, (table) => ({
-  organizationSlugUnique: uniqueIndex("interactive_yearbooks_org_slug_unique").on(table.organizationId, table.slug),
+  organizationSlugUnique: uniqueIndex("interactive_yearbooks_org_slug_unique")
+    .on(table.organizationId, table.slug)
+    .where(sql`${table.organizationId} is not null`),
+  creatorSlugUnique: uniqueIndex("interactive_yearbooks_creator_slug_unique")
+    .on(table.createdBy, table.slug)
+    .where(sql`${table.organizationId} is null`),
 }));
 
 // A member's contribution to a particular interactive yearbook. The same
@@ -525,17 +535,28 @@ export const insertOrganizationMembershipSchema = createInsertSchema(organizatio
 export const insertCommunityGroupSchema = createInsertSchema(communityGroups).omit({
   id: true,
   createdAt: true,
+}).extend({
+  groupType: z.enum(["community", "cohort", "class", "batch", "stream", "platoon", "cds", "ppa", "interest"]).default("community"),
+  visibility: z.enum(["public", "members", "private"]).default("private"),
+  approvalStatus: z.enum(["draft", "pending", "approved", "rejected"]).default("pending"),
 });
 
 export const insertCommunityGroupMembershipSchema = createInsertSchema(communityGroupMemberships).omit({
   id: true,
   createdAt: true,
+}).extend({
+  role: z.enum(["owner", "admin", "moderator", "member"]).default("member"),
+  status: z.enum(["pending", "active", "rejected", "removed"]).default("pending"),
+  verificationStatus: z.enum(["unverified", "pending", "verified"]).default("unverified"),
 });
 
 export const insertInteractiveYearbookSchema = createInsertSchema(interactiveYearbooks).omit({
   id: true,
   createdAt: true,
   publishedAt: true,
+}).extend({
+  visibility: z.enum(["public", "members", "paid", "private"]).default("members"),
+  status: z.enum(["draft", "published", "archived"]).default("draft"),
 });
 
 export const insertInteractiveYearbookProfileSchema = createInsertSchema(interactiveYearbookProfiles).omit({
@@ -543,6 +564,9 @@ export const insertInteractiveYearbookProfileSchema = createInsertSchema(interac
   createdAt: true,
   updatedAt: true,
   reviewedAt: true,
+}).extend({
+  visibility: z.enum(["public", "members", "private"]).default("members"),
+  status: z.enum(["pending", "approved", "rejected"]).default("pending"),
 });
 
 export const insertInteractiveYearbookEventSchema = createInsertSchema(interactiveYearbookEvents).omit({
@@ -550,12 +574,19 @@ export const insertInteractiveYearbookEventSchema = createInsertSchema(interacti
   createdAt: true,
   updatedAt: true,
   reviewedAt: true,
+}).extend({
+  visibility: z.enum(["public", "members", "private"]).default("members"),
+  status: z.enum(["pending", "approved", "rejected"]).default("pending"),
 });
 
 export const insertInteractiveYearbookMemorySchema = createInsertSchema(interactiveYearbookMemories).omit({
   id: true,
   createdAt: true,
   reviewedAt: true,
+}).extend({
+  mediaType: z.enum(["image", "video"]).default("image"),
+  visibility: z.enum(["public", "members", "private"]).default("members"),
+  status: z.enum(["pending", "approved", "rejected"]).default("pending"),
 });
 
 export const insertSchoolSchema = createInsertSchema(schools).omit({
