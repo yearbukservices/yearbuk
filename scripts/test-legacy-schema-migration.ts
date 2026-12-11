@@ -90,6 +90,13 @@ async function run() {
           id varchar PRIMARY KEY, school_id varchar NOT NULL, year integer NOT NULL, title text NOT NULL
         )
       `);
+      await legacy.query(`
+        CREATE TABLE memories (
+          id varchar PRIMARY KEY, school_id varchar NOT NULL, title text NOT NULL,
+          image_url text NOT NULL, event_date text NOT NULL, year integer NOT NULL
+        )
+      `);
+      await legacy.query("INSERT INTO memories (id, school_id, title, image_url, event_date, year) VALUES ('legacy-memory-1', 'legacy-school-1', 'Legacy memory', '/legacy.jpg', '2006', 2006)");
       await legacy.query("INSERT INTO alumni_requests (id, user_id, school_id, full_name, admission_year, graduation_year) VALUES ('legacy-request-1', 'legacy-user-1', 'legacy-school-1', 'Legacy User', '2000', '2006')");
       await legacy.query("INSERT INTO alumni_badges (id, user_id, school, full_name, graduation_year, admission_year) VALUES ('legacy-badge-1', 'legacy-user-1', 'Legacy School', 'Legacy User', '2006', '2000')");
       await legacy.query("INSERT INTO year_purchases (id, school_id, year) VALUES ('legacy-school-purchase-1', 'legacy-school-1', 2006)");
@@ -146,6 +153,7 @@ async function run() {
         SELECT
           (SELECT count(*)::int FROM users WHERE id = 'legacy-user-1') AS users,
           (SELECT count(*)::int FROM schools WHERE id = 'legacy-school-1') AS schools,
+          (SELECT count(*)::int FROM memories WHERE id = 'legacy-memory-1') AS memories,
           (SELECT count(*)::int FROM year_purchases WHERE id = 'legacy-school-purchase-1' AND education_level = 'secondary') AS legacy_school_purchase,
           (SELECT count(*)::int FROM alumni_requests WHERE id = 'legacy-request-1' AND education_level = 'secondary') AS legacy_alumni_request,
           (SELECT count(*)::int FROM alumni_badges WHERE id = 'legacy-badge-1' AND education_level = 'secondary') AS legacy_alumni_badge,
