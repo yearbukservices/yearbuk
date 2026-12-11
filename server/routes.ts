@@ -298,8 +298,11 @@ const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) 
   const isOrganizationManager = organizationApproved &&
     ["owner", "admin", "yearbook_manager"].includes(organizationRole);
   const isGroupManager = groupApproved && ["owner", "admin"].includes(groupRole);
-  const isMember = (organizationApproved && Boolean(organizationMembership)) ||
-    (groupApproved && Boolean(groupMembership));
+  // A cohort yearbook is limited to that cohort's members; ordinary
+  // organization members do not automatically inherit cohort access.
+  const isMember = yearbook.groupId
+    ? (groupApproved && Boolean(groupMembership))
+    : (organizationApproved && Boolean(organizationMembership));
   const isManager = yearbook.createdBy === userId || isOrganizationManager || isGroupManager;
 
   return { yearbook, isMember, isManager };
@@ -1686,11 +1689,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(communityGroupMemberships.status, "active")
         ));
       const organizationIds = new Set(organizationMembershipsForUser.map((item: any) => item.organizationId));
+      const manageableOrganizationIds = new Set(organizationMembershipsForUser
+        .filter((item: any) => ["owner", "admin", "yearbook_manager"].includes(item.role))
+        .map((item: any) => item.organizationId));
       const groupIds = new Set(groupMembershipsForUser.map((item: any) => item.groupId));
       const accessible = yearbooksForUser.filter((item: any) =>
         item.createdBy === req.user.id ||
-        (item.organizationId && organizationIds.has(item.organizationId)) ||
-        (item.groupId && groupIds.has(item.groupId))
+        (item.groupId && (
+          groupIds.has(item.groupId) ||
+          (item.organizationId && manageableOrganizationIds.has(item.organizationId))
+        )) ||
+        (!item.groupId && item.organizationId && organizationIds.has(item.organizationId))
       );
       res.json({ yearbooks: accessible });
     } catch (error) {
