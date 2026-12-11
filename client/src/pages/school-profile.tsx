@@ -16,6 +16,7 @@ import JoinSchoolDialog from "@/components/JoinSchoolDialog";
 interface SchoolProfile {
   school: {
     id: string;
+    organizationId?: string | null;
     name: string;
     logo: string | null;
     coverPhoto: string | null;
