@@ -258,6 +258,8 @@ const isRegularUserAccount = (user: any): boolean =>
     user.userType !== "deleted" && user.role !== "deleted");
 
 const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) => {
+  const currentUser = await storage.getUserById(userId);
+  const isPlatformAdmin = isPlatformSuperAdmin(currentUser);
   const [yearbook] = await db.select().from(interactiveYearbooks)
     .where(eq(interactiveYearbooks.id, yearbookId)).limit(1);
   if (!yearbook) return null;
@@ -310,7 +312,7 @@ const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) 
   const isMember = yearbook.groupId
     ? isGroupMember
     : (organizationApproved && Boolean(organizationMembership));
-  const isManager = isOrganizationManager || isGroupManager;
+  const isManager = isPlatformAdmin || isOrganizationManager || isGroupManager;
 
   return { yearbook, isMember, isManager };
 };
@@ -1726,7 +1728,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .filter((item: any) => ["owner", "admin", "yearbook_manager"].includes(item.role))
         .map((item: any) => item.organizationId));
       const groupIds = new Set(groupMembershipsForUser.map((item: any) => item.groupId));
+      const currentUser = await storage.getUserById(req.user.id);
+      const isPlatformAdmin = isPlatformSuperAdmin(currentUser);
       const accessible = yearbooksForUser.filter((item: any) =>
+        isPlatformAdmin ||
         (item.groupId && (
           groupIds.has(item.groupId) ||
           (item.organizationId && manageableOrganizationIds.has(item.organizationId))
