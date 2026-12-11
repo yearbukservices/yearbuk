@@ -112,6 +112,10 @@ async function migrate() {
         ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
     `);
     await client.query(`
+      ALTER TABLE IF EXISTS yearbook_codes
+        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
+    `);
+    await client.query(`
       ALTER TABLE IF EXISTS year_purchases
         ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
     `);
