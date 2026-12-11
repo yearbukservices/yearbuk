@@ -81,6 +81,16 @@ export default function AlumniRequestDialog({ open, onClose, initialSchoolId }: 
 
   const currentYear = CURRENT_YEAR;
   const selectedSchool = schools.find((s: School) => s.id === formData.selectedSchool);
+  useEffect(() => {
+    if (!selectedSchool) return;
+    const levels = selectedSchool.educationLevels || ["secondary"];
+    const nextLevel = levels.includes(formData.educationLevel)
+      ? formData.educationLevel
+      : (levels.includes("primary") ? "primary" : "secondary");
+    if (nextLevel !== formData.educationLevel) {
+      setFormData((prev: typeof EMPTY_FORM) => ({ ...prev, educationLevel: nextLevel }));
+    }
+  }, [selectedSchool?.id, selectedSchool?.educationLevels?.join(","), formData.educationLevel]);
   const schoolFoundingYear = selectedSchool?.yearFounded || 1980;
 
   const years = Array.from({ length: currentYear - schoolFoundingYear + 1 }, (_, i) =>
