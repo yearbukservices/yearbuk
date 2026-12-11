@@ -205,6 +205,22 @@ export async function initializeDatabase() {
       `);
       console.log("✅ Verified users security columns");
 
+      // Interactive Yearbuks belong to a school and a school education level.
+      // Existing organization-linked records are backfilled without losing content.
+      await db.execute(sql`
+        ALTER TABLE IF EXISTS "interactive_yearbooks"
+          ADD COLUMN IF NOT EXISTS "school_id" varchar REFERENCES "schools"("id"),
+          ADD COLUMN IF NOT EXISTS "education_level" text NOT NULL DEFAULT 'secondary'
+      `);
+      await db.execute(sql`
+        UPDATE "interactive_yearbooks" AS iy
+        SET "school_id" = s.id
+        FROM "schools" AS s
+        WHERE iy."school_id" IS NULL
+          AND iy."organization_id" = s."organization_id"
+      `);
+      console.log("✅ Verified school-owned interactive Yearbuk columns");
+
       // Viewer/School remain legacy userType values; global roles belong to Users.
       await db.execute(sql.raw("UPDATE users SET role = 'user' WHERE role IN ('viewer', 'school')"));
       console.log("✅ Normalized legacy account roles to User");
