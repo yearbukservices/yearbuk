@@ -258,7 +258,13 @@ export default function InteractiveYearbookDetailPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               {data.profiles.map((profile: any) => (
                 <article key={profile.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <h3 className="font-semibold">{profile.headline || "Community member"}</h3>
+                  <div className="flex items-center gap-3">
+                    {profile.profileImage ? <img src={profile.profileImage} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm">{(profile.fullName || profile.username || "M").slice(0, 1).toUpperCase()}</div>}
+                    <div>
+                      <h3 className="font-semibold">{profile.fullName || profile.username || "Community member"}</h3>
+                      {profile.headline && <p className="text-xs text-blue-200">{profile.headline}</p>}
+                    </div>
+                  </div>
                   {profile.bio && <p className="mt-2 text-sm text-slate-300">{profile.bio}</p>}
                   <p className="mt-2 text-xs text-blue-200">{[profile.department, profile.programme, profile.graduationYear].filter(Boolean).join(" · ")}</p>
                   {profile.achievements?.length > 0 && <p className="mt-2 text-xs text-slate-400">Achievements: {profile.achievements.join(", ")}</p>}
@@ -294,6 +300,7 @@ export default function InteractiveYearbookDetailPage() {
                 <img src={memory.mediaUrl} alt={memory.title} className="h-48 w-full object-cover" loading="lazy" />
                 <div className="p-4">
                   <h3 className="font-semibold">{memory.title}</h3>
+                  {memory.authorName && <p className="mt-1 text-xs text-blue-200">Shared by {memory.authorName}</p>}
                   {memory.eventDate && <p className="mt-1 text-xs text-blue-200">{new Date(memory.eventDate).toLocaleDateString()}</p>}
                   {memory.description && <p className="mt-2 text-sm text-slate-300">{memory.description}</p>}
                 </div>
