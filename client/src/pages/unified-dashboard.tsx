@@ -164,7 +164,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     data: schoolData,
     isLoading: schoolDataLoading,
     isError: schoolDataError,
-  } = useQuery<{ id: string; username: string; educationLevels?: Array<"primary" | "secondary"> }>({
+  } = useQuery<{ id: string; username: string; name?: string; logo?: string | null; educationLevels?: Array<"primary" | "secondary"> }>({
     queryKey: ["/api/schools", schoolLookupId],
     enabled: !!schoolLookupId && userType === "school" && (activeTab === "profile" || activeTab === "alumni" || activeTab === "alumni-communities"),
   });
@@ -208,6 +208,8 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
               organizationId={dashboardUser?.activeOrganizationId || selectedOrganizationContext?.organizationId || schoolAffiliationContext?.organizationId}
               initialSection={schoolAffiliationsSection}
               educationLevels={schoolData?.educationLevels}
+              schoolName={schoolData?.name}
+              schoolLogo={schoolData?.logo}
             />
           </div>
         );
