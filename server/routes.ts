@@ -3752,588 +3752,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to reorder gallery images" });
     }
   });
-  app.get("/api/alumni-badges/:userId", async (req, res) => {
-    try {
-      const { userId } = req.params;
-      const badges = await storage.getAlumniBadgesByUser(userId);
-      res.json(badges);
-    } catch (error) {
-      console.error("Error fetching alumni badges:", error);
-      res.status(500).json({ message: "Failed to get alumni badges" });
-    }
-  });
 
-  // Get alumni badges by school
-  app.get("/api/alumni-badges/school/:schoolId", async (req, res) => {
-    try {
-      const { schoolId } = req.params;
-      const badges = await storage.getAlumniBadgesBySchool(schoolId);
-      res.json(badges);
-    } catch (error) {
-      console.error("Error fetching alumni badges by school:", error);
-      res.status(500).json({ message: "Failed to get alumni badges" });
-    }
-  });
-
-
-
-  // Create alumni badge request
-  app.post("/api/alumni-badges", requireAuth, async (req: any, res) => {
-    try {
-      const { userId, school, admissionYear, graduationYear } = req.body;
-      
-      if (!userId || !school || !admissionYear || !graduationYear) {
-        return res.status(400).json({ message: "Missing required fields" });
-      }
-      if (req.user.id !== userId) {
-        return res.status(403).json({ message: "You can only submit an alumni request for your own account" });
-      }
-
-      // Get user information for fullName
-      const user = await storage.getUser(userId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      const badge = await storage.createAlumniBadge({
-        userId,
-        school,
-        fullName: user.fullName,
-        admissionYear,
-        graduationYear,
-        status: "pending"
-      });
-
-      res.status(201).json(badge);
-    } catch (error) {
-      console.error("Error creating alumni badge:", error);
-      res.status(500).json({ message: "Failed to create alumni badge request" });
-    }
-  });
-
-  // Delete alumni badge
-  app.delete("/api/alumni-badges/:badgeId", requireAuth, async (req: any, res) => {
-    try {
-      const { badgeId } = req.params;
-      
-      // Get badge info before deletion for blocking and sync deletion
-      const allBadges = await storage.getAlumniBadges();
-      const badgeToDelete = allBadges.find(b => b.id === badgeId);
-      
-      if (!badgeToDelete) {
-        return res.status(404).json({ message: "Alumni badge not found" });
-      }
-
-      const isBadgeOwner = badgeToDelete.userId === req.user.id;
-      const matchingSchools = (await storage.getSchools()).filter((school) => school.name === badgeToDelete.school);
-      const isOrganizationManager = await Promise.all(
-        matchingSchools.map((school) => hasSchoolManagementAccess(req.user, school.id))
-      ).then((results) => results.some(Boolean));
-      if (!isBadgeOwner && !isOrganizationManager) {
-        return res.status(403).json({ message: "Only the badge owner or organization administrators can delete this badge" });
-      }
-      
-      // Delete the badge
-      const success = await storage.deleteAlumniBadge(badgeId);
-      
-      if (!success) {
-        return res.status(404).json({ message: "Failed to delete alumni badge" });
-      }
-      
-      // Delete the corresponding alumni request if it exists (synchronized deletion)
-      if (badgeToDelete.alumniRequestId) {
-        await storage.deleteAlumniRequest(badgeToDelete.alumniRequestId);
-      }
-      
-      // Create 3-month block if badge was deleted
-      const blockedUntil = new Date();
-      blockedUntil.setMonth(blockedUntil.getMonth() + 3);
-      
-      // Find school by name to get schoolId
-      const schools = await storage.getSchools();
-      const school = schools.find(s => s.name === badgeToDelete.school);
-      
-      if (school) {
-        await storage.createAlumniRequestBlock({
-          userId: badgeToDelete.userId,
-          schoolId: school.id,
-          blockedUntil,
-          reason: "badge_deleted"
-        });
-      }
-      
-      res.json({ message: "Alumni badge deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting alumni badge:", error);
-      res.status(500).json({ message: "Failed to delete alumni badge" });
-    }
-  });
-
-  // Purchase additional badge slots
-  app.post("/api/alumni-badges/purchase-slots", async (req, res) => {
-    try {
-      const { userId, numberOfSlots } = req.body;
-
-      if (!userId || !numberOfSlots || numberOfSlots < 1) {
-        return res.status(400).json({ message: "Invalid request" });
-      }
-
-      // Get current user
-      const user = await storage.getUser(userId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      // Calculate new badge slots
-      const currentSlots = user.badgeSlots || 4;
-      const newSlots = currentSlots + numberOfSlots;
-
-      // Update user's badge slots
-      const updated = await storage.updateUser(userId, { badgeSlots: newSlots });
-
-      if (!updated) {
-        return res.status(500).json({ message: "Failed to update badge slots" });
-      }
-
-      res.json({ 
-        message: `Successfully added ${numberOfSlots} badge slot(s)`,
-        badgeSlots: newSlots
-      });
-    } catch (error) {
-      console.error("Error purchasing badge slots:", error);
-      res.status(500).json({ message: "Failed to purchase badge slots" });
-    }
-  });
-
-  // Get all students from a school (for alumni search)
-  app.get("/api/students/:schoolId/search", async (req, res) => {
-    try {
-      const { schoolId } = req.params;
-      
-      // Get the school to find its name
-      const school = await storage.getSchoolById(schoolId);
-      if (!school) {
-        return res.status(404).json({ message: "School not found" });
-      }
-      
-      // Get all verified alumni badges for this school
-      const badges = await storage.getAlumniBadgesBySchool(schoolId);
-      const verifiedBadges = badges.filter(badge => badge.status === 'verified');
-      
-      // Transform badges into student objects
-      const students = await Promise.all(verifiedBadges.map(async badge => {
-        const user = await storage.getUserById(badge.userId);
-        return {
-          id: badge.userId,
-          fullName: badge.fullName,
-          graduationYear: badge.graduationYear,
-          admissionYear: badge.admissionYear,
-          school: badge.school,
-          email: badge.email || user?.email,
-          phoneNumber: badge.phoneNumber || user?.phoneNumber,
-          showPhoneToAlumni: user?.showPhoneToAlumni
-        };
-      }));
-      
-      res.json(students);
-    } catch (error) {
-      console.error("Error fetching students by school:", error);
-      res.status(500).json({ message: "Failed to fetch students" });
-    }
-  });
-
-  // Get students from a school by graduation year
-  app.get("/api/students/:schoolId/:graduationYear", async (req, res) => {
-    try {
-      const { schoolId, graduationYear } = req.params;
-      
-      // Get the school to find its name
-      const school = await storage.getSchoolById(schoolId);
-      if (!school) {
-        return res.status(404).json({ message: "School not found" });
-      }
-      
-      // Get all verified alumni badges for this school
-      const badges = await storage.getAlumniBadgesBySchool(schoolId);
-      const verifiedBadges = badges.filter(badge => 
-        badge.status === 'verified' && badge.graduationYear === graduationYear
-      );
-      
-      // Transform badges into student objects
-      const students = await Promise.all(verifiedBadges.map(async badge => {
-        const user = await storage.getUserById(badge.userId);
-        return {
-          id: badge.userId,
-          fullName: badge.fullName,
-          graduationYear: badge.graduationYear,
-          admissionYear: badge.admissionYear,
-          school: badge.school,
-          email: badge.email || user?.email,
-          phoneNumber: badge.phoneNumber || user?.phoneNumber,
-          showPhoneToAlumni: user?.showPhoneToAlumni
-        };
-      }));
-      
-      res.json(students);
-    } catch (error) {
-      console.error("Error fetching students by graduation year:", error);
-      res.status(500).json({ message: "Failed to fetch students" });
-    }
-  });
-
-  // Alumni request routes
-  app.get("/api/alumni-requests/school/:schoolId", requireAuth, async (req: any, res) => {
-    try {
-      const { schoolId } = req.params;
-      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
-        return res.status(403).json({ message: "Organization administrator access required" });
-      }
-      const requests = await storage.getAlumniRequestsBySchool(schoolId);
-      res.json(requests);
-    } catch (error) {
-      console.error("Error fetching alumni requests:", error);
-      res.status(500).json({ message: "Failed to get alumni requests" });
-    }
-  });
-
-  // Get count of pending alumni requests for a school
-  app.get("/api/alumni-requests/school/:schoolId/count", requireAuth, async (req: any, res) => {
-    try {
-      const { schoolId } = req.params;
-      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
-        return res.status(403).json({ message: "Organization administrator access required" });
-      }
-      const requests = await storage.getAlumniRequestsBySchool(schoolId);
-      const pendingCount = requests.filter(r => r.status === 'pending').length;
-      res.json({ count: pendingCount });
-    } catch (error) {
-      console.error("Error fetching alumni request count:", error);
-      res.status(500).json({ message: "Failed to get alumni request count" });
-    }
-  });
-
-  // Get count of pending memories for a school
-  app.get("/api/memories/school/:schoolId/pending-count", requireAuth, async (req: any, res) => {
-    try {
-      const { schoolId } = req.params;
-      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
-        return res.status(403).json({ message: "Organization administrator access required" });
-      }
-      const pendingMemories = await storage.getPendingMemoriesBySchool(schoolId);
-      const count = pendingMemories.length;
-      res.json({ count });
-    } catch (error) {
-      console.error("Error fetching pending memories count:", error);
-      res.status(500).json({ message: "Failed to get pending memories count" });
-    }
-  });
-
-  app.post("/api/alumni-requests", async (req, res) => {
-    try {
-      const requestData = req.body;
-      
-      if (!requestData.userId || !requestData.schoolId || !requestData.fullName || !requestData.admissionYear || !requestData.graduationYear) {
-        return res.status(400).json({ message: "Missing required fields" });
-      }
-
-      const school = await storage.getSchool(requestData.schoolId);
-      if (!school) return res.status(404).json({ message: "School not found" });
-      const educationLevel = requestData.educationLevel === "primary" ? "primary" : "secondary";
-      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
-      if (!enabledLevels.includes(educationLevel)) {
-        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
-      }
-      requestData.educationLevel = educationLevel;
-
-      // One account may hold separate Primary and Secondary histories at the same school.
-      const hasExistingRequest = await storage.hasExistingAlumniRequest(requestData.userId, requestData.schoolId, educationLevel);
-      if (hasExistingRequest) {
-        const school = await storage.getSchool(requestData.schoolId);
-        const errorMessage = "You already have a pending alumni request for this school";
-        
-        // Create notification for user about duplicate request
-        await storage.createNotification({
-          userId: requestData.userId,
-          type: "alumni_request_duplicate",
-          title: "Duplicate Alumni Request",
-          message: `${errorMessage}${school ? ` (${school.name})` : ''}. Please wait for your existing request to be reviewed.`,
-          isRead: false,
-          relatedId: requestData.schoolId,
-        });
-        
-        return res.status(400).json({ message: errorMessage });
-      }
-
-      // Check for request blocks (3-month blocking after badge deletion)
-      const blocks = await storage.getAlumniRequestBlocks(requestData.userId, requestData.schoolId);
-      if (blocks.length > 0) {
-        const latestBlock = blocks[0];
-        const blockedUntilDate = new Date(latestBlock.blockedUntil).toLocaleDateString();
-        const errorMessage = `You cannot make alumni requests to this school until ${blockedUntilDate}`;
-        
-        // Create notification for user about the block
-        const school = await storage.getSchool(requestData.schoolId);
-        await storage.createNotification({
-          userId: requestData.userId,
-          type: "alumni_request_blocked",
-          title: "Alumni Request Blocked",
-          message: `${errorMessage}. This restriction is due to a previous badge deletion.`,
-          isRead: false,
-          relatedId: latestBlock.id,
-        });
-        
-        return res.status(400).json({ 
-          message: errorMessage
-        });
-      }
-
-      // Check for existing badge from same school (prevent duplicates)
-      if (school) {
-        const existingBadges = await storage.getAlumniBadgesByUser(requestData.userId);
-        const duplicateSchoolBadge = existingBadges.find(badge =>
-          badge.school === school.name && (badge.educationLevel || "secondary") === educationLevel
-        );
-        if (duplicateSchoolBadge) {
-          const errorMessage = `You already have an alumni badge for ${school.name}. You cannot have multiple badges from the same school.`;
-          
-          // Create notification for user about duplicate badge
-          await storage.createNotification({
-            userId: requestData.userId,
-            type: "alumni_badge_duplicate",
-            title: "Duplicate Alumni Badge",
-            message: errorMessage,
-            isRead: false,
-            relatedId: school.id,
-          });
-          
-          return res.status(400).json({ message: errorMessage });
-        }
-
-        // Check badge limit based on user's purchased badge slots
-        const user = await storage.getUser(requestData.userId);
-        const maxBadgeSlots = user?.badgeSlots || 4;
-        if (existingBadges.length >= maxBadgeSlots) {
-          const errorMessage = `You have reached the maximum number of alumni badges (${maxBadgeSlots}). Please upgrade your account to add more alumni statuses.`;
-          
-          // Create notification for user about badge limit
-          await storage.createNotification({
-            userId: requestData.userId,
-            type: "alumni_badge_limit",
-            title: "Alumni Badge Limit Reached",
-            message: errorMessage,
-            isRead: false,
-            relatedId: null,
-          });
-          
-          return res.status(400).json({ message: errorMessage });
-        }
-      }
-
-      // Check rate limiting (max 10 requests per week)
-      const recentRequests = await storage.getAlumniRequestsInLastWeek(requestData.userId);
-      if (recentRequests.length >= 10) {
-        const errorMessage = "You've made too many requests, try again later";
-        
-        // Create notification for user about rate limit
-        await storage.createNotification({
-          userId: requestData.userId,
-          type: "alumni_request_rate_limit",
-          title: "Too Many Alumni Requests",
-          message: `${errorMessage}. Maximum 10 requests per week allowed. Please wait before submitting more requests.`,
-          isRead: false,
-          relatedId: null,
-        });
-        
-        return res.status(429).json({ message: errorMessage });
-      }
-
-      const request = await storage.createAlumniRequest(requestData);
-      
-      // Create notification for school admin about new alumni request
-      if (school?.adminUserId) {
-        const user = await storage.getUser(requestData.userId);
-        await storage.createNotification({
-          userId: school.adminUserId,
-          type: "alumni_request_new",
-          title: "New Alumni Verification Request",
-          message: `${user?.fullName || 'A user'} has requested alumni verification for ${requestData.graduationYear}`,
-          isRead: false,
-          relatedId: request.id,
-        });
-      }
-      
-      // Create a pending badge immediately when request is sent
-      if (school) {
-        // Get user information for fullName
-        const user = await storage.getUser(requestData.userId);
-        console.log('Looking up user with ID:', requestData.userId, 'Found:', !!user);
-        if (user) {
-          await storage.createAlumniBadge({
-            userId: requestData.userId,
-            school: school.name,
-            fullName: user.fullName,
-            admissionYear: requestData.admissionYear,
-            graduationYear: requestData.graduationYear,
-            educationLevel,
-            status: "pending"
-          });
-        } else {
-          console.error('User not found for ID:', requestData.userId);
-          return res.status(400).json({ message: "User not found for alumni badge creation" });
-        }
-      }
-      
-      // Create notification for the user
-      await storage.createNotification({
-        userId: requestData.userId,
-        type: "alumni_request_sent",
-        title: "Alumni Status Request Sent",
-        message: `Alumni status request successfully sent to ${school?.name || 'the school'}`,
-        isRead: false,
-        relatedId: request.id,
-      });
-      
-      res.status(201).json(request);
-    } catch (error) {
-      console.error("Error creating alumni request:", error);
-      res.status(500).json({ message: "Failed to create alumni request" });
-    }
-  });
-
-  app.patch("/api/alumni-requests/:requestId/approve", requireAuth, async (req: any, res) => {
-    try {
-      const { requestId } = req.params;
-      const { reviewNotes } = req.body;
-      
-      // Get the request first before updating
-      const request = await storage.getAlumniRequestById(requestId);
-      if (!request) {
-        return res.status(404).json({ message: "Alumni request not found" });
-      }
-      if (!(await hasSchoolManagementAccess(req.user, request.schoolId))) {
-        return res.status(403).json({ message: "Organization administrator access required" });
-      }
-
-      // Update the existing pending badge to verified status
-      const school = await storage.getSchool(request.schoolId);
-      if (school) {
-        const userBadges = await storage.getAlumniBadgesByUser(request.userId);
-        const pendingBadge = userBadges.find(badge => 
-          badge.school === school.name &&
-          (badge.educationLevel || "secondary") === (request.educationLevel || "secondary") &&
-          badge.status === 'pending' &&
-          badge.admissionYear === request.admissionYear &&
-          badge.graduationYear === request.graduationYear
-        );
-        
-        if (pendingBadge) {
-          await storage.updateAlumniBadgeStatus(pendingBadge.id, "verified");
-        }
-      }
-
-      // Create notification for the user
-      await storage.createNotification({
-        userId: request.userId,
-        type: "alumni_approved",
-        title: "Alumni Status Approved!",
-        message: `Your alumni status request has been approved. You now have alumni access to memories and content.`,
-        isRead: false,
-        relatedId: requestId,
-      });
-
-      // Create confirmation notification for school admin
-      if (school?.adminUserId) {
-        const user = await storage.getUser(request.userId);
-        await storage.createNotification({
-          userId: school.adminUserId,
-          type: "alumni_approved_confirmation",
-          title: "Alumni Request Approved",
-          message: `You approved ${user?.fullName || 'an alumni'}'s request`,
-          isRead: false,
-          relatedId: requestId,
-        });
-      }
-
-      // Update request status to approved (keep for history)
-      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "approved", req.user.id, reviewNotes);
-      
-      res.json({ message: "Alumni request approved successfully", request: updatedRequest });
-    } catch (error) {
-      console.error("Error approving alumni request:", error);
-      res.status(500).json({ message: "Failed to approve alumni request" });
-    }
-  });
-
-  app.patch("/api/alumni-requests/:requestId/deny", requireAuth, async (req: any, res) => {
-    try {
-      const { requestId } = req.params;
-      const { reviewNotes } = req.body;
-      const request = await storage.getAlumniRequestById(requestId);
-      if (!request) {
-        return res.status(404).json({ message: "Alumni request not found" });
-      }
-      if (!(await hasSchoolManagementAccess(req.user, request.schoolId))) {
-        return res.status(403).json({ message: "Organization administrator access required" });
-      }
-
-      const updatedRequest = await storage.updateAlumniRequestStatus(requestId, "denied", req.user.id, reviewNotes);
-      
-      if (!updatedRequest) {
-        return res.status(404).json({ message: "Alumni request not found" });
-      }
-
-      // Delete the pending badge using the already-authorized request
-      if (request) {
-        const school = await storage.getSchool(request.schoolId);
-        
-        // Find and delete the pending badge
-        if (school) {
-          const userBadges = await storage.getAlumniBadgesByUser(request.userId);
-          const pendingBadge = userBadges.find(badge => 
-            badge.school === school.name &&
-            (badge.educationLevel || "secondary") === (request.educationLevel || "secondary") &&
-            badge.status === 'pending' &&
-            badge.admissionYear === request.admissionYear &&
-            badge.graduationYear === request.graduationYear
-          );
-          
-          if (pendingBadge) {
-            await storage.deleteAlumniBadge(pendingBadge.id);
-          }
-        }
-
-        // Create notification for the user
-        await storage.createNotification({
-          userId: request.userId,
-          type: "alumni_denied",
-          title: "Alumni Status Denied",
-          message: `Your alumni request to ${school?.name || 'the school'} has been denied.${reviewNotes ? ` Reason: ${reviewNotes}` : ''}`,
-          isRead: false,
-          relatedId: requestId,
-        });
-
-        // Create confirmation notification for school admin
-        if (school?.adminUserId) {
-          const user = await storage.getUser(request.userId);
-          await storage.createNotification({
-            userId: school.adminUserId,
-            type: "alumni_denied_confirmation",
-            title: "Alumni Request Denied",
-            message: `You denied ${user?.fullName || 'a user'}'s alumni request`,
-            isRead: false,
-            relatedId: requestId,
-          });
-        }
-      }
-      
-      res.json(updatedRequest);
-    } catch (error) {
-      console.error("Error denying alumni request:", error);
-      res.status(500).json({ message: "Failed to deny alumni request" });
-    }
-  });
-
-  // Notification routes
   app.get("/api/notifications/:userId", async (req, res) => {
     try {
       const { userId } = req.params;
@@ -4864,14 +4283,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const yearbooks = await storage.getYearbooksBySchool(schoolId);
       const yearbooksCount = yearbooks.filter(yb => yb.isPublished).length;
       
-      // Get alumni count (verified badges only)
-      const alumniBadges = await storage.getAlumniBadgesBySchool(schoolId);
-      const alumniCount = alumniBadges.filter(badge => badge.status === 'verified').length;
-      
       res.json({
         memoriesCount,
-        yearbooksCount,
-        alumniCount
+        yearbooksCount
       });
     } catch (error) {
       console.error("Error fetching school stats:", error);
@@ -4879,37 +4293,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get verified alumni for a school with user details
-  app.get("/api/schools/:schoolId/alumni", async (req, res) => {
-    try {
-      const { schoolId } = req.params;
-      
-      // Get all alumni badges for this school
-      const alumniBadges = await storage.getAlumniBadgesBySchool(schoolId);
-      
-      // Filter for verified alumni only and format response
-      const verifiedAlumni = alumniBadges
-        .filter(badge => badge.status === 'verified')
-        .map(badge => ({
-          id: badge.id,
-          userId: badge.userId,
-          fullName: badge.fullName,
-          graduationYear: badge.graduationYear,
-          admissionYear: badge.admissionYear,
-          profileImage: badge.profileImage,
-          email: badge.email,
-          phoneNumber: badge.phoneNumber,
-          showPhoneToAlumni: badge.showPhoneToAlumni
-        }));
-      
-      res.json(verifiedAlumni);
-    } catch (error) {
-      console.error("Error fetching school alumni:", error);
-      res.status(500).json({ message: "Failed to fetch school alumni" });
-    }
-  });
 
-  // Get all approved memories for a school (for memories tab)
   app.get("/api/schools/:schoolId/memories-all", async (req, res) => {
     try {
       const { schoolId } = req.params;
@@ -7774,29 +7158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all alumni badges
-  app.get("/api/super-admin/alumni-badges", requireSuperAdmin, async (req, res) => {
-    try {
-      const badges = await storage.getAllAlumniBadges();
-      res.json(badges);
-    } catch (error) {
-      console.error("Error fetching alumni badges:", error);
-      res.status(500).json({ message: "Failed to fetch alumni badges" });
-    }
-  });
 
-  // Get all alumni requests
-  app.get("/api/super-admin/alumni-requests", requireSuperAdmin, async (req, res) => {
-    try {
-      const requests = await storage.getAllAlumniRequests();
-      res.json(requests);
-    } catch (error) {
-      console.error("Error fetching alumni requests:", error);
-      res.status(500).json({ message: "Failed to fetch alumni requests" });
-    }
-  });
-
-  // Delete user
   app.delete("/api/super-admin/users/:userId", requireSuperAdmin, async (req, res) => {
     try {
       const { userId } = req.params;
@@ -7899,63 +7261,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Approve/Deny alumni badge
-  app.patch("/api/super-admin/alumni-badges/:badgeId", requireSuperAdmin, async (req, res) => {
-    try {
-      const { badgeId } = req.params;
-      const { status } = req.body;
-      
-      if (!['verified', 'pending'].includes(status)) {
-        return res.status(400).json({ message: "Invalid status" });
-      }
 
-      const updatedBadge = await storage.updateAlumniBadgeStatus(badgeId, status);
-      
-      if (updatedBadge) {
-        // Log the admin action
-        await storage.logAdminAction(
-          req.superAdmin.id,
-          status === 'verified' ? 'approved_alumni_badge' : 'revoked_alumni_badge',
-          'alumni_badge',
-          badgeId,
-          { status, fullName: updatedBadge.fullName }
-        );
-        res.json(updatedBadge);
-      } else {
-        res.status(404).json({ message: "Alumni badge not found" });
-      }
-    } catch (error) {
-      console.error("Error updating alumni badge:", error);
-      res.status(500).json({ message: "Failed to update alumni badge" });
-    }
-  });
-
-  // Delete alumni badge
-  app.delete("/api/super-admin/alumni-badges/:badgeId", requireSuperAdmin, async (req, res) => {
-    try {
-      const { badgeId } = req.params;
-      const success = await storage.deleteAlumniBadge(badgeId);
-      
-      if (success) {
-        // Log the admin action
-        await storage.logAdminAction(
-          req.superAdmin.id,
-          'deleted_alumni_badge',
-          'alumni_badge',
-          badgeId,
-          { reason: 'admin_deletion' }
-        );
-        res.json({ message: "Alumni badge deleted successfully" });
-      } else {
-        res.status(404).json({ message: "Alumni badge not found" });
-      }
-    } catch (error) {
-      console.error("Error deleting alumni badge:", error);
-      res.status(500).json({ message: "Failed to delete alumni badge" });
-    }
-  });
-
-  // Get admin logs
   app.get("/api/super-admin/logs", requireSuperAdmin, async (req, res) => {
     try {
       const logs = await storage.getAdminLogs();
@@ -8240,32 +7546,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get analytics/statistics
   app.get("/api/super-admin/analytics", requireSuperAdmin, async (req, res) => {
     try {
-      const [users, schools, alumniBadges, alumniRequests] = await Promise.all([
+      const [users, schools] = await Promise.all([
         storage.getAllUsers(),
-        storage.getAllSchools(),
-        storage.getAllAlumniBadges(),
-        storage.getAllAlumniRequests()
+        storage.getAllSchools()
       ]);
 
-      const analytics = {
         totalUsers: users.length,
         usersByType: {
           viewers: users.filter(u => u.userType === 'viewer').length,
           schools: users.filter(u => u.userType === 'school').length,
           superAdmins: users.filter(u => u.userType === 'super_admin').length,
         },
-        totalSchools: schools.length,
-        totalAlumniBadges: alumniBadges.length,
-        alumniBadgesByStatus: {
-          verified: alumniBadges.filter(b => b.status === 'verified').length,
-          pending: alumniBadges.filter(b => b.status === 'pending').length,
-        },
-        totalAlumniRequests: alumniRequests.length,
-        alumniRequestsByStatus: {
-          pending: alumniRequests.filter(r => r.status === 'pending').length,
-          approved: alumniRequests.filter(r => r.status === 'approved').length,
-          denied: alumniRequests.filter(r => r.status === 'denied').length,
-        }
+        totalSchools: schools.length
       };
 
       res.json(analytics);
@@ -9061,13 +8353,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check if this is a yearbook purchase (viewer buying yearbook from school)
       const hasYearbookPurchase = cartItems.some((item: any) => !item.itemType || item.itemType === 'yearbook');
       const hasYearPurchase = cartItems.some((item: any) => item.itemType === 'year');
-      const hasBadgeSlotPurchase = cartItems.some((item: any) => item.itemType === 'badge_slot');
       
       // Get school ID from cart items for yearbook purchases only
       const schoolId = hasYearbookPurchase ? cartItems[0]?.schoolId : null;
       
       // Apply revenue sharing ONLY for yearbook purchases by viewers
-      if (hasYearbookPurchase && !hasYearPurchase && !hasBadgeSlotPurchase && schoolId) {
+      if (hasYearbookPurchase && !hasYearPurchase && schoolId) {
         // This is a viewer buying a yearbook - apply 80/20 split
         const platformPercentage = 20;
         const schoolPercentage = 80;
@@ -9340,18 +8631,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         for (const item of cartItems) {
-          // Badge slots are separate from both yearbook products.
-          if (item.itemType === 'badge_slot') {
-            const currentSlots = user.badgeSlots || 4;
-            const newSlots = currentSlots + (item.quantity || 1);
-            await storage.updateUser(userId, { badgeSlots: newSlots });
-            console.log(`✅ Added ${item.quantity} badge slot(s) to user ${userId}. Total: ${newSlots}`);
-          } else if (
-            item.schoolId &&
-            await hasSchoolManagementAccess(user, item.schoolId, ["owner", "admin"]) &&
-            (item.itemType === 'year' || item.itemType === 'yearbook' || !item.itemType)
-          ) {
-            // Organization owners/admins purchase workspace years for organizations they manage.
+          if (
             await storage.createYearPurchase({
               schoolId: item.schoolId,
               year: item.year,
