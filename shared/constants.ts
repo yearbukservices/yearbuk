@@ -9,7 +9,6 @@ export const CURRENT_YEAR = 2027;
 const isServer = typeof process !== 'undefined' && process.env;
 export const SCHOOL_YEAR_PRICE = isServer ? parseFloat(process.env.SCHOOL_YEAR_PRICE || '16.99') : 16.99;
 export const VIEWER_YEAR_PRICE = isServer ? parseFloat(process.env.VIEWER_YEAR_PRICE || '6.99') : 6.99;
-export const BADGE_SLOT_PRICE = isServer ? parseFloat(process.env.BADGE_SLOT_PRICE || '0.99') : 0.99;
 
 // Application settings
 export const MIN_FOUNDING_YEAR = 1800;
