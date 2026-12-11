@@ -1500,7 +1500,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // School registration route - Creates registration request only, no user account
   app.post("/api/auth/school-register", upload.single('accreditationDocument'), async (req, res) => {
     try {
-      const { username, password, schoolName, country, state, city, email, phoneNumber, website, address, yearFounded, registrationNumber } = req.body;
+      const { username, password, schoolName, organizationType = "secondary_school", country, state, city, email, phoneNumber, website, address, yearFounded, registrationNumber } = req.body;
       
       // Log phone number validation for debugging null constraint issues
       if (!phoneNumber) {
@@ -1511,6 +1511,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      // Accept supported organization categories while retaining the legacy school registration workflow.
+      const supportedOrganizationTypes = ["secondary_school", "university", "nysc", "other"];
+      if (!supportedOrganizationTypes.includes(organizationType)) {
+        if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({ message: "Choose a supported organization type." });
+      }
+
       // Validate required fields
       if (!username || !password || !schoolName || !country || !city || !email || !phoneNumber || !yearFounded) {
         return res.status(400).json({ message: "Missing required fields" });
@@ -1582,6 +1589,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const school = await storage.createSchool({
         username,
         name: formatTitleCase(schoolName),
+        organizationType,
         address: address ? formatTitleCase(address) : undefined,
         country,
         state: state || undefined,
@@ -6360,7 +6368,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // a membership role. The legacy School record remains during migration.
         const [organization] = await db.insert(organizations).values({
           slug: `${school.username}-${school.id.slice(0, 8)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
-          organizationType: "school",
+          organizationType: school.organizationType || "secondary_school",
           name: school.name,
           description: school.aboutDescription,
           website: school.website,
