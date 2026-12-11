@@ -22,6 +22,7 @@ interface YearbookConfigDialogProps {
   userId: string;
   isFree?: boolean;
   educationLevel?: "primary" | "secondary";
+  alreadyPurchased?: boolean;
 }
 
 export function YearbookConfigDialog({ 
@@ -32,7 +33,8 @@ export function YearbookConfigDialog({
   schoolId,
   userId,
   isFree = false,
-  educationLevel = "secondary"
+  educationLevel = "secondary",
+  alreadyPurchased = false
 }: YearbookConfigDialogProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -129,19 +131,21 @@ export function YearbookConfigDialog({
   });
 
   const unlockMutation = useMutation({
-    mutationFn: async (data: { schoolId: string; year: number; uploadType: string; educationLevel: "primary" | "secondary" }) => {
-      const purchaseRes = await fetch("/api/year-purchases", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          schoolId: data.schoolId,
-          year: data.year,
-          purchased: true,
-          price: "0.00",
-          purchaseDate: new Date().toISOString()
-        })
-      });
-      if (!purchaseRes.ok) throw new Error("Failed to create purchase record");
+    mutationFn: async (data: { schoolId: string; year: number; uploadType: string; educationLevel: "primary" | "secondary"; alreadyPurchased: boolean }) => {
+      if (!data.alreadyPurchased) {
+        const purchaseRes = await fetch("/api/year-purchases", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            schoolId: data.schoolId,
+            year: data.year,
+            purchased: true,
+            price: "0.00",
+            purchaseDate: new Date().toISOString()
+          })
+        });
+        if (!purchaseRes.ok) throw new Error("Failed to create purchase record");
+      }
 
       const yearbookRes = await fetch("/api/yearbooks", {
         method: "POST",
@@ -246,7 +250,8 @@ export function YearbookConfigDialog({
       schoolId,
       year: parseInt(year),
       uploadType,
-      educationLevel
+      educationLevel,
+      alreadyPurchased
     });
   };
 
