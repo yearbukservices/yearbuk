@@ -314,22 +314,6 @@ export const interactiveYearbookMemories = pgTable("interactive_yearbook_memorie
 });
 
 
-export interface AlumniBadge {
-  id: string;
-  userId: string;        // the user this badge belongs to
-  school: string;        // name of the school
-  fullName: string;      // full name of the alumni
-  graduationYear: string;
-  admissionYear: string;
-  status: "verified" | "pending";
-  createdAt: Date | null;
-  alumniRequestId: string | null;
-  email?: string | null;        // user email
-  phoneNumber?: string | null;  // user phone number
-  profileImage?: string | null;  // user profile image (from join)
-  showPhoneToAlumni?: boolean | null;  // whether to show phone to alumni (from join)
-}
-
 export const alumniRequests = pgTable("alumni_requests", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
