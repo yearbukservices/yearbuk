@@ -975,21 +975,6 @@ export class MemStorage implements IStorage {
     return oldNotifications.length;
   }
 
-  // Student operations (for Alumni Tab - returns verified alumni as "students")
-
-  async createStudent(student: InsertStudent): Promise<Student> {
-    const id = randomUUID();
-    const newStudent: Student = {
-      id,
-      ...student,
-      profileImage: student.profileImage || null,
-      admissionYear: student.admissionYear || null,
-      createdAt: new Date(),
-    };
-    this.students.set(id, newStudent);
-    return newStudent;
-  }
-  
   // Yearbook operations
   async getYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
     const yearbook = Array.from(this.yearbooks.values()).find(
@@ -2789,7 +2774,6 @@ export class DatabaseStorage implements IStorage {
             dateOfBirth: "1970-01-01",
             email: anonymizedEmail,
             phoneNumber: null,
-            showPhoneToAlumni: false,
             preferredCurrency: "USD",
             profileImage: null,
               isEmailVerified: false,
@@ -2818,7 +2802,7 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async updateUserPrivacySettings(userId: string, updateData: { showPhoneToAlumni?: boolean; phoneNumber?: string; twoFactorEnabled?: boolean }): Promise<User | undefined> {
+  async updateUserPrivacySettings(userId: string, updateData: { phoneNumber?: string; twoFactorEnabled?: boolean }): Promise<User | undefined> {
     const result = await db.update(users).set(updateData).where(eq(users.id, userId)).returning();
     return result.length > 0 ? result[0] : undefined;
   }
