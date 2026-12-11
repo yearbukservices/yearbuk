@@ -85,14 +85,16 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
             <div className="space-y-1">
               <Label htmlFor="join-graduation-year" className="text-white">{isCurrentStudent ? "Expected year of graduation" : "Year of graduation"}</Label>
               <Input id="join-graduation-year" type="number" min={admissionYear || "1900"} max="2200" value={graduationYear} onChange={(event) => setGraduationYear(event.target.value)} disabled={!isCurrentStudent && didNotGraduate} placeholder={isCurrentStudent ? "e.g. 2027" : "e.g. 2024"} className="bg-white/10 border-white/20 text-white placeholder:text-white/50 disabled:bg-white/5 disabled:text-white/40" />
+              {!isCurrentStudent && (
+                <div className="mt-2 flex items-center gap-2">
+                  <Checkbox className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white" id="join-did-not-graduate" checked={didNotGraduate} onCheckedChange={(checked) => setDidNotGraduate(checked === true)} />
+                  <Label htmlFor="join-did-not-graduate" className="text-white">I attended this school but did not graduate.</Label>
+                </div>
+              )}
             </div>
           </div>
           {!isCurrentStudent && (
             <div className="space-y-3 rounded-lg border border-white/20 bg-white/5 p-3">
-              <div className="flex items-center gap-2">
-                <Checkbox className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white" id="join-did-not-graduate" checked={didNotGraduate} onCheckedChange={(checked) => setDidNotGraduate(checked === true)} />
-                <Label htmlFor="join-did-not-graduate" className="text-white">I attended this school but did not graduate.</Label>
-              </div>
               <div className="space-y-2">
                 <Label htmlFor="join-alumni-name" className="text-white">Name</Label>
                 <div className="flex items-center gap-2">
@@ -117,7 +119,7 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
           </div>
           <Button className="w-full" onClick={() => submit.mutate()} disabled={submit.isPending || !validYear(admissionYear) || !graduationValid || !alumniNameValid || !school.organizationId}>
             {submit.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Submit Join School request
+            Submit Request
           </Button>
         </div>
       </DialogContent>
