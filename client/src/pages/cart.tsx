@@ -49,12 +49,12 @@ export default function Cart() {
   // Fetch current yearbook prices for items in cart
   const yearbookCartItems = cartItems.filter(item => item.itemType === 'yearbook');
   const { data: currentYearbooks = [] } = useQuery<any[]>({
-    queryKey: ["/api/cart-yearbook-prices", yearbookCartItems.map(i => `${i.schoolId}-${i.year}`).join(',')],
+    queryKey: ["/api/cart-yearbook-prices", yearbookCartItems.map(i => `${i.schoolId}-${i.year}-${i.educationLevel || "secondary"}`).join(',')],
     enabled: yearbookCartItems.length > 0,
     queryFn: async () => {
       const promises = yearbookCartItems.map(async (item) => {
         try {
-          const res = await fetch(`/api/yearbooks/${item.schoolId}/${item.year}`);
+          const res = await fetch(`/api/yearbooks/${item.schoolId}/${item.year}?educationLevel=${item.educationLevel || "secondary"}`);
           if (!res.ok) return null;
           return res.json();
         } catch {
@@ -359,7 +359,7 @@ export default function Cart() {
     
     // For yearbooks, use current yearbook price
     const currentYearbook = currentYearbooks.find(
-      yb => yb.schoolId === item.schoolId && yb.year === item.year
+      yb => yb.schoolId === item.schoolId && yb.year === item.year && (yb.educationLevel || "secondary") === (item.educationLevel || "secondary")
     );
     
     if (currentYearbook?.price) {
@@ -651,9 +651,9 @@ export default function Cart() {
                           {item.itemType === "badge_slot" ? <ShoppingCart className="h-5 w-5 text-blue-300" /> : <BookOpen className="h-5 w-5 text-blue-300" />}
                         </div>
                         <div className="min-w-0">
-                          <h4 className="font-medium text-white">{item.itemType === "badge_slot" ? `Additional Alumni Badge Slot${(item.quantity || 1) > 1 ? "s" : ""} × ${item.quantity || 1}` : `${getSchoolName(item.schoolId || "")} — ${item.year}`}</h4>
+                          <h4 className="font-medium text-white">{item.itemType === "badge_slot" ? `Additional Alumni Badge Slot${(item.quantity || 1) > 1 ? "s" : ""} × ${item.quantity || 1}` : `${getSchoolName(item.schoolId || "")} — ${item.year} ${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}`}</h4>
                           <p className="mt-1 text-sm text-slate-400">{item.itemType === "badge_slot" ? "Additional alumni verification capacity" : "Digital yearbook access"}</p>
-                          <span className="mt-2 inline-flex rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">{item.itemType === "badge_slot" ? "Account add-on" : "Yearbook"}</span>
+                          <span className="mt-2 inline-flex rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">{item.itemType === "badge_slot" ? "Account add-on" : `${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"} Yearbook`}</span>
                         </div>
                       </div>
                       <div className="flex items-center justify-between gap-4 sm:justify-end">
