@@ -233,7 +233,13 @@ const hasSchoolManagementAccess = async (
 ): Promise<boolean> => {
   if (!user || !schoolId) return false;
   if (user.userType === "super_admin" || user.role === "super_admin") return true;
-  if (user.userType === "school" && user.schoolId === schoolId) return true;
+
+  const school = await storage.getSchoolById(schoolId);
+  if (!school) return false;
+  // Retain a narrow fallback only for pre-migration schools that have no canonical Organization yet.
+  if (!school.organizationId) {
+    return user.userType === "school" && user.schoolId === schoolId;
+  }
 
   const memberships = await db.select({ role: organizationMemberships.role })
     .from(organizationMemberships)
