@@ -187,7 +187,7 @@ export interface IStorage {
   
   // Alumni request rate limiting
   getAlumniRequestsInLastWeek(userId: string): Promise<AlumniRequest[]>;
-  hasExistingAlumniRequest(userId: string, schoolId: string): Promise<boolean>;
+  hasExistingAlumniRequest(userId: string, schoolId: string, educationLevel?: "primary" | "secondary"): Promise<boolean>;
 
 
   
@@ -969,10 +969,11 @@ export class MemStorage implements IStorage {
     );
   }
 
-  async hasExistingAlumniRequest(userId: string, schoolId: string): Promise<boolean> {
+  async hasExistingAlumniRequest(userId: string, schoolId: string, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
     return Array.from(this.alumniRequests.values()).some(
-      (request) => request.userId === userId && 
-      request.schoolId === schoolId && 
+      (request) => request.userId === userId &&
+      request.schoolId === schoolId &&
+      (request.educationLevel || "secondary") === educationLevel &&
       request.status === 'pending',
     );
   }
@@ -1001,6 +1002,7 @@ export class MemStorage implements IStorage {
       ...insertBadge, 
       id,
       fullName: insertBadge.fullName || 'Unknown User', // Use provided fullName or fallback
+      educationLevel: insertBadge.educationLevel || "secondary",
       createdAt: new Date(),
     };
     this.alumniBadges.set(id, badge);
@@ -1093,6 +1095,7 @@ export class MemStorage implements IStorage {
       postHeld: insertRequest.postHeld || null,
       studentName: insertRequest.studentName || null,
       studentAdmissionYear: insertRequest.studentAdmissionYear || null,
+      educationLevel: insertRequest.educationLevel || "secondary",
       additionalInfo: insertRequest.additionalInfo || null,
       createdAt: new Date(),
     };
@@ -2730,12 +2733,14 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async hasExistingAlumniRequest(userId: string, schoolId: string): Promise<boolean> {
+  async hasExistingAlumniRequest(userId: string, schoolId: string, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
     const result = await db.select().from(alumniRequests)
       .where(
         and(
           eq(alumniRequests.userId, userId),
-          eq(alumniRequests.schoolId, schoolId)
+          eq(alumniRequests.schoolId, schoolId),
+          eq(alumniRequests.educationLevel, educationLevel),
+          eq(alumniRequests.status, "pending")
         )
       )
       .limit(1);
