@@ -6178,8 +6178,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/published-yearbooks-list/:schoolId", async (req, res) => {
     try {
       const { schoolId } = req.params;
+      const requestedEducationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
       const publishedYearbooks = await storage.getAllPublishedYearbooks(schoolId);
-      res.json(publishedYearbooks);
+      res.json(publishedYearbooks.filter(yearbook =>
+        (yearbook.educationLevel || "secondary") === requestedEducationLevel
+      ));
     } catch (error) {
       console.error("Error fetching all published yearbooks:", error);
       res.status(500).json({ message: "Failed to get published yearbooks" });
