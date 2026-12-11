@@ -266,6 +266,7 @@ const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) 
   let groupMembership: any = null;
   let organizationApproved = false;
   let groupApproved = false;
+  let groupOfficial = false;
 
   if (yearbook.organizationId) {
     const [organization] = await db.select().from(organizations)
@@ -284,6 +285,7 @@ const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) 
     const [group] = await db.select().from(communityGroups)
       .where(eq(communityGroups.id, yearbook.groupId)).limit(1);
     groupApproved = group?.approvalStatus === "approved";
+    groupOfficial = Boolean(group?.isOfficial);
     const [membership] = await db.select().from(communityGroupMemberships)
       .where(and(
         eq(communityGroupMemberships.groupId, yearbook.groupId),
@@ -297,13 +299,18 @@ const getInteractiveYearbookAccess = async (yearbookId: string, userId: string) 
   const groupRole = groupMembership?.role;
   const isOrganizationManager = organizationApproved &&
     ["owner", "admin", "yearbook_manager"].includes(organizationRole);
-  const isGroupManager = groupApproved && ["owner", "admin"].includes(groupRole);
+  // Official group membership is valid only while the person remains an
+  // active member of the linked organization.
+  const officialGroupAccess = !groupOfficial ||
+    (organizationApproved && Boolean(organizationMembership));
+  const isGroupMember = groupApproved && Boolean(groupMembership) && officialGroupAccess;
+  const isGroupManager = isGroupMember && ["owner", "admin"].includes(groupRole);
   // A cohort yearbook is limited to that cohort's members; ordinary
   // organization members do not automatically inherit cohort access.
   const isMember = yearbook.groupId
-    ? (groupApproved && Boolean(groupMembership))
+    ? isGroupMember
     : (organizationApproved && Boolean(organizationMembership));
-  const isManager = yearbook.createdBy === userId || isOrganizationManager || isGroupManager;
+  const isManager = isOrganizationManager || isGroupManager;
 
   return { yearbook, isMember, isManager };
 };
@@ -1720,7 +1727,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .map((item: any) => item.organizationId));
       const groupIds = new Set(groupMembershipsForUser.map((item: any) => item.groupId));
       const accessible = yearbooksForUser.filter((item: any) =>
-        item.createdBy === req.user.id ||
         (item.groupId && (
           groupIds.has(item.groupId) ||
           (item.organizationId && manageableOrganizationIds.has(item.organizationId))
