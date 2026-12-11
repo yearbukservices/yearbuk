@@ -17,6 +17,7 @@ import InstagramSchoolProfile from "@/pages/instagram-school-profile";
 import { useQuery } from "@tanstack/react-query";
 import LoadingSplash from "@/components/LoadingSplash";
 import SchoolsAndCommunitiesPage from "@/pages/schools-and-communities";
+import InteractiveYearbooksPage from "@/pages/interactive-yearbooks";
 
 interface UnifiedDashboardProps {
   forceSchoolProfile?: string;
