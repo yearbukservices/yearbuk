@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useLocation, useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info } from "lucide-react";
+import { CheckCircle2, Info } from "lucide-react";
 import logoImage from "@assets/logo_background_null.png";
 
 export default function VerifyEmail() {
@@ -99,7 +99,7 @@ export default function VerifyEmail() {
               <div className="text-center py-8 animate-fade-in">
                 <div className="mb-6 flex justify-center">
                   <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center backdrop-blur-sm border-2 border-green-400/50">
-                    <Star className="w-12 h-12 text-green-400" data-testid="icon-success" />
+                    <CheckCircle2 className="w-12 h-12 text-green-400" data-testid="icon-success" />
                   </div>
                 </div>
                 <Alert className="bg-green-500/20 border-green-400/50 backdrop-blur-sm mb-6">
