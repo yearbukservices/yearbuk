@@ -1172,7 +1172,7 @@ text-white">
                     <p className="text-muted-foreground mb-4 text-white">
                       Want to become one?
                     </p>
-                    <Button onClick={handleRequestAlumni} data-testid="button-join-school-tab" className="bg-blue-700/50 backdrop-blur-lg border border-blue-500/50 shadow-2xl hover:bg-blue-700/60">
+                    <Button onClick={handleJoinSchool} data-testid="button-join-school-tab" className="bg-blue-700/50 backdrop-blur-lg border border-blue-500/50 shadow-2xl hover:bg-blue-700/60">
                       Join School
                     </Button>
                   </div>
