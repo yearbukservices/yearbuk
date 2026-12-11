@@ -21,9 +21,9 @@ type Affiliation = {
 };
 type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null };
 
-export default function SchoolAffiliations({ organizationId }: { organizationId?: string }) {
+export default function SchoolAffiliations({ organizationId, initialSection = "alumni" }: { organizationId?: string; initialSection?: Relationship }) {
   const { toast } = useToast();
-  const [section, setSection] = useState<Relationship>("alumni");
+  const [section, setSection] = useState<Relationship>(initialSection);
   const auth = () => ({ Authorization: `Bearer ${JSON.parse(localStorage.getItem("user") || "{}").id || ""}` });
   const { data, isLoading } = useQuery<{ requests: Array<{ request: AffiliationRequest; user: Person }> }>({
     queryKey: ["/api/organizations", organizationId, "affiliation-requests"],
