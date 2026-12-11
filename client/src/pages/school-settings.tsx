@@ -2278,7 +2278,7 @@ export default function SchoolSettings() {
               {codeEducationLevels.length > 1 && (
                 <div className="space-y-2">
                   <Label htmlFor="code-education-level" className="text-sm font-medium text-white">Education Section</Label>
-                  <Select value={selectedCodeEducationLevel} onValueChange={(value) => setSelectedCodeEducationLevel(value as "primary" | "secondary")}>
+                  <Select value={selectedCodeEducationLevel} onValueChange={(value) => { setSelectedCodeEducationLevel(value as "primary" | "secondary"); setGeneratedCodes([]); }}>
                     <SelectTrigger id="code-education-level" className="bg-white/10 backdrop-blur-lg border border-white/20 text-white" data-testid="select-code-education-level">
                       <SelectValue placeholder="Select section" />
                     </SelectTrigger>
