@@ -323,7 +323,7 @@ export default function InteractiveYearbookDetailPage() {
                   </div>
                   {profile.bio && <p className="mt-2 text-sm text-slate-300">{profile.bio}</p>}
                   <p className="mt-2 text-xs text-blue-200">{[profile.department, profile.programme, profile.className].filter(Boolean).join(" · ")}</p>
-                  {(profile.admissionYear || profile.graduationYear) && <p className="mt-1 text-xs text-slate-400">Timeline: {profile.admissionYear || "—"} – {profile.graduationYear || "Present"}</p>
+                  {(profile.admissionYear || profile.graduationYear) && <p className="mt-1 text-xs text-slate-400">Timeline: {profile.admissionYear || "—"} – {profile.graduationYear || "Present"}</p>}
                   {profile.achievements?.length > 0 && <p className="mt-2 text-xs text-slate-400">Achievements: {profile.achievements.join(", ")}</p>}
                 </article>
               ))}
