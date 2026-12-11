@@ -224,6 +224,26 @@ const requireAuth = async (req: any, res: any, next: any) => {
   }
 };
 
+// Organization membership is the authority for organization-level dashboard access.
+// Legacy school administrators remain supported while schoolId-based features are migrated.
+const hasSchoolManagementAccess = async (
+  user: any,
+  schoolId: string,
+  allowedRoles: string[] = ["owner", "admin", "yearbook_manager"]
+): Promise<boolean> => {
+  if (!user || !schoolId) return false;
+  if (user.userType === "super_admin" || user.role === "super_admin") return true;
+  if (user.userType === "school" && user.schoolId === schoolId) return true;
+
+  const memberships = await db.select({ role: organizationMemberships.role })
+    .from(organizationMemberships)
+    .innerJoin(schools, eq(schools.organizationId, organizationMemberships.organizationId))
+    .where(eq(schools.id, schoolId))
+    .where(eq(organizationMemberships.userId, user.id))
+    .where(eq(organizationMemberships.status, "active"));
+  return memberships.some((membership: any) => allowedRoles.includes(membership.role));
+};
+
 // Shared yearbook content authorization used by both API routes and image delivery.
 const canAccessYearbook = async (
   user: any,
@@ -233,9 +253,8 @@ const canAccessYearbook = async (
 ): Promise<boolean> => {
   if (!user) return false;
 
-  // Super admins and the owning school have unrestricted access.
-  if (user.userType === 'super_admin' || user.role === 'super_admin') return true;
-  if (user.userType === 'school' && user.schoolId === schoolId) return true;
+  // Super admins and active organization managers have unrestricted management access.
+  if (await hasSchoolManagementAccess(user, schoolId)) return true;
 
   // Beta mode and explicitly free yearbooks are available to regular Users.
   if (BETA_VERSION) return true;
@@ -1083,6 +1102,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Password reset error:", error);
       res.status(500).json({ message: "Failed to reset password" });
+    }
+  });
+
+  // Resolve a user's active organization management memberships to legacy school contexts
+  // so the existing dashboard can operate while its data tables are migrated.
+  app.get("/api/me/organization-dashboard-context", requireAuth, async (req: any, res) => {
+    try {
+      const contexts = await db.select({
+        organizationId: organizations.id,
+        organizationName: organizations.name,
+        organizationType: organizations.organizationType,
+        role: organizationMemberships.role,
+        schoolId: schools.id,
+        schoolName: schools.name,
+      })
+        .from(organizationMemberships)
+        .innerJoin(organizations, eq(organizationMemberships.organizationId, organizations.id))
+        .innerJoin(schools, eq(schools.organizationId, organizations.id))
+        .where(eq(organizationMemberships.userId, req.user.id))
+        .where(eq(organizationMemberships.status, "active"));
+
+      const manageable = contexts.filter((item: any) =>
+        ["owner", "admin", "yearbook_manager"].includes(item.role)
+      );
+      res.json({ contexts: manageable });
+    } catch (error) {
+      console.error("Error resolving organization dashboard context:", error);
+      res.status(500).json({ message: "Could not load organization dashboard access" });
     }
   });
 
@@ -2690,9 +2737,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // First try to get school directly by ID
       let school = await storage.getSchool(req.params.id);
       
-      // If not found, try to get school by admin user ID
+      // If not found, resolve an active organization manager membership.
       if (!school) {
         school = await storage.getSchoolByAdminUserId(req.params.id);
+      }
+      if (!school) {
+        const memberships = await db.select({ schoolId: schools.id })
+          .from(organizationMemberships)
+          .innerJoin(schools, eq(schools.organizationId, organizationMemberships.organizationId))
+          .where(eq(organizationMemberships.userId, req.params.id))
+          .where(eq(organizationMemberships.status, "active"));
+        const manageable = memberships[0];
+        if (manageable) school = await storage.getSchoolById(manageable.schoolId);
       }
       
       if (!school) {
@@ -2816,15 +2872,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || user.userType !== 'school') {
-        return res.status(403).json({ message: 'Only school administrators can upload banners' });
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: 'Organization administrator access required' });
       }
-      
+
       const school = await storage.getSchoolById(schoolId);
-      if (!school || school.id !== user.schoolId) {
-        if (user.userType !== 'super_admin') {
-          return res.status(403).json({ message: 'You can only upload banners for your own school' });
-        }
+      if (!school) {
+        return res.status(404).json({ message: 'Organization not found' });
       }
       
       if (!req.file) {
@@ -8302,16 +8356,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7);
       const user = await storage.getUser(userId);
       
-      if (!user || (user.userType !== 'school' && user.userType !== 'super_admin')) {
-        return res.status(403).json({ message: "School admin privileges required" });
-      }
-
-      // Verify school access
-      if (user.userType === 'school') {
-        const school = await storage.getSchoolByAdminUserId(userId);
-        if (!school || school.id !== schoolId) {
-          return res.status(403).json({ message: "Access denied for this school" });
-        }
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
+        return res.status(403).json({ message: "Organization owner/admin privileges required" });
       }
 
       // Get school's year purchases (what they paid for)
