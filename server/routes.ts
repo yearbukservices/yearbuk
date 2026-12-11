@@ -1515,13 +1515,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (!Number.isInteger(graduationYear) || graduationYear < admissionYear)) {
         return res.status(400).json({ message: "A valid graduation year is required for alumni" });
       }
-      const [organization] = await db.select().from(organizations)
+      let [organization] = await db.select().from(organizations)
         .where(eq(organizations.id, organizationId)).limit(1);
-      if (!organization || organization.approvalStatus !== "approved") {
-        return res.status(404).json({ message: "Approved organization not found" });
-      }
       const [school] = await db.select().from(schools)
         .where(eq(schools.organizationId, organizationId)).limit(1);
+
+      // A school may already be approved in the legacy schools table while its
+      // linked organization row is still pending. The school approval is the
+      // source of truth for this compatibility link; keep both records aligned.
+      if (school?.approvalStatus === "approved" && organization && organization.approvalStatus !== "approved") {
+        await db.update(organizations).set({
+          approvalStatus: "approved",
+          approvedBy: school.approvedBy || null,
+          approvedAt: school.approvedAt || new Date(),
+        }).where(eq(organizations.id, organizationId));
+        [organization] = await db.select().from(organizations)
+          .where(eq(organizations.id, organizationId)).limit(1);
+      }
+
+      if (!organization || organization.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved organization not found. The school or its linked organization may still be awaiting approval." });
+      }
       if (school && educationLevel) {
         const levels = Array.isArray(school.educationLevels) && school.educationLevels.length
           ? school.educationLevels : ["secondary"];
