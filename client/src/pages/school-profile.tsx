@@ -411,7 +411,7 @@ export default function SchoolProfile() {
                   data-testid="button-join-school"
                   className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg hover:from-blue-600 hover:to-cyan-600 border-0 whitespace-nowrap"
                 >
-                  Request Alumni Status
+                  Join School
                 </Button>
               </div>
             </div>
