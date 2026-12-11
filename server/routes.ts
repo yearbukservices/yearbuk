@@ -3546,6 +3546,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public, read-only organization profile lookup by canonical slug.
+  app.get("/api/organizations/by-slug/:slug", async (req, res) => {
+    try {
+      const slug = decodeURIComponent(req.params.slug).trim().toLowerCase();
+      const [organization] = await db.select({
+        id: organizations.id,
+        slug: organizations.slug,
+        organizationType: organizations.organizationType,
+        name: organizations.name,
+        description: organizations.description,
+        website: organizations.website,
+        country: organizations.country,
+        state: organizations.state,
+        city: organizations.city,
+        address: organizations.address,
+        yearFounded: organizations.yearFounded,
+        logo: organizations.logo,
+        coverPhoto: organizations.coverPhoto,
+      }).from(organizations)
+        .where(and(eq(organizations.slug, slug), eq(organizations.approvalStatus, "approved")))
+        .limit(1);
+      if (!organization) return res.status(404).json({ message: "Approved organization not found" });
+      return res.json(organization);
+    } catch (error) {
+      console.error("Error fetching public organization profile:", error);
+      return res.status(500).json({ message: "Failed to get organization profile" });
+    }
+  });
+
   app.get("/api/schools/by-username/:username", async (req, res) => {
     try {
       const username = decodeURIComponent(req.params.username).trim().toLowerCase();
