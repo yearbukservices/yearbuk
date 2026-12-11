@@ -13,7 +13,7 @@ interface OrganizationProfile {
 }
 function assetUrl(value: string | null | undefined) {
   if (!value) return "";
-  if (/^https?:\\/\\//i.test(value)) return value;
+  if (value.startsWith("http://") || value.startsWith("https://")) return value;
   return value.startsWith("/") ? value : "/" + value;
 }
 export default function PublicOrganizationProfile({ organization }: { organization: OrganizationProfile }) {
