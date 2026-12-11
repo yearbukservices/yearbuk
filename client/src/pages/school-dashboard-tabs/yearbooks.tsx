@@ -31,16 +31,6 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
   }, []);
 
   const currentYear = CURRENT_YEAR;
-  const enabledEducationLevels: Array<"primary" | "secondary"> =
-    Array.isArray(school?.educationLevels) && school.educationLevels.length
-      ? school.educationLevels
-      : ["secondary"];
-
-  useEffect(() => {
-    if (!enabledEducationLevels.includes(selectedEducationLevel)) {
-      setSelectedEducationLevel(enabledEducationLevels[0] || "secondary");
-    }
-  }, [school?.id, school?.educationLevels?.join(","), selectedEducationLevel]);
 
   const { data: priceConfig } = useQuery<{ schoolYearPrice: number; viewerYearPrice: number; badgeSlotPrice: number }>({
     queryKey: ["/api/config/prices"],
@@ -57,6 +47,17 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
       return res.json();
     },
   });
+
+  const enabledEducationLevels: Array<"primary" | "secondary"> =
+    Array.isArray(school?.educationLevels) && school.educationLevels.length
+      ? school.educationLevels
+      : ["secondary"];
+
+  useEffect(() => {
+    if (!enabledEducationLevels.includes(selectedEducationLevel)) {
+      setSelectedEducationLevel(enabledEducationLevels[0] || "secondary");
+    }
+  }, [school?.id, school?.educationLevels?.join(","), selectedEducationLevel]);
 
   const { data: purchasedYears = [], isLoading: isPurchaseDataLoading } = useQuery({
     queryKey: ["/api/year-purchases", school?.id],
