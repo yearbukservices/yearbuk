@@ -291,7 +291,7 @@ export default function SchoolProfile() {
                 <BookOpen className="h-6 w-6" />
                 Yearbooks
               </h2>
-              {user && user.userType === 'viewer' && (
+              {user && (user.userType === 'viewer' || user.userType === 'user') && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -382,7 +382,7 @@ export default function SchoolProfile() {
         </div>
 
         {/* Request Alumni Status Section */}
-        {user && user.userType === 'viewer' && (
+        {user && (user.userType === 'viewer' || user.userType === 'user') && (
           <div className="mt-8">
             <div className="bg-gradient-to-r from-cyan-500/20 to-purple-500/20 backdrop-blur-lg rounded-2xl p-6 border border-white/20 shadow-2xl">
               <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -448,7 +448,7 @@ export default function SchoolProfile() {
     </>
   );
 
-  if (user && user.userType === 'viewer') {
+  if (user && (user.userType === 'viewer' || user.userType === 'user')) {
     return (
       <ViewerDashboardLayout user={user}>
         {profileContent}
