@@ -7289,6 +7289,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getAllSchools()
       ]);
 
+      const analytics = {
         totalUsers: users.length,
         usersByType: {
           viewers: users.filter(u => u.userType === 'viewer').length,

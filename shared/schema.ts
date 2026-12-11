@@ -461,10 +461,10 @@ export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   itemType: text("item_type").notNull().default("yearbook"), // yearbook or school year
-  schoolId: varchar("school_id").references(() => schools.id), // Required for yearbooks, null for badge slots
-  year: integer("year"), // Required for yearbooks, null for badge slots
+  schoolId: varchar("school_id").references(() => schools.id), // School associated with the yearbook
+  year: integer("year"), // Yearbook year
   educationLevel: text("education_level").notNull().default("secondary"),
-  quantity: integer("quantity").default(1)
+  quantity: integer("quantity").default(1),
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
   orientation: text("orientation"), // 'portrait', 'landscape' - for yearbooks only
   uploadType: text("upload_type"), // 'image', 'pdf' - for yearbooks only
