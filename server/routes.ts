@@ -1240,18 +1240,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { organizationId, membershipId } = req.params;
       const nextStatus = req.body?.status;
+      const requestedRole = req.body?.role ?? "member";
       if (!["active", "rejected"].includes(nextStatus)) {
         return res.status(400).json({ message: "Membership status must be active or rejected" });
+      }
+      if (!["member", "admin", "yearbook_manager"].includes(requestedRole)) {
+        return res.status(400).json({ message: "Unsupported organization membership role" });
       }
 
       const callerMemberships = await db.select().from(organizationMemberships)
         .where(eq(organizationMemberships.userId, req.user.id));
-      const canManage = callerMemberships.some((membership: any) =>
+      const callerMembership = callerMemberships.find((membership: any) =>
         membership.organizationId === organizationId &&
         membership.status === "active" &&
         ["owner", "admin"].includes(membership.role)
       );
-      if (!canManage) return res.status(403).json({ message: "Organization administrator access required" });
+      if (!callerMembership) return res.status(403).json({ message: "Organization administrator access required" });
+      if (requestedRole !== "member" && callerMembership.role !== "owner") {
+        return res.status(403).json({ message: "Only organization owners can appoint administrators" });
+      }
 
       const [targetMembership] = await db.select().from(organizationMemberships)
         .where(eq(organizationMemberships.id, membershipId)).limit(1);
@@ -1265,6 +1272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [updatedMembership] = await db.update(organizationMemberships)
         .set({
           status: nextStatus,
+          role: nextStatus === "active" ? requestedRole : "member",
           joinedAt: nextStatus === "active" ? new Date() : null,
         })
         .where(eq(organizationMemberships.id, membershipId))
