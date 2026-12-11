@@ -3461,7 +3461,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Authenticated viewers can browse the public alumni directory for an approved school.
+  // Authenticated viewers can browse alumni only for schools where they have
+  // an active, school-approved (verified) affiliation.
   // Only public profile fields are returned; private contact details are never exposed.
   app.get("/api/schools/:schoolId/alumni", requireAuth, async (req: any, res) => {
     try {
@@ -3474,6 +3475,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Approved school not found" });
       }
       if (!school.organizationId) return res.json({ alumni: [] });
+
+      const [viewerAffiliation] = await db.select({ id: organizationAffiliations.id })
+        .from(organizationAffiliations)
+        .where(and(
+          eq(organizationAffiliations.userId, req.user.id),
+          eq(organizationAffiliations.organizationId, school.organizationId),
+          eq(organizationAffiliations.status, "active"),
+        ))
+        .limit(1);
+      if (!viewerAffiliation) {
+        return res.status(403).json({ message: "An approved affiliation with this school is required to browse its alumni" });
+      }
+
       const alumni = await db.select({
         id: users.id,
         username: users.username,
