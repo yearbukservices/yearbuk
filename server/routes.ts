@@ -1910,7 +1910,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let mediaUrl = typeof req.body?.mediaUrl === "string" ? req.body.mediaUrl.trim() : "";
       let cloudinaryPublicId = typeof req.body?.cloudinaryPublicId === "string" ? req.body.cloudinaryPublicId : null;
-      const mediaType = req.body?.mediaType ?? "image";
+      const mediaType = req.file ? "image" : (req.body?.mediaType ?? "image");
       if (req.file) {
         if (!req.file.mimetype.startsWith("image/")) {
           return res.status(400).json({ message: "Interactive yearbook memories currently support image uploads" });
