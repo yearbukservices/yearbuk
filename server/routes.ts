@@ -1803,6 +1803,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const previous of result.previousStudentAffiliations) {
         const [previousOrganization] = await db.select().from(organizations)
           .where(eq(organizations.id, previous.organizationId)).limit(1);
+        await storage.createNotification({
+          userId: request.userId, type: "affiliation_moved_to_alumni",
+          title: "Your previous school record moved to Alumni",
+          message: `Your Student record at ${previousOrganization?.name || "your previous school"} has automatically moved to Alumni because your new school approved your application.`,
+          isRead: false, relatedId: previous.id,
+        });
         const managers = await db.select().from(organizationMemberships)
           .where(and(eq(organizationMemberships.organizationId, previous.organizationId),
             eq(organizationMemberships.status, "active")));
