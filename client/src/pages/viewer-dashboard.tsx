@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { SearchableSchoolSelect } from "@/components/ui/searchable-school-select";
 import AdvancedSearch from "@/components/ui/advanced-search";
 import AlumniRequestDialog from "@/components/AlumniRequestDialog";
+import UserAffiliationCenter from "./dashboard/affiliations";
 import SchoolProfile from "@/components/ui/school-profile";
 import { Eye, LogOut, Images, BookOpen, UserCheck, GraduationCap, User, Home, Award, Plus, CreditCard, Trash2, Bell, X, Library, Folder, FolderOpen, Users, Search, Mail, Phone, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, Play, Calendar, Video, Menu, Settings, ShoppingCart, Upload, FileImage, FileVideo, AlertCircle, CheckCircle, Copy } from "lucide-react";
 import PhotoGallery from "@/components/ui/photo-gallery";
@@ -3263,6 +3264,16 @@ export default function ViewerDashboard() {
             <span>Search</span>
           </button>
           <button
+            onClick={() => setActiveTab("affiliations")}
+            className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
+              activeTab === "affiliations" ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg" : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+            }`}
+            data-testid="tab-affiliations-desktop"
+          >
+            <Users className="h-5 w-5" />
+            <span>Affiliations</span>
+          </button>
+          <button
             onClick={() => setActiveTab("library")}
             className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
               activeTab === "library" 
@@ -3341,6 +3352,14 @@ export default function ViewerDashboard() {
             <span className="text-xs">Search</span>
           </button>
           <button
+            onClick={() => setActiveTab("affiliations")}
+            className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${activeTab === "affiliations" ? "bg-white/15 border border-white/20 text-white shadow-lg" : "border border-transparent text-blue-200 hover:bg-white/5"}`}
+            data-testid="tab-affiliations-mobile"
+          >
+            <Users className={`h-6 w-6 mb-1 ${activeTab === "affiliations" ? "text-white" : ""}`} />
+            <span className="text-xs">Affiliations</span>
+          </button>
+          <button
             onClick={() => setActiveTab("library")}
             className={`min-w-0 flex-1 flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
               activeTab === "library" 
@@ -3395,6 +3414,7 @@ export default function ViewerDashboard() {
         {/* Tab Content */}
         {activeTab === "home" ? renderHomeTab() : 
          activeTab === "search" ? renderSearchTab() :
+         activeTab === "affiliations" ? <UserAffiliationCenter /> :
          activeTab === "library" ? renderLibraryTab() : 
          activeTab === "alumni" ? renderAlumniTab() :
          activeTab === "memory-upload" ? renderMemoryUploadTab() :
