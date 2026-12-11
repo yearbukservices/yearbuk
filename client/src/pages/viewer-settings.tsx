@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, User, CreditCard, Bell, Shield, Menu, Eye, EyeOff, Edit, Check, X, Settings, ShoppingCart, LogOut, MenuIcon, Home, Key, RefreshCw, Receipt, Camera, Phone, AlertTriangle, Trash2, UserX } from "lucide-react";
+import { ArrowLeft, User, CreditCard, Bell, Shield, Menu, Eye, EyeOff, Edit, Check, X, Settings, ShoppingCart, LogOut, MenuIcon, Home, Key, RefreshCw, Receipt, Camera, AlertTriangle, Trash2, UserX } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -142,7 +142,6 @@ export default function ViewerSettings() {
     newPassword: "",
     confirmPassword: ""
   });
-  const [showPhoneToAlumni, setShowPhoneToAlumni] = useState(true);
   const [isTwoFactorEnabled, setIsTwoFactorEnabled] = useState(false);
   const [showTwoFactorConfirmDialog, setShowTwoFactorConfirmDialog] = useState(false);
   const [showTwoFactorDialog, setShowTwoFactorDialog] = useState(false);
@@ -394,7 +393,6 @@ export default function ViewerSettings() {
         fullName: updatedUser.fullName || "",
         phoneNumber: updatedUser.phoneNumber || ""
       }));
-      setShowPhoneToAlumni(updatedUser.showPhoneToAlumni !== false);
        setIsTwoFactorEnabled(updatedUser.twoFactorEnabled === true);
       
       toast({
@@ -535,10 +533,7 @@ export default function ViewerSettings() {
     }));
   };
 
-  const privacyMutation = useMutation({
-    mutationFn: async (showPhone: boolean) => {
-      if (!user) throw new Error("No user found");
-      const response = await apiRequest("PATCH", `/api/users/${user.id}`, {
+response = await apiRequest("PATCH", `/api/users/${user.id}`, {
         showPhoneToAlumni: showPhone,
       });
       return response.json();
@@ -815,9 +810,9 @@ export default function ViewerSettings() {
             <div className="grid gap-2">
               <Label data-testid="label-account-status" className="text-sm font-medium text-white">Account Type / Status</Label>
               <div className="min-h-10 sm:min-h-11 flex flex-col justify-center rounded-md border border-white/20 bg-white/5 px-3 py-2">
-                <span className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${accountStatus === "Verified Alumni" ? "border-green-400/30 bg-green-500/20 text-green-200" : "border-blue-400/30 bg-blue-500/20 text-blue-200"}`}>{accountStatus}</span>
+                <span className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${"border-blue-400/30 bg-blue-500/20 text-blue-200"}`}>{accountStatus}</span>
               </div>
-              <p className="text-xs text-white/60">Managed by Yearbuk verification.</p>
+              <p className="text-xs text-white/60">Your account type is based on your account settings.</p>
             </div>
           </div>
         </CardContent>
@@ -853,7 +848,7 @@ export default function ViewerSettings() {
             Profile Photo
           </CardTitle>
           <p className="text-sm text-white/70 mt-1">
-            Choose from preset avatars or use your yearbook photo (verified alumni only)
+            Choose from preset avatars to personalize your profile photo
           </p>
         </CardHeader>
         <CardContent className="p-4 sm:p-6 pt-0">
@@ -1119,29 +1114,7 @@ export default function ViewerSettings() {
             <p className="text-sm text-white/70 mt-2">Control how your personal information is shared across Yearbuk.</p>
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
-            <div className="rounded-lg border border-white/15 bg-white/5 p-4 sm:p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                  <Phone className="mt-0.5 h-5 w-5 flex-shrink-0 text-blue-300" />
-                  <div className="min-w-0">
-                    <h3 className="font-medium text-white">Alumni Information</h3>
-                    <p className="mt-1 text-sm font-medium text-white/90">Phone number visibility</p>
-                    <p className="mt-1 text-sm text-white/60">Choose whether your phone number is shown to verified alumni in school alumni lists.</p>
-                    <p className="mt-2 text-xs text-white/50">{showPhoneToAlumni ? "Visible to verified alumni" : "Hidden from verified alumni"}</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={showPhoneToAlumni}
-                  onCheckedChange={(checked) => privacyMutation.mutate(checked)}
-                  disabled={privacyMutation.isPending || !user.phoneNumber}
-                  aria-label="Show my phone number to verified alumni"
-                  data-testid="switch-phone-visibility"
-                  className="self-end sm:self-center data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-white/20"
-                />
-              </div>
-              {!user.phoneNumber && (
-                <p className="mt-4 border-t border-white/10 pt-3 text-xs text-white/50">Add a phone number in Account Information before changing its visibility.</p>
-              )}
+            <p className="text-sm text-white/60">Your profile and contact details are private unless you choose to share them.</p>
             </div>
           </CardContent>
         </Card>
