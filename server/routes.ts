@@ -1543,6 +1543,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (group.visibility === "private") {
         return res.status(403).json({ message: "This group is private and requires an invitation" });
       }
+      if (group.isOfficial && group.organizationId) {
+        const [organizationMembership] = await db.select().from(organizationMemberships)
+          .where(and(
+            eq(organizationMemberships.organizationId, group.organizationId),
+            eq(organizationMemberships.userId, req.user.id),
+            eq(organizationMemberships.status, "active")
+          )).limit(1);
+        if (!organizationMembership) {
+          return res.status(403).json({ message: "You must be an active member of this organization before requesting its official group" });
+        }
+      }
 
       const [membership] = await db.insert(communityGroupMemberships).values({
         groupId,
@@ -1658,13 +1669,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
           targetMembership.status !== "pending" || targetMembership.role !== "member") {
         return res.status(404).json({ message: "Pending group membership request not found" });
       }
+      const [group] = await db.select().from(communityGroups)
+        .where(eq(communityGroups.id, groupId)).limit(1);
+      if (nextStatus === "active" && group?.isOfficial && group.organizationId) {
+        const [organizationMembership] = await db.select().from(organizationMemberships)
+          .where(and(
+            eq(organizationMemberships.organizationId, group.organizationId),
+            eq(organizationMemberships.userId, targetMembership.userId),
+            eq(organizationMemberships.status, "active")
+          )).limit(1);
+        if (!organizationMembership) {
+          return res.status(403).json({ message: "Only active organization members can join an official group" });
+        }
+      }
 
       const [updatedMembership] = await db.update(communityGroupMemberships)
         .set({
           status: nextStatus,
           role: nextStatus === "active" ? requestedRole : "member",
           joinedAt: nextStatus === "active" ? new Date() : null,
-          verificationStatus: nextStatus === "active" ? "pending" : "unverified",
+          verificationStatus: nextStatus === "active"
+            ? (group?.isOfficial ? "verified" : "pending")
+            : "unverified",
         })
         .where(eq(communityGroupMemberships.id, membershipId))
         .returning();
