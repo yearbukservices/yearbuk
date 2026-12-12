@@ -380,8 +380,8 @@ export default function MemoryUploadPage() {
 
       toast({
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Upload Successful",
-        description: "Your memory has been uploaded and is pending approval!",
+        title: "Submission Sent",
+        description: "Your memory has been sent to the school and is awaiting approval.",
       });
 
       // Reset form
@@ -451,8 +451,8 @@ export default function MemoryUploadPage() {
       if (successful.length > 0) {
         toast({
           className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-          title: "Upload Successful",
-          description: `${successful.length} memories uploaded successfully and are pending approval!`,
+          title: "Submissions Sent",
+          description: `${successful.length} memories have been sent to the school and are awaiting approval.`,
         });
       }
 
