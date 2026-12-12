@@ -238,7 +238,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                          Price: <span className="font-semibold">{year.priceExplicitlySet ? formatPrice(convertPrice(year.price)) : 'Not set'}</span>
                          {year.isFree && <span className="ml-1 text-green-400">(free)</span>}
                        </div>
-                       <div className="text-sm text-blue-200">
+                       <div className="text-[10px] sm:text-sm text-blue-200">
                          Number of pages: <span className="font-semibold">{year.pageCount}</span>
                        </div>
                      </>
@@ -261,10 +261,10 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                         size="sm" 
                         variant="outline" 
                         onClick={() => handleManageYear(year.year, year.yearbookId)}
-                        className="flex-1 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white"
+                        className="h-7 sm:h-9 px-1 sm:px-3 text-[10px] sm:text-sm flex-1 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white"
                         data-testid={`button-manage-year-${year.year}`}
                       >
-                        <Settings className="h-4 w-4 mr-1 text-white" />
+                        <Settings className="h-3 w-3 sm:h-4 sm:w-4 mr-0.5 sm:mr-1 text-white" />
                         Manage
                       </Button>
                     ) : (
@@ -275,11 +275,11 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                         <Button size="sm" 
                         variant="outline"
                         onClick={() => handleBuyYear(year.year)}
-                        className={`flex-1 text-white transition-colors hover:text-white ${BETA_VERSION ? 'border-purple-400 bg-purple-600/20 hover:bg-purple-600/30' : 'border-green-400 bg-green-600/20 hover:bg-green-600/30'}`}
+                        className={`h-7 sm:h-9 px-1 sm:px-3 text-[10px] sm:text-sm flex-1 text-white transition-colors hover:text-white ${BETA_VERSION ? 'border-purple-400 bg-purple-600/20 hover:bg-purple-600/30' : 'border-green-400 bg-green-600/20 hover:bg-green-600/30'}`}
                         data-testid={`button-buy-year-${year.year}`}
                       >
                         {BETA_VERSION ? (
-                          <><Lock className="h-4 w-4 mr-1" />Unlock</>
+                          <><Lock className="h-3 w-3 sm:h-4 sm:w-4 mr-0.5 sm:mr-1" />Unlock</>
                         ) : (
                           <><ShoppingCart className="h-4 w-4 mr-1" />Buy {formatPrice(convertPrice(year.price))}</>
                         )}
@@ -294,11 +294,11 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
             <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-col sm:gap-3">
               {filteredYears.map((year: any) => year && (
                 <div key={`year-${year.year}`} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 p-2 sm:p-4 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10 transition-colors min-w-0">
-                  <div className="flex items-center space-x-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 min-w-0">
                     <div className="flex-shrink-0">
                       <span className="text-sm sm:text-xl font-bold text-white">{year.year}</span>
                     </div>
-                    <div className="flex items-center space-x-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
                       <span className={`px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-xs rounded-full font-medium w-fit ${
                         year.status === "Published"
                            ? "bg-green-100 text-green-800"
@@ -310,7 +310,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                       </span>
                       {year.purchased && (
                          <>
-                           <span className="text-sm text-blue-200">
+                           <span className="text-[10px] sm:text-sm text-blue-200">
                              {year.priceExplicitlySet ? formatPrice(convertPrice(year.price)) : 'Not set'}
                              {year.isFree && <span className="ml-1 text-green-400">(free)</span>}
                            </span>
