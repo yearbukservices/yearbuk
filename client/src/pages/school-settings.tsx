@@ -2842,7 +2842,7 @@ export default function SchoolSettings() {
               <Button 
                 variant="ghost" 
                 size="sm" 
-                onClick={() => setShowNotifications(!showNotifications)}
+                onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
                 className="relative text-white hover:bg-white/20"
                 data-testid="button-notifications"
               >
@@ -2860,7 +2860,7 @@ export default function SchoolSettings() {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => setShowHamburgerMenu(!showHamburgerMenu)}
+                onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
                 className="text-white hover:bg-white/20 w-8 h-8 sm:w-10 sm:h-10"
                 data-testid="button-hamburger-menu"
               >
