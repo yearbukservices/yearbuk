@@ -184,8 +184,8 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-white">
             <span>Available Years</span>
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-blue-200">{filteredYears.length} years available</span>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 min-w-0">
+              <span className="text-[10px] sm:text-sm text-blue-200">{filteredYears.length} years available</span>
               <div className="flex items-center bg-white/10 backdrop-blur-lg border border-white/20 rounded-lg p-1">
                 <button
                   onClick={() => setYearViewMode('grid')}
@@ -210,18 +210,18 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
         <CardContent>
           {isPurchaseDataLoading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="flex items-center space-x-3">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
                 <Loader2 className="h-6 w-6 animate-spin text-white" />
                 <span className="text-white">Loading purchase status...</span>
               </div>
             </div>
           ) : yearViewMode === 'grid' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
               {filteredYears.map((year: any) => year && (
-                <div key={`year-${year.year}`} className="bg-white/5 backdrop-blur border border-white/20 rounded-lg p-4 space-y-3">
+                <div key={`year-${year.year}`} className="bg-white/5 backdrop-blur border border-white/20 rounded-lg p-2 sm:p-4 space-y-2 sm:space-y-3 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold text-white">{year.year}</h3>
-                    <span className={`px-2 py-1 text-xs rounded-full ${
+                    <h3 className="text-sm sm:text-lg font-semibold text-white">{year.year}</h3>
+                    <span className={`px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-xs rounded-full whitespace-nowrap ${
                       year.status === "Published"
                          ? "bg-green-100 text-green-800"
                          : year.status === "Not Published"
@@ -234,7 +234,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
 
                   {year.purchased && (
                      <>
-                       <div className="text-sm text-blue-200">
+                       <div className="text-[10px] sm:text-sm text-blue-200">
                          Price: <span className="font-semibold">{year.priceExplicitlySet ? formatPrice(convertPrice(year.price)) : 'Not set'}</span>
                          {year.isFree && <span className="ml-1 text-green-400">(free)</span>}
                        </div>
@@ -291,15 +291,15 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
               ))}
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-col sm:gap-3">
               {filteredYears.map((year: any) => year && (
-                <div key={`year-${year.year}`} className="flex items-center justify-between p-4 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10 transition-colors">
+                <div key={`year-${year.year}`} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 p-2 sm:p-4 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10 transition-colors min-w-0">
                   <div className="flex items-center space-x-4">
                     <div className="flex-shrink-0">
-                      <span className="text-xl font-bold text-white">{year.year}</span>
+                      <span className="text-sm sm:text-xl font-bold text-white">{year.year}</span>
                     </div>
                     <div className="flex items-center space-x-3">
-                      <span className={`px-2 py-1 text-xs rounded-full font-medium ${
+                      <span className={`px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-xs rounded-full font-medium w-fit ${
                         year.status === "Published"
                            ? "bg-green-100 text-green-800"
                            : year.status === "Not Published"
@@ -314,14 +314,14 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                              {year.priceExplicitlySet ? formatPrice(convertPrice(year.price)) : 'Not set'}
                              {year.isFree && <span className="ml-1 text-green-400">(free)</span>}
                            </span>
-                           <span className="text-sm text-blue-200">
+                           <span className="text-[10px] sm:text-sm text-blue-200">
                              Number of pages: <span className="font-semibold">{year.pageCount}</span>
                            </span>
                          </>
                        )}
                     </div>
                   </div>
-                  <div className="flex-shrink-0 ">
+                  <div className="flex-shrink-0 w-full sm:w-auto">
                     {isPurchaseDataLoading ? (
                       <Button 
                         className="flex-1 text-white border-gray-400 bg-gray-600/20"
