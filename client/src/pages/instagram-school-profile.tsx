@@ -77,7 +77,7 @@ interface Yearbook {
 
 interface InstagramSchoolProfileProps {
   schoolUsername: string;
-  initialTab?: "memories" | "yearbooks" | "alumni" | "profile";
+  initialTab?: "memories" | "yearbooks" | "alumni" | "connections" | "profile";
   inDashboard?: boolean;
   onBack?: () => void;
   showBackButton?: boolean;
@@ -94,7 +94,7 @@ export default function InstagramSchoolProfile({
 }: InstagramSchoolProfileProps) {
   const { user } = useAuth();
   const [location, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState(initialTab === "alumni" ? "memories" : initialTab);
+  const [activeTab, setActiveTab] = useState(initialTab === "alumni" ? "connections" : initialTab);
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [loginRedirectContext, setLoginRedirectContext] = useState<{ intent: string; schoolId?: string } | undefined>();
   const [selectedMemoryIndex, setSelectedMemoryIndex] = useState<number | null>(null);
@@ -127,6 +127,16 @@ export default function InstagramSchoolProfile({
     queryKey: ["/api/schools", profileData?.school.id, "stats"],
     enabled: !!profileData?.school.id,
   });
+
+  // Read approved school connections from the canonical School Affiliation System.
+  const { data: myAffiliations = [] } = useQuery<{ affiliations: Array<{ affiliation: { id: string; organizationId: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { id: string; name: string } }> }>({
+    queryKey: ["/api/me/affiliations"],
+    enabled: !!user && activeTab === "connections",
+  });
+
+  const verifiedSchoolConnections = myAffiliations.filter(({ affiliation }) =>
+    affiliation.status === "active" && affiliation.organizationId === profileData?.school.organizationId
+  );
 
   // Fetch all memories for memories tab
   const { data: allMemories = [], isLoading: memoriesLoading } = useQuery<Memory[]>({
@@ -606,7 +616,44 @@ text-white">
               <BookOpen className="h-4 w-4 mr-2" />
               Yearbooks
             </TabsTrigger>
+            <TabsTrigger value="connections" data-testid="tab-connections">
+              <Users className="h-4 w-4 mr-2" />
+              Connections
+            </TabsTrigger>
           </TabsList>
+
+          {/* Connections uses only approved student/alumni affiliations, never legacy alumni verification. */}
+          <TabsContent value="connections" className="mt-6">
+            {!user ? (
+              <Card className="p-8 text-center bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+                <Users className="h-10 w-10 mx-auto mb-3 text-white/70" />
+                <p className="text-white/80">Log in to view your verified connections to {school.name}.</p>
+              </Card>
+            ) : verifiedSchoolConnections.length === 0 ? (
+              <Card className="p-8 text-center bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+                <Users className="h-10 w-10 mx-auto mb-3 text-white/70" />
+                <p className="text-white/80">You do not have any verified connections to {school.name}.</p>
+              </Card>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {verifiedSchoolConnections.map(({ affiliation, organization }) => {
+                  const endYear = affiliation.relationshipType === "student" ? affiliation.expectedGraduationYear : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
+                  return (
+                    <Card key={affiliation.id} className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+                      <CardContent className="p-5 flex items-start gap-3">
+                        <UserCheck className="h-5 w-5 mt-1 text-emerald-300" />
+                        <div>
+                          <p className="font-semibold">{organization.name}</p>
+                          <p className="text-sm text-white/75 capitalize">Verified {affiliation.relationshipType} connection</p>
+                          <p className="text-xs text-white/60 mt-1">{affiliation.educationLevel === "primary" ? "Primary" : "Secondary"} · {affiliation.admissionYear ?? "—"} – {endYear ?? (affiliation.relationshipType === "alumni" && affiliation.didNotGraduate ? "Did not graduate" : "—")}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </TabsContent>
 
           {/* Memories Tab */}
           <TabsContent value="memories" className="mt-6">
