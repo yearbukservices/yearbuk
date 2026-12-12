@@ -129,12 +129,12 @@ export default function InstagramSchoolProfile({
   });
 
   // Read approved school connections from the canonical School Affiliation System.
-  const { data: myAffiliations = [] } = useQuery<{ affiliations: Array<{ affiliation: { id: string; organizationId: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { id: string; name: string } }> }>({
+  const { data: affiliationData } = useQuery<{ affiliations: Array<{ affiliation: { id: string; organizationId: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { id: string; name: string } }> }>({
     queryKey: ["/api/me/affiliations"],
     enabled: !!user && activeTab === "connections",
   });
 
-  const verifiedSchoolConnections = myAffiliations.filter(({ affiliation }) =>
+  const verifiedSchoolConnections = (affiliationData?.affiliations ?? []).filter(({ affiliation }) =>
     affiliation.status === "active" && affiliation.organizationId === profileData?.school.organizationId
   );
 
