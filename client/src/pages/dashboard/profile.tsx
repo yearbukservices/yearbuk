@@ -296,9 +296,9 @@ export default function ProfilePage() {
         <div className="text-center mb-6 sm:mb-8 space-y-3 sm:space-y-4">
           {/* Profile Picture */}
           <div className="flex justify-center">
-            <Avatar className="h-16 w-16 sm:h-20 sm:w-20">
+            <Avatar className="h-20 w-20 sm:h-24 sm:w-24">
               <AvatarImage src={user.profileImage || undefined} />
-              <AvatarFallback className="text-lg sm:text-xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
+              <AvatarFallback className="text-xl sm:text-2xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
                 {getInitials(user.fullName || user.email)}
               </AvatarFallback>
             </Avatar>
@@ -306,8 +306,8 @@ export default function ProfilePage() {
 
           {/* Name & Username */}
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white mb-1">{user.fullName}</h1>
-            <p className="text-sm text-cyan-300">@{user.username}</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1">{user.fullName}</h1>
+            <p className="text-base text-cyan-300">@{user.username}</p>
           </div>
 
           {/* Stats Row */}
