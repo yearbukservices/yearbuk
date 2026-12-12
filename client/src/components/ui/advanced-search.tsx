@@ -34,7 +34,8 @@ interface SearchUser {
 
 type ResultItem =
   | { kind: "school"; school: School }
-  | { kind: "user"; user: SearchUser };
+  | { kind: "user"; user: SearchUser }
+  | { kind: "organization"; organization: { id: string; slug: string; name: string; organizationType: string; logo: string | null } };
 
 interface AdvancedSearchProps {
   schools: School[];
@@ -43,12 +44,15 @@ interface AdvancedSearchProps {
   onSchoolSelect?: (schoolId: string) => void;
   selectedSchool?: string;
   isAuthenticated?: boolean;
+  organizationMode?: boolean;
+  onOrganizationClick?: (organization: { id: string; slug: string; name: string }) => void;
 }
 
-export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, onSchoolSelect, selectedSchool, isAuthenticated }: AdvancedSearchProps) {
+export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, onSchoolSelect, selectedSchool, isAuthenticated, organizationMode = false, onOrganizationClick }: AdvancedSearchProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
   const [userResults, setUserResults] = useState<SearchUser[]>([]);
+  const [organizationResults, setOrganizationResults] = useState<Array<{ id: string; slug: string; name: string; organizationType: string; logo: string | null }>>([]);
   const { data: recentSearches = [] } = useQuery<RecentSearch[]>({
     queryKey: ["/api/search/recent"],
     enabled: !!isAuthenticated,
@@ -87,6 +91,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
     const normalizedSearchTerm = searchTerm.trim().toLowerCase();
     if (normalizedSearchTerm.length < MIN_SEARCH_LENGTH) {
       setUserResults([]);
+      setOrganizationResults([]);
       return;
     }
     debounceRef.current = setTimeout(async () => {
@@ -96,31 +101,37 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
           const data: SearchUser[] = await res.json();
           setUserResults(data.filter(u => u.userType === "viewer" || u.userType === "user"));
         }
+        if (organizationMode) {
+          const sessionUser = JSON.parse(localStorage.getItem("user") || "{}");
+          const organizationResponse = await fetch(`/api/organizations/search?q=${encodeURIComponent(normalizedSearchTerm)}`, { headers: { Authorization: `Bearer ${sessionUser.id || ""}` } });
+          if (organizationResponse.ok) setOrganizationResults(await organizationResponse.json());
+          else setOrganizationResults([]);
+        }
       } catch {}
     }, 300);
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [searchTerm]);
+  }, [searchTerm, organizationMode]);
 
   const filteredSchools = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    if (term.length < MIN_SEARCH_LENGTH) return [];
+    if (organizationMode || term.length < MIN_SEARCH_LENGTH) return [];
     return schools.filter(s =>
       startsWithSearchTerm(s.name, term) ||
       startsWithSearchTerm(s.username, term) ||
       startsWithSearchTerm(s.city, term) ||
       startsWithSearchTerm(s.state, term)
     ).slice(0, 6);
-  }, [schools, searchTerm]);
+  }, [schools, searchTerm, organizationMode]);
 
   const results = useMemo((): ResultItem[] => {
-    const items: ResultItem[] = filteredSchools.map(s => ({ kind: "school", school: s }));
+    const items: ResultItem[] = organizationMode ? organizationResults.map(organization => ({ kind: "organization", organization })) : filteredSchools.map(s => ({ kind: "school", school: s }));
     for (const u of userResults) {
       if (!filteredSchools.some(s => s.username === u.username)) {
         items.push({ kind: "user", user: u });
       }
     }
     return items.slice(0, 8);
-  }, [filteredSchools, userResults]);
+  }, [filteredSchools, userResults, organizationMode, organizationResults]);
 
   const saveAndOpenRecentSearch = async (recentSearch: RecentSearch, openSearch: () => void) => {
     try {
@@ -155,6 +166,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
     setSearchTerm("");
     setIsExpanded(false);
     setUserResults([]);
+    setOrganizationResults([]);
   };
 
   return (
@@ -218,7 +230,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
           {isExpanded && (
             <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
               <CardContent className="p-0">
-                {searchTerm.trim().length === 0 && !!isAuthenticated ? (
+                {searchTerm.trim().length === 0 && !!isAuthenticated && !organizationMode ? (
                   <div>
                     <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
                       <div className="flex items-center gap-2 text-sm font-semibold text-white">
@@ -276,6 +288,10 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                   <div>
                     {results.map((item, index) => {
                       const isLast = index === results.length - 1;
+                      if (item.kind === "organization") {
+                        const organization = item.organization;
+                        return <button key={`organization-${organization.id}`} type="button" onClick={() => onOrganizationClick?.({ id: organization.id, slug: organization.slug, name: organization.name })} className={`w-full p-4 text-left hover:bg-white/10 transition-colors flex items-center gap-3 ${!isLast ? "border-b border-white/10" : ""}`}><div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-xl border border-white/20 bg-white/10 flex items-center justify-center">{organization.logo ? <img src={normalizeImageUrl(organization.logo)} alt="" className="h-full w-full object-cover" /> : <span className="font-bold text-white">{organization.name.charAt(0)}</span>}</div><div className="min-w-0 flex-1"><p className="truncate font-medium text-white">{organization.name}</p><p className="truncate text-xs text-white/50">{organization.organizationType.replace(/_/g, " ")}</p></div><span className="rounded-full border border-blue-400/30 bg-blue-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-blue-200">Organization</span></button>;
+                      }
                       if (item.kind === "school") {
                         const s = item.school;
                         return (
