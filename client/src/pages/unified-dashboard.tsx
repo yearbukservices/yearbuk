@@ -30,8 +30,21 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const { user } = useAuth();
   const [selectedOrganizationId, setSelectedOrganizationId] = useState(() => localStorage.getItem("activeOrganizationId") || "");
   const { data: organizationDashboardData, isLoading: organizationDashboardLoading } = useQuery<{ contexts: Array<{ organizationId: string; organizationName: string; organizationType: string; role: string; schoolId: string; schoolName: string }> }>({
-    queryKey: ["/api/me/organization-dashboard-context"],
+    // Organisation membership is account-specific. Never reuse the previous
+    // signed-in account's organisation context after an account switch.
+    queryKey: ["/api/me/organization-dashboard-context", user?.id],
     enabled: !!user && user.userType !== "super_admin",
+    queryFn: async () => {
+      if (!user?.id) return { contexts: [] };
+      const headers: Record<string, string> = { Authorization: `Bearer ${user.id}` };
+      if (user.authVersion !== undefined) headers["X-Auth-Version"] = String(user.authVersion);
+      const response = await fetch("/api/me/organization-dashboard-context", {
+        credentials: "include",
+        headers,
+      });
+      if (!response.ok) throw new Error("Could not load organisation dashboard context");
+      return response.json();
+    },
   });
   const { data: schoolAffiliationContext } = useQuery<{ organizationId: string; schoolId: string; schoolName: string; educationLevels: Array<"primary" | "secondary"> }>({
     queryKey: ["/api/me/school-affiliation-context"],
