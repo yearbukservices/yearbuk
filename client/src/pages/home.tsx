@@ -12,7 +12,22 @@ export default function HomePage() {
   const [, setLocation] = useLocation();
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [privacyPolicyOpen, setPrivacyPolicyOpen] = useState(false);
-  const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);\n  const [activeFeature, setActiveFeature] = useState(0);\n\n  const features = [\n    { icon: BookOpen, title: "Digital Yearbooks", description: "Beautiful, interactive school memories, all in one place." },\n    { icon: Users, title: "Alumni Network", description: "Reconnect and stay connected with classmates worldwide." },\n    { icon: Camera, title: "Memory Discovery", description: "Explore, share, and upload moments from school life." },\n    { icon: Shield, title: "Safe & Secure", description: "A protected space for your school community and its memories." },\n  ];\n\n  useEffect(() => {\n    const interval = window.setInterval(() => {\n      setActiveFeature((current) => (current + 1) % features.length);\n    }, 4500);\n    return () => window.clearInterval(interval);\n  }, []);
+  const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);
+  const [activeFeature, setActiveFeature] = useState(0);
+
+  const features = [
+    { icon: BookOpen, title: "Digital Yearbooks", description: "Beautiful, interactive school memories, all in one place." },
+    { icon: Users, title: "Alumni Network", description: "Reconnect and stay connected with classmates worldwide." },
+    { icon: Camera, title: "Memory Discovery", description: "Explore, share, and upload moments from school life." },
+    { icon: Shield, title: "Safe & Secure", description: "A protected space for your school community and its memories." },
+  ];
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setActiveFeature((current) => (current + 1) % features.length);
+    }, 4500);
+    return () => window.clearInterval(interval);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex flex-col relative overflow-hidden">
