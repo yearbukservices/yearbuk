@@ -2834,7 +2834,6 @@ export default function SchoolSettings() {
           <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
             <span className="text-xs sm:text-sm font-medium text-white truncate max-w-24 sm:max-w-none" data-testid="text-user-name">
               <span className="hidden sm:inline">{school?.name || user.fullName || user.username}</span>
-              <span className="sm:hidden">{(school?.name || user.fullName || user.username)?.split(" ")[0]}</span>
             </span>
             
             {/* Notification Bell */}
