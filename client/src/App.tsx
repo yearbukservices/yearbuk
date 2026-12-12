@@ -196,6 +196,11 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
+      <Route path="/org-settings">
+        <RootRedirect>
+          <UnifiedDashboard />
+        </RootRedirect>
+      </Route>
       <Route path="/settings">
         <RootRedirect>
           <UnifiedDashboard />
@@ -238,8 +243,16 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
-      <Route path="/school-settings" component={SchoolSettings} />
-      <Route path="/viewer-settings" component={ViewerSettings} />
+      <Route path="/school-settings">
+        <RootRedirect>
+          <UnifiedDashboard />
+        </RootRedirect>
+      </Route>
+      <Route path="/viewer-settings">
+        <RootRedirect>
+          <UnifiedDashboard />
+        </RootRedirect>
+      </Route>
       <Route path="/cart" component={Cart} />
       
       {/* Dynamic School Profile Handler - Must be before NotFound */}
