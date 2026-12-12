@@ -143,7 +143,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => invite.mutate()} disabled={!invitee || invite.isPending || addDirect.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Invite and request acceptance</Button>
-          <Button variant="outline" onClick={() => addDirect.mutate()} disabled={!invitee || addDirect.isPending || invite.isPending}>{addDirect.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Add directly</Button>
+          <Button variant="outline" onClick={() => addDirect.mutate()} disabled={!invitee || addDirect.isPending || invite.isPending} className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white">{addDirect.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Add directly</Button>
         </div>
         <p className="text-xs text-white/60">Invitations require the person's response and your school's final approval. Add directly when the school has already confirmed the person's details.</p>
       </CardContent>
