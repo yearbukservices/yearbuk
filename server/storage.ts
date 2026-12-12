@@ -2448,18 +2448,66 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  // Yearbook page operations must use PostgreSQL in DatabaseStorage.
+  // Delegating these writes to MemStorage made uploaded pages disappear on
+  // restart and left createYearbookPage undefined on the production storage.
+  async createYearbookPage(page: InsertYearbookPage): Promise<YearbookPage> {
+    const [createdPage] = await db.insert(yearbookPages).values(page).returning();
+    return createdPage;
+  }
+
+  async getYearbookPageById(pageId: string): Promise<YearbookPage | undefined> {
+    const [page] = await db.select().from(yearbookPages)
+      .where(eq(yearbookPages.id, pageId)).limit(1);
+    return page;
+  }
+
+  async getPagesByBatchId(batchId: string): Promise<YearbookPage[]> {
+    return db.select().from(yearbookPages)
+      .where(eq(yearbookPages.pdfUploadBatchId, batchId))
+      .orderBy(yearbookPages.pageNumber);
+  }
+
+  async deleteYearbookPage(pageId: string): Promise<boolean> {
+    const deleted = await db.delete(yearbookPages)
+      .where(eq(yearbookPages.id, pageId))
+      .returning({ id: yearbookPages.id });
+    return deleted.length > 0;
+  }
+
+  async updateYearbookPageOrder(pageId: string, newPageNumber: number): Promise<YearbookPage | undefined> {
+    const [updatedPage] = await db.update(yearbookPages)
+      .set({ pageNumber: newPageNumber })
+      .where(eq(yearbookPages.id, pageId))
+      .returning();
+    return updatedPage;
+  }
+
+  async getNextPageNumber(yearbookId: string): Promise<number> {
+    const [result] = await db.select({
+      maxPageNumber: sql<number>`coalesce(max(${yearbookPages.pageNumber}), 0)`
+    }).from(yearbookPages)
+      .where(and(
+        eq(yearbookPages.yearbookId, yearbookId),
+        eq(yearbookPages.pageType, "content")
+      ));
+    return Number(result?.maxPageNumber || 0) + 1;
+  }
+
   async getYearbookPages(yearbookId: string): Promise<YearbookPage[]> {
-    // Query database first for pages stored in database
-    const result = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbookId));
-    if (result.length > 0) {
-      return result.sort((a, b) => a.pageNumber - b.pageNumber);
-    }
-    // Fallback to memory storage for pages created in memory
+    const result = await db.select().from(yearbookPages)
+      .where(eq(yearbookPages.yearbookId, yearbookId))
+      .orderBy(yearbookPages.pageNumber);
+    if (result.length > 0) return result;
     return this.memStorage.getYearbookPages(yearbookId);
   }
 
   async updateYearbookPage(id: string, updates: Partial<YearbookPage>): Promise<YearbookPage | undefined> {
-    return this.memStorage.updateYearbookPage(id, updates);
+    const [updatedPage] = await db.update(yearbookPages)
+      .set(updates)
+      .where(eq(yearbookPages.id, id))
+      .returning();
+    return updatedPage || this.memStorage.updateYearbookPage(id, updates);
   }
 
   // Notifications are stored in PostgreSQL so they survive server restarts and page refreshes.
