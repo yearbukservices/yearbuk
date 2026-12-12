@@ -574,11 +574,18 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {/* Desktop Left Sidebar Navigation */}
       <nav className="hidden lg:flex fixed left-0 top-20 bottom-0 w-64 bg-white/10 backdrop-blur-lg border-r border-white/20 shadow-2xl z-20 flex-col py-6 px-4">
         <div className="flex flex-col gap-3">
-          {organizationMode ? (
-            <button onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }} className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"}`} data-testid="tab-search-desktop"><Search className="h-5 w-5" /><span>Search</span></button>
-          ) : userType === "school" ? (
+          {userType === "school" ? (
             <>
-              <button
+              {organizationMode ? (
+                <button
+                  onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
+                  className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"}`}
+                  data-testid="tab-search-desktop"
+                >
+                  <Search className="h-5 w-5" /><span>Search</span>
+                </button>
+              ) : (
+                <button
                 onClick={() => setLocation("/")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/") && location === "/"
@@ -590,6 +597,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <Home className="h-5 w-5" />
                 <span>Dashboard</span>
               </button>
+              )}
               <button
                 onClick={() => setLocation("/yearbooks")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
@@ -723,7 +731,17 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <button onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }} className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"}`} data-testid="tab-search-mobile"><Search className={`h-6 w-6 mb-1 ${location.startsWith("/search") ? "text-white" : ""}`} /><span className="text-xs">Search</span></button>
           ) : userType === "school" ? (
             <>
-              <button
+              {organizationMode ? (
+                <button
+                  onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
+                  className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"}`}
+                  data-testid="tab-search-mobile"
+                >
+                  <Search className={`h-6 w-6 mb-1 ${location.startsWith("/search") ? "text-white" : ""}`} />
+                  <span className="text-xs">Search</span>
+                </button>
+              ) : (
+                <button
                 onClick={() => setLocation("/")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
                   location === "/" ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
@@ -733,6 +751,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <Home className={`h-6 w-6 mb-1 ${location === "/" ? "text-white" : ""}`} />
                 <span className="text-xs">Dashboard</span>
               </button>
+              )}
               <button
                 onClick={() => setLocation("/yearbooks")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
