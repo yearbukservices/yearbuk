@@ -186,7 +186,7 @@ export function ViewerDashboardLayout({ children, user }: ViewerDashboardLayoutP
               variant="ghost" 
               size="sm" 
               className="relative text-white hover:bg-white/20"
-              onClick={() => setShowNotifications(!showNotifications)}
+              onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
               data-testid="button-notifications"
             >
               <Bell className="h-5 w-5" />
@@ -201,7 +201,7 @@ export function ViewerDashboardLayout({ children, user }: ViewerDashboardLayoutP
               variant="ghost" 
               size="sm" 
               className="text-white hover:bg-white/20"
-              onClick={() => setShowHamburgerMenu(!showHamburgerMenu)}
+              onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
               data-testid="button-hamburger-menu"
             >
               <Menu className="h-5 w-5" />
