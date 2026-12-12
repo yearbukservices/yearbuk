@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { MapPin, CalendarDays } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -107,6 +108,21 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
   });
 
 
+  const { data: selectedOrganizationProfile } = useQuery<{
+    id: string; slug: string; organizationType: string; name: string;
+    description: string | null; website: string | null; country: string;
+    state: string | null; city: string; address: string | null;
+    yearFounded: number | null; logo: string | null; coverPhoto: string | null;
+  }>({
+    queryKey: ["/api/organizations/by-slug", selectedOrganization?.slug],
+    enabled: organizationMode && !!selectedOrganization?.slug,
+    queryFn: async () => {
+      const response = await fetch(`/api/organizations/by-slug/${encodeURIComponent(selectedOrganization!.slug)}`);
+      if (!response.ok) throw new Error("Could not load organization profile");
+      return response.json();
+    },
+  });
+
   const { data: organizationMemories = [], isLoading: organizationMemoriesLoading } = useQuery<Memory[]>({
     queryKey: ["/api/organizations", selectedOrganization?.id, "memories"],
     enabled: organizationMode && !!selectedOrganization?.id,
@@ -200,12 +216,41 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
     );
   };
 
-  const renderOrganizationMemories = () => (
-    <section className="space-y-4 rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
-      <div className="flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-wider text-blue-200">Organization memories</p><h2 className="text-xl font-semibold">{selectedOrganization?.name}</h2></div><Button variant="outline" size="sm" onClick={handleBackToSearch} className="border-white/20 bg-white/5 text-white hover:bg-white/10">Back to Search</Button></div>
-      {organizationMemoriesLoading ? <p className="py-8 text-center text-sm text-blue-100">Loading memories…</p> : organizationMemories.length === 0 ? <p className="py-8 text-center text-sm text-slate-300">No public memories have been shared by this organization yet.</p> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{organizationMemories.map(memory => <article key={memory.id} className="overflow-hidden rounded-xl border border-white/10 bg-white/5"><div className="aspect-square bg-black/20">{memory.imageUrl && <img src={memory.imageUrl} alt={memory.title} className="h-full w-full object-cover" />}</div><div className="p-3"><p className="truncate text-sm font-medium">{memory.title}</p>{memory.year && <p className="mt-1 text-xs text-slate-400">{memory.year}</p>}</div></article>)}</div>}
-    </section>
-  );
+  const renderOrganizationMemories = () => {
+    const organizationProfile = selectedOrganizationProfile;
+    const place = [organizationProfile?.city, organizationProfile?.state, organizationProfile?.country].filter(Boolean).join(", ");
+    return (
+      <div className="max-w-5xl mx-auto px-4 mt-6 md:mt-8 relative z-10 text-white">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-6">
+          <div className="relative group">
+            <span className="flex shrink-0 overflow-hidden rounded-full h-32 w-32 md:h-40 md:w-40 relative z-10 border border-white/20 bg-white/10 items-center justify-center">
+              {organizationProfile?.logo ? <img src={organizationProfile.logo.startsWith("http") || organizationProfile.logo.startsWith("/") ? organizationProfile.logo : `/${organizationProfile.logo}`} alt={selectedOrganization?.name || "Organization"} className="h-full w-full object-cover" /> : <span className="text-3xl md:text-4xl font-semibold">{(selectedOrganization?.name || "O").charAt(0).toUpperCase()}</span>}
+            </span>
+          </div>
+          <div className="flex-1 rounded-lg p-4 md:p-6 space-y-4 relative z-10 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div><h1 className="text-2xl md:text-3xl font-bold text-white">{organizationProfile?.name || selectedOrganization?.name}</h1></div>
+              <Button variant="outline" size="sm" onClick={handleBackToSearch} className="border-white/20 bg-white/5 text-white hover:bg-white/10">Back to Search</Button>
+            </div>
+            <div className="flex gap-6">
+              <div className="text-center"><div className="text-xl md:text-2xl font-bold text-white">{organizationMemories.length}</div><div className="text-sm text-white">Memories</div></div>
+            </div>
+            <div className="flex flex-wrap gap-4 text-sm text-white">
+              {place && <div className="flex items-center gap-1"><MapPin className="h-4 w-4 text-white" /><span>{place}</span></div>}
+              {organizationProfile?.yearFounded && <div className="flex items-center gap-1"><CalendarDays className="h-4 w-4 text-white" /><span>Founded {organizationProfile.yearFounded}</span></div>}
+            </div>
+          </div>
+        </div>
+        <div className="mt-6">
+          {organizationMemoriesLoading ? <p className="py-10 text-center text-sm text-slate-300">Loading memories…</p> : organizationMemories.length === 0 ? <p className="py-10 text-center text-sm text-slate-300">No public memories have been shared by this organization yet.</p> : (
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
+              {organizationMemories.map((memory, index) => <div key={memory.id} className="aspect-square overflow-hidden rounded-md bg-white/5" data-testid={`organization-memory-${index}`}>{memory.imageUrl && <img src={memory.imageUrl} alt={memory.title} className="h-full w-full object-cover" />}</div>)}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <>
