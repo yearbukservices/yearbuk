@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, GraduationCap, BookOpen, Users, Camera, Star, Shield, Heart } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ForgotPasswordDialog } from "@/components/ForgotPasswordDialog";
 import { PrivacyPolicyDialog } from "@/components/PrivacyPolicyDialog";
 import logoImage from "@assets/tab_logo_good.png";
@@ -34,6 +34,10 @@ export default function LoginPage() {
     // Do not attach a stale account ID to a fresh login attempt.
     localStorage.removeItem("user");
     localStorage.removeItem("superAdminToken");
+    localStorage.removeItem("activeOrganizationId");
+    // A new login is a new identity boundary: discard cached data from the
+    // account that was previously active in this browser.
+    queryClient.clear();
 
     try {
       const response = await apiRequest("POST", "/api/auth/login", {
