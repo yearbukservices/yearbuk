@@ -122,6 +122,9 @@ export default function InstagramSchoolProfile({
     queryKey: ["/api/schools/profile-by-username", schoolUsername],
   });
 
+  // Match the school owner check used by the standalone school profile.
+  const isSchoolOwner = user?.userType === "school" && user?.schoolId === profileData?.school.id;
+
   // Fetch school stats
   const { data: stats } = useQuery<SchoolStats>({
     queryKey: ["/api/schools", profileData?.school.id, "stats"],
