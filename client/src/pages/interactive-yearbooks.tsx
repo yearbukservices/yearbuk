@@ -81,43 +81,43 @@ export default function InteractiveYearbooksPage() {
   const isLoading = schoolsLoading || yearbooksLoading;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:px-6">
-      <header className="rounded-2xl border border-white/15 bg-white/10 p-6 text-white shadow-xl">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-5 sm:px-5">
+      <header className="rounded-2xl border border-white/15 bg-white/10 p-5 text-white shadow-xl">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-white/10 p-3"><BookOpen className="h-7 w-7" /></div>
+          <div className="rounded-xl bg-white/10 p-2.5"><BookOpen className="h-6 w-6" /></div>
           <div>
-            <p className="text-sm font-medium uppercase tracking-wider text-blue-200">School yearbook studio</p>
-            <h1 className="text-2xl font-bold sm:text-3xl">Interactive Yearbuks</h1>
+            <p className="text-xs font-medium uppercase tracking-wider text-blue-200">School yearbook studio</p>
+            <h1 className="text-xl font-bold sm:text-2xl">Interactive Yearbuks</h1>
           </div>
         </div>
-        <p className="mt-4 max-w-3xl text-sm leading-6 text-blue-100">
+        <p className="mt-3 max-w-3xl text-sm leading-5 text-blue-100">
           Create a living digital yearbook for your school. Students and alumni can contribute profiles, events and memories, while your school manages review and publishing.
         </p>
       </header>
 
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white shadow-lg">
-          <div className="mb-4 flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-blue-200" />
-            <h2 className="text-lg font-semibold">Create an interactive Yearbuk</h2>
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
+          <div className="mb-3 flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-blue-200" />
+            <h2 className="text-base font-semibold">Create an interactive Yearbuk</h2>
           </div>
-          <p className="mb-4 text-sm text-slate-300">
+          <p className="mb-3 text-xs text-slate-300">
             Choose the school and education section. Your Yearbuk starts as a draft.
           </p>
-          <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); createYearbukMutation.mutate(); }}>
+          <form className="space-y-2.5" onSubmit={(event) => { event.preventDefault(); createYearbukMutation.mutate(); }}>
             <input
               value={yearbookTitle}
               onChange={(event) => setYearbookTitle(event.target.value)}
               required
               maxLength={160}
               placeholder="Yearbuk title"
-              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-slate-400"
             />
             <select
               value={schoolId}
               onChange={(event) => handleSchoolChange(event.target.value)}
               required
-              className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"
             >
               <option value="">Choose your school</option>
               {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
@@ -127,20 +127,20 @@ export default function InteractiveYearbooksPage() {
               onChange={(event) => setEducationLevel(event.target.value as "primary" | "secondary")}
               disabled={!selectedSchool || availableLevels.length < 2}
               required
-              className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2.5 text-sm text-white disabled:opacity-70"
+              className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-70"
             >
               {availableLevels.includes("primary") && <option value="primary">Primary</option>}
               {availableLevels.includes("secondary") && <option value="secondary">Secondary</option>}
             </select>
-            <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-slate-300">
+            <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
               Members only · Draft until your school publishes it
             </div>
             <textarea
               value={yearbookDescription}
               onChange={(event) => setYearbookDescription(event.target.value)}
-              rows={3}
+              rows={2}
               placeholder="Describe this Yearbuk"
-              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-slate-400"
             />
             <Button
               type="submit"
@@ -155,10 +155,10 @@ export default function InteractiveYearbooksPage() {
           </form>
         </div>
 
-        <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white shadow-lg">
-          <div className="mb-4 flex items-center gap-2">
-            <School className="h-5 w-5 text-blue-200" />
-            <h2 className="text-lg font-semibold">School ownership</h2>
+        <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
+          <div className="mb-3 flex items-center gap-2">
+            <School className="h-4 w-4 text-blue-200" />
+            <h2 className="text-base font-semibold">School ownership</h2>
           </div>
           <div className="space-y-3 text-sm text-slate-300">
             <p>Interactive Yearbuks are created and managed by schools, not community groups.</p>
@@ -168,24 +168,24 @@ export default function InteractiveYearbooksPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white shadow-lg">
-        <div className="mb-4 flex items-center gap-2">
-          <Layers3 className="h-5 w-5 text-blue-200" />
-          <h2 className="text-lg font-semibold">Your interactive Yearbuks</h2>
+      <section className="rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
+        <div className="mb-3 flex items-center gap-2">
+          <Layers3 className="h-4 w-4 text-blue-200" />
+          <h2 className="text-base font-semibold">Your interactive Yearbuks</h2>
         </div>
         {isLoading ? <p className="text-sm text-slate-300">Loading your Yearbuks…</p> : yearbookData.yearbooks.length === 0 ? (
           <p className="text-sm text-slate-300">No interactive Yearbuks yet. Create one above to start building your school's digital archive.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {yearbookData.yearbooks.map((yearbook) => (
-              <div key={yearbook.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
+              <div key={yearbook.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
                 <h3 className="font-semibold">{yearbook.title}</h3>
                 <p className="mt-1 text-xs text-blue-200">
                   {schoolNames.get(yearbook.schoolId || "") || "School"} · {yearbook.educationLevel === "primary" ? "Primary" : "Secondary"} · {yearbook.status}
                 </p>
-                {yearbook.description && <p className="mt-2 line-clamp-3 text-sm text-slate-300">{yearbook.description}</p>}
-                <p className="mt-3 text-xs text-slate-400">Slug: {yearbook.slug}</p>
-                <Button size="sm" variant="outline" className="mt-4 w-full" onClick={() => setLocation(`/interactive-yearbooks/${yearbook.id}`)}>
+                {yearbook.description && <p className="mt-2 line-clamp-3 text-xs text-slate-300">{yearbook.description}</p>}
+                <p className="mt-2 text-xs text-slate-400">Slug: {yearbook.slug}</p>
+                <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => setLocation(`/interactive-yearbooks/${yearbook.id}`)}>
                   Open Yearbuk
                 </Button>
               </div>
