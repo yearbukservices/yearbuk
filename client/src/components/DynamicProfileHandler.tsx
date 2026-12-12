@@ -10,7 +10,7 @@ import { useLocation } from "wouter";
 export default function DynamicProfileHandler() {
   const { schoolUsername } = useParams();
   const { user, isLoading: authLoading } = useAuth();
-  const { data: organizationContexts = [], isLoading: organizationContextLoading } = useQuery<{ contexts: Array<{ organizationId: string }> }>({
+  const { data: organizationDashboardData, isLoading: organizationContextLoading } = useQuery<{ contexts: Array<{ organizationId: string }> }>({
     queryKey: ["/api/me/organization-dashboard-context", user?.id],
     enabled: !!user && user.userType !== "school" && user.userType !== "super_admin",
     queryFn: async () => {
@@ -21,6 +21,7 @@ export default function DynamicProfileHandler() {
       return response.json();
     },
   });
+  const organizationContexts = organizationDashboardData?.contexts || [];
   const isOrganizationManager = user?.userType !== "school" && organizationContexts.length > 0;
   const [, setLocation] = useLocation();
 
