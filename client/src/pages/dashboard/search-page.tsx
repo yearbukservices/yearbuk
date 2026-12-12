@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MapPin, CalendarDays } from "lucide-react";
+import { MapPin, CalendarDays, ChevronLeft, ChevronRight, X, User as UserIcon } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +31,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
   const [user, setUser] = useState<User | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [resetAlumniFilters, setResetAlumniFilters] = useState(false);
+  const [selectedOrganizationMemoryIndex, setSelectedOrganizationMemoryIndex] = useState<number | null>(null);
 
   useEffect(() => {
     const userData = localStorage.getItem("user");
@@ -244,7 +245,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
         <div className="mt-6">
           {organizationMemoriesLoading ? <p className="py-10 text-center text-sm text-slate-300">Loading memories…</p> : organizationMemories.length === 0 ? <p className="py-10 text-center text-sm text-slate-300">No public memories have been shared by this organization yet.</p> : (
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
-              {organizationMemories.map((memory, index) => <div key={memory.id} className="aspect-square overflow-hidden rounded-md bg-white/5" data-testid={`organization-memory-${index}`}>{memory.imageUrl && <img src={memory.imageUrl} alt={memory.title} className="h-full w-full object-cover" />}</div>)}
+              {organizationMemories.map((memory, index) => <button type="button" key={memory.id} className="aspect-square overflow-hidden rounded-md bg-white/5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400" onClick={() => setSelectedOrganizationMemoryIndex(index)} aria-label={`Open memory: ${memory.title}`} data-testid={`organization-memory-${index}`}>{memory.imageUrl && <img src={memory.imageUrl} alt={memory.title} className="h-full w-full object-cover transition-transform duration-200 hover:scale-105" />}</button>)}
             </div>
           )}
         </div>
@@ -258,6 +259,44 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
       {activeSearchView === "school-profile" && renderSchoolProfile()}
       {activeSearchView === "viewer-profile" && renderViewerProfile()}
       {activeSearchView === "organization-memories" && renderOrganizationMemories()}
+
+      <Dialog open={selectedOrganizationMemoryIndex !== null} onOpenChange={(open) => { if (!open) setSelectedOrganizationMemoryIndex(null); }}>
+        <DialogContent className="max-w-4xl p-0 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          {selectedOrganizationMemoryIndex !== null && organizationMemories[selectedOrganizationMemoryIndex] && (() => {
+            const memory = organizationMemories[selectedOrganizationMemoryIndex];
+            return (
+              <div className="relative">
+                <Button variant="ghost" size="icon" className="absolute top-2 right-2 z-10 text-white hover:bg-white/20" onClick={() => setSelectedOrganizationMemoryIndex(null)} data-testid="button-close-organization-memory">
+                  <X className="h-4 w-4" />
+                </Button>
+                {selectedOrganizationMemoryIndex > 0 && (
+                  <Button variant="ghost" size="icon" className="absolute left-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20" onClick={() => setSelectedOrganizationMemoryIndex(index => index === null ? null : index - 1)} data-testid="button-prev-organization-memory">
+                    <ChevronLeft className="h-6 w-6" />
+                  </Button>
+                )}
+                {selectedOrganizationMemoryIndex < organizationMemories.length - 1 && (
+                  <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20" onClick={() => setSelectedOrganizationMemoryIndex(index => index === null ? null : index + 1)} data-testid="button-next-organization-memory">
+                    <ChevronRight className="h-6 w-6" />
+                  </Button>
+                )}
+                <div className="overflow-hidden relative select-none">
+                  <img src={memory.imageUrl || ""} alt={memory.title} className="w-full h-auto max-h-[80vh] object-contain select-none" draggable={false} />
+                </div>
+                <div className="p-5 bg-gradient-to-t from-black/50 to-transparent border-t border-white/10">
+                  <h3 className="font-bold text-xl text-white leading-tight tracking-tight">{memory.title}</h3>
+                  {memory.description && <p className="text-sm text-white/70 mt-2 leading-relaxed">{memory.description}</p>}
+                  <div className="h-px bg-white/10 my-3" />
+                  <div className="flex flex-wrap items-center gap-3">
+                    {memory.eventDate && <div className="flex items-center gap-1.5 text-white/60 text-xs"><CalendarDays className="h-3.5 w-3.5 text-blue-400 flex-shrink-0" /><span>{memory.eventDate}</span></div>}
+                    {memory.category && <span className="px-2.5 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/30 text-purple-200 text-xs font-medium capitalize">{memory.category.replace(/_/g, " ")}</span>}
+                    {memory.uploadedBy && <div className="flex items-center gap-1.5"><UserIcon className="h-3.5 w-3.5 text-green-400 flex-shrink-0" /><span className="text-xs text-white/50">Uploaded by:</span><span className="text-xs font-semibold text-white/90">{memory.uploadedBy}</span></div>}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
 
       {/* Login/Signup Modal for Interactive Actions */}
       <Dialog open={showLoginModal} onOpenChange={setShowLoginModal}>
