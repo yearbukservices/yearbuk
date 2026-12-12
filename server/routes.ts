@@ -5390,43 +5390,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdBy: userId
       });
 
-      // Notify current, approved School Affiliation members for this cohort.
-      // Alumni match by graduation year; students by expected graduation year.
-      // The retired alumni badge/verification tables are never consulted.
+      // Notify every currently approved School Affiliation member of this school.
+      // Do not filter by cohort year or relationship type: both current students
+      // and alumni receive the upload-code notification. Legacy alumni verification
+      // and badge records are not consulted.
       try {
         const school = await storage.getSchoolById(publicLinkData.schoolId);
         if (school?.organizationId) {
           const affiliations = await db.select({
             userId: organizationAffiliations.userId,
-            relationshipType: organizationAffiliations.relationshipType,
-            graduationYear: organizationAffiliations.graduationYear,
-            expectedGraduationYear: organizationAffiliations.expectedGraduationYear,
           }).from(organizationAffiliations).where(and(
             eq(organizationAffiliations.organizationId, school.organizationId),
             eq(organizationAffiliations.status, "active")
           ));
 
-          const recipientIds = Array.from(new Set(affiliations
-            .filter((affiliation) =>
-              (affiliation.relationshipType === "alumni" &&
-                affiliation.graduationYear === publicLinkData.year) ||
-              (affiliation.relationshipType === "student" &&
-                affiliation.expectedGraduationYear === publicLinkData.year)
-            )
-            .map((affiliation) => affiliation.userId)));
+          const recipientIds = Array.from(new Set(affiliations.map((affiliation) => affiliation.userId)));
 
           if (recipientIds.length > 0) {
             await db.insert(notifications).values(recipientIds.map((recipientId) => ({
               userId: recipientId,
               type: "upload_code_created",
               title: `New memory upload code from ${school.name}`,
-              message: `${school.name} has opened a ${publicLinkData.category.replace(/_/g, " ")} memory upload for the ${publicLinkData.year} cohort.`,
+              message: `${school.name} has opened a ${publicLinkData.category.replace(/_/g, " ")} memory upload for the ${publicLinkData.year} cohort. Use the code below to contribute your memories.`,
               relatedId: result.id,
               link: `/?tab=memory_upload&code=${encodeURIComponent(result.linkCode)}`,
               uploadCode: result.linkCode,
               expiresAt,
             })));
           }
+        } else {
+          console.warn("Upload-code notifications skipped: school has no linked organization", {
+            schoolId: publicLinkData.schoolId,
+          });
         }
       } catch (notificationError) {
         // Link creation must still succeed if notification delivery has a problem.
