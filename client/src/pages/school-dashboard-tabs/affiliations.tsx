@@ -122,19 +122,19 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   ), [data, section]);
 
   if (!organizationId) return <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardContent className="p-6 text-sm text-white/60">This school is not yet linked to an organization. Its affiliation workspace will appear after the organization link is configured.</CardContent></Card>;
-  return <div className="space-y-5">
+  return <div className="space-y-4">
     <div className="flex flex-wrap gap-2">
       <Button variant={section === "alumni" ? "default" : "outline"} onClick={() => setSection("alumni")}><GraduationCap className="h-4 w-4 mr-2"/>Alumni</Button>
       <Button variant={section === "student" ? "default" : "outline"} onClick={() => setSection("student")}><Users className="h-4 w-4 mr-2"/>Students</Button>
     </div>
-    <div className="grid gap-4 sm:grid-cols-3">
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="pb-2"><CardTitle className="text-sm text-white">Pending applications</CardTitle></CardHeader><CardContent className="text-2xl font-semibold text-white">{requests.filter(x => x.request.status === "pending").length}</CardContent></Card>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="p-4 pb-1.5"><CardTitle className="text-sm text-white">Pending applications</CardTitle></CardHeader><CardContent className="px-4 pb-4 pt-0 text-xl font-semibold text-white">{requests.filter(x => x.request.status === "pending").length}</CardContent></Card>
       <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="pb-2"><CardTitle className="text-sm text-white">Active {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold text-white">{active.length}</CardContent></Card>
       <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="pb-2"><CardTitle className="text-sm text-white">Pending invitations</CardTitle></CardHeader><CardContent className="text-2xl font-semibold text-white">{pendingInvites.length}</CardContent></Card>
     </div>
     <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
-      <CardHeader><CardTitle className="text-white">Invite a {section === "alumni" ? "former student" : "current student"}</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
+      <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">Invite a {section === "alumni" ? "former student" : "current student"}</CardTitle></CardHeader>
+      <CardContent className="space-y-3 px-4 pb-4 pt-0">
         {invitee ? <div className="flex items-center justify-between rounded-md border border-white/20 bg-white/5 p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-white/60">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)} className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white">Change</Button></div> : <div className="space-y-2"><Input value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{inviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-md border p-2 text-left hover:bg-white/10"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-white/60">@{person.username}</span></button>)}</div>}
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1"><Label>Education level</Label><select className="h-10 w-full rounded-md border bg-background px-3" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}>{availableLevels.map(level => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
@@ -149,11 +149,11 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       </CardContent>
     </Card>
     <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
-      <CardHeader><CardTitle className="flex items-center gap-2 text-white"><Clock className="h-5 w-5"/>Applications to review</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
+      <CardHeader className="p-4 pb-2"><CardTitle className="flex items-center gap-2 text-lg text-white"><Clock className="h-5 w-5"/>Applications to review</CardTitle></CardHeader>
+      <CardContent className="space-y-3 px-4 pb-4 pt-0">
         {isLoading ? <div className="flex justify-center p-6"><Loader2 className="animate-spin"/></div> :
           requests.filter(x => x.request.status === "pending").length === 0 ? <p className="text-sm text-white/60">No pending {section} applications.</p> :
-          requests.filter(x => x.request.status === "pending").map(({request, user}) => <div key={request.id} className="rounded-lg border border-white/20 bg-white/5 p-4 space-y-3">
+          requests.filter(x => x.request.status === "pending").map(({request, user}) => <div key={request.id} className="rounded-lg border border-white/20 bg-white/5 p-3 space-y-2">
             <div className="flex flex-wrap justify-between gap-2"><div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username}</p></div><Badge>Pending</Badge></div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
               <div><p className="text-white/60">Level</p><p className="capitalize">{request.educationLevel || "—"}</p></div>
@@ -167,8 +167,8 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       </CardContent>
     </Card>
     <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
-      <CardHeader><CardTitle className="text-white">School invitations and responses</CardTitle></CardHeader>
-      <CardContent className="space-y-2">
+      <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">School invitations and responses</CardTitle></CardHeader>
+      <CardContent className="space-y-2 px-4 pb-4 pt-0">
         {pendingInvites.length === 0 ? <p className="text-sm text-white/60">No outstanding invitations or responses.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/20 bg-white/5 p-3">
           <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · invited as {request.relationshipType} · {(request.educationLevel || "level not specified").toUpperCase()}</p></div>
           {request.status === "awaiting_school_approval" ? <div className="flex flex-wrap items-center gap-2"><Badge>Accepted by user — your approval needed</Badge><Button size="sm" onClick={() => review.mutate({id: request.id, status: "approved"})} disabled={review.isPending}>Approve</Button><Button size="sm" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => review.mutate({id: request.id, status: "rejected"})} disabled={review.isPending}>Reject</Button></div> : <Badge>Awaiting user response</Badge>}
@@ -176,30 +176,30 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       </CardContent>
     </Card>
     <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
-      <CardHeader><CardTitle className="text-white">Current {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
+      <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">Current {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader>
+      <CardContent className="space-y-3 px-4 pb-4 pt-0">
         {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             {active.map(({affiliation, user}) => {
               const endYear = affiliation.relationshipType === "student"
                 ? affiliation.expectedGraduationYear
                 : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
               return (
-                <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/5 p-4 shadow-lg">
+                <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/5 p-3 shadow-lg">
                   {user.profileImage ? (
                     <img
                       src={/^(https?:|data:|blob:)/i.test(user.profileImage) ? user.profileImage : `/public${user.profileImage}`}
                       alt={user.fullName}
-                      className="h-12 w-12 shrink-0 rounded-full border border-white/20 object-cover"
+                      className="h-10 w-10 shrink-0 rounded-full border border-white/20 object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-sm font-semibold text-blue-100">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-sm font-semibold text-blue-100">
                       {user.fullName.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-white">{user.fullName}</p>
-                    <p className="mt-1 text-sm font-medium text-blue-100">
+                    <p className="truncate text-sm font-semibold text-white">{user.fullName}</p>
+                    <p className="mt-0.5 text-xs font-medium text-blue-100">
                       {affiliation.admissionYear ?? ""} – {endYear ?? ""}
                     </p>
                   </div>
