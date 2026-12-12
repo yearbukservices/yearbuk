@@ -196,7 +196,7 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
-      <Route path="/org-settings" component={SchoolSettings} />
+      <Route path="/orgsettings" component={SchoolSettings} />
       <Route path="/settings">
         <RootRedirect>
           <UnifiedDashboard />
