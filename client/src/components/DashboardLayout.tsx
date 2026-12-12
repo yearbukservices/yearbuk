@@ -647,40 +647,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
           ) : (
             <>
               <button
-                onClick={() => setLocation("/")}
-                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
-                  isActive("/") && location === "/"
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
-                }`}
-                data-testid="tab-home-desktop"
-              >
-                <Home className="h-5 w-5" />
-                <span>Home</span>
-              </button>
-              <button
-                onClick={() => {
-                  if (location === "/search" && onSearchTabClick) {
-                    onSearchTabClick();
-                  } else {
-                    setLocation("/search");
-                  }
-                }}
-                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
-                  isActive("/search")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
-                }`}
-                data-testid="tab-search-desktop"
-              >
-                <Search className="h-5 w-5" />
-                <span>Search</span>
-              </button>
-              <button
                 onClick={() => setLocation("/library")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/library")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
+                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
                     : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
                 }`}
                 data-testid="tab-library-desktop"
@@ -689,10 +659,46 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <span>Library</span>
               </button>
               <button
+                onClick={() => {
+                  if (location === "/search" && onSearchTabClick) onSearchTabClick();
+                  else setLocation("/search");
+                }}
+                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
+                  isActive("/search")
+                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
+                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                }`}
+                data-testid="tab-search-desktop"
+              >
+                <Search className="h-5 w-5" />
+                <span>Search</span>
+              </button>
+              <button
+                onClick={() => setLocation("/memory-upload")}
+                className="px-4 py-3 rounded-xl flex items-center justify-center bg-yellow-500 text-slate-950 hover:bg-yellow-400 transition-all shadow-lg self-center"
+                aria-label="Add a memory"
+                title="Add a memory"
+                data-testid="button-memory-upload-desktop"
+              >
+                <Plus className="h-6 w-6" />
+              </button>
+              <button
+                onClick={() => setLocation("/interactive-yearbooks")}
+                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
+                  isActive("/interactive-yearbooks")
+                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
+                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                }`}
+                data-testid="tab-organizations-desktop"
+              >
+                <Users className="h-5 w-5" />
+                <span>Organizations</span>
+              </button>
+              <button
                 onClick={() => setLocation("/profile")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/profile")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
+                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
                     : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
                 }`}
                 data-testid="tab-profile-desktop"
@@ -700,31 +706,9 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <User className="h-5 w-5" />
                 <span>Profile</span>
               </button>
-              <button
-                onClick={() => setLocation("/memory-upload")}
-                className="px-4 py-3 rounded-xl flex items-center justify-center bg-yellow-500 text-slate-950 hover:bg-yellow-400 transition-all shadow-lg"
-                aria-label="Add a memory"
-                title="Add a memory"
-                data-testid="button-memory-upload-desktop"
-              >
-                <Plus className="h-6 w-6" />
-              </button>
             </>
           )}
-          {userType !== "school" && (
-            <button
-              onClick={() => setLocation("/interactive-yearbooks")}
-              className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
-                isActive("/interactive-yearbooks")
-                  ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
-                  : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
-              }`}
-              data-testid="tab-alumni-students-desktop"
-            >
-              <UserCheck className="h-5 w-5" />
-              <span>Schools and Communities</span>
-            </button>
-          )}
+
         </div>
       </nav>
 
@@ -795,34 +779,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
           ) : (
             <>
               <button
-                onClick={() => setLocation("/")}
-                className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-all duration-300 ${
-                  location === "/" ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
-                }`}
-                data-testid="tab-home-mobile"
-              >
-                <Home className={`h-6 w-6 mb-1 ${location === "/" ? "text-white" : ""}`} />
-                <span className="text-xs">Home</span>
-              </button>
-              <button
-                onClick={() => {
-                  if (location === "/search" && onSearchTabClick) {
-                    onSearchTabClick();
-                  } else {
-                    setLocation("/search");
-                  }
-                }}
-                className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-all duration-300 ${
-                  location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
-                }`}
-                data-testid="tab-search-mobile"
-              >
-                <Search className={`h-6 w-6 mb-1 ${location.startsWith("/search") ? "text-white" : ""}`} />
-                <span className="text-xs">Search</span>
-              </button>
-              <button
                 onClick={() => setLocation("/library")}
-                className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-all duration-300 ${
+                className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
                   location.startsWith("/library") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
                 }`}
                 data-testid="tab-library-mobile"
@@ -831,8 +789,40 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <span className="text-xs">Library</span>
               </button>
               <button
+                onClick={() => {
+                  if (location === "/search" && onSearchTabClick) onSearchTabClick();
+                  else setLocation("/search");
+                }}
+                className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
+                  location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                }`}
+                data-testid="tab-search-mobile"
+              >
+                <Search className={`h-6 w-6 mb-1 ${location.startsWith("/search") ? "text-white" : ""}`} />
+                <span className="text-xs">Search</span>
+              </button>
+              <button
+                onClick={() => setLocation("/memory-upload")}
+                className="flex items-center justify-center h-12 w-12 rounded-full bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg -mt-5 border-4 border-[#102342]"
+                aria-label="Add a memory"
+                title="Add a memory"
+                data-testid="button-memory-upload-mobile"
+              >
+                <Plus className="h-6 w-6" />
+              </button>
+              <button
+                onClick={() => setLocation("/interactive-yearbooks")}
+                className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
+                  isActive("/interactive-yearbooks") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                }`}
+                data-testid="tab-organizations-mobile"
+              >
+                <Users className={`h-6 w-6 mb-1 ${isActive("/interactive-yearbooks") ? "text-white" : ""}`} />
+                <span className="text-xs">Organizations</span>
+              </button>
+              <button
                 onClick={() => setLocation("/profile")}
-                className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-all duration-300 ${
+                className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
                   location.startsWith("/profile") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
                 }`}
                 data-testid="tab-profile-mobile"
@@ -840,31 +830,9 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <User className={`h-6 w-6 mb-1 ${location.startsWith("/profile") ? "text-white" : ""}`} />
                 <span className="text-xs">Profile</span>
               </button>
-              <button
-                onClick={() => setLocation("/memory-upload")}
-                className="flex items-center justify-center h-11 w-11 rounded-full bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg"
-                aria-label="Add a memory"
-                title="Add a memory"
-                data-testid="button-memory-upload-mobile"
-              >
-                <Plus className="h-6 w-6" />
-              </button>
             </>
           )}
-          {userType !== "school" && (
-            <button
-              onClick={() => setLocation("/interactive-yearbooks")}
-              className={`flex flex-col items-center justify-center px-1 py-2 rounded-lg transition-all duration-300 ${
-                isActive("/interactive-yearbooks")
-                  ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10"
-                  : "border border-transparent text-blue-200 hover:bg-white/5"
-              }`}
-              data-testid="tab-alumni-students-mobile"
-            >
-              <UserCheck className={`h-6 w-6 mb-1 ${isActive("/interactive-yearbooks") ? "text-white" : ""}`} />
-              <span className="max-w-[6rem] text-center text-[10px] leading-tight">Schools and Communities</span>
-            </button>
-          )}
+
         </div>
       </nav>
 
