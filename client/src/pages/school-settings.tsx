@@ -2868,51 +2868,51 @@ export default function SchoolSettings() {
               </Button>
 
               {showHamburgerMenu && (
-                <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-blue-950/95 backdrop-blur-lg border border-white/20 rounded-lg shadow-xl z-[999999]">
+                <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999]">
                   <div className="py-1">
                     <button
-                      className="flex items-center w-full px-3 sm:px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
                       onClick={() => {
                         setShowHamburgerMenu(false);
                         setLocation("/school-dashboard");
                       }}
                       data-testid="menu-home"
                     >
-                      <Home className="h-4 w-4 mr-2 sm:mr-3" />
+                      <Home className="h-4 w-4 mr-3" />
                       Home
                     </button>
                     <button
-                      className="flex items-center w-full px-3 sm:px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
                       onClick={() => {
                         setShowHamburgerMenu(false);
                         setLocation("/school-settings");
                       }}
                       data-testid="menu-settings"
                     >
-                      <Settings className="h-4 w-4 mr-2 sm:mr-3" />
+                      <Settings className="h-4 w-4 mr-3" />
                       Settings
                     </button>
                     <button
-                      className="flex items-center w-full px-3 sm:px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
                       onClick={() => {
                         setShowHamburgerMenu(false);
                         navigateWithTracking(setLocation, "/cart");
                       }}
                       data-testid="menu-cart"
                     >
-                      <ShoppingCart className="h-4 w-4 mr-2 sm:mr-3" />
+                      <ShoppingCart className="h-4 w-4 mr-3" />
                       Cart
                     </button>
-                    <div className="border-t border-gray-100"></div>
+                    <div className=""></div>
                     <button
-                      className="flex items-center w-full px-3 sm:px-4 py-2 text-sm text-red-500 hover:bg-red-500/40 transition-colors"
+                      className="flex items-center w-full px-4 py-2 text-sm hover:bg-red-500/40 transition-colors text-red-500"
                       onClick={() => {
                         setShowHamburgerMenu(false);
                         handleLogout();
                       }}
                       data-testid="menu-logout"
                     >
-                      <LogOut className="h-4 w-4 mr-2 sm:mr-3" />
+                      <LogOut className="h-4 w-4 mr-3" />
                       Logout
                     </button>
                   </div>
