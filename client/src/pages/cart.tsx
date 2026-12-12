@@ -126,7 +126,6 @@ export default function Cart() {
     return new Date(date).toLocaleDateString();
   };
   
-  const accountStatus = !user || !user.userType ? "Unknown" : user.userType.toLowerCase() === "school" ? "School Admin" : user.userType.toLowerCase() === "super_admin" ? "Super Admin" : "User";
 
   // Cart mutations use optimistic updates.
   const removeItemMutation = useMutation({
@@ -374,25 +373,6 @@ export default function Cart() {
                 {/* Conditional Account Status and Notifications - Only show for viewer accounts */}
                 {isIndividualAccount && (
                   <>
-                    {/* Mobile Circle Status Indicator - Show only on small screens */}
-                    <div className="sm:hidden relative">
-                      {false ? (
-                        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                          {0}
-                        </div>
-                      ) : (
-                        <div className="w-6 h-6 bg-blue-500 rounded-full" />
-                      )}
-                    </div>
-                    
-                    {/* Desktop Account Status Indicator - Hidden on small screens */}
-                    <div className={`hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${
-                      accountStatus.startsWith("Alumni") 
-                        ? "bg-green-500/20 text-green-200 border border-green-400/30" 
-                        : "bg-blue-500/20 text-blue-200 border border-blue-400/30"
-                    }`}>
-                      <span className="hidden md:inline">Account Status: </span>{accountStatus}
-                    </div>
                     
                     {/* Notification Bell */}
                     <div className="relative">
