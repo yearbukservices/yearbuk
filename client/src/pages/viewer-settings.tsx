@@ -830,7 +830,7 @@ export default function ViewerSettings() {
              {/* Solid Color Profiles */}
             <div>
                <Label className="text-sm font-medium text-white mb-3 block">Choose Profile Color</Label>
-              <div className="grid grid-cols-2 gap-4 [@media(orientation:landscape)]:grid-cols-4">
+              <div className="profile-color-grid grid grid-cols-2 gap-4 [@media(orientation:landscape)]:grid-cols-4">
                  {profileColors.map((color, index) => (
                   <button
                      key={color.value}
@@ -1350,6 +1350,21 @@ export default function ViewerSettings() {
     <div className="viewer-settings-page min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
       <style>{`
         @media (max-width: 640px) {
+          .viewer-settings-page .profile-color-grid {
+            grid-template-columns: repeat(4, 42px) !important;
+            gap: 0.5rem !important;
+            justify-content: start;
+          }
+          .viewer-settings-page .profile-color-grid > button {
+            width: 42px;
+            height: 42px;
+            aspect-ratio: auto;
+            border-radius: 0.5rem;
+          }
+          .viewer-settings-page .profile-color-grid > button svg {
+            width: 1rem;
+            height: 1rem;
+          }
           .viewer-settings-page .mx-auto { max-width: 100%; }
           .viewer-settings-page .p-6 { padding: 0.875rem !important; }
           .viewer-settings-page .p-5 { padding: 0.75rem !important; }
