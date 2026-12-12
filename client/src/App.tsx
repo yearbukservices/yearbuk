@@ -246,6 +246,7 @@ function Router() {
       <Route path="/:schoolUsername/memories" component={DynamicProfileHandler} />
       <Route path="/:schoolUsername/yearbooks" component={DynamicProfileHandler} />
       <Route path="/:schoolUsername/alumni" component={DynamicProfileHandler} />
+      <Route path="/:schoolUsername/connections" component={DynamicProfileHandler} />
       <Route path="/:schoolUsername" component={DynamicProfileHandler} />
       
       <Route component={NotFound} />
