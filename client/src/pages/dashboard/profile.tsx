@@ -291,14 +291,14 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen  py-8">
-      <div className="max-w-3xl mx-auto px-4">
+      <div className="w-full max-w-4xl mx-auto px-0 sm:px-4">
         {/* Header Section */}
-        <div className="text-center mb-12 space-y-6">
+        <div className="text-center mb-6 sm:mb-8 space-y-3 sm:space-y-4">
           {/* Profile Picture */}
           <div className="flex justify-center">
-            <Avatar className="h-32 w-32 ">
+            <Avatar className="h-16 w-16 sm:h-20 sm:w-20">
               <AvatarImage src={user.profileImage || undefined} />
-              <AvatarFallback className="text-2xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
+              <AvatarFallback className="text-lg sm:text-xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
                 {getInitials(user.fullName || user.email)}
               </AvatarFallback>
             </Avatar>
@@ -306,24 +306,24 @@ export default function ProfilePage() {
 
           {/* Name & Username */}
           <div>
-            <h1 className="text-4xl font-bold text-white mb-2">{user.fullName}</h1>
-            <p className="text-lg text-cyan-300">@{user.username}</p>
+            <h1 className="text-xl sm:text-2xl font-bold text-white mb-1">{user.fullName}</h1>
+            <p className="text-sm text-cyan-300">@{user.username}</p>
           </div>
 
           {/* Stats Row */}
-          <div className="flex justify-center gap-12 mt-8">
+          <div className="flex justify-center gap-10 mt-4">
             <div className="text-center">
-              <div className="text-3xl font-bold text-white">{publicMemories.length}</div>
+              <div className="text-xl sm:text-2xl font-bold text-white">{publicMemories.length}</div>
               <div className="text-sm text-white/60 mt-1">Posts</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-white">{taggedMemories.length}</div>
+              <div className="text-xl sm:text-2xl font-bold text-white">{taggedMemories.length}</div>
               <div className="text-sm text-white/60 mt-1">Tagged</div>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-center gap-4 mt-8">
+          <div className="flex justify-center gap-3 mt-4">
             <Button
               onClick={() => setLocation("/viewer-settings")}
               className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
@@ -336,12 +336,12 @@ export default function ProfilePage() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex justify-center gap-8 mb-12 border-b border-white/10">
+        <div className="flex justify-center gap-8 mb-3 sm:mb-4 border-b border-white/10">
           {["posts", "tagged"].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab as typeof activeTab)}
-              className={`py-4 px-2 font-medium transition-colors relative capitalize ${
+              className={`py-3 px-3 font-medium transition-colors relative capitalize ${
                 activeTab === tab
                   ? "text-white"
                   : "text-white/50 hover:text-white/70"
@@ -367,11 +367,11 @@ export default function ProfilePage() {
                   <p className="text-white/60">No posts yet</p>
                 </div>
               ) : (<>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-[2px] sm:gap-1">
                   {publicMemories.map((memory) => (
                     <Card
                       key={memory.id}
-                      className="bg-white/5 border-white/10 overflow-hidden cursor-pointer hover:bg-white/10 transition-all"
+                      className="rounded-none border-0 bg-transparent shadow-none overflow-hidden cursor-pointer"
                       onClick={() => setSelectedPostIndex(publicMemories.findIndex((item) => item.id === memory.id))}
                       data-testid={`card-memory-${memory.id}`}
                     >
@@ -404,11 +404,11 @@ export default function ProfilePage() {
                   <p className="text-white/60">No tagged memories yet</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-[2px] sm:gap-1">
                   {taggedMemories.map((memory, index) => (
                     <Card 
                       key={memory.id}
-                      className="bg-white/5 border-white/10 overflow-hidden cursor-pointer hover:bg-white/10 transition-all"
+                      className="rounded-none border-0 bg-transparent shadow-none overflow-hidden cursor-pointer"
                       onClick={() => setSelectedTaggedIndex(index)}
                       data-testid={`card-tagged-${memory.id}`}
                     >
