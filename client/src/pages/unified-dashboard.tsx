@@ -61,7 +61,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const organizationContexts = organizationDashboardData?.contexts || [];
   const selectedOrganizationContext = organizationContexts.find((context) => context.organizationId === selectedOrganizationId) || organizationContexts[0];
   const isOrganizationManager = organizationContexts.length > 0;
-  const organizationMode = isOrganizationManager && user?.userType !== "school";
+  const organizationMode = isOrganizationManager;
   useEffect(() => {
     if (organizationMode && (location === "/" || location === "/home")) setLocation("/search", { replace: true });
   }, [organizationMode, location, setLocation]);
