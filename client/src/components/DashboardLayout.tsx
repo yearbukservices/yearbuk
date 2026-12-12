@@ -277,6 +277,9 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
 
   const handleLogout = () => {
     localStorage.removeItem("user");
+    localStorage.removeItem("activeOrganizationId");
+    // Prevent account-scoped queries from leaking into the next session.
+    queryClient.clear();
     window.dispatchEvent(new Event('userChanged'));
     setLocation("/home");
   };
