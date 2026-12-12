@@ -188,7 +188,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
                 <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/5 p-4 shadow-lg">
                   {user.profileImage ? (
                     <img
-                      src={user.profileImage.startsWith("http") ? user.profileImage : `/public${user.profileImage}`}
+                      src={/^(https?:|data:|blob:)/i.test(user.profileImage) ? user.profileImage : `/public${user.profileImage}`}
                       alt={user.fullName}
                       className="h-12 w-12 shrink-0 rounded-full border border-white/20 object-cover"
                     />
