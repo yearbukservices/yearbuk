@@ -384,7 +384,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               variant="ghost" 
               size="sm" 
               className="relative text-white hover:bg-white/20"
-              onClick={() => setShowNotifications(!showNotifications)}
+              onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
               data-testid="button-notifications"
             >
               <Bell className="h-5 w-5" />
@@ -402,7 +402,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <Button 
               variant="ghost" 
               size="sm" 
-              onClick={() => setShowHamburgerMenu(!showHamburgerMenu)}
+              onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
               className="text-white hover:bg-white/20 p-2 bg-white/10 rounded-lg border border-white/20"
               data-testid="button-hamburger-menu"
             >
