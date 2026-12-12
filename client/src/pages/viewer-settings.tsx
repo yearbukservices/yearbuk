@@ -283,19 +283,6 @@ export default function ViewerSettings() {
     markNotificationReadMutation.mutate(notificationId);
   };
 
-  const getAccountStatus = () => {
-    if (!user) return "Unknown";
-    if (user.role === "super_admin" || user.userType?.toLowerCase() === "super_admin") return "Super Admin";
-    switch (user.userType?.toLowerCase()) {
-      case "student": return "Student";
-      case "viewer":
-      case "user": return "User";
-      case "school": return "School Admin";
-      default: return user.role === "user" ? "User" : "Unknown";
-    }
-  };
-
-  const accountStatus = getAccountStatus();
 
   const formatDateOfBirth = (value: string | Date | null | undefined) => {
     if (!value) return "Not provided";
@@ -785,15 +772,6 @@ export default function ViewerSettings() {
                 data-testid="input-date-of-birth"
               />
               <p className="text-xs text-white/60">Private account information.</p>
-            </div>
-
-            {/* Account Type / Status */}
-            <div className="grid gap-2">
-              <Label data-testid="label-account-status" className="text-sm font-medium text-white">Account Type / Status</Label>
-              <div className="min-h-10 sm:min-h-11 flex flex-col justify-center rounded-md border border-white/20 bg-white/5 px-3 py-2">
-                <span className="inline-flex w-fit items-center rounded-full border border-blue-400/30 bg-blue-500/20 px-2.5 py-0.5 text-xs font-medium text-blue-200">{accountStatus}</span>
-              </div>
-              <p className="text-xs text-white/60">Your account type is based on your account settings.</p>
             </div>
           </div>
         </CardContent>
@@ -1424,15 +1402,6 @@ export default function ViewerSettings() {
             </div>
 
             <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
-              {/* Mobile Circle Status Indicator - Show only on small screens */}
-              <div className="sm:hidden relative">
-                <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
-              </div>
-              
-              {/* Desktop Account Status Indicator - Hidden on small screens */}
-              <div className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">
-                <span className="hidden md:inline">Account Status: </span>{accountStatus}
-              </div>
               
               {/* Notification Bell */}
               <div className="relative">
