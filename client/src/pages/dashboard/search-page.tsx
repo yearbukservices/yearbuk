@@ -42,6 +42,9 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
   useEffect(() => {
     if (organizationMode) {
       sessionStorage.removeItem(YEARBOOK_RETURN_CONTEXT_KEY);
+      setActiveSearchView("results");
+      setSelectedSchoolUsername(null);
+      setSelectedOrganization(null);
       return;
     }
     const savedContext = sessionStorage.getItem(YEARBOOK_RETURN_CONTEXT_KEY);
