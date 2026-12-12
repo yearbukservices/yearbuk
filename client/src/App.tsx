@@ -206,7 +206,7 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
-      <Route path="/alumni-communities">
+      <Route path="/alumni-students">
         <RootRedirect>
           <UnifiedDashboard />
         </RootRedirect>
