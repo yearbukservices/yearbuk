@@ -16,8 +16,9 @@ export default function DynamicProfileHandler() {
   const [matchMemories] = useRoute("/:schoolUsername/memories");
   const [matchYearbooks] = useRoute("/:schoolUsername/yearbooks");
   const [matchAlumni] = useRoute("/:schoolUsername/alumni");
+  const [matchConnections] = useRoute("/:schoolUsername/connections");
 
-  const initialTab = matchYearbooks ? "yearbooks" : matchAlumni ? "alumni" : "memories";
+  const initialTab = matchYearbooks ? "yearbooks" : (matchAlumni || matchConnections) ? "connections" : "memories";
 
   // Check if the username belongs to a school
   const { data: schoolData, isLoading: schoolLoading, isError: schoolError } = useQuery({
