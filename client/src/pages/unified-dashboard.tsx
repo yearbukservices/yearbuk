@@ -202,7 +202,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
           <div className="space-y-6">
             <div>
               <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Alumni / Students</h1>
-              <p className="mt-2 text-base leading-relaxed text-slate-700 dark:text-slate-200 sm:text-lg">Manage student and alumni affiliations, invitations, and requests for each education level.</p>
+              
             </div>
             <SchoolAffiliations
               key={schoolAffiliationsSection}
