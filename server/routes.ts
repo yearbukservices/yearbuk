@@ -38,7 +38,7 @@ import {
   yearbookPages,
   tableOfContents,
 } from "@shared/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, ilike, or } from "drizzle-orm";
 import crypto from "crypto";
 
 // Database connection for direct queries
@@ -3543,6 +3543,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user by username:", error);
       res.status(500).json({ message: "Failed to get user" });
+    }
+  });
+
+  // Authenticated organization search for organization workspaces.
+  app.get("/api/organizations/search", requireAuth, async (req: any, res) => {
+    try {
+      const query = String(req.query.q || "").trim();
+      if (query.length < 2) return res.json([]);
+      const matches = await db.select({ id: organizations.id, slug: organizations.slug, name: organizations.name, organizationType: organizations.organizationType, logo: organizations.logo })
+        .from(organizations)
+        .where(and(eq(organizations.approvalStatus, "approved"), or(ilike(organizations.name, `%${query}%`), ilike(organizations.slug, `%${query}%`))))
+        .limit(12);
+      res.json(matches);
+    } catch (error) {
+      console.error("Error searching organizations:", error);
+      res.status(500).json({ message: "Could not search organizations" });
+    }
+  });
+
+  // Organization-to-organization discovery exposes approved memory posts only.
+  app.get("/api/organizations/:organizationId/memories", requireAuth, async (req: any, res) => {
+    try {
+      const [organizationSchool] = await db.select({ schoolId: schools.id }).from(schools)
+        .where(eq(schools.organizationId, req.params.organizationId)).limit(1);
+      if (!organizationSchool) return res.status(404).json({ message: "Organization memories not found" });
+      const memories = await storage.getMemoriesBySchool(organizationSchool.schoolId);
+      const approvedMemories = memories.filter((memory: any) => memory.status === "approved").slice(0, 60).map((memory: any) => ({
+        id: memory.id, title: memory.title, description: memory.description,
+        imageUrl: getMemoryImageUrl(memory.imageUrl, memory.cloudinaryPublicId),
+        eventDate: memory.eventDate, year: memory.year, category: memory.category,
+      }));
+      res.json(approvedMemories);
+    } catch (error) {
+      console.error("Error fetching organization memories:", error);
+      res.status(500).json({ message: "Could not load organization memories" });
     }
   });
 
