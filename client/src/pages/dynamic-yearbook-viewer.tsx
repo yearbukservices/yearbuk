@@ -130,7 +130,6 @@ export default function DynamicYearbookViewer() {
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
-  const accountStatus = "Viewer";
 
   // Mark notification as read mutation
   const markNotificationReadMutation = useMutation({
@@ -1153,16 +1152,6 @@ export default function DynamicYearbookViewer() {
                       </Button>
                     </>
                   )}
-
-                  {/* Mobile Circle Status Indicator - Show only on small screens */}
-                  <div className="sm:hidden relative">
-                    <div className="w-6 h-6 bg-blue-500 rounded-full"></div>
-                  </div>
-                  
-                  {/* Desktop Account Status Indicator - Hidden on small screens */}
-                  <div className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30">
-                    <span className="hidden md:inline">Account Status: </span>{accountStatus}
-                  </div>
                   
                   {/* Notification Bell */}
                   {user && (
