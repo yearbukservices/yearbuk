@@ -488,11 +488,59 @@ export default function MemoryUploadPage() {
     }
   };
 
+  const selectedOrganization = uploadOrganizations.find(item => item.organizationId === selectedOrganizationId);
+  const startOrganizationUpload = () => {
+    if (!selectedOrganization) return;
+    const allowedLevels = selectedOrganization.educationLevels || ["secondary"];
+    if (!allowedLevels.includes(organizationEducationLevel)) {
+      toast({ title: "Choose an education level", description: "Select a level offered by this school.", variant: "destructive" });
+      return;
+    }
+    setLinkInfo({ organizationId: selectedOrganization.organizationId, organizationName: selectedOrganization.organizationName, schoolId: selectedOrganization.schoolId, year: Number(organizationYear), category: organizationCategory, educationLevel: organizationEducationLevel });
+    setCodeValidated(true);
+  };
+
   return (
-    <div className="space-y-8">
+    <Dialog open={true} onOpenChange={(open) => { if (!open) setLocation("/"); }}>
+      <DialogContent className="max-h-[92vh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto bg-slate-950 border border-white/20 text-white">
+        <DialogHeader>
+          <DialogTitle className="text-white">Contribute a Memory</DialogTitle>
+          <DialogDescription className="text-white/65">Every submission is reviewed by the school before it is published.</DialogDescription>
+        </DialogHeader>
       <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
         <CardContent className="p-6">
-          <div className="flex items-center space-x-3 mb-6">
+          {workflow === "choose" && !codeValidated && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <button type="button" onClick={() => setWorkflow("code")} className="rounded-xl border border-white/20 bg-white/5 p-5 text-left hover:bg-white/10" data-testid="button-use-upload-code">
+                <Upload className="mb-3 h-7 w-7 text-yellow-400" />
+                <h3 className="font-semibold text-white">Use upload code</h3>
+                <p className="mt-1 text-sm text-white/65">Enter the code provided by your school.</p>
+              </button>
+              <button type="button" onClick={() => setWorkflow("organization")} className="rounded-xl border border-white/20 bg-white/5 p-5 text-left hover:bg-white/10" data-testid="button-upload-to-organization">
+                <UserCircle className="mb-3 h-7 w-7 text-yellow-400" />
+                <h3 className="font-semibold text-white">Upload to an organization</h3>
+                <p className="mt-1 text-sm text-white/65">Submit directly to a school you are affiliated with.</p>
+              </button>
+            </div>
+          )}
+          {workflow === "organization" && !codeValidated && (
+            <div className="space-y-4 rounded-lg border border-white/15 bg-white/5 p-4">
+              <div><Label className="text-white">School / Organization</Label>
+                <select value={selectedOrganizationId} onChange={(event) => { const item = uploadOrganizations.find(org => org.organizationId === event.target.value); setSelectedOrganizationId(event.target.value); if (item) setOrganizationEducationLevel(item.affiliationEducationLevel || item.educationLevels?.[0] || "secondary"); }} className="mt-1 w-full rounded-md border border-white/20 bg-slate-900 p-2.5 text-white" disabled={organizationsLoading || uploadOrganizations.length === 0}>
+                  <option value="">{organizationsLoading ? "Loading your schools..." : uploadOrganizations.length ? "Select a school" : "No approved school affiliations found"}</option>
+                  {uploadOrganizations.map(item => <option key={item.schoolId} value={item.organizationId}>{item.organizationName}</option>)}
+                </select>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div><Label className="text-white">Education level</Label><select value={organizationEducationLevel} onChange={event => setOrganizationEducationLevel(event.target.value)} className="mt-1 w-full rounded-md border border-white/20 bg-slate-900 p-2.5 text-white">{(selectedOrganization?.educationLevels || ["secondary"]).map((level: string) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
+                <div><Label className="text-white">Category</Label><select value={organizationCategory} onChange={event => setOrganizationCategory(event.target.value)} className="mt-1 w-full rounded-md border border-white/20 bg-slate-900 p-2.5 text-white"><option value="graduation">Graduation</option><option value="sports">Sports</option><option value="arts">Arts</option><option value="field_trips">Field Trips</option><option value="academic">Academic</option><option value="others">Others</option></select></div>
+                <div><Label className="text-white">Academic year</Label><Input type="number" min="1900" max="2200" value={organizationYear} onChange={event => setOrganizationYear(event.target.value)} className="mt-1 bg-white/10 border-white/20 text-white" /></div>
+              </div>
+              <div className="flex flex-wrap gap-2"><Button onClick={startOrganizationUpload} disabled={!selectedOrganization || !/^\d{4}$/.test(organizationYear) || Number(organizationYear) < 1900 || Number(organizationYear) > 2200} className="bg-yellow-500 text-black hover:bg-yellow-600">Continue to upload</Button><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/20 text-white">Back</Button></div>
+            </div>
+          )}
+          {workflow === "code" && !codeValidated && <div className="mb-4"><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/20 text-white">Back to upload options</Button></div>}
+          {workflow !== "choose" && <div className="flex items-center space-x-3 mb-6">
             <Upload className="h-6 w-6 text-yellow-500" />
             <div>
               <h3 className="text-lg font-semibold text-white">Memory Upload</h3>
@@ -502,7 +550,7 @@ export default function MemoryUploadPage() {
             </div>
           </div>
 
-          {!codeValidated ? (
+          {workflow === "code" && !codeValidated ? (
             <div className="space-y-4">
               <div>
                 <Label className="text-white">Enter Upload Code</Label>
@@ -534,7 +582,7 @@ export default function MemoryUploadPage() {
                 </div>
               </div>
             </div>
-          ) : (
+          ) : codeValidated ? (
             <div className="space-y-6">
               {/* Code Validated Success */}
               <div className="flex items-center justify-between p-3 bg-green-500/20 border border-green-400/30 rounded-lg">
@@ -810,6 +858,7 @@ export default function MemoryUploadPage() {
           )}
         </CardContent>
       </Card>
+      </DialogContent>
 
       <ImageCropDialog
         isOpen={!!cropTarget}
@@ -821,6 +870,6 @@ export default function MemoryUploadPage() {
         saveButtonText="Use Cropped Image"
         closeOnSave={false}
       />
-    </div>
+    </Dialog>
   );
 }
