@@ -116,6 +116,7 @@ interface DashboardLayoutProps {
   userType?: "viewer" | "school";
   onSearchTabClick?: () => void;
   userOverride?: UserType | null;
+  organizationMode?: boolean;
 }
 
 function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
@@ -158,7 +159,7 @@ function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
   );
 }
 
-export function DashboardLayout({ children, userType = "viewer", onSearchTabClick, userOverride }: DashboardLayoutProps) {
+export function DashboardLayout({ children, userType = "viewer", onSearchTabClick, userOverride, organizationMode = false }: DashboardLayoutProps) {
   const [location, setLocation] = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -573,7 +574,9 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {/* Desktop Left Sidebar Navigation */}
       <nav className="hidden lg:flex fixed left-0 top-20 bottom-0 w-64 bg-white/10 backdrop-blur-lg border-r border-white/20 shadow-2xl z-20 flex-col py-6 px-4">
         <div className="flex flex-col gap-3">
-          {userType === "school" ? (
+          {organizationMode ? (
+            <button onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }} className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"}`} data-testid="tab-search-desktop"><Search className="h-5 w-5" /><span>Search</span></button>
+          ) : userType === "school" ? (
             <>
               <button
                 onClick={() => setLocation("/")}
@@ -716,7 +719,9 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {/* Mobile Bottom Navigation */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-t border-white/20 shadow-2xl z-20">
         <div className={userType === "school" ? "flex justify-around items-center px-2 py-3" : "grid grid-cols-5 place-items-center px-2 py-3"}>
-          {userType === "school" ? (
+          {organizationMode ? (
+            <button onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }} className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"}`} data-testid="tab-search-mobile"><Search className={`h-6 w-6 mb-1 ${location.startsWith("/search") ? "text-white" : ""}`} /><span className="text-xs">Search</span></button>
+          ) : userType === "school" ? (
             <>
               <button
                 onClick={() => setLocation("/")}
