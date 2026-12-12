@@ -186,20 +186,19 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
                 : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
               return (
                 <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/5 p-4 shadow-lg">
-                  {schoolLogo ? (
+                  {user.profileImage ? (
                     <img
-                      src={schoolLogo.startsWith("http") ? schoolLogo : `/public${schoolLogo}`}
-                      alt={schoolName || "School logo"}
+                      src={user.profileImage.startsWith("http") ? user.profileImage : `/public${user.profileImage}`}
+                      alt={user.fullName}
                       className="h-12 w-12 shrink-0 rounded-full border border-white/20 object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10">
-                      <School className="h-6 w-6 text-blue-200" />
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-sm font-semibold text-blue-100">
+                      {user.fullName.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-white">{schoolName || "School"}</p>
-                    <p className="truncate text-xs text-white/70">{user.fullName} · {affiliation.educationLevel === "primary" ? "Primary" : "Secondary"}</p>
+                    <p className="truncate font-semibold text-white">{user.fullName}</p>
                     <p className="mt-1 text-sm font-medium text-blue-100">
                       {affiliation.admissionYear ?? ""} – {endYear ?? ""}
                     </p>
