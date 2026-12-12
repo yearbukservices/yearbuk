@@ -675,12 +675,13 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => setLocation("/memory-upload")}
-                className="px-4 py-3 rounded-xl flex items-center justify-center bg-yellow-500 text-slate-950 hover:bg-yellow-400 transition-all shadow-lg self-center"
+                className="px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
                 aria-label="Add a memory"
                 title="Add a memory"
                 data-testid="button-memory-upload-desktop"
               >
-                <Plus className="h-6 w-6" />
+                <Plus className="h-5 w-5" />
+                <span className="hidden [@media(orientation:portrait)]:hidden [@media(orientation:landscape)]:inline">New Memory</span>
               </button>
               <button
                 onClick={() => setLocation("/interactive-yearbooks")}
@@ -714,7 +715,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
 
       {/* Mobile Bottom Navigation */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-t border-white/20 shadow-2xl z-20">
-        <div className="flex justify-around items-center px-2 py-3">
+        <div className={userType === "school" ? "flex justify-around items-center px-2 py-3" : "grid grid-cols-5 place-items-center px-2 py-3"}>
           {userType === "school" ? (
             <>
               <button
@@ -803,9 +804,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => setLocation("/memory-upload")}
-                className="flex items-center justify-center h-12 w-12 rounded-full bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg -mt-5 border-4 border-[#102342]"
+                className="flex items-center justify-center h-12 w-12 rounded-full bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white border border-white/20 shadow-lg -mt-5"
                 aria-label="Add a memory"
-                title="Add a memory"
                 data-testid="button-memory-upload-mobile"
               >
                 <Plus className="h-6 w-6" />
