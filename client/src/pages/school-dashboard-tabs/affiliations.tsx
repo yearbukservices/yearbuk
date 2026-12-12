@@ -127,10 +127,10 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <Button variant={section === "alumni" ? "default" : "outline"} onClick={() => setSection("alumni")}><GraduationCap className="h-4 w-4 mr-2"/>Alumni</Button>
       <Button variant={section === "student" ? "default" : "outline"} onClick={() => setSection("student")}><Users className="h-4 w-4 mr-2"/>Students</Button>
     </div>
-    <div className="grid gap-3 sm:grid-cols-3">
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="p-4 pb-1.5"><CardTitle className="text-sm text-white">Pending applications</CardTitle></CardHeader><CardContent className="px-4 pb-4 pt-0 text-xl font-semibold text-white">{requests.filter(x => x.request.status === "pending").length}</CardContent></Card>
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="pb-2"><CardTitle className="text-sm text-white">Active {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader><CardContent className="text-2xl font-semibold text-white">{active.length}</CardContent></Card>
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="pb-2"><CardTitle className="text-sm text-white">Pending invitations</CardTitle></CardHeader><CardContent className="text-2xl font-semibold text-white">{pendingInvites.length}</CardContent></Card>
+    <div className="grid gap-2 sm:grid-cols-3">
+      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Pending applications</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{requests.filter(x => x.request.status === "pending").length}</CardContent></Card>
+      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Active {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{active.length}</CardContent></Card>
+      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Pending invitations</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{pendingInvites.length}</CardContent></Card>
     </div>
     <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
       <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">Invite a {section === "alumni" ? "former student" : "current student"}</CardTitle></CardHeader>
