@@ -548,6 +548,7 @@ export default function InstagramSchoolProfile({
                 </Button>
               )}
 
+                {isSchoolOwner && (
                 <Button 
                   onClick={() => setLocation("/school-settings?tab=profile")}
                   data-testid="button-edit-school-info"
