@@ -63,7 +63,7 @@ export default function HomePage() {
       <div className="flex-1 flex items-center justify-center px-4 sm:p-8 relative z-10 pt-48 sm:pt-56">
         <div className="max-w-4xl animate-fade-in-up text-center w-full">
           {/* Main Brand Section */}
-          <div className="mb-16">
+          <div className="mb-6">
             <div className="flex items-center justify-center mb-12">
               <div className="relative">
                 <div className="w-40 h-40 sm:w-44 sm:h-44 rounded-full flex items-center justify-center shadow-2xl overflow-hidden">
@@ -81,20 +81,20 @@ export default function HomePage() {
             <p className="text-2xl md:text-3xl text-blue-100 leading-relaxed mb-12 animate-fade-in-delayed">
               Where School Memories Live Forever
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full max-w-md sm:max-w-none mx-auto">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 w-full max-w-md sm:max-w-none mx-auto">
               <Button 
                 onClick={() => setLocation('/signup')}
-                size="lg"
-                className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 shadow-2xl transform hover:scale-105 transition-all duration-200"
+                size="sm"
+                className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm px-4 sm:px-5 py-2 shadow-lg transform hover:scale-105 transition-all duration-200"
                 data-testid="button-get-started"
               >
                 Get Started
               </Button>
               <Button 
                 onClick={() => setLocation('/guest-upload')}
-                size="lg"
+                size="sm"
                 variant="outline"
-                className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/30 hover:border-white/50 transition-all px-6 sm:px-8 py-5 sm:py-6 text-base sm:text-lg"
+                className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/30 hover:border-white/50 transition-all px-4 sm:px-5 py-2 text-sm"
                 data-testid="button-upload-memory-hero"
               >
                 <Camera className="w-5 h-5 mr-2" />
@@ -104,47 +104,47 @@ export default function HomePage() {
           </div>
 
           {/* Feature Highlights */}
-          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8 mb-16">
+          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
             <div className="text-center animate-slide-in-left hover:scale-105 transition-transform duration-300">
-              <div className="w-20 h-20 bg-blue-500/20 rounded-xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm border border-blue-400/30 hover:bg-blue-500/30 hover:border-blue-300/50 transition-all duration-300">
-                <BookOpen className="text-blue-300 w-10 h-10 hover:text-blue-200 transition-colors" />
+              <div className="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center mx-auto mb-2 backdrop-blur-sm border border-blue-400/30 hover:bg-blue-500/30 hover:border-blue-300/50 transition-all duration-300">
+                <BookOpen className="text-blue-300 w-6 h-6 hover:text-blue-200 transition-colors" />
               </div>
-              <h3 className="text-white font-semibold text-lg mb-2">Digital Yearbooks</h3>
-              <p className="text-blue-200 text-sm hidden sm:block">Beautiful, interactive school memories</p>
+              <h3 className="text-white font-semibold text-sm sm:text-base mb-1">Digital Yearbooks</h3>
+              <p className="text-blue-200 text-xs hidden sm:block">Beautiful, interactive school memories</p>
             </div>
             <div className="text-center animate-slide-in-right hover:scale-105 transition-transform duration-300 animation-delay-200">
-              <div className="w-20 h-20 bg-purple-500/20 rounded-xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm border border-purple-400/30 hover:bg-purple-500/30 hover:border-purple-300/50 transition-all duration-300">
-                <Users className="text-purple-300 w-10 h-10 hover:text-purple-200 transition-colors" />
+              <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mx-auto mb-2 backdrop-blur-sm border border-purple-400/30 hover:bg-purple-500/30 hover:border-purple-300/50 transition-all duration-300">
+                <Users className="text-purple-300 w-6 h-6 hover:text-purple-200 transition-colors" />
               </div>
-              <h3 className="text-white font-semibold text-lg mb-2">Alumni Network</h3>
-              <p className="text-blue-200 text-sm hidden sm:block">Connect with classmates worldwide</p>
+              <h3 className="text-white font-semibold text-sm sm:text-base mb-1">Alumni Network</h3>
+              <p className="text-blue-200 text-xs hidden sm:block">Connect with classmates worldwide</p>
             </div>
             <div className="text-center animate-slide-in-left hover:scale-105 transition-transform duration-300 animation-delay-400">
-              <div className="w-20 h-20 bg-green-500/20 rounded-xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm border border-green-400/30 hover:bg-green-500/30 hover:border-green-300/50 transition-all duration-300">
-                <Camera className="text-green-300 w-10 h-10 hover:text-green-200 transition-colors" />
+              <div className="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center mx-auto mb-2 backdrop-blur-sm border border-green-400/30 hover:bg-green-500/30 hover:border-green-300/50 transition-all duration-300">
+                <Camera className="text-green-300 w-6 h-6 hover:text-green-200 transition-colors" />
               </div>
-              <h3 className="text-white font-semibold text-lg mb-2">Memory Discovery</h3>
-              <p className="text-blue-200 text-sm hidden sm:block">View, discover, and even upload school moments</p>
+              <h3 className="text-white font-semibold text-sm sm:text-base mb-1">Memory Discovery</h3>
+              <p className="text-blue-200 text-xs hidden sm:block">View, discover, and even upload school moments</p>
             </div>
             <div className="text-center animate-slide-in-right hover:scale-105 transition-transform duration-300 animation-delay-600">
-              <div className="w-20 h-20 bg-red-500/20 rounded-xl flex items-center justify-center mx-auto mb-4 backdrop-blur-sm border border-red-400/30 hover:bg-red-500/30 hover:border-red-300/50 transition-all duration-300">
-                <Shield className="text-red-300 w-10 h-10 hover:text-red-200 transition-colors" />
+              <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mx-auto mb-2 backdrop-blur-sm border border-red-400/30 hover:bg-red-500/30 hover:border-red-300/50 transition-all duration-300">
+                <Shield className="text-red-300 w-6 h-6 hover:text-red-200 transition-colors" />
               </div>
-              <h3 className="text-white font-semibold text-lg mb-2">Safe & Secure</h3>
-              <p className="text-blue-200 text-sm hidden sm:block">Protected educational environment</p>
+              <h3 className="text-white font-semibold text-sm sm:text-base mb-1">Safe & Secure</h3>
+              <p className="text-blue-200 text-xs hidden sm:block">Protected educational environment</p>
             </div>
           </div>
 
           {/* Social Proof */}
           <div className="text-center animate-fade-in-up animation-delay-800">
-            <div className="flex items-center justify-center mb-4">
+            <div className="flex items-center justify-center mb-2">
               <div className="flex -space-x-2">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full border-4 border-white"></div>
-                <div className="w-16 h-16 bg-gradient-to-br from-green-400 to-blue-500 rounded-full border-4 border-white"></div>
-                <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full border-4 border-white"></div>
+                <div className="w-9 h-9 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full border-2 border-white"></div>
+                <div className="w-9 h-9 bg-gradient-to-br from-green-400 to-blue-500 rounded-full border-2 border-white"></div>
+                <div className="w-9 h-9 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full border-2 border-white"></div>
               </div>
             </div>
-            <p className="text-blue-200 text-lg animate-fade-in-delayed">
+            <p className="text-blue-200 text-sm animate-fade-in-delayed">
               Trusted by schools worldwide
             </p>
           </div>
@@ -152,8 +152,8 @@ export default function HomePage() {
       </div>
 
       {/* Footer */}
-      <div className="relative z-10 py-8 text-center">
-        <div className="flex justify-center items-center space-x-6 mb-4">
+      <div className="relative z-10 py-3 text-center">
+        <div className="flex justify-center items-center space-x-5 mb-2">
           <a
             href="https://twitter.com"
             target="_blank"
@@ -162,7 +162,7 @@ export default function HomePage() {
             aria-label="Follow us on X (Twitter)"
             data-testid="link-twitter-footer"
           >
-            <FaXTwitter className="w-6 h-6" />
+            <FaXTwitter className="w-5 h-5" />
           </a>
           <a
             href="https://instagram.com"
@@ -172,12 +172,12 @@ export default function HomePage() {
             aria-label="Follow us on Instagram"
             data-testid="link-instagram-footer"
           >
-            <FaInstagram className="w-6 h-6" />
+            <FaInstagram className="w-5 h-5" />
           </a>
         </div>
         <div className="text-center space-x-4">
           <button
-            className="text-sm text-white/70 hover:text-white"
+            className="text-xs text-white/70 hover:text-white"
             onClick={() => setPrivacyPolicyOpen(true)}
             data-testid="button-privacy-policy-footer"
           >
@@ -185,7 +185,7 @@ export default function HomePage() {
           </button>
           <span className="text-white/50">•</span>
           <button
-            className="text-sm text-white/70 hover:text-white"
+            className="text-xs text-white/70 hover:text-white"
             onClick={() => setTermsOfServiceOpen(true)}
             data-testid="button-terms-of-service-footer"
           >
