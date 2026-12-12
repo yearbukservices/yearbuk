@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Bell, Menu, ShoppingCart, Settings, Home, LogOut, X, Library, User, Upload, Users, Search, BookOpen, Image as ImageIcon, Package, UserCheck, Trash2 } from "lucide-react";
+import { Bell, Menu, ShoppingCart, Settings, Home, LogOut, X, Library, User, Upload, Users, Search, BookOpen, Image as ImageIcon, Package, UserCheck, Trash2, Plus } from "lucide-react";
 import logoImage from "@assets/tab_logo_good.png";
 import type { Notification, User as UserType } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -702,15 +702,12 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => setLocation("/memory-upload")}
-                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
-                  isActive("/memory-upload")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
-                }`}
-                data-testid="tab-memory-upload-desktop"
+                className="px-4 py-3 rounded-xl flex items-center justify-center bg-yellow-500 text-slate-950 hover:bg-yellow-400 transition-all shadow-lg"
+                aria-label="Add a memory"
+                title="Add a memory"
+                data-testid="button-memory-upload-desktop"
               >
-                <Upload className="h-5 w-5" />
-                <span>Memory Upload</span>
+                <Plus className="h-6 w-6" />
               </button>
             </>
           )}
@@ -845,13 +842,12 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => setLocation("/memory-upload")}
-                className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg transition-all duration-300 ${
-                  isActive("/memory-upload") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
-                }`}
-                data-testid="tab-memory-upload-mobile"
+                className="flex items-center justify-center h-11 w-11 rounded-full bg-yellow-500 text-slate-950 hover:bg-yellow-400 shadow-lg"
+                aria-label="Add a memory"
+                title="Add a memory"
+                data-testid="button-memory-upload-mobile"
               >
-                <Upload className={`h-6 w-6 mb-1 ${isActive("/memory-upload") ? "text-white" : ""}`} />
-                <span className="text-xs">Upload</span>
+                <Plus className="h-6 w-6" />
               </button>
             </>
           )}
