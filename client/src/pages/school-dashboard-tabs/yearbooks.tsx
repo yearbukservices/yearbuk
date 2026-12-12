@@ -324,7 +324,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                   <div className="w-full min-w-0 sm:w-auto sm:flex-shrink-0">
                     {isPurchaseDataLoading ? (
                       <Button 
-                        className="flex-1 text-white border-gray-400 bg-gray-600/20"
+                        className="w-full min-w-0 text-white border-gray-400 bg-gray-600/20 sm:w-auto"
                         size="sm" 
                         variant="outline" 
                         disabled
