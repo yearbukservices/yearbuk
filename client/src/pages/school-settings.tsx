@@ -2790,7 +2790,63 @@ export default function SchoolSettings() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+    <div className="school-settings-page min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      <style>{`
+        @media (max-width: 640px) {
+          .school-settings-page {
+            overflow-x: hidden;
+          }
+          .school-settings-page *,
+          .school-settings-page *::before,
+          .school-settings-page *::after {
+            box-sizing: border-box;
+          }
+          .school-settings-page .p-6 { padding: 0.875rem !important; }
+          .school-settings-page .p-5 { padding: 0.75rem !important; }
+          .school-settings-page .p-4 { padding: 0.625rem !important; }
+          .school-settings-page .px-6 { padding-left: 0.875rem !important; padding-right: 0.875rem !important; }
+          .school-settings-page .py-6 { padding-top: 0.875rem !important; padding-bottom: 0.875rem !important; }
+          .school-settings-page .gap-6 { gap: 0.875rem !important; }
+          .school-settings-page .gap-5 { gap: 0.75rem !important; }
+          .school-settings-page .gap-4 { gap: 0.625rem !important; }
+          .school-settings-page .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem !important; }
+          .school-settings-page .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem !important; }
+          .school-settings-page .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem !important; }
+          .school-settings-page h1 { font-size: 1.25rem !important; line-height: 1.65rem !important; }
+          .school-settings-page h2 { font-size: 1.125rem !important; line-height: 1.5rem !important; }
+          .school-settings-page h3 { font-size: 1rem !important; line-height: 1.4rem !important; }
+          .school-settings-page .text-3xl { font-size: 1.5rem !important; line-height: 2rem !important; }
+          .school-settings-page .text-2xl { font-size: 1.25rem !important; line-height: 1.75rem !important; }
+          .school-settings-page .text-xl { font-size: 1.125rem !important; line-height: 1.5rem !important; }
+          .school-settings-page .rounded-2xl { border-radius: 0.875rem !important; }
+          .school-settings-page input,
+          .school-settings-page select,
+          .school-settings-page textarea {
+            max-width: 100%;
+            font-size: 16px !important;
+          }
+          .school-settings-page button { max-width: 100%; }
+          .school-settings-page .grid.grid-cols-2,
+          .school-settings-page .grid.grid-cols-3,
+          .school-settings-page .grid.grid-cols-4 {
+            grid-template-columns: minmax(0, 1fr) !important;
+          }
+          .school-settings-page [role="tablist"] {
+            max-width: 100%;
+            overflow-x: auto;
+            justify-content: flex-start;
+            scrollbar-width: none;
+          }
+          .school-settings-page [role="tablist"]::-webkit-scrollbar { display: none; }
+          .school-settings-page [role="tab"] { flex: 0 0 auto; white-space: nowrap; }
+          .school-settings-page table { min-width: 520px; }
+          .school-settings-page .overflow-x-auto {
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
+          }
+          .school-settings-page img { max-width: 100%; }
+        }
+      `}</style>
       {/* Animated Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-full h-full">
