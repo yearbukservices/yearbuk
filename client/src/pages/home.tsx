@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Users, Camera, Shield } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, BookOpen, Users, Shield } from "lucide-react";
 import { LoginDialog } from "@/components/LoginDialog";
 import { PrivacyPolicyDialog } from "@/components/PrivacyPolicyDialog";
 import { TermsOfServiceDialog } from "@/components/TermsOfServiceDialog";
@@ -12,7 +12,7 @@ export default function HomePage() {
   const [, setLocation] = useLocation();
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [privacyPolicyOpen, setPrivacyPolicyOpen] = useState(false);
-  const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);
+  const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);\n  const [activeFeature, setActiveFeature] = useState(0);\n\n  const features = [\n    { icon: BookOpen, title: "Digital Yearbooks", description: "Beautiful, interactive school memories, all in one place." },\n    { icon: Users, title: "Alumni Network", description: "Reconnect and stay connected with classmates worldwide." },\n    { icon: Camera, title: "Memory Discovery", description: "Explore, share, and upload moments from school life." },\n    { icon: Shield, title: "Safe & Secure", description: "A protected space for your school community and its memories." },\n  ];\n\n  useEffect(() => {\n    const interval = window.setInterval(() => {\n      setActiveFeature((current) => (current + 1) % features.length);\n    }, 4500);\n    return () => window.clearInterval(interval);\n  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex flex-col relative overflow-hidden">
@@ -60,13 +60,13 @@ export default function HomePage() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex items-center justify-center px-4 sm:p-8 relative z-10 pt-48 sm:pt-56">
+      <div className="flex-1 flex items-center justify-center px-4 sm:p-8 relative z-10 pt-24 sm:pt-28">
         <div className="max-w-4xl animate-fade-in-up text-center w-full">
           {/* Main Brand Section */}
           <div className="mb-6">
             <div className="flex items-center justify-center mb-12">
               <div className="relative">
-                <div className="w-40 h-40 sm:w-44 sm:h-44 rounded-full flex items-center justify-center shadow-2xl overflow-hidden">
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center shadow-2xl overflow-hidden">
                   <img 
                     src={logoImage} 
                     alt="Yearbuk Logo" 
@@ -75,17 +75,17 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-            <h1 className="text-6xl md:text-7xl font-bold text-white mb-6 tracking-tight">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-1 tracking-tight">
               Yearbuk
             </h1>
-            <p className="text-2xl md:text-3xl text-blue-100 leading-relaxed mb-12 animate-fade-in-delayed">
+            <p className="text-lg sm:text-xl md:text-2xl text-blue-100 leading-relaxed mb-5 animate-fade-in-delayed">
               Where School Memories Live Forever
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 w-full max-w-md sm:max-w-none mx-auto">
+            <div className="flex flex-row items-center justify-center gap-2 w-full max-w-sm mx-auto">
               <Button 
                 onClick={() => setLocation('/signup')}
                 size="sm"
-                className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm px-4 sm:px-5 py-2 shadow-lg transform hover:scale-105 transition-all duration-200"
+                className="flex-1 min-w-0 h-10 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs sm:text-sm px-2 sm:px-4 shadow-lg transform hover:scale-105 transition-all duration-200"
                 data-testid="button-get-started"
               >
                 Get Started
@@ -94,44 +94,54 @@ export default function HomePage() {
                 onClick={() => setLocation('/guest-upload')}
                 size="sm"
                 variant="outline"
-                className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/30 hover:border-white/50 transition-all px-4 sm:px-5 py-2 text-sm"
+                className="flex-1 min-w-0 h-10 bg-white/10 hover:bg-white/20 text-white border-white/30 hover:border-white/50 transition-all px-2 sm:px-4 text-xs sm:text-sm"
                 data-testid="button-upload-memory-hero"
               >
-                <Camera className="w-5 h-5 mr-2" />
+                <Camera className="w-4 h-4 mr-1.5 shrink-0" />
                 Upload Memory
               </Button>
             </div>
           </div>
 
-          {/* Feature Highlights */}
-          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-            <div className="text-center animate-slide-in-left hover:scale-105 transition-transform duration-300">
-              <div className="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center mx-auto mb-2 backdrop-blur-sm border border-blue-400/30 hover:bg-blue-500/30 hover:border-blue-300/50 transition-all duration-300">
-                <BookOpen className="text-blue-300 w-6 h-6 hover:text-blue-200 transition-colors" />
+          {/* Rotating Feature Showcase */}
+          <div className="relative mx-auto mb-5 w-full max-w-xl px-2" aria-live="polite">
+            <div className="flex min-h-[104px] items-center justify-center gap-3 sm:gap-5">
+              <button
+                type="button"
+                onClick={() => setActiveFeature((current) => (current - 1 + features.length) % features.length)}
+                className="shrink-0 rounded-full p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
+                aria-label="Previous feature"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <div key={activeFeature} className="flex-1 text-center animate-fade-in-up">
+                {(() => {
+                  const FeatureIcon = features[activeFeature].icon;
+                  return <FeatureIcon className="mx-auto mb-2 h-7 w-7 text-blue-200" />;
+                })()}
+                <h3 className="text-base sm:text-lg font-semibold text-white">{features[activeFeature].title}</h3>
+                <p className="mt-1 text-xs sm:text-sm text-blue-200">{features[activeFeature].description}</p>
               </div>
-              <h3 className="text-white font-semibold text-sm sm:text-base mb-1">Digital Yearbooks</h3>
-              <p className="text-blue-200 text-xs hidden sm:block">Beautiful, interactive school memories</p>
+              <button
+                type="button"
+                onClick={() => setActiveFeature((current) => (current + 1) % features.length)}
+                className="shrink-0 rounded-full p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
+                aria-label="Next feature"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
             </div>
-            <div className="text-center animate-slide-in-right hover:scale-105 transition-transform duration-300 animation-delay-200">
-              <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mx-auto mb-2 backdrop-blur-sm border border-purple-400/30 hover:bg-purple-500/30 hover:border-purple-300/50 transition-all duration-300">
-                <Users className="text-purple-300 w-6 h-6 hover:text-purple-200 transition-colors" />
-              </div>
-              <h3 className="text-white font-semibold text-sm sm:text-base mb-1">Alumni Network</h3>
-              <p className="text-blue-200 text-xs hidden sm:block">Connect with classmates worldwide</p>
-            </div>
-            <div className="text-center animate-slide-in-left hover:scale-105 transition-transform duration-300 animation-delay-400">
-              <div className="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center mx-auto mb-2 backdrop-blur-sm border border-green-400/30 hover:bg-green-500/30 hover:border-green-300/50 transition-all duration-300">
-                <Camera className="text-green-300 w-6 h-6 hover:text-green-200 transition-colors" />
-              </div>
-              <h3 className="text-white font-semibold text-sm sm:text-base mb-1">Memory Discovery</h3>
-              <p className="text-blue-200 text-xs hidden sm:block">View, discover, and even upload school moments</p>
-            </div>
-            <div className="text-center animate-slide-in-right hover:scale-105 transition-transform duration-300 animation-delay-600">
-              <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mx-auto mb-2 backdrop-blur-sm border border-red-400/30 hover:bg-red-500/30 hover:border-red-300/50 transition-all duration-300">
-                <Shield className="text-red-300 w-6 h-6 hover:text-red-200 transition-colors" />
-              </div>
-              <h3 className="text-white font-semibold text-sm sm:text-base mb-1">Safe & Secure</h3>
-              <p className="text-blue-200 text-xs hidden sm:block">Protected educational environment</p>
+            <div className="mt-1 flex justify-center gap-2">
+              {features.map((feature, index) => (
+                <button
+                  key={feature.title}
+                  type="button"
+                  onClick={() => setActiveFeature(index)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${activeFeature === index ? "w-6 bg-blue-200" : "w-1.5 bg-white/35 hover:bg-white/60"}`}
+                  aria-label={`Show ${feature.title}`}
+                  aria-current={activeFeature === index ? "true" : undefined}
+                />
+              ))}
             </div>
           </div>
 
