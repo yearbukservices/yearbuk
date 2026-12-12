@@ -62,7 +62,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     if (pathname === "/profile" || pathname === "/school-profile") return "profile";
     if (pathname === "/memory-upload") return "memory-upload";
     if (pathname === "/interactive-yearbooks") return "interactive-yearbooks";
-    if (pathname === "/alumni-communities") return "alumni-communities";
+    if (pathname === "/alumni-students") return "alumni-students";
     if (pathname === "/yearbooks") return "yearbooks";
     if (pathname === "/memories") return "memories";
     if (pathname === "/alumni") return "alumni";
@@ -135,14 +135,14 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     else if (pathname === "/profile") setActiveTab("profile");
     else if (pathname === "/memory-upload") setActiveTab("memory-upload");
     else if (pathname === "/interactive-yearbooks") {
-      setActiveTab(userType === "school" ? "alumni-communities" : "interactive-yearbooks");
+      setActiveTab(userType === "school" ? "alumni-students" : "interactive-yearbooks");
       if (userType === "school") setSchoolAffiliationsSection("student");
     }
-    else if (pathname === "/alumni-communities") setActiveTab("alumni-communities");
+    else if (pathname === "/alumni-students") setActiveTab("alumni-students");
     else if (pathname === "/yearbooks") setActiveTab("yearbooks");
     else if (pathname === "/memories") setActiveTab("memories");
     else if (pathname === "/alumni") {
-      setActiveTab("alumni-communities");
+      setActiveTab("alumni-students");
       setSchoolAffiliationsSection("alumni");
     }
     else if (pathname === "/orders") setActiveTab("orders");
@@ -167,7 +167,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     isError: schoolDataError,
   } = useQuery<{ id: string; username: string; name?: string; logo?: string | null; educationLevels?: Array<"primary" | "secondary"> }>({
     queryKey: ["/api/schools", schoolLookupId],
-    enabled: !!schoolLookupId && userType === "school" && (activeTab === "profile" || activeTab === "alumni" || activeTab === "alumni-communities"),
+    enabled: !!schoolLookupId && userType === "school" && (activeTab === "profile" || activeTab === "alumni" || activeTab === "alumni-students"),
   });
 
   // Render non-search content for viewer users
@@ -197,7 +197,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       case "memories":
         return <SchoolMemories schoolId={dashboardUser?.schoolId} />;
       case "alumni":
-      case "alumni-communities":
+      case "alumni-students":
         return (
           <div className="space-y-6">
             <div>
