@@ -289,7 +289,7 @@ export default function ViewerSettings() {
 
   const accountStatus = getAccountStatus();
 
-
+  const formatDateOfBirth = (value: string | Date | null | undefined) => {
     if (!value) return "Not provided";
 
     const dateOnly = String(value).slice(0, 10);
