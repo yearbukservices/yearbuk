@@ -240,11 +240,9 @@ function Router() {
         </RootRedirect>
       </Route>
       <Route path="/school-settings" component={SchoolSettings} />
-      <Route path="/viewer-settings">
-        <RootRedirect>
-          <UnifiedDashboard />
-        </RootRedirect>
-      </Route>
+      <Route path="/usersettings" component={ViewerSettings} />
+      {/* Backward-compatible alias for existing user settings links. */}
+      <Route path="/viewer-settings" component={ViewerSettings} />
       <Route path="/cart" component={Cart} />
       
       {/* Dynamic School Profile Handler - Must be before NotFound */}
