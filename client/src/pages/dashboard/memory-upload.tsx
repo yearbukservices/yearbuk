@@ -539,7 +539,7 @@ export default function MemoryUploadPage() {
               <div className="flex flex-wrap gap-2"><Button onClick={startOrganizationUpload} disabled={!selectedOrganization || !/^\d{4}$/.test(organizationYear) || Number(organizationYear) < 1900 || Number(organizationYear) > 2200} className="bg-yellow-500 text-black hover:bg-yellow-600">Continue to upload</Button><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/20 text-white">Back</Button></div>
             </div>
           )}
-          {workflow === "code" && !codeValidated && <div className="mb-4"><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/20 text-white">Back to upload options</Button></div>}
+          {workflow === "code" && !codeValidated && <div className="mb-4"><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white">Back to upload options</Button></div>}
           {workflow !== "choose" && <div className="flex items-center space-x-3 mb-6">
             <Upload className="h-6 w-6 text-yellow-500" />
             <div>
