@@ -5648,7 +5648,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(organizationAffiliations.organizationId, organizationId),
           eq(organizationAffiliations.userId, req.user.id),
           eq(organizationAffiliations.status, "active"),
-          eq(organizationAffiliations.educationLevel, educationLevel)
+          sql`(${organizationAffiliations.educationLevel} = ${educationLevel} OR ${organizationAffiliations.educationLevel} IS NULL)`
         )).limit(1);
       if (!affiliation) return res.status(403).json({ message: "An active school affiliation is required to upload here" });
 
