@@ -63,8 +63,8 @@ export default function HomePage() {
       <div className="flex-1 flex items-center justify-center px-4 sm:p-8 relative z-10 pt-24 sm:pt-28">
         <div className="max-w-4xl animate-fade-in-up text-center w-full">
           {/* Main Brand Section */}
-          <div className="mb-6">
-            <div className="flex items-center justify-center mb-12">
+          <div className="mb-5">
+            <div className="flex items-center justify-center mb-3">
               <div className="relative">
                 <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center shadow-2xl overflow-hidden">
                   <img 
