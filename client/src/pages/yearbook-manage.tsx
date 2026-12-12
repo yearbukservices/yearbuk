@@ -2988,7 +2988,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  onClick={() => setShowNotifications(!showNotifications)}
+                  onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
                   className="relative text-white hover:bg-white/20"
                   data-testid="button-notifications"
                 >
@@ -3006,7 +3006,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  onClick={() => setShowHamburgerMenu(!showHamburgerMenu)}
+                  onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
                   className="text-white hover:bg-white/20 p-2 bg-white/10 rounded-lg border border-white/20"
                   data-testid="button-hamburger-menu"
                 >
