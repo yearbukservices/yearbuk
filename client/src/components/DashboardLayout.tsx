@@ -728,10 +728,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-t border-white/20 shadow-2xl z-20">
         <div className={userType === "school" ? "flex justify-around items-center px-2 py-3" : "grid grid-cols-5 place-items-center px-2 py-3"}>
           {userType === "school" ? (
-            <button onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }} className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"}`} data-testid="tab-search-mobile"><Search className={`h-6 w-6 mb-1 ${location.startsWith("/search") ? "text-white" : ""}`} /><span className="text-xs">Search</span></button>
-          ) : userType === "school" ? (
-            <>
-              {organizationMode ? (
+            <>              {organizationMode ? (
                 <button
                   onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
                   className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"}`}
