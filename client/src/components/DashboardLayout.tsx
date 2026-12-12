@@ -636,7 +636,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => setLocation("/alumni-students")}
-                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 relative ${
+                className={`px-3 py-3 text-sm font-medium rounded-xl flex items-center space-x-2 transition-all duration-300 relative ${
                   isActive("/alumni") || isActive("/alumni-students") || isActive("/interactive-yearbooks")
                     ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                     : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
