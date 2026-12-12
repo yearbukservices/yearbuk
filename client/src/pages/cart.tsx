@@ -370,7 +370,7 @@ export default function Cart() {
               </div>
 
               <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
-                {/* Conditional Account Status and Notifications - Only show for viewer accounts */}
+                {/* Notifications - only shown for individual accounts */}
                 {isIndividualAccount && (
                   <>
                     
