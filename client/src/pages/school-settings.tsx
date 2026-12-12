@@ -2825,7 +2825,10 @@ export default function SchoolSettings() {
               <MenuIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
             
-            <h1 className="text-lg sm:text-xl font-semibold text-white truncate">School Settings</h1>
+            <div className="w-6 h-6 sm:w-8 sm:h-8 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+              <Settings className="text-white text-xs sm:text-sm" />
+            </div>
+            <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Settings</h1>
           </div>
 
           <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
