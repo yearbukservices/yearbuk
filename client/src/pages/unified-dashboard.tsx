@@ -61,6 +61,10 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const organizationContexts = organizationDashboardData?.contexts || [];
   const selectedOrganizationContext = organizationContexts.find((context) => context.organizationId === selectedOrganizationId) || organizationContexts[0];
   const isOrganizationManager = organizationContexts.length > 0;
+  const organizationMode = isOrganizationManager && user?.userType !== "school";
+  useEffect(() => {
+    if (organizationMode && (location === "/" || location === "/home")) setLocation("/search", { replace: true });
+  }, [organizationMode, location, setLocation]);
   useEffect(() => {
     if (selectedOrganizationContext && selectedOrganizationContext.organizationId !== selectedOrganizationId) {
       setSelectedOrganizationId(selectedOrganizationContext.organizationId);
@@ -69,7 +73,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   }, [selectedOrganizationContext?.organizationId, selectedOrganizationId]);
   const [activeTab, setActiveTab] = useState(() => {
     const pathname = location.split("?")[0];
-    if (pathname === "/" || pathname === "/home") return "home";
+    if (pathname === "/" || pathname === "/home") return organizationMode ? "search" : "home";
     if (pathname === "/search") return "search";
     if (pathname === "/library") return "library";
     if (pathname === "/profile" || pathname === "/school-profile") return "profile";
@@ -128,7 +132,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   // Determine which tab to show based on URL
   useEffect(() => {
     const pathname = location.split("?")[0];
-    if (pathname === "/") setActiveTab("home");
+    if (pathname === "/") setActiveTab(organizationMode ? "search" : "home");
     else if (pathname === "/search") {
       setActiveTab("search");
 
@@ -167,7 +171,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         setActiveTab("search");
       }
     }
-  }, [location, userType]);
+  }, [location, userType, organizationMode]);
 
   const handleSearchTabReset = (resetFn: () => void) => {
     searchTabRef.current = resetFn;
@@ -270,6 +274,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   return (
     <DashboardLayout
       userType={userType}
+      organizationMode={organizationMode}
       userOverride={dashboardUser as any}
       onSearchTabClick={() => {
         // DashboardLayout only fires this when already on /search,
@@ -300,6 +305,8 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       )}
       {organizationDashboardLoading && user && user.userType !== "super_admin" ? (
         <LoadingSplash />
+      ) : organizationMode && activeTab === "search" ? (
+        <SearchPage key={searchResetKey} organizationMode onRegisterReset={handleSearchTabReset} forceViewerProfile={forcedViewerProfile} />
       ) : userType === "school" ? (
         renderSchoolContent()
       ) : (
