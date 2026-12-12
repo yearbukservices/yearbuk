@@ -69,7 +69,7 @@ export default function DynamicProfileHandler() {
     enabled: !!schoolUsername && !schoolLoading && !!schoolError && organizationError,
   });
 
-  const isLoading = authLoading || (isOrganizationManager && organizationContextLoading) || schoolLoading || (!!schoolError && (organizationLoading || (!!organizationError && userLoading)));
+  const isLoading = authLoading || organizationContextLoading || schoolLoading || (!!schoolError && (organizationLoading || (!!organizationError && userLoading)));
 
   if (isLoading) {
     return null;
