@@ -1347,7 +1347,36 @@ export default function ViewerSettings() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+    <div className="viewer-settings-page min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      <style>{`
+        @media (max-width: 640px) {
+          .viewer-settings-page .mx-auto { max-width: 100%; }
+          .viewer-settings-page .p-6 { padding: 0.875rem !important; }
+          .viewer-settings-page .p-5 { padding: 0.75rem !important; }
+          .viewer-settings-page .p-4 { padding: 0.625rem !important; }
+          .viewer-settings-page .px-6 { padding-left: 0.875rem !important; padding-right: 0.875rem !important; }
+          .viewer-settings-page .py-6 { padding-top: 0.875rem !important; padding-bottom: 0.875rem !important; }
+          .viewer-settings-page .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem !important; }
+          .viewer-settings-page .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem !important; }
+          .viewer-settings-page .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem !important; }
+          .viewer-settings-page .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem !important; }
+          .viewer-settings-page .gap-6 { gap: 0.875rem !important; }
+          .viewer-settings-page .gap-5 { gap: 0.75rem !important; }
+          .viewer-settings-page .gap-4 { gap: 0.625rem !important; }
+          .viewer-settings-page .rounded-2xl { border-radius: 0.875rem !important; }
+          .viewer-settings-page .rounded-xl { border-radius: 0.75rem !important; }
+          .viewer-settings-page h2 { font-size: 1.125rem !important; line-height: 1.5rem !important; }
+          .viewer-settings-page h3 { font-size: 1rem !important; line-height: 1.375rem !important; }
+          .viewer-settings-page .text-2xl { font-size: 1.25rem !important; line-height: 1.75rem !important; }
+          .viewer-settings-page .text-xl { font-size: 1.0625rem !important; line-height: 1.5rem !important; }
+          .viewer-settings-page .text-lg { font-size: 0.9375rem !important; line-height: 1.375rem !important; }
+          .viewer-settings-page button:not([data-testid="button-back"]):not([data-testid="button-sidebar-toggle"]) { min-height: 2.25rem; }
+          .viewer-settings-page input, .viewer-settings-page select, .viewer-settings-page textarea { font-size: 0.875rem !important; }
+          .viewer-settings-page .h-12 { height: 2.5rem !important; }
+          .viewer-settings-page .w-12, .viewer-settings-page .h-12 { flex-shrink: 0; }
+          .viewer-settings-page .shadow-2xl { box-shadow: 0 8px 24px rgba(0,0,0,.18) !important; }
+        }
+      `}</style>
       {/* Main Animated Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-full h-full">
