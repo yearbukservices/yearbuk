@@ -81,11 +81,11 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="join-admission-year" className="text-white">Year of admission</Label>
-              <Input id="join-admission-year" type="number" min="1900" max="2200" value={admissionYear} onChange={(event) => setAdmissionYear(event.target.value)} placeholder="e.g. 2018" className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
+              <Input id="join-admission-year" type="number" min="1900" max="2200" value={admissionYear} onChange={(event) => setAdmissionYear(event.target.value)} className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="join-graduation-year" className="text-white">{isCurrentStudent ? "Expected year of graduation" : "Year of graduation"}</Label>
-              <Input id="join-graduation-year" type="number" min={admissionYear || "1900"} max="2200" value={graduationYear} onChange={(event) => setGraduationYear(event.target.value)} disabled={!isCurrentStudent && didNotGraduate} placeholder={isCurrentStudent ? "e.g. 2027" : "e.g. 2024"} className="bg-white/10 border-white/20 text-white placeholder:text-white/50 disabled:bg-white/5 disabled:text-white/40" />
+              <Input id="join-graduation-year" type="number" min={admissionYear || "1900"} max="2200" value={graduationYear} onChange={(event) => setGraduationYear(event.target.value)} disabled={!isCurrentStudent && didNotGraduate} className="bg-white/10 border-white/20 text-white placeholder:text-white/50 disabled:bg-white/5 disabled:text-white/40" />
               {!isCurrentStudent && (
                 <div className="mt-2 flex items-center gap-2">
                   <Checkbox className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white" id="join-did-not-graduate" checked={didNotGraduate} onCheckedChange={(checked) => setDidNotGraduate(checked === true)} />
@@ -103,20 +103,20 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
                   <Label htmlFor="join-name-unchanged" className="text-sm font-normal text-white">I have not changed my name since graduation.</Label>
                 </div>
                 {nameUnchanged ? (
-                  <Input value={registeredName || ""} readOnly placeholder="Your registered account name" className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
+                  <Input value={registeredName || ""} readOnly className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
                 ) : (
-                  <Input id="join-alumni-name" value={alumniName} onChange={(event) => setAlumniName(event.target.value)} placeholder="Name used while attending this school" className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
+                  <Input id="join-alumni-name" value={alumniName} onChange={(event) => setAlumniName(event.target.value)} className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
                 )}
               </div>
             </div>
           )}
           <div className="space-y-1">
             <Label htmlFor="join-student-number" className="text-white">Student Registration / Matriculation Number</Label>
-            <Input id="join-student-number" value={studentNumber} onChange={(event) => setStudentNumber(event.target.value)} placeholder="Enter your student number (if applicable)" className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
+            <Input id="join-student-number" value={studentNumber} onChange={(event) => setStudentNumber(event.target.value)} className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
           </div>
           <div className="space-y-1">
             <Label htmlFor="join-additional-information" className="text-white">Additional information</Label>
-            <Textarea id="join-additional-information" value={additionalInformation} onChange={(event) => setAdditionalInformation(event.target.value)} placeholder="Anything else that may help the school verify your record." rows={3} className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
+            <Textarea id="join-additional-information" value={additionalInformation} onChange={(event) => setAdditionalInformation(event.target.value)} rows={3} className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
           </div>
           <Button className="w-full" onClick={() => submit.mutate()} disabled={submit.isPending || !validYear(admissionYear) || !graduationValid || !alumniNameValid || !school.organizationId}>
             {submit.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
