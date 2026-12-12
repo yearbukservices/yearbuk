@@ -511,13 +511,13 @@ export default function MemoryUploadPage() {
         <CardContent className="p-6">
           {workflow === "choose" && !codeValidated && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <button type="button" onClick={() => setWorkflow("code")} className="rounded-xl border border-white/20 bg-white/5 p-5 text-left hover:bg-white/10" data-testid="button-use-upload-code">
-                <Upload className="mb-3 h-7 w-7 text-yellow-400" />
+              <button type="button" onClick={() => setWorkflow("code")} className="rounded-xl border border-white/20 bg-white/10 p-5 text-left text-white transition-colors hover:bg-white/20" data-testid="button-use-upload-code">
+                <Upload className="mb-3 h-7 w-7 text-white" />
                 <h3 className="font-semibold text-white">Use upload code</h3>
                 <p className="mt-1 text-sm text-white/65">Enter the code provided by your school.</p>
               </button>
               <button type="button" onClick={() => setWorkflow("organization")} className="rounded-xl border border-white/20 bg-white/5 p-5 text-left hover:bg-white/10" data-testid="button-upload-to-organization">
-                <UserCircle className="mb-3 h-7 w-7 text-yellow-400" />
+                <UserCircle className="mb-3 h-7 w-7 text-white" />
                 <h3 className="font-semibold text-white">Upload to an organization</h3>
                 <p className="mt-1 text-sm text-white/65">Submit directly to a school you are affiliated with.</p>
               </button>
