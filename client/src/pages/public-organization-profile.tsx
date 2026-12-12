@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { ArrowLeft, Globe, MapPin, CalendarDays, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,10 +18,43 @@ function assetUrl(value: string | null | undefined) {
   if (value.startsWith("http://") || value.startsWith("https://")) return value;
   return value.startsWith("/") ? value : "/" + value;
 }
-export default function PublicOrganizationProfile({ organization }: { organization: OrganizationProfile }) {
+export default function PublicOrganizationProfile({ organization, memoriesOnly = false }: { organization: OrganizationProfile; memoriesOnly?: boolean }) {
   const [, setLocation] = useLocation();
+  const { user } = useAuth();
+  const { data: memories = [], isLoading: memoriesLoading } = useQuery<Array<{ id: string; title: string; imageUrl: string | null; year: string | number | null }>>({
+    queryKey: ["/api/organizations", organization.id, "memories"],
+    enabled: memoriesOnly,
+    queryFn: async () => {
+      const response = await fetch(`/api/organizations/${organization.id}/memories`, { headers: { Authorization: `Bearer ${user?.id || ""}` } });
+      if (!response.ok) throw new Error("Could not load organization memories");
+      return response.json();
+    },
+  });
   const place = [organization.city, organization.state, organization.country].filter(Boolean).join(", ");
   useEffect(() => { document.title = organization.name + " - Yearbuk"; }, [organization.name]);
+  if (memoriesOnly) {
+    return (
+      <main className="min-h-screen bg-slate-950 text-white">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/85 backdrop-blur">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+            <button onClick={() => setLocation("/search")} className="flex items-center gap-2">
+              <img src={logoImage} alt="Yearbuk" className="h-9 w-auto" /><span className="text-lg font-bold">Yearbuk</span>
+            </button>
+            <Button variant="outline" onClick={() => setLocation("/search")} className="border-white/20 bg-white/5 text-white hover:bg-white/10">Back to Search</Button>
+          </div>
+        </header>
+        <div className="mx-auto max-w-6xl px-4 py-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-300">Organization memories</p>
+          <h1 className="mt-1 text-2xl font-bold">{organization.name}</h1>
+          {memoriesLoading ? <p className="py-10 text-center text-sm text-slate-300">Loading memories…</p> : memories.length === 0 ? <p className="py-10 text-center text-sm text-slate-300">No public memories have been shared by this organization yet.</p> : (
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              {memories.map(memory => <article key={memory.id} className="overflow-hidden rounded-xl border border-white/10 bg-white/5"><div className="aspect-square bg-black/20">{memory.imageUrl && <img src={memory.imageUrl} alt={memory.title} className="h-full w-full object-cover" />}</div><div className="p-3"><p className="truncate text-sm font-medium">{memory.title}</p>{memory.year && <p className="mt-1 text-xs text-slate-400">{memory.year}</p>}</div></article>)}
+            </div>
+          )}
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/85 backdrop-blur">
