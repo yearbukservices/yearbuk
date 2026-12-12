@@ -85,7 +85,7 @@ export default function HomePage() {
                   <img 
                     src={logoImage} 
                     alt="Yearbuk Logo" 
-                    className="w-full h-full object-cover"
+                    className="w-full h-full rounded-full object-cover scale-[1.18]"
                   />
                 </div>
               </div>
