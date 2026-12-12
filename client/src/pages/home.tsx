@@ -119,8 +119,8 @@ export default function HomePage() {
           </div>
 
           {/* Rotating Feature Showcase */}
-          <div className="relative mx-auto mb-5 w-full max-w-xl px-2" aria-live="polite">
-            <div className="flex min-h-[104px] items-center justify-center gap-3 sm:gap-5">
+          <div className="relative mx-auto mb-5 w-full max-w-3xl px-2" aria-live="polite">
+            <div className="flex min-h-[160px] sm:min-h-[190px] items-center justify-center gap-4 sm:gap-8">
               <button
                 type="button"
                 onClick={() => setActiveFeature((current) => (current - 1 + features.length) % features.length)}
@@ -132,10 +132,10 @@ export default function HomePage() {
               <div key={activeFeature} className="flex-1 text-center animate-fade-in-up">
                 {(() => {
                   const FeatureIcon = features[activeFeature].icon;
-                  return <FeatureIcon className="mx-auto mb-2 h-7 w-7 text-blue-200" />;
+                  return <FeatureIcon className="mx-auto mb-3 h-10 w-10 sm:h-12 sm:w-12 text-blue-200" />;
                 })()}
-                <h3 className="text-base sm:text-lg font-semibold text-white">{features[activeFeature].title}</h3>
-                <p className="mt-1 text-xs sm:text-sm text-blue-200">{features[activeFeature].description}</p>
+                <h3 className="text-xl sm:text-2xl font-semibold text-white">{features[activeFeature].title}</h3>
+                <p className="mt-2 text-sm sm:text-base text-blue-200">{features[activeFeature].description}</p>
               </div>
               <button
                 type="button"
@@ -160,23 +160,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Social Proof */}
-          <div className="text-center animate-fade-in-up animation-delay-800">
-            <div className="flex items-center justify-center mb-2">
-              <div className="flex -space-x-2">
-                <div className="w-9 h-9 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full border-2 border-white"></div>
-                <div className="w-9 h-9 bg-gradient-to-br from-green-400 to-blue-500 rounded-full border-2 border-white"></div>
-                <div className="w-9 h-9 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full border-2 border-white"></div>
-              </div>
-            </div>
-            <p className="text-blue-200 text-sm animate-fade-in-delayed">
-              Trusted by schools worldwide
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
+          {/* Footer */}
       <div className="relative z-10 py-3 text-center">
         <div className="flex justify-center items-center space-x-5 mb-2">
           <a
