@@ -545,7 +545,7 @@ export default function MemoryUploadPage() {
             <div>
               <h3 className="text-lg font-semibold text-white">Memory Upload</h3>
               <p className="text-sm text-white/70">
-                Upload photos and videos using special school codes
+                Upload photos and videos for school review
               </p>
             </div>
           </div>
@@ -589,9 +589,9 @@ export default function MemoryUploadPage() {
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="h-5 w-5 text-green-400" />
                   <div>
-                    <p className="text-green-200 font-medium">Code Validated Successfully!</p>
+                    <p className="text-green-200 font-medium">{linkInfo?.organizationId ? "Organization selected" : "Code Validated Successfully!"}</p>
                     <p className="text-green-300/80 text-sm">
-                      Upload access granted for {linkInfo?.category} memories
+                      {linkInfo?.organizationName ? `Submitting to ${linkInfo.organizationName}` : `Upload access granted for ${linkInfo?.category} memories`}
                     </p>
                   </div>
                 </div>
@@ -603,7 +603,7 @@ export default function MemoryUploadPage() {
                   data-testid="button-use-another-code"
                 >
                   <RotateCcw className="h-4 w-4 mr-2 text-white" />
-                  Use Another Code
+                  Change Upload Destination
                 </Button>
               </div>
 
