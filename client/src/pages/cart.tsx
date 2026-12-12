@@ -493,7 +493,7 @@ export default function Cart() {
 
         {/* Hamburger Menu Dropdown */}
         {showHamburgerMenu && (
-          <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-blue-950/95 backdrop-blur-lg border border-white/20 rounded-lg shadow-xl z-[999999]">
+          <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999]">
             <div className="py-1">
               <button
                 className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
@@ -536,9 +536,9 @@ export default function Cart() {
                 <ShoppingCart className="h-4 w-4 mr-3" />
                 Cart
               </button>
-              <div className="border-t border-gray-100"></div>
+              <div className=""></div>
               <button
-                className="flex items-center w-full px-4 py-2 text-sm text-red-500 hover:bg-red-500/40 transition-colors"
+                className="flex items-center w-full px-4 py-2 text-sm hover:bg-red-500/40 transition-colors text-red-500"
                 onClick={() => {
                   setShowHamburgerMenu(false);
                   localStorage.removeItem("user");
