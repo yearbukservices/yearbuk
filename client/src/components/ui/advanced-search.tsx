@@ -358,7 +358,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                               <p className="text-xs text-white/50">@{u.username}</p>
                             </div>
                             <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                              Viewer
+                              {organizationMode ? "User" : "Viewer"}
                             </span>
                           </button>
                         );
