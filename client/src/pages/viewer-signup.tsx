@@ -200,7 +200,7 @@ export default function ViewerSignup() {
         toast({
           className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
           title: "Account Created!",
-          description: "Your viewer/alumni account has been created successfully.",
+          description: "Your personal account has been created successfully.",
         });
       } else {
         const errorData = await response.json();
