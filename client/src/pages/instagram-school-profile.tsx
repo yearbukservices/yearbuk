@@ -169,7 +169,7 @@ export default function InstagramSchoolProfile({
   const handleTabChange = (value: string) => {
     // For school owners clicking yearbooks/alumni, the onClick handler already navigates
     // to the standalone routes, so we skip the tab change logic
-    if (isSchoolOwner && (value === "yearbooks" || value === "alumni")) {
+    if (isSchoolOwner && (value === "yearbooks" || value === "alumni" || value === "connections")) {
       return;
     }
     
@@ -620,7 +620,17 @@ text-white">
               <BookOpen className="h-4 w-4 mr-2" />
               Yearbooks
             </TabsTrigger>
-            <TabsTrigger value="connections" data-testid="tab-connections">
+            <TabsTrigger
+              value="connections"
+              data-testid="tab-connections"
+              onClick={(e) => {
+                if (isSchoolOwner) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setLocation("/alumni-students");
+                }
+              }}
+            >
               <Users className="h-4 w-4 mr-2" />
               Connections
             </TabsTrigger>
