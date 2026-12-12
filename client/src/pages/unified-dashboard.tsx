@@ -67,7 +67,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     if (pathname === "/memories") return "memories";
     if (pathname === "/alumni") return "alumni";
     if (pathname === "/orders") return "orders";
-    if (pathname === "/settings") return "settings";
+    if (pathname === "/org-settings" || pathname === "/settings" || pathname === "/school-settings" || pathname === "/viewer-settings") return "settings";
     return "home";
   });
   const [searchResetKey, setSearchResetKey] = useState(0);
@@ -146,7 +146,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       setSchoolAffiliationsSection("alumni");
     }
     else if (pathname === "/orders") setActiveTab("orders");
-    else if (pathname === "/settings") setActiveTab("settings");
+    else if (pathname === "/org-settings" || pathname === "/settings" || pathname === "/school-settings" || pathname === "/viewer-settings") setActiveTab("settings");
     else if (pathname === "/school-profile") setActiveTab("profile");
     else if (pathname.startsWith("/") && pathname !== "/") {
       const username = pathname.substring(1);
