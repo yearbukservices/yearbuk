@@ -5594,8 +5594,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const { title, description, uploadedBy, taggedUserIds } = req.body;
-      
-      if (!uploadedBy) {
+
+      // For signed-in viewers, use the account's saved name as the source of
+      // truth instead of trusting a client-supplied uploader name.
+      const authHeader = req.headers.authorization;
+      let uploaderUser: any = null;
+      if (authHeader?.startsWith("Bearer ")) {
+        uploaderUser = await storage.getUserById(authHeader.substring(7));
+        if (!uploaderUser) {
+          return res.status(401).json({ message: "Invalid authentication" });
+        }
+      }
+      const uploaderUserId: string | null = uploaderUser?.id ?? null;
+      const uploaderName = uploaderUser?.fullName?.trim() ||
+        (typeof uploadedBy === "string" ? uploadedBy.trim() : "");
+
+      if (!uploaderName) {
         return res.status(400).json({ message: "Uploaded by name is required" });
       }
       
@@ -5650,9 +5664,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Extract logged-in userId if available (authHeader already declared above)
-      const uploaderUserId: string | null = isLoggedIn ? (authHeader as string).substring(7) : null;
-      
       // Create memory with pending status for approval
       const memoryData = {
         schoolId: link.schoolId,
@@ -5667,7 +5678,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         category: link.category,
         tags: [],
         status: 'pending' as const,
-        uploadedBy,
+        uploadedBy: uploaderName,
         userId: uploaderUserId,
         publicUploadLinkId: link.id
       };
