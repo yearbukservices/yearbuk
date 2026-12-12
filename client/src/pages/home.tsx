@@ -159,8 +159,10 @@ export default function HomePage() {
               ))}
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* Footer */}
+      {/* Footer */}
       <div className="relative z-10 py-3 text-center">
         <div className="flex justify-center items-center space-x-5 mb-2">
           <a
