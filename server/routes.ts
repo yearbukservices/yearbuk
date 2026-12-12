@@ -5579,6 +5579,154 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Direct organisation uploads use the same pending-memory moderation queue as upload-code submissions.
+  app.get("/api/me/upload-organizations", requireAuth, async (req: any, res) => {
+    try {
+      const rows = await db.select({
+        organizationId: organizations.id,
+        organizationName: organizations.name,
+        schoolId: schools.id,
+        schoolName: schools.name,
+        educationLevels: schools.educationLevels,
+        affiliationEducationLevel: organizationAffiliations.educationLevel,
+        affiliationId: organizationAffiliations.id,
+      }).from(organizationAffiliations)
+        .innerJoin(organizations, eq(organizationAffiliations.organizationId, organizations.id))
+        .innerJoin(schools, eq(schools.organizationId, organizations.id))
+        .where(and(
+          eq(organizationAffiliations.userId, req.user.id),
+          eq(organizationAffiliations.status, "active"),
+          eq(organizations.approvalStatus, "approved"),
+          eq(schools.approvalStatus, "approved")
+        ));
+      const unique = Array.from(new Map(rows.map((row: any) => [row.schoolId, row])).values());
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ organizations: unique });
+    } catch (error) {
+      console.error("Error loading upload organizations:", error);
+      res.status(500).json({ message: "Could not load your affiliated organizations" });
+    }
+  });
+
+  app.post("/api/organization-uploads/:organizationId", requireAuth, upload.single('memoryFile'), async (req: any, res) => {
+    let uploadedFilePath: string | null = null;
+    try {
+      const { organizationId } = req.params;
+      const { title, description, taggedUserIds } = req.body || {};
+      const year = Number(req.body?.year);
+      const category = req.body?.category;
+      const educationLevel = req.body?.educationLevel || "secondary";
+      const file = req.file;
+      const allowedCategories = ['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'];
+
+      if (!file) return res.status(400).json({ message: "No file uploaded" });
+      if (!Number.isInteger(year) || year < 1900 || year > 2200) {
+        return res.status(400).json({ message: "Choose a valid academic year" });
+      }
+      if (!allowedCategories.includes(category)) {
+        return res.status(400).json({ message: "Choose a valid memory category" });
+      }
+      if (!["primary", "secondary"].includes(educationLevel)) {
+        return res.status(400).json({ message: "Choose a valid education level" });
+      }
+
+      const [affiliation] = await db.select({ id: organizationAffiliations.id })
+        .from(organizationAffiliations)
+        .where(and(
+          eq(organizationAffiliations.organizationId, organizationId),
+          eq(organizationAffiliations.userId, req.user.id),
+          eq(organizationAffiliations.status, "active")
+        )).limit(1);
+      if (!affiliation) return res.status(403).json({ message: "An active school affiliation is required to upload here" });
+
+      const [school] = await db.select().from(schools)
+        .where(and(eq(schools.organizationId, organizationId), eq(schools.approvalStatus, "approved"))).limit(1);
+      if (!school) return res.status(404).json({ message: "No approved school profile is linked to this organization" });
+      if (Array.isArray(school.educationLevels) && !school.educationLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: "This school does not offer the selected education level" });
+      }
+
+      const mediaType = file.mimetype.startsWith("video/") ? "video" : "image";
+      uploadedFilePath = path.join(process.cwd(), "public/uploads/memories", file.filename);
+      let mediaUrl: string | null = `/uploads/memories/${file.filename}`;
+      let cloudinaryPublicId: string | null = null;
+      if (mediaType === "image") {
+        try {
+          const folderPath = generateFolderPath(school.name, school.schoolCode, "memories", year);
+          const cloudinaryResult = await uploadToCloudinary(uploadedFilePath, folderPath);
+          mediaUrl = cloudinaryResult.secureUrl;
+          cloudinaryPublicId = cloudinaryResult.publicId;
+          await fs.unlink(uploadedFilePath);
+          uploadedFilePath = null;
+        } catch (error) {
+          console.error("Failed to store organisation memory image:", error);
+          if (uploadedFilePath) { try { await fs.unlink(uploadedFilePath); } catch {} uploadedFilePath = null; }
+          return res.status(503).json({ message: "Image storage is temporarily unavailable. Please try again." });
+        }
+      }
+
+      const memoryData = {
+        schoolId: school.id,
+        educationLevel,
+        title: typeof title === "string" && title.trim() ? title.trim() : "Untitled",
+        description: typeof description === "string" && description.trim() ? description.trim() : null,
+        imageUrl: mediaType === "image" ? mediaUrl : null,
+        cloudinaryPublicId,
+        videoUrl: mediaType === "video" ? mediaUrl : null,
+        mediaType,
+        eventDate: String(year),
+        year,
+        category,
+        tags: [],
+        status: "pending" as const,
+        uploadedBy: req.user.fullName?.trim() || [req.user.firstName, req.user.lastName].filter(Boolean).join(" "),
+        userId: req.user.id,
+        publicUploadLinkId: null,
+      };
+      const memory = await storage.createMemory(insertMemorySchema.parse(memoryData));
+
+      if (taggedUserIds) {
+        try {
+          const ids: string[] = typeof taggedUserIds === "string" ? JSON.parse(taggedUserIds) : taggedUserIds;
+          if (Array.isArray(ids) && ids.length) await storage.createPhotoTags(memory.id, ids);
+        } catch (tagError) {
+          console.error("Failed to save organisation upload photo tags:", tagError);
+        }
+      }
+
+      const admin = await storage.getSchoolAdminUser(school.id);
+      const managers = await db.select({ userId: organizationMemberships.userId })
+        .from(organizationMemberships)
+        .where(and(
+          eq(organizationMemberships.organizationId, organizationId),
+          eq(organizationMemberships.status, "active"),
+          sql`${organizationMemberships.role} in ('owner', 'admin')`
+        ));
+      const recipients = Array.from(new Set([admin?.id, ...managers.map((item: any) => item.userId)].filter(Boolean)));
+      for (const userId of recipients) {
+        await storage.createNotification({
+          userId: userId as string,
+          type: "memory_uploaded",
+          title: "New Memory Pending Approval",
+          message: `${memory.uploadedBy || "A user"} submitted a ${category.replace(/_/g, " ")} memory for ${year}. Review the submission in your memories dashboard.`,
+          isRead: false,
+          relatedId: memory.id,
+        });
+      }
+
+      return res.status(201).json({
+        id: memory.id,
+        status: "pending",
+        message: "Your submission has been sent to the school for approval."
+      });
+    } catch (error) {
+      console.error("Error processing direct organisation upload:", error);
+      return res.status(500).json({ message: "Failed to submit memory for school approval" });
+    } finally {
+      if (uploadedFilePath) { try { await fs.unlink(uploadedFilePath); } catch {} }
+    }
+  });
+
   app.post("/api/public-uploads/:code", upload.single('memoryFile'), async (req, res) => {
     try {
       const { code } = req.params;
