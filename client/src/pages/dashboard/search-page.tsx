@@ -40,6 +40,10 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
 
   // Restore the school profile and tab after returning from the yearbook viewer.
   useEffect(() => {
+    if (organizationMode) {
+      sessionStorage.removeItem(YEARBOOK_RETURN_CONTEXT_KEY);
+      return;
+    }
     const savedContext = sessionStorage.getItem(YEARBOOK_RETURN_CONTEXT_KEY);
     if (!savedContext) return;
 
@@ -56,17 +60,17 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
     } catch {
       // Ignore malformed return context and show the normal search results.
     }
-  }, []);
+  }, [organizationMode]);
 
   // Handle forceSchoolProfile prop
   useEffect(() => {
-    if (forceSchoolProfile) {
+    if (forceSchoolProfile && !organizationMode) {
       setSelectedSchoolUsername(forceSchoolProfile);
       setSelectedViewerUsername(null);
       setActiveSearchView("school-profile");
       setProfileTab(initialProfileTab);
     }
-  }, [forceSchoolProfile, initialProfileTab]);
+  }, [forceSchoolProfile, initialProfileTab, organizationMode]);
 
   // Handle forceViewerProfile prop
   useEffect(() => {
