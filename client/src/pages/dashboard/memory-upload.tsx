@@ -8,12 +8,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { Upload, CheckCircle, X, FileImage, RotateCcw, Tag, UserCircle } from "lucide-react";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const STORAGE_KEY = 'memory-upload-state';
 
 export default function MemoryUploadPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const [workflow, setWorkflow] = useState<"choose" | "code" | "organization">("choose");
+  const [uploadOrganizations, setUploadOrganizations] = useState<any[]>([]);
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
+  const [organizationCategory, setOrganizationCategory] = useState("graduation");
+  const [organizationYear, setOrganizationYear] = useState(String(new Date().getFullYear()));
+  const [organizationEducationLevel, setOrganizationEducationLevel] = useState("secondary");
+  const [organizationsLoading, setOrganizationsLoading] = useState(false);
   
   // Memory Upload state - restored from localStorage
   const [uploadCode, setUploadCode] = useState(() => {
@@ -120,6 +130,25 @@ export default function MemoryUploadPage() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
+  useEffect(() => {
+    if (workflow !== "organization") return;
+    let cancelled = false;
+    setOrganizationsLoading(true);
+    fetch("/api/me/upload-organizations", { headers: { Authorization: `Bearer ${user?.id}` }, cache: "no-store" })
+      .then(async response => { if (!response.ok) throw new Error("Could not load affiliated schools"); return response.json(); })
+      .then(data => { if (!cancelled) {
+        const items = data.organizations || [];
+        setUploadOrganizations(items);
+        if (!selectedOrganizationId && items.length) {
+          setSelectedOrganizationId(items[0].organizationId);
+          setOrganizationEducationLevel(items[0].affiliationEducationLevel || items[0].educationLevels?.[0] || "secondary");
+        }
+      } })
+      .catch(() => { if (!cancelled) toast({ title: "Could not load schools", description: "Please try again.", variant: "destructive" }); })
+      .finally(() => { if (!cancelled) setOrganizationsLoading(false); });
+    return () => { cancelled = true; };
+  }, [workflow, user?.id]);
+
   // Persist state to localStorage whenever key state changes
   useEffect(() => {
     try {
@@ -149,6 +178,8 @@ export default function MemoryUploadPage() {
 
   // Reset to use another code
   const resetUploadForm = () => {
+    setWorkflow("choose");
+    setSelectedOrganizationId("");
     setUploadCode("");
     setCodeValidated(false);
     setLinkInfo(null);
@@ -330,7 +361,12 @@ export default function MemoryUploadPage() {
         formData.append('taggedUserIds', JSON.stringify(taggedUsers.map(u => u.id)));
       }
 
-      const response = await fetch(`/api/public-uploads/${uploadCode.replace(/-/g, '')}`, {
+      if (linkInfo?.organizationId) {
+        formData.append("year", String(linkInfo.year));
+        formData.append("category", linkInfo.category);
+        formData.append("educationLevel", linkInfo.educationLevel || "secondary");
+      }
+      const response = await fetch(linkInfo?.organizationId ? `/api/organization-uploads/${linkInfo.organizationId}` : `/api/public-uploads/${uploadCode.replace(/-/g, '')}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${user?.id}`
@@ -355,6 +391,8 @@ export default function MemoryUploadPage() {
       setCodeValidated(false);
       setUploadCode('');
       setLinkInfo(null);
+      setWorkflow("choose");
+      setSelectedOrganizationId("");
       setTaggedUsers([]);
       setTagInput("");
 
@@ -382,7 +420,12 @@ export default function MemoryUploadPage() {
         formData.append('description', fileData.description || '');
         formData.append('uploadedBy', user?.fullName || `${user?.firstName} ${user?.lastName}` || 'Unknown User');
 
-        const response = await fetch(`/api/public-uploads/${uploadCode.replace(/-/g, '')}`, {
+        if (linkInfo?.organizationId) {
+          formData.append("year", String(linkInfo.year));
+          formData.append("category", linkInfo.category);
+          formData.append("educationLevel", linkInfo.educationLevel || "secondary");
+        }
+        const response = await fetch(linkInfo?.organizationId ? `/api/organization-uploads/${linkInfo.organizationId}` : `/api/public-uploads/${uploadCode.replace(/-/g, '')}`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${user?.id}`
@@ -428,6 +471,8 @@ export default function MemoryUploadPage() {
         setCodeValidated(false);
         setUploadCode('');
         setLinkInfo(null);
+        setWorkflow("choose");
+        setSelectedOrganizationId("");
         setUploadMode('single');
       }
 
