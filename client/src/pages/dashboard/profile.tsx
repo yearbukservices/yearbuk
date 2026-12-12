@@ -322,17 +322,6 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex justify-center gap-3 mt-4">
-            <Button
-              onClick={() => setLocation("/viewer-settings")}
-              className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
-              data-testid="button-settings"
-            >
-              <Settings className="h-4 w-4 mr-2" />
-              Settings
-            </Button>
-          </div>
         </div>
 
         {/* Tab Navigation */}
