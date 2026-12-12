@@ -1351,13 +1351,13 @@ export default function ViewerSettings() {
       <style>{`
         @media (max-width: 640px) {
           .viewer-settings-page .profile-color-grid {
-            grid-template-columns: repeat(4, 42px) !important;
-            gap: 0.5rem !important;
+            grid-template-columns: repeat(3, 100px) !important;
+            gap: 0.75rem !important;
             justify-content: start;
           }
           .viewer-settings-page .profile-color-grid > button {
-            width: 42px;
-            height: 42px;
+            width: 100px;
+            height: 100px;
             aspect-ratio: auto;
             border-radius: 0.5rem;
           }
