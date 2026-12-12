@@ -912,9 +912,9 @@ const mockMemories = [
 
 
         {(activeTab === "viewers" || activeTab === "students") && (
-          <div className="mb-6 rounded-2xl border border-cyan-300/30 bg-gradient-to-r from-slate-900/95 via-blue-950/90 to-slate-900/95 px-5 py-5 shadow-lg shadow-cyan-950/20 sm:px-7">
-            <h2 className="text-2xl font-bold tracking-tight text-cyan-200 sm:text-3xl">Alumni / Students</h2>
-            <p className="mt-2 max-w-4xl text-base font-medium leading-relaxed text-slate-100 sm:text-lg">
+          <div className="mb-6 rounded-2xl border border-cyan-200/40 bg-gradient-to-r from-slate-950 via-blue-950 to-slate-950 px-6 py-6 shadow-xl shadow-cyan-950/30 sm:px-8 sm:py-7">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-4xl">Alumni / Students</h1>
+            <p className="mt-3 max-w-4xl text-base font-medium leading-relaxed text-white/90 sm:text-lg">
               Manage student and alumni affiliations, invitations, and requests for each education level.
             </p>
           </div>
