@@ -509,6 +509,15 @@ export default function MemoryUploadPage() {
         </DialogHeader>
       <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
         <CardContent className="p-6">
+          {workflow !== "choose" && <div className="flex items-center space-x-3 mb-6">
+            <Upload className="h-6 w-6 text-white" />
+            <div>
+              <h3 className="text-lg font-semibold text-white">Memory Upload</h3>
+              <p className="text-sm text-white/70">
+                Upload photos and videos for school review
+              </p>
+            </div>
+          </div>}
           {workflow === "choose" && !codeValidated && (
             <div className="grid gap-4 sm:grid-cols-2">
               <button type="button" onClick={() => setWorkflow("code")} className="rounded-xl border border-white/20 bg-white/10 p-5 text-left text-white transition-colors hover:bg-white/20" data-testid="button-use-upload-code">
@@ -540,16 +549,6 @@ export default function MemoryUploadPage() {
             </div>
           )}
           {workflow === "code" && !codeValidated && <div className="mb-4"><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white">Back to upload options</Button></div>}
-          {workflow !== "choose" && <div className="flex items-center space-x-3 mb-6">
-            <Upload className="h-6 w-6 text-yellow-500" />
-            <div>
-              <h3 className="text-lg font-semibold text-white">Memory Upload</h3>
-              <p className="text-sm text-white/70">
-                Upload photos and videos for school review
-              </p>
-            </div>
-          </div>}
-
           {workflow === "code" && !codeValidated ? (
             <div className="space-y-4">
               <div>
