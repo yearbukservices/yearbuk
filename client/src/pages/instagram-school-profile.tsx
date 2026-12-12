@@ -132,9 +132,9 @@ export default function InstagramSchoolProfile({
   });
 
   // Read approved school connections from the canonical School Affiliation System.
-  const { data: affiliationData } = useQuery<{ affiliations: Array<{ affiliation: { id: string; organizationId: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { id: string; name: string } }> }>({
+  const { data: affiliationData, isLoading: affiliationsLoading } = useQuery<{ affiliations: Array<{ affiliation: { id: string; organizationId: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { id: string; name: string } }> }>({
     queryKey: ["/api/me/affiliations"],
-    enabled: !!user && activeTab === "connections",
+    enabled: !!user && !!profileData?.school.organizationId,
   });
 
   const verifiedSchoolConnections = (affiliationData?.affiliations ?? []).filter(({ affiliation }) =>
@@ -541,7 +541,7 @@ export default function InstagramSchoolProfile({
                   <p className="text-muted-foreground italic mt-1">{school.motto}</p>
                 )}
               </div>
-              {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && (
+              {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && !affiliationsLoading && verifiedSchoolConnections.length === 0 && (
                 <Button 
                   onClick={handleJoinSchool}
                   data-testid="button-join-school"
