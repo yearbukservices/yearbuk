@@ -3566,7 +3566,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/organizations/:organizationId/memories", requireAuth, async (req: any, res) => {
     try {
       const [organizationSchool] = await db.select({ schoolId: schools.id }).from(schools)
-        .where(eq(schools.organizationId, req.params.organizationId)).limit(1);
+        .innerJoin(organizations, eq(schools.organizationId, organizations.id))
+        .where(and(
+          eq(schools.organizationId, req.params.organizationId),
+          eq(organizations.approvalStatus, "approved")
+        )).limit(1);
       if (!organizationSchool) return res.status(404).json({ message: "Organization memories not found" });
       const memories = await storage.getMemoriesBySchool(organizationSchool.schoolId);
       const approvedMemories = memories.filter((memory: any) => memory.status === "approved").slice(0, 60).map((memory: any) => ({
