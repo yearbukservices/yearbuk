@@ -10,6 +10,18 @@ import { useLocation } from "wouter";
 export default function DynamicProfileHandler() {
   const { schoolUsername } = useParams();
   const { user, isLoading: authLoading } = useAuth();
+  const { data: organizationContexts = [], isLoading: organizationContextLoading } = useQuery<{ contexts: Array<{ organizationId: string }> }>({
+    queryKey: ["/api/me/organization-dashboard-context", user?.id],
+    enabled: !!user && user.userType !== "school" && user.userType !== "super_admin",
+    queryFn: async () => {
+      const headers: Record<string, string> = { Authorization: `Bearer ${user?.id || ""}` };
+      if (user?.authVersion !== undefined) headers["X-Auth-Version"] = String(user.authVersion);
+      const response = await fetch("/api/me/organization-dashboard-context", { credentials: "include", headers });
+      if (!response.ok) throw new Error("Could not verify organization access");
+      return response.json();
+    },
+  });
+  const isOrganizationManager = user?.userType !== "school" && organizationContexts.length > 0;
   const [, setLocation] = useLocation();
 
   // Check which tab we're on based on the URL
@@ -57,7 +69,7 @@ export default function DynamicProfileHandler() {
     enabled: !!schoolUsername && !schoolLoading && !!schoolError && organizationError,
   });
 
-  const isLoading = authLoading || schoolLoading || (!!schoolError && (organizationLoading || (!!organizationError && userLoading)));
+  const isLoading = authLoading || (isOrganizationManager && organizationContextLoading) || schoolLoading || (!!schoolError && (organizationLoading || (!!organizationError && userLoading)));
 
   if (isLoading) {
     return null;
@@ -65,7 +77,8 @@ export default function DynamicProfileHandler() {
 
   // Organization accounts have their own public profile.
   if (schoolError && !organizationError && organizationData) {
-    return <PublicOrganizationProfile organization={organizationData} />;
+    const belongsToOrganization = organizationContexts.some(context => context.organizationId === organizationData.id);
+    return <PublicOrganizationProfile organization={organizationData} memoriesOnly={isOrganizationManager && !belongsToOrganization} />;
   }
 
   // It's a viewer/user profile
