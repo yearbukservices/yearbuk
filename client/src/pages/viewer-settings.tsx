@@ -830,7 +830,7 @@ export default function ViewerSettings() {
              {/* Solid Color Profiles */}
             <div>
                <Label className="text-sm font-medium text-white mb-3 block">Choose Profile Color</Label>
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-4 [@media(orientation:landscape)]:grid-cols-4">
                  {profileColors.map((color, index) => (
                   <button
                      key={color.value}
