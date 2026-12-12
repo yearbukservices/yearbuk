@@ -184,7 +184,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-white">
             <span>Available Years</span>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 min-w-0">
+            <div className="flex min-w-0 flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4">
               <span className="text-[10px] sm:text-sm text-blue-200">{filteredYears.length} years available</span>
               <div className="flex items-center bg-white/10 backdrop-blur-lg border border-white/20 rounded-lg p-1">
                 <button
@@ -210,7 +210,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
         <CardContent>
           {isPurchaseDataLoading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
+              <div className="flex min-w-0 flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
                 <Loader2 className="h-6 w-6 animate-spin text-white" />
                 <span className="text-white">Loading purchase status...</span>
               </div>
@@ -247,7 +247,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                   <div className="flex min-w-0 space-x-2">
                     {isPurchaseDataLoading ? (
                       <Button 
-                        className="flex-1 text-white border-gray-400 bg-gray-600/20"
+                        className="w-full min-w-0 text-white border-gray-400 bg-gray-600/20"
                         size="sm" 
                         variant="outline" 
                         disabled
@@ -268,7 +268,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                         Manage
                       </Button>
                     ) : (
-                      <div className="w-full space-y-2">
+                      <div className="w-full min-w-0 space-y-2">
                         {!BETA_VERSION && !year.purchased && (
                           <p className="text-xs text-blue-200">Upload, manage, and sell your yearbooks here</p>
                         )}
@@ -291,15 +291,15 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-col sm:gap-3">
+            <div className="flex w-full min-w-0 flex-col gap-2 sm:gap-3">
               {filteredYears.map((year: any) => year && (
-                <div key={`year-${year.year}`} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 p-2 sm:p-4 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10 transition-colors min-w-0">
+                <div key={`year-${year.year}`} className="flex w-full min-w-0 flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 overflow-hidden p-2 sm:p-4 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 min-w-0">
                     <div className="flex-shrink-0">
                       <span className="text-sm sm:text-xl font-bold text-white">{year.year}</span>
                     </div>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
-                      <span className={`px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-xs rounded-full font-medium w-fit ${
+                      <span className={`max-w-full whitespace-normal break-words px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-xs rounded-full font-medium w-fit ${
                         year.status === "Published"
                            ? "bg-green-100 text-green-800"
                            : year.status === "Not Published"
@@ -321,7 +321,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                        )}
                     </div>
                   </div>
-                  <div className="flex-shrink-0 w-full sm:w-auto">
+                  <div className="w-full min-w-0 sm:w-auto sm:flex-shrink-0">
                     {isPurchaseDataLoading ? (
                       <Button 
                         className="flex-1 text-white border-gray-400 bg-gray-600/20"
@@ -335,7 +335,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                       </Button>
                     ) : year.hasYearbookRecord ? (
                       <Button 
-                         className="flex-1 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white"
+                         className="w-full min-w-0 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white sm:w-auto"
                         size="sm" 
                         variant="outline" 
                         onClick={() => handleManageYear(year.year, year.yearbookId)}
@@ -350,7 +350,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                           <p className="text-xs text-blue-200">Upload, manage, and sell your yearbooks here</p>
                         )}
                         <Button variant="outline"
-                        className={`flex-1 text-white transition-colors hover:text-white ${BETA_VERSION ? 'border-purple-400 bg-purple-600/20 hover:bg-purple-600/30' : 'border-green-400 bg-green-600/20 hover:bg-green-600/30'}`}
+                        className={`w-full min-w-0 text-white transition-colors hover:text-white sm:w-auto ${BETA_VERSION ? 'border-purple-400 bg-purple-600/20 hover:bg-purple-600/30' : 'border-green-400 bg-green-600/20 hover:bg-green-600/30'}`}
                         size="sm" 
                         onClick={() => handleBuyYear(year.year)}
                         data-testid={`button-buy-year-${year.year}`}
