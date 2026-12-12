@@ -548,7 +548,7 @@ export default function MemoryUploadPage() {
                 Upload photos and videos for school review
               </p>
             </div>
-          </div>
+          </div>}
 
           {workflow === "code" && !codeValidated ? (
             <div className="space-y-4">
