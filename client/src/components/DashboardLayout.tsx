@@ -272,11 +272,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
 
   const unreadNotificationCount = notifications.filter(n => !n.isRead).length;
 
-  // All non-organization human accounts use the unified User identity.
-  const accountStatus = user && userType !== "school" && user.userType !== "super_admin" && user.role !== "super_admin" ? "User" : null;
-  
   // For debugging
-  console.log("DashboardLayout - User:", user?.username, "Type:", user?.userType, "Account Status:", accountStatus, "Pending Memories:", pendingMemoriesCount);
+  console.log("DashboardLayout - User:", user?.username, "Type:", user?.userType, "Pending Memories:", pendingMemoriesCount);
 
   const handleLogout = () => {
     localStorage.removeItem("user");
@@ -394,25 +391,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 </span>
               )}
             </Button>
-            
-            {accountStatus && (
-              <>
-                {/* Desktop Account Status Indicator - Hidden on small screens */}
-                <div 
-                  className="hidden sm:block px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-200 border border-blue-400/30"
-                  data-testid="account-status-desktop"
-                >
-                  <span className="hidden md:inline">Account Status: </span>{accountStatus}
-                </div>
-              </>
-            )}
-            
-            {!accountStatus && (
-              <span className="text-xs sm:text-sm font-medium text-white hidden xs:block">
-                <span className="hidden sm:inline">{user.fullName}</span>
-                <span className="sm:hidden">{user.fullName?.split(" ")[0]}</span>
-              </span>
-            )}
+            <span className="text-xs sm:text-sm font-medium text-white hidden xs:block">
+              <span className="hidden sm:inline">{user.fullName}</span>
+              <span className="sm:hidden">{user.fullName?.split(" ")[0]}</span>
+            </span>
             
             <Button 
               variant="ghost" 
