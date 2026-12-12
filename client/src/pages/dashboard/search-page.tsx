@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AdvancedSearch from "@/components/ui/advanced-search";
-import type { School, User } from "@shared/schema";
+import type { School, User, Memory } from "@shared/schema";
 import InstagramSchoolProfile from "../instagram-school-profile";
 import PublicViewerProfile from "../public-viewer-profile";
 
@@ -17,13 +17,15 @@ interface SearchPageProps {
   forceSchoolProfile?: string;
   forceViewerProfile?: string;
   initialProfileTab?: "memories" | "yearbooks" | "alumni";
+  organizationMode?: boolean;
 }
 
-export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceViewerProfile, initialProfileTab = "memories" }: SearchPageProps = {}) {
+export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceViewerProfile, initialProfileTab = "memories", organizationMode = false }: SearchPageProps = {}) {
   const [, setLocation] = useLocation();
-  const [activeSearchView, setActiveSearchView] = useState<"results" | "school-profile" | "viewer-profile">("results");
+  const [activeSearchView, setActiveSearchView] = useState<"results" | "school-profile" | "viewer-profile" | "organization-memories">("results");
   const [selectedSchoolUsername, setSelectedSchoolUsername] = useState<string | null>(null);
   const [selectedViewerUsername, setSelectedViewerUsername] = useState<string | null>(null);
+  const [selectedOrganization, setSelectedOrganization] = useState<{ id: string; name: string; slug: string } | null>(null);
   const [profileTab, setProfileTab] = useState<"memories" | "yearbooks" | "alumni">(initialProfileTab);
   const [user, setUser] = useState<User | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -79,7 +81,9 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
   useEffect(() => {
     if (onRegisterReset) {
       onRegisterReset(() => {
-        if (activeSearchView === "school-profile") {
+        if (activeSearchView === "organization-memories") {
+          handleBackToSearch();
+        } else if (activeSearchView === "school-profile") {
           setResetAlumniFilters(true);
           setTimeout(() => setResetAlumniFilters(false), 100);
           handleBackToSearch();
@@ -92,10 +96,28 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
 
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
-    enabled: !!user,
+    enabled: !!user && !organizationMode,
+  });
+
+
+  const { data: organizationMemories = [], isLoading: organizationMemoriesLoading } = useQuery<Memory[]>({
+    queryKey: ["/api/organizations", selectedOrganization?.id, "memories"],
+    enabled: organizationMode && !!selectedOrganization?.id,
+    queryFn: async () => {
+      const response = await fetch(`/api/organizations/${selectedOrganization!.id}/memories`, { headers: { Authorization: `Bearer ${user?.id || ""}` } });
+      if (!response.ok) throw new Error("Could not load organization memories");
+      return response.json();
+    },
   });
 
   // Handle school selection from search results — stay in search tab, no navigation
+  const handleOrganizationSelect = (organization: { id: string; slug: string; name: string }) => {
+    setSelectedOrganization(organization);
+    setSelectedSchoolUsername(null);
+    setSelectedViewerUsername(null);
+    setActiveSearchView("organization-memories");
+  };
+
   const handleSchoolSelect = (schoolUsername: string) => {
     setSelectedSchoolUsername(schoolUsername);
     setSelectedViewerUsername(null);
@@ -114,6 +136,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
     setActiveSearchView("results");
     setSelectedSchoolUsername(null);
     setSelectedViewerUsername(null);
+    setSelectedOrganization(null);
   };
 
   const renderSearchResults = () => (
@@ -123,7 +146,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
           <div className="space-y-6">
             <div>
               <h2 className="text-2xl font-bold text-white mb-2">Search</h2>
-              <p className="text-blue-200">Find schools, alumni, and viewers across Yearbuk</p>
+              <p className="text-blue-200">{organizationMode ? "Find organizations and people across Yearbuk." : "Find schools, alumni, and viewers across Yearbuk"}</p>
             </div>
             
             <AdvancedSearch
@@ -131,6 +154,8 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
               isAuthenticated={!!user}
               onSchoolClick={handleSchoolSelect}
               onUserClick={handleUserSelect}
+              organizationMode={organizationMode}
+              onOrganizationClick={handleOrganizationSelect}
             />
           </div>
         </CardContent>
@@ -139,7 +164,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
   );
 
   const renderSchoolProfile = () => {
-    if (!selectedSchoolUsername) return null;
+    if (!selectedSchoolUsername || organizationMode) return null;
     return (
       <InstagramSchoolProfile 
         schoolUsername={selectedSchoolUsername}
@@ -168,11 +193,19 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
     );
   };
 
+  const renderOrganizationMemories = () => (
+    <section className="space-y-4 rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
+      <div className="flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-wider text-blue-200">Organization memories</p><h2 className="text-xl font-semibold">{selectedOrganization?.name}</h2></div><Button variant="outline" size="sm" onClick={handleBackToSearch} className="border-white/20 bg-white/5 text-white hover:bg-white/10">Back to Search</Button></div>
+      {organizationMemoriesLoading ? <p className="py-8 text-center text-sm text-blue-100">Loading memories…</p> : organizationMemories.length === 0 ? <p className="py-8 text-center text-sm text-slate-300">No public memories have been shared by this organization yet.</p> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{organizationMemories.map(memory => <article key={memory.id} className="overflow-hidden rounded-xl border border-white/10 bg-white/5"><div className="aspect-square bg-black/20">{memory.imageUrl && <img src={memory.imageUrl} alt={memory.title} className="h-full w-full object-cover" />}</div><div className="p-3"><p className="truncate text-sm font-medium">{memory.title}</p>{memory.year && <p className="mt-1 text-xs text-slate-400">{memory.year}</p>}</div></article>)}</div>}
+    </section>
+  );
+
   return (
     <>
       {activeSearchView === "results" && renderSearchResults()}
       {activeSearchView === "school-profile" && renderSchoolProfile()}
       {activeSearchView === "viewer-profile" && renderViewerProfile()}
+      {activeSearchView === "organization-memories" && renderOrganizationMemories()}
 
       {/* Login/Signup Modal for Interactive Actions */}
       <Dialog open={showLoginModal} onOpenChange={setShowLoginModal}>
