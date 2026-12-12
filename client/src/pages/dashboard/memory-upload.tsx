@@ -502,13 +502,13 @@ export default function MemoryUploadPage() {
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open) setLocation("/"); }}>
-      <DialogContent className="max-h-[92vh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto bg-slate-950 border border-white/20 text-white">
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto p-3 sm:w-[calc(100%-1rem)] sm:p-6 bg-slate-950 border border-white/20 text-white">
         <DialogHeader>
           <DialogTitle className="text-white">Contribute a Memory</DialogTitle>
           <DialogDescription className="text-white/65">Every submission is reviewed by the school before it is published.</DialogDescription>
         </DialogHeader>
       <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-        <CardContent className="p-6">
+        <CardContent className="p-3 sm:p-6">
           {workflow !== "choose" && <div className="flex items-center space-x-3 mb-6">
             <Upload className="h-6 w-6 text-white" />
             <div>
@@ -556,7 +556,7 @@ export default function MemoryUploadPage() {
                 <p className="text-sm text-white/70 mb-2">
                   Enter the 16-character code provided by your school (XXXX-XXXX-XXXX-XXXX format)
                 </p>
-                <div className="flex gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row">
                   <Input
                     value={uploadCode}
                     onChange={(e) => {
@@ -584,7 +584,7 @@ export default function MemoryUploadPage() {
           ) : codeValidated ? (
             <div className="space-y-6">
               {/* Code Validated Success */}
-              <div className="flex items-center justify-between p-3 bg-green-500/20 border border-green-400/30 rounded-lg">
+              <div className="flex flex-col gap-3 p-3 bg-green-500/20 border border-green-400/30 rounded-lg sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="h-5 w-5 text-green-400" />
                   <div>
@@ -607,7 +607,7 @@ export default function MemoryUploadPage() {
               </div>
 
               {/* Upload Mode Toggle */}
-              <div className="flex items-center justify-center space-x-4 p-3 bg-white/5 border border-white/10 rounded-lg">
+              <div className="flex flex-col items-center justify-center gap-2 p-3 bg-white/5 border border-white/10 rounded-lg sm:flex-row sm:space-x-4 sm:gap-0">
                 <span className="text-white text-sm">Upload Mode:</span>
                 <div className="flex items-center space-x-2">
                   <Button
