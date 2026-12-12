@@ -878,6 +878,7 @@ export default function ViewerSettings() {
       </Card>
     </div>
   );
+  };
 
   // Redeem yearbook code mutation
   const redeemCode = async () => {
