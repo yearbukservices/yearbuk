@@ -1030,9 +1030,9 @@ export default function PhotosMemoriesManage() {
               <ShoppingCart className="h-4 w-4 mr-3" />
               Cart
             </button>
-            <div className="border-t border-white/20"></div>
+            <div className=""></div>
             <button
-              className="flex items-center w-full px-4 py-2 text-sm text-red-500 hover:bg-red-500/40 transition-colors"
+              className="flex items-center w-full px-4 py-2 text-sm hover:bg-red-500/40 transition-colors text-red-500"
               onClick={() => {
                 setShowHamburgerMenu(false);
                 handleLogout();
