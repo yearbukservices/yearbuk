@@ -527,12 +527,12 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
               onClick={() => {
                 setShowHamburgerMenu(false);
-                setLocation("/");
+                setLocation(organizationMode ? "/search" : "/");
               }}
               data-testid="menu-home"
             >
-              <Home className="h-4 w-4 mr-3" />
-              Home
+              {organizationMode ? <Search className="h-4 w-4 mr-3" /> : <Home className="h-4 w-4 mr-3" />}
+              {organizationMode ? "Search" : "Home"}
             </button>
             <button
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
