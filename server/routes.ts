@@ -5599,9 +5599,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(organizations.approvalStatus, "approved"),
           eq(schools.approvalStatus, "approved")
         ));
-      const unique = Array.from(new Map(rows.map((row: any) => [row.schoolId, row])).values());
+      const grouped = new Map<string, any>();
+      for (const row of rows as any[]) {
+        const existing = grouped.get(row.organizationId);
+        const level = row.affiliationEducationLevel;
+        if (!existing) {
+          grouped.set(row.organizationId, {
+            ...row,
+            educationLevels: level ? [level] : (row.educationLevels || ["secondary"]),
+          });
+        } else if (level && !existing.educationLevels.includes(level)) {
+          existing.educationLevels.push(level);
+        }
+      }
       res.setHeader("Cache-Control", "no-store");
-      res.json({ organizations: unique });
+      res.json({ organizations: Array.from(grouped.values()) });
     } catch (error) {
       console.error("Error loading upload organizations:", error);
       res.status(500).json({ message: "Could not load your affiliated organizations" });
@@ -5635,7 +5647,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .where(and(
           eq(organizationAffiliations.organizationId, organizationId),
           eq(organizationAffiliations.userId, req.user.id),
-          eq(organizationAffiliations.status, "active")
+          eq(organizationAffiliations.status, "active"),
+          eq(organizationAffiliations.educationLevel, educationLevel)
         )).limit(1);
       if (!affiliation) return res.status(403).json({ message: "An active school affiliation is required to upload here" });
 
