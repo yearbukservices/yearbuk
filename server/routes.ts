@@ -2529,7 +2529,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
       if (!access) return res.status(404).json({ message: "Yearbuk not found" });
       if (!access.isManager) return res.status(403).json({ message: "Yearbuk management access required" });
-      const pages = await db.select().from(interactiveYearbookPages)
+      let pages = await db.select().from(interactiveYearbookPages)
+        .where(eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id))
+        .orderBy(interactiveYearbookPages.pageOrder, interactiveYearbookPages.createdAt);
+      // Every Yearbuk starts with permanent front and back covers. Repair older books
+      // that predate the cover pages without duplicating covers on subsequent reads.
+      const hasFrontCover = pages.some((page) => page.templateKey === "cover-front");
+      const hasBackCover = pages.some((page) => page.templateKey === "cover-back");
+      const maxOrder = pages.reduce((max, page) => Math.max(max, page.pageOrder), -1);
+      if (!hasFrontCover) {
+        await db.insert(interactiveYearbookPages).values({
+          interactiveYearbookId: access.yearbook.id, templateKey: "cover-front",
+          title: "Front cover", pageOrder: -1,
+          content: { pageStyle: "classic", elements: [], coverKind: "front" },
+        });
+      }
+      if (!hasBackCover) {
+        await db.insert(interactiveYearbookPages).values({
+          interactiveYearbookId: access.yearbook.id, templateKey: "cover-back",
+          title: "Back cover", pageOrder: maxOrder + 1,
+          content: { pageStyle: "classic", elements: [], coverKind: "back" },
+        });
+      }
+      pages = await db.select().from(interactiveYearbookPages)
         .where(eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id))
         .orderBy(interactiveYearbookPages.pageOrder, interactiveYearbookPages.createdAt);
       res.json({ pages });
@@ -2544,20 +2566,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
       if (!access) return res.status(404).json({ message: "Yearbuk not found" });
       if (!access.isManager) return res.status(403).json({ message: "Yearbuk management access required" });
-      const templates = ["cover", "profiles-grid", "photo-story", "text-feature"];
+      const styles = ["style-classic", "style-modern", "style-minimal", "style-editorial"];
       const templateKey = typeof req.body?.templateKey === "string" ? req.body.templateKey : "";
-      if (!templates.includes(templateKey)) return res.status(400).json({ message: "Choose one of the four page designs" });
+      if (!styles.includes(templateKey)) return res.status(400).json({ message: "Choose one of the four page styles" });
       const title = typeof req.body?.title === "string" ? req.body.title.trim().slice(0, 120) : "";
-      const [lastPage] = await db.select({ pageOrder: interactiveYearbookPages.pageOrder })
-        .from(interactiveYearbookPages)
+      const existingPages = await db.select().from(interactiveYearbookPages)
         .where(eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id))
-        .orderBy(sql`${interactiveYearbookPages.pageOrder} DESC`).limit(1);
+        .orderBy(sql`${interactiveYearbookPages.pageOrder} DESC`);
+      const backCover = existingPages.find((page) => page.templateKey === "cover-back");
+      const insertOrder = backCover ? backCover.pageOrder : (existingPages[0]?.pageOrder ?? -1) + 1;
+      if (backCover) {
+        await db.update(interactiveYearbookPages).set({ pageOrder: backCover.pageOrder + 1 })
+          .where(eq(interactiveYearbookPages.id, backCover.id));
+      }
+      const style = templateKey.replace("style-", "");
       const [page] = await db.insert(interactiveYearbookPages).values({
         interactiveYearbookId: access.yearbook.id,
         templateKey,
-        title: title || (templateKey === "cover" ? "Cover" : templateKey === "profiles-grid" ? "Profiles" : templateKey === "photo-story" ? "Photo story" : "Feature page"),
-        pageOrder: (lastPage?.pageOrder ?? -1) + 1,
-        content: req.body?.content && typeof req.body.content === "object" && !Array.isArray(req.body.content) ? req.body.content : {},
+        title: title || "Untitled page",
+        pageOrder: insertOrder,
+        content: { pageStyle: style, elements: [] },
       }).returning();
       res.status(201).json({ page });
     } catch (error) {
@@ -2624,6 +2652,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
       if (!access) return res.status(404).json({ message: "Yearbuk not found" });
       if (!access.isManager) return res.status(403).json({ message: "Yearbuk management access required" });
+      const [pageToDelete] = await db.select().from(interactiveYearbookPages).where(and(
+        eq(interactiveYearbookPages.id, req.params.pageId),
+        eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id),
+      )).limit(1);
+      if (!pageToDelete) return res.status(404).json({ message: "Page not found" });
+      if (pageToDelete.templateKey === "cover-front" || pageToDelete.templateKey === "cover-back") {
+        return res.status(400).json({ message: "The front and back covers are permanent and cannot be deleted" });
+      }
       const deleted = await db.delete(interactiveYearbookPages).where(and(
         eq(interactiveYearbookPages.id, req.params.pageId),
         eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id),
