@@ -346,6 +346,7 @@ export default function InteractiveYearbookDetailPage() {
   });
   const moveProfileEntry = (entry: ProfileEntry, index: number, event: any) => {
     if (previewMode) return;
+    profileWasDraggedRef.current = false;
     event.preventDefault(); event.stopPropagation();
     const node = event.currentTarget, parent = node.parentElement;
     if (!parent) return;
