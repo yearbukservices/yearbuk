@@ -5557,7 +5557,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Public Books catalog: only published Yearbooks/Yearbuks and uploaded publications are discoverable.
+  // Public Books catalog: only published traditional Yearbooks and uploaded publications are discoverable.
   app.get("/api/schools/:schoolId/books/public", async (req, res) => {
     try {
       const { schoolId } = req.params;
@@ -5591,8 +5591,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
         return res.status(403).json({ message: "Book management access required" });
       }
-      const books = await db.select().from(organizationBooks)
-        .where(eq(organizationBooks.schoolId, schoolId));
+      const books = (await db.select().from(organizationBooks)
+        .where(eq(organizationBooks.schoolId, schoolId)))
+        .filter((book) => book.bookType !== "yearbuk");
       const hydrated = await Promise.all(books.map(async (book) => {
         const [yearbook] = book.yearbookId
           ? await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1)
