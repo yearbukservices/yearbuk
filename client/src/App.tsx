@@ -127,7 +127,7 @@ function PaymentCallbackHandler() {
   return null;
 }
 
-function Router() {
+function LegacySchoolSettingsRedirect() {\n  const [, setLocation] = useLocation();\n  useEffect(() => {\n    setLocation(`/orgsettings${window.location.search}`);\n  }, [setLocation]);\n  return null;\n}\n\nfunction Router() {
   return (
     <Switch>
       <Route path="/home" component={HomePage} />
@@ -239,7 +239,7 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
-      <Route path="/school-settings" component={SchoolSettings} />
+      <Route path="/school-settings" component={LegacySchoolSettingsRedirect} />
       <Route path="/usersettings" component={ViewerSettings} />
       {/* Backward-compatible alias for existing user settings links. */}
       <Route path="/viewer-settings" component={ViewerSettings} />
