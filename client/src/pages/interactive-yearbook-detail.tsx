@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2, UserRound, Camera, ExternalLink, X } from "lucide-react";
 
 type PageTemplate = "cover" | "profiles-grid" | "photo-story" | "text-feature";
 type SlidePage = {
@@ -18,6 +18,8 @@ type YearbukData = {
   yearbook: { id: string; title: string; description: string | null; status: string; visibility: string };
   canManage: boolean;
 };
+type StudentAccount = { id: string; username: string; fullName: string; profileImage?: string | null; };
+type ProfileEntry = { id: string; kind: "photo" | "account"; name: string; imageUrl: string; userId?: string; username?: string; };
 const TEMPLATES: Array<{ key: PageTemplate; name: string; description: string; icon: typeof BookOpen; style: string }> = [
   { key: "cover", name: "Cover page", description: "A bold opening page for a Yearbuk or section.", icon: BookOpen, style: "from-blue-700 to-indigo-950" },
   { key: "profiles-grid", name: "Profiles grid", description: "Arrange student profiles in a clean grid.", icon: Users, style: "from-violet-700 to-fuchsia-950" },
@@ -32,6 +34,7 @@ const defaultContent = (key: PageTemplate) => ({
   imageCaption: "",
   columns: 3,
   profiles: "",
+  profileEntries: [],
 });
 const emptyPageTitle = (key: PageTemplate) => TEMPLATES.find((item) => item.key === key)?.name || "New page";
 
@@ -42,6 +45,11 @@ export default function InteractiveYearbookDetailPage() {
   const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
+  const [activeSlot, setActiveSlot] = useState<number | null>(null);
+  const [photoName, setPhotoName] = useState("");
+  const [photoDraft, setPhotoDraft] = useState("");
+  const [profileDialogEntry, setProfileDialogEntry] = useState<ProfileEntry | null>(null);
+  const [studentSearch, setStudentSearch] = useState("");
 
   const { data, isLoading, isError } = useQuery<YearbukData>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
@@ -55,6 +63,29 @@ export default function InteractiveYearbookDetailPage() {
       return response.json();
     },
   });
+
+  const { data: affiliationContext } = useQuery<{ organizationId: string }>({
+    queryKey: ["/api/me/school-affiliation-context"],
+    enabled: !!data?.canManage,
+    queryFn: async () => { const response = await apiRequest("GET", "/api/me/school-affiliation-context"); return response.json(); },
+    retry: false,
+  });
+  const { data: affiliationData } = useQuery<{ affiliations: Array<{ affiliation: any; user: StudentAccount }> }>({
+    queryKey: ["/api/organizations", affiliationContext?.organizationId, "affiliations"],
+    enabled: !!affiliationContext?.organizationId && !!data?.canManage,
+    queryFn: async () => { const response = await apiRequest("GET", "/api/organizations/" + affiliationContext!.organizationId + "/affiliations"); return response.json(); },
+  });
+  const studentAccounts = (affiliationData?.affiliations || []).filter((item) => item.affiliation?.relationshipType === "student" && item.affiliation?.status === "active").map((item) => item.user);
+  const { data: profileStats } = useQuery<{ posts: number; tagged: number }>({
+    queryKey: ["/api/yearbuk-profile-stats", profileDialogEntry?.userId],
+    enabled: profileDialogEntry?.kind === "account" && !!profileDialogEntry.userId,
+    queryFn: async () => {
+      const [a, b] = await Promise.all([fetch("/api/memories/user/" + profileDialogEntry!.userId), fetch("/api/memories/tagged/" + profileDialogEntry!.userId)]);
+      const posts = a.ok ? await a.json() : []; const tagged = b.ok ? await b.json() : [];
+      return { posts: posts.filter((item: any) => item.status === "approved").length, tagged: tagged.length };
+    },
+  });
+
   const pages = useMemo(() => [...(pageData?.pages || [])].sort((a, b) => a.pageOrder - b.pageOrder), [pageData?.pages]);
   const selectedPage = pages.find((page) => page.id === selectedPageId) || pages[0] || null;
   const selectedIndex = selectedPage ? pages.findIndex((page) => page.id === selectedPage.id) : -1;
@@ -143,7 +174,8 @@ export default function InteractiveYearbookDetailPage() {
 
   const content = selectedPage?.content || {};
   const template = TEMPLATES.find((item) => item.key === selectedPage?.templateKey) || TEMPLATES[0];
-  const profileNames = String(content.profiles || "").split("\n").map((name) => name.trim()).filter(Boolean);
+  const profileEntries: ProfileEntry[] = Array.isArray(content.profileEntries) ? content.profileEntries : [];
+  const profileSlots = Array.from({ length: Math.max(6, profileEntries.length) }, (_, index) => profileEntries[index] || null);
 
   return (
     <main className="min-h-screen bg-[#071326] text-white">
@@ -189,7 +221,7 @@ export default function InteractiveYearbookDetailPage() {
                 <p className={`relative text-xs font-bold uppercase tracking-[0.25em] ${selectedPage.templateKey === "cover" ? "text-blue-200" : "text-blue-700"}`}>{data.yearbook.title}</p>
                 <h2 className="relative mt-4 max-w-3xl break-words text-3xl font-black leading-tight sm:text-5xl">{content.heading || selectedPage.title}</h2>
                 {content.subtitle && <p className={`relative mt-3 max-w-2xl text-base sm:text-xl ${selectedPage.templateKey === "cover" ? "text-blue-100" : "text-slate-600"}`}>{content.subtitle}</p>}
-                {selectedPage.templateKey === "profiles-grid" && <div className={`relative mt-6 grid gap-3 ${Number(content.columns) === 2 ? "grid-cols-2" : Number(content.columns) === 4 ? "grid-cols-4" : "grid-cols-3"}`}>{(profileNames.length ? profileNames : ["Student name", "Student name", "Student name", "Student name", "Student name", "Student name"]).slice(0, 12).map((name, i) => <div key={i} className="rounded-xl border border-slate-200 bg-white p-3 text-center shadow-sm"><div className="mx-auto mb-2 h-10 w-10 rounded-full bg-gradient-to-br from-blue-200 to-indigo-300" /><p className="truncate text-xs font-semibold">{name}</p></div>)}</div>}
+                {selectedPage.templateKey === "profiles-grid" && <div className={`relative mt-6 grid gap-3 ${Number(content.columns) === 2 ? "grid-cols-2" : Number(content.columns) === 4 ? "grid-cols-4" : "grid-cols-3"}`}>{profileSlots.slice(0, 12).map((entry, i) => <button type="button" key={entry?.id || "empty-" + i} onClick={() => entry ? setProfileDialogEntry(entry) : (!previewMode && setActiveSlot(i))} className="min-w-0 rounded-xl border border-slate-200 bg-white p-2 text-center shadow-sm transition hover:shadow-md">{entry?.imageUrl ? <img src={entry.imageUrl} alt={entry.name} className="mx-auto mb-2 aspect-square w-full max-w-[104px] rounded-lg object-cover" /> : <div className="mx-auto mb-2 flex aspect-square w-full max-w-[104px] items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-100 text-slate-400"><Plus className="h-6 w-6" /></div>}<p className="truncate text-xs font-semibold">{entry?.name || "Add student"}</p></button>)}</div>}
                 {selectedPage.templateKey === "photo-story" && <div className="relative mt-5 flex min-h-32 flex-1 items-center justify-center overflow-hidden rounded-xl bg-slate-200">{content.imageUrl ? <img src={content.imageUrl} alt={content.imageCaption || content.heading} className="max-h-64 w-full object-cover" /> : <div className="text-center text-slate-500"><Image className="mx-auto mb-2 h-10 w-10" /><span className="text-sm">Your featured image will appear here</span></div>}</div>}
                 {selectedPage.templateKey === "text-feature" && <div className="relative mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-slate-700 sm:text-base">{content.body || "Your story, message or special feature will appear here."}</div>}
                 {selectedPage.templateKey === "photo-story" && content.imageCaption && <p className="relative mt-3 text-sm italic text-slate-600">{content.imageCaption}</p>}
@@ -209,8 +241,7 @@ export default function InteractiveYearbookDetailPage() {
               <label className="block text-xs font-medium text-slate-300">Subtitle / supporting line<input value={content.subtitle || ""} onChange={(e) => updateContent({ subtitle: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
               {selectedPage.templateKey === "profiles-grid" && <>
                 <label className="block text-xs font-medium text-slate-300">Grid columns<select value={String(content.columns || 3)} onChange={(e) => updateContent({ columns: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select></label>
-                <label className="block text-xs font-medium text-slate-300">Student names / profile placeholders<textarea rows={7} value={content.profiles || ""} onChange={(e) => updateContent({ profiles: e.target.value })} placeholder="Enter one name per line" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
-                <p className="text-xs text-slate-500">The grid is a starting point. Profile records and richer drag-and-drop placement will be added in the next stage.</p>
+                <div className="rounded-lg border border-white/10 bg-slate-900/70 p-3"><p className="text-sm font-medium text-white">Student profile slots</p><p className="mt-1 text-xs leading-5 text-slate-400">Select an empty slot on the page to add a photo or link a student account. Click an existing entry to preview it.</p><p className="mt-2 text-xs text-blue-300">{profileEntries.length} of 12 slots filled</p></div>
               </>}
               {selectedPage.templateKey === "photo-story" && <>
                 <label className="block text-xs font-medium text-slate-300">Image URL<input value={content.imageUrl || ""} onChange={(e) => updateContent({ imageUrl: e.target.value })} placeholder="Paste an image URL" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
@@ -226,6 +257,25 @@ export default function InteractiveYearbookDetailPage() {
           </div>
         </aside>
       </div>
+
+
+      {activeSlot !== null && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) { setActiveSlot(null); setPhotoDraft(""); } }}>
+        <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#0c1c32] p-5 shadow-2xl">
+          <div className="flex items-start justify-between"><div><h2 className="text-lg font-bold">Add to student slot</h2><p className="mt-1 text-sm text-slate-400">Choose how this student should appear.</p></div><Button size="icon" variant="ghost" onClick={() => { setActiveSlot(null); setPhotoDraft(""); }}><X className="h-4 w-4" /></Button></div>
+          {!photoDraft && <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <label className="cursor-pointer rounded-xl border border-white/10 bg-white/[0.04] p-4 hover:border-blue-400"><Camera className="mb-3 h-7 w-7 text-blue-300" /><p className="font-semibold">Insert photo</p><p className="mt-1 text-xs leading-5 text-slate-400">Upload, crop and name a photo. It won't be linked to an account.</p><input type="file" accept="image/*" className="sr-only" onChange={(event) => { const f = event.target.files?.[0]; if (!f) return; const reader = new FileReader(); reader.onload = () => setPhotoDraft(String(reader.result || "")); reader.readAsDataURL(f); }} /></label>
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4"><UserRound className="mb-3 h-7 w-7 text-violet-300" /><p className="font-semibold">Insert student account</p><p className="mt-1 text-xs leading-5 text-slate-400">Choose an active student account. Name and profile picture are linked automatically.</p></div>
+          </div>}
+          {photoDraft && <div className="mt-5 space-y-3"><p className="text-sm font-medium">Crop photo preview</p><div className="mx-auto aspect-square w-56 overflow-hidden rounded-xl bg-black/30"><img src={photoDraft} alt="Crop preview" className="h-full w-full object-cover" /></div><label className="block text-sm text-slate-300">Student name<input value={photoName} onChange={(event) => setPhotoName(event.target.value)} placeholder="Enter student's name" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPhotoDraft("")}>Choose another</Button><Button disabled={!photoName.trim()} onClick={() => { const image = new window.Image(); image.onload = () => { const canvas = document.createElement("canvas"); const size = Math.min(image.width, image.height); canvas.width = 640; canvas.height = 640; const ctx = canvas.getContext("2d"); if (!ctx) return; ctx.drawImage(image, (image.width-size)/2, (image.height-size)/2, size, size, 0, 0, 640, 640); const next = [...profileEntries]; next[activeSlot!] = { id: crypto.randomUUID(), kind: "photo", name: photoName.trim(), imageUrl: canvas.toDataURL("image/jpeg", 0.82) }; updateContent({ profileEntries: next }); setPhotoDraft(""); setPhotoName(""); setActiveSlot(null); }; image.src = photoDraft; }}>Crop & insert</Button></div></div>}
+          {!photoDraft && <div className="mt-4 space-y-2"><input value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Search current students…" className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /><div className="max-h-56 space-y-2 overflow-y-auto">{studentAccounts.filter((s) => (s.fullName || "").toLowerCase().includes(studentSearch.toLowerCase()) || (s.username || "").toLowerCase().includes(studentSearch.toLowerCase())).map((student) => <button key={student.id} type="button" onClick={() => { const next = [...profileEntries]; next[activeSlot!] = { id: crypto.randomUUID(), kind: "account", userId: student.id, username: student.username, name: student.fullName, imageUrl: student.profileImage || "" }; updateContent({ profileEntries: next }); setActiveSlot(null); }} className="flex w-full items-center gap-3 rounded-lg border border-white/10 bg-white/[0.04] p-2 text-left hover:bg-white/10"><div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-700">{student.profileImage && <img src={student.profileImage} alt="" className="h-full w-full object-cover" />}</div><div><p className="text-sm font-medium">{student.fullName}</p><p className="text-xs text-slate-400">@{student.username}</p></div></button>)}{studentAccounts.length === 0 && <p className="py-4 text-center text-xs text-slate-400">No active student accounts found for this organization.</p>}</div></div>}
+        </div>
+      </div>}
+      {profileDialogEntry && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileDialogEntry(null); }}>
+        <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#0d1b30] text-white shadow-2xl"><Button size="icon" variant="ghost" className="absolute right-2 top-2 z-10" onClick={() => setProfileDialogEntry(null)}><X className="h-4 w-4" /></Button>
+          {profileDialogEntry.kind === "photo" ? <div className="p-4"><div className="flex max-h-[70vh] items-center justify-center overflow-hidden rounded-xl bg-black/30"><img src={profileDialogEntry.imageUrl} alt={profileDialogEntry.name} className="max-h-[70vh] w-full object-contain" /></div><h2 className="mt-4 text-center text-lg font-semibold">{profileDialogEntry.name}</h2></div> :
+          <div className="p-6 pt-10 text-center"><div className="mx-auto h-28 w-28 overflow-hidden rounded-full border-4 border-white/10 bg-slate-800">{profileDialogEntry.imageUrl && <img src={profileDialogEntry.imageUrl} alt={profileDialogEntry.name} className="h-full w-full object-cover" />}</div><h2 className="mt-4 text-xl font-bold">{profileDialogEntry.name}</h2><p className="mt-1 text-sm text-slate-400">@{profileDialogEntry.username}</p><div className="mt-6 grid grid-cols-2 gap-3"><div className="rounded-xl bg-white/[0.06] p-4"><p className="text-2xl font-bold">{profileStats?.posts ?? "—"}</p><p className="mt-1 text-xs text-slate-400">Posts</p></div><div className="rounded-xl bg-white/[0.06] p-4"><p className="text-2xl font-bold">{profileStats?.tagged ?? "—"}</p><p className="mt-1 text-xs text-slate-400">Tagged</p></div></div><p className="mt-4 text-xs text-slate-400">Posts and tagged photos are not displayed in this preview.</p><Button className="mt-5 w-full" onClick={() => { if (profileDialogEntry.username) setLocation("/profile/" + profileDialogEntry.username); }}>View full profile <ExternalLink className="ml-2 h-4 w-4" /></Button></div>}
+        </div>
+      </div>}
 
       {showTemplates && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowTemplates(false); }}>
         <div className="w-full max-w-3xl rounded-2xl border border-white/15 bg-[#0c1c32] p-5 shadow-2xl">
