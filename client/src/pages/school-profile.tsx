@@ -236,7 +236,7 @@ export default function SchoolProfile() {
                 {isSchoolOwner && (
                   <Button
                     variant="outline"
-                    onClick={() => setLocation('/school-settings')}
+                    onClick={() => setLocation('/orgsettings')}
                     data-testid="button-edit-profile"
                     className="bg-white/20 backdrop-blur-lg border border-white/30 text-white hover:bg-white/30"
                   >
