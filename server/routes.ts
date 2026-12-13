@@ -5593,7 +5593,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const books = (await db.select().from(organizationBooks)
         .where(eq(organizationBooks.schoolId, schoolId)))
-        .filter((book) => book.bookType !== "yearbuk");
+        .filter((book) => book.bookType === "yearbook" || book.bookType === "other");
       const hydrated = await Promise.all(books.map(async (book) => {
         const [yearbook] = book.yearbookId
           ? await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1)
