@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Tablet, Smartphone, Eye, Save, Globe2, Settings2, GripVertical, LayoutTemplate, Sparkles, Folder, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
+import { useState } from "react";
+import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Tablet, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, Folder, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
@@ -91,7 +91,6 @@ export default function YearbookBuilder() {
     : activeMemory?.background || "linear-gradient(135deg, #1c3d70, #426a98)";
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const targetFolderId = selectedNode?.kind === "folder" ? selectedNode.id : null;
-  const previewItems = selectedNode?.kind === "folder" ? selectedNode.children : content;
   const selectedSection = starterSections.find((section) => section.id === selected) || starterSections[0];
 
   const addItem = () => {
