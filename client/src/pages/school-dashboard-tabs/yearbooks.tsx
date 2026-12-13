@@ -380,27 +380,27 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       )}
 
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) resetForm(); }}>
-          <form onSubmit={createBook} className="my-8 w-full max-w-xl space-y-5 rounded-xl border border-white/20 bg-slate-900 p-5 shadow-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="create-book-title">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-2 sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) resetForm(); }}>
+          <form onSubmit={createBook} className="my-3 w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto space-y-3 sm:my-8 sm:max-h-[calc(100dvh-4rem)] sm:space-y-5 rounded-xl border border-white/20 bg-slate-900 p-3 shadow-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="create-book-title">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 id="create-book-title" className="text-xl font-semibold text-white">Create a Book</h3>
-                <p className="mt-1 text-sm text-blue-200">Each book is its own publication slot. You can create multiple books for the same year.</p>
+                <h3 id="create-book-title" className="text-lg font-semibold text-white sm:text-xl">Create a Book</h3>
+                <p className="mt-1 text-xs leading-relaxed text-blue-200 sm:text-sm">Each book is its own publication slot. You can create multiple books for the same year.</p>
               </div>
               <button type="button" onClick={resetForm} disabled={saving} className="rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close"><span aria-hidden="true">×</span></button>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {([
                 { value: "yearbook", label: "Yearbook", note: "Traditional page-based", icon: BookOpen },
                 { value: "yearbuk", label: "Yearbuk", note: "Interactive digital", icon: BookMarked },
                 { value: "other", label: "Others", note: "Magazines and more", icon: Newspaper },
               ] as const).map((item) => {
                 const Icon = item.icon;
-                return <button key={item.value} type="button" onClick={() => setBookType(item.value)} className={`rounded-lg border p-3 text-left transition-colors ${bookType === item.value ? "border-blue-400 bg-blue-500/20" : "border-white/15 bg-white/5 hover:bg-white/10"}`}>
-                  <Icon className="mb-2 h-5 w-5 text-blue-200" />
-                  <span className="block text-sm font-semibold text-white">{item.label}</span>
-                  <span className="mt-1 block text-[11px] text-white/60">{item.note}</span>
+                return <button key={item.value} type="button" onClick={() => setBookType(item.value)} className={`rounded-lg border p-2.5 sm:p-3 text-left transition-colors ${bookType === item.value ? "border-blue-400 bg-blue-500/20" : "border-white/15 bg-white/5 hover:bg-white/10"}`}>
+                  <Icon className="mb-1.5 h-4 w-4 text-blue-200 sm:mb-2 sm:h-5 sm:w-5" />
+                  <span className="block text-xs font-semibold text-white sm:text-sm">{item.label}</span>
+                  <span className="mt-0.5 block text-[10px] leading-tight text-white/60 sm:mt-1 sm:text-[11px]">{item.note}</span>
                 </button>;
               })}
             </div>
@@ -422,7 +422,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
 
             <div className="space-y-2">
               <label htmlFor="book-description" className="text-sm font-medium text-white">Description <span className="font-normal text-white/50">(optional)</span></label>
-              <textarea id="book-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="What is this publication about?" className="w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/45" />
+              <textarea id="book-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={2} placeholder="What is this publication about?" className="w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/45" />
             </div>
 
             {bookType === "yearbook" && (
@@ -467,7 +467,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               </div>
             )}
 
-            <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
+            <div className="flex justify-end gap-2 border-t border-white/10 pt-3 sm:pt-4">
               <Button type="button" variant="outline" onClick={resetForm} disabled={saving}>Cancel</Button>
               <Button type="submit" disabled={saving || !title.trim() || (bookType === "other" && category === "custom" && !customCategory.trim())} className="bg-blue-600 hover:bg-blue-700">
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Create Book
