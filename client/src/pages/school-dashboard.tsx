@@ -677,11 +677,6 @@ const mockMemories = [
             </div>
 
             <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
-              <span className="text-xs sm:text-sm font-medium text-white">
-                <span className="sm:hidden truncate max-w-20">{school?.name.split(" ")[0]}</span>
-                <span className="hidden sm:inline">{school?.name}</span>
-              </span>
-              
               {/* Notification Bell */}
               <div className="relative">
                 <Button 
