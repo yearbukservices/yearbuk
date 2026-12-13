@@ -229,8 +229,18 @@ export default function InteractiveYearbookDetailPage() {
     const timer = window.setTimeout(async () => {
       setAutoSaveStatus("saving");
       try {
-        await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${pageId}`, { title, content });
-        autoSaveSnapshotRef.current = { pageId, snapshot };
+        const response = await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${pageId}`, { title, content });
+        const result = await response.json();
+        const savedPage = result.page as SlidePage | undefined;
+        const savedSnapshot = savedPage
+          ? JSON.stringify({ title: savedPage.title, content: savedPage.content })
+          : snapshot;
+        autoSaveSnapshotRef.current = { pageId, snapshot: savedSnapshot };
+        if (savedPage) {
+          queryClient.setQueryData(["/api/interactive-yearbooks", yearbookId, "pages"], (old: any) => ({
+            pages: (old?.pages || []).map((page: SlidePage) => page.id === savedPage.id ? savedPage : page),
+          }));
+        }
         setAutoSaveStatus("saved");
       } catch {
         setAutoSaveStatus("error");
