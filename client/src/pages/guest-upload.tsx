@@ -496,8 +496,8 @@ export default function GuestUpload() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
         <Card className="w-full max-w-md bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-          <CardHeader className="text-center">
-            <CardTitle className="flex items-center justify-center text-white text-2xl">
+          <CardHeader className="text-center p-4 sm:p-5">
+            <CardTitle className="flex items-center justify-center text-white text-lg sm:text-xl">
               <Upload className="h-6 w-6 mr-2" />
               Enter Upload Code
             </CardTitle>
@@ -547,7 +547,7 @@ export default function GuestUpload() {
               </Button>
             </form>
             
-            <div className="mt-6 text-center">
+            <div className="mt-5 text-center">
               <p className="text-sm text-blue-200">
                 Don't have an upload code? Contact your school administration.
               </p>
@@ -621,12 +621,12 @@ export default function GuestUpload() {
         <div className="w-full max-w-2xl">
           {/* Header Card */}
           <Card className="mb-6 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-            <CardHeader className="text-center">
-              <CardTitle className="flex items-center justify-center text-white text-2xl">
-                <Users className="h-6 w-6 mr-2" />
+            <CardHeader className="text-center p-4 sm:p-5">
+              <CardTitle className="flex items-center justify-center text-white text-lg sm:text-xl">
+                <Users className="h-5 w-5 mr-2" />
                 Upload to {linkInfo?.schoolName || 'Yearbook'}
               </CardTitle>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <p className="text-blue-100">
                   Category: <span className="font-medium text-white">{linkInfo ? getCategoryDisplayName(linkInfo.category) : 'Loading...'}</span>
                 </p>
@@ -642,14 +642,14 @@ export default function GuestUpload() {
 
           {/* Upload Form */}
           <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-            <CardHeader>
-              <CardTitle className="flex items-center text-white">
-                <Upload className="h-5 w-5 mr-2" />
+            <CardHeader className="p-4 sm:p-5 pb-3">
+              <CardTitle className="flex items-center text-white text-lg sm:text-xl">
+                <Upload className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
                 Upload Photos
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
+            <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
                 <TabsList className="grid w-full grid-cols-2 bg-white/5 border border-white/20">
                   <TabsTrigger 
                     value="single" 
@@ -667,17 +667,17 @@ export default function GuestUpload() {
                   </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="single" className="mt-6">
+                <TabsContent value="single" className="mt-4">
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                   {/* File Upload Section */}
-                  <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-6">
+                  <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-4 sm:p-5">
                     {!selectedFile ? (
                       <div className="text-center">
-                        <Upload className="h-12 w-12 text-blue-200 mx-auto mb-4" />
+                        <Upload className="h-9 w-9 sm:h-10 sm:w-10 text-blue-200 mx-auto mb-3" />
                         <div className="mb-4">
                           <label htmlFor="file-upload" className="cursor-pointer">
-                            <span className="text-lg font-medium text-white">Choose photo</span>
+                            <span className="text-base sm:text-lg font-medium text-white">Choose photo</span>
                             <br />
                             <span className="text-sm text-blue-100">
                               Click to select a file (Max 20MB)
@@ -817,8 +817,8 @@ export default function GuestUpload() {
               </Form>
                 </TabsContent>
 
-                <TabsContent value="multiple" className="mt-6">
-                  <div className="space-y-6">
+                <TabsContent value="multiple" className="mt-4">
+                  <div className="space-y-4">
                     {/* Your Name Field for Multiple Upload */}
                     <div>
                       <label className="text-white font-medium">Your Full Name <span className="text-red-500">*</span></label>
@@ -832,12 +832,12 @@ export default function GuestUpload() {
                     </div>
 
                     {/* File Selection Area */}
-                    <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-6">
+                    <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-4 sm:p-5">
                       <div className="text-center">
-                        <Upload className="h-12 w-12 text-blue-200 mx-auto mb-4" />
+                        <Upload className="h-9 w-9 sm:h-10 sm:w-10 text-blue-200 mx-auto mb-3" />
                         <div className="mb-4">
                           <label htmlFor="multiple-file-upload" className="cursor-pointer">
-                            <span className="text-lg font-medium text-white">Add photos</span>
+                            <span className="text-base sm:text-lg font-medium text-white">Add photos</span>
                             <br />
                             <span className="text-sm text-blue-100">
                               Click to select multiple files (Total max 10MB)
@@ -973,8 +973,8 @@ export default function GuestUpload() {
           />
 
           {/* Info Card */}
-          <Card className="mt-6 bg-white/5 backdrop-blur-lg border border-white/10 shadow-xl">
-            <CardContent className="pt-6">
+          <Card className="mt-5 bg-white/5 backdrop-blur-lg border border-white/10 shadow-xl">
+            <CardContent className="p-4 sm:p-5">
               <div className="text-center space-y-2">
                 <p className="text-sm text-blue-200">
                   Your upload will be reviewed by the school administration
@@ -990,7 +990,7 @@ export default function GuestUpload() {
           </Card>
 
           {/* Login Link */}
-          <div className="mt-6 text-center">
+          <div className="mt-5 text-center">
             <p className="text-sm text-white/80">
               Already have an account?{" "}
               <Link
