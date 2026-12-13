@@ -255,6 +255,10 @@ export default function YearbookBuilder() {
   };
 
   const addItem = () => {
+    if (newKind === "user" || newKind === "memory") {
+      void openContentDialog(newKind, targetFolderId);
+      return;
+    }
     const name = newName.trim();
     if (!name) return;
     const parentId = targetFolderId;
