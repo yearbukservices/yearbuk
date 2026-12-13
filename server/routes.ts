@@ -2582,8 +2582,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Migrate images saved by the earlier editor version as data URLs to Cloudinary URLs.
         const imageFolder = `yearbuk/interactive-yearbooks/${access.yearbook.id}/pages`;
         const normalizeImages = async (value: any): Promise<any> => {
-          if (typeof value === "string" && /^data:image\\/[a-zA-Z0-9.+-]+;base64,/.test(value)) {
-            const match = value.match(/^data:(image\\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
+          if (typeof value === "string" && /^data:image\/[a-zA-Z0-9.+-]+;base64,/.test(value)) {
+            const match = value.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
             if (!match) return value;
             const mimeType = match[1].toLowerCase();
             const extension = mimeType === "image/jpeg" ? "jpg" : (mimeType.split("/")[1] || "png").replace(/[^a-z0-9]/g, "");
