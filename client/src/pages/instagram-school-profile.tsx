@@ -628,7 +628,7 @@ text-white">
               }}
             >
               <BookOpen className="h-4 w-4 mr-2" />
-              Yearbooks
+              Books
             </TabsTrigger>
             <TabsTrigger
               value="connections"
@@ -743,7 +743,7 @@ text-white">
                   data-testid="button-manage-yearbooks"
                 >
                   <Plus className="h-4 w-4 mr-2" />
-                  Manage Yearbooks
+                  Manage Books
                 </Button>
               </div>
             )}
@@ -754,7 +754,7 @@ text-white">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                   <Input
                     type="text"
-                    placeholder="Search yearbooks by year..."
+                    placeholder="Search books by title or year..."
                     value={yearbookSearchTerm}
                     onChange={(e) => setYearbookSearchTerm(e.target.value)}
                     className="pl-10 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/60"
