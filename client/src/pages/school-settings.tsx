@@ -303,7 +303,7 @@ export default function SchoolSettings() {
         toast({
           className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
           title: "Banner updated successfully",
-          description: "Your school banner has been saved."
+          description: "Your organization banner has been saved."
         });
       } else {
         throw new Error(data.message || 'Upload failed');
@@ -360,7 +360,7 @@ export default function SchoolSettings() {
     }
   }, [school?.id, school?.educationLevels?.join(","), selectedCodeEducationLevel]);
 
-  const schoolUsername = user?.username || school?.username || "your school username";
+  const schoolUsername = user?.username || school?.username || "your organization username";
   const isDeleteConfirmationValid = deleteSchoolUsername === schoolUsername && deleteSchoolPassword.length > 0;
 
   // Keep the form synced with the single school profile source of truth.
@@ -493,7 +493,7 @@ export default function SchoolSettings() {
       toast({
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "School account deleted",
-        description: "Your school account has been deleted and your session has been signed out.",
+        description: "Your organization account has been deleted and your session has been signed out.",
       });
       setLocation("/");
     },
@@ -501,7 +501,7 @@ export default function SchoolSettings() {
       toast({
         className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Deletion failed",
-        description: error?.message || "The school account was not deleted. Please verify your details and try again.",
+        description: error?.message || "The organization account was not deleted. Please verify your details and try again.",
         variant: "destructive",
       });
     },
@@ -628,13 +628,13 @@ export default function SchoolSettings() {
       toast({
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Profile updated",
-        description: "Your school information has been saved.",
+        description: "Your organization information has been saved.",
       });
     } catch (error: any) {
       toast({
         className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Update failed",
-        description: error?.message || "Could not save your school information. Please try again.",
+        description: error?.message || "Could not save your organization information. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -877,7 +877,7 @@ export default function SchoolSettings() {
     return () => clearTimeout(timeoutId);
   }, [bankAccountNumber, selectedBankCode]);
 
-  // School usernames power public profile URLs, so check the school record.
+  // Organization usernames power public profile URLs, so check the school record.
   React.useEffect(() => {
     const checkUsername = async () => {
       const candidate = tempValues.username.trim().toLowerCase();
@@ -1126,7 +1126,7 @@ export default function SchoolSettings() {
               <Label className="text-sm font-medium text-white">Price Preview</Label>
               <div className="bg-white/5 backdrop-blur-lg border border-white/20 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-white/80">School Year Access:</span>
+                  <span className="text-white/80">Organization Year Access:</span>
                   <span className="font-medium text-white">{formatPrice(16.99)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
@@ -1233,7 +1233,7 @@ export default function SchoolSettings() {
                     <div className="text-sm text-blue-200">
                       <p className="font-medium mb-1 text-white">Revenue Split Details:</p>
                       <ul className="space-y-1">
-                        <li>• <strong>Your school receives:</strong> 80% of every yearbook sale</li>
+                        <li>• <strong>Your organization receives:</strong> 80% of every yearbook sale</li>
                         <li>• <strong>Platform fee:</strong> 20% (covers processing, hosting, and maintenance)</li>
                         <li>• <strong>Payment processor:</strong> Paystack (secure and reliable)</li>
                         <li>• <strong>Settlement:</strong> Automatic transfer to your bank account</li>
@@ -1444,9 +1444,9 @@ export default function SchoolSettings() {
           <CardTitle className="text-lg sm:text-xl text-white">Account Information</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0">
-          {/* School Name Field */}
+          {/* Organization Name Field */}
           <div className="grid gap-2">
-            <Label htmlFor="schoolName" data-testid="label-school-name" className="text-sm font-medium text-white">School Name</Label>
+            <Label htmlFor="schoolName" data-testid="label-school-name" className="text-sm font-medium text-white">Organization Name</Label>
             <div className="flex items-center gap-2">
               {editingField === "schoolName" ? (
                 <>
@@ -1508,18 +1508,18 @@ export default function SchoolSettings() {
               return daysRemaining > 0 ? (
                 <p className="text-xs text-amber-200 mt-1 flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  School name can be changed again in {daysRemaining} day{daysRemaining === 1 ? '' : 's'}
+                  Organization name can be changed again in {daysRemaining} day{daysRemaining === 1 ? '' : 's'}
                 </p>
               ) : null;
             })()}
             <p className="text-xs text-white/70 mt-1">
-              School name can only be changed once every 30 days
+              Organization name can only be changed once every 30 days
             </p>
           </div>
 
           {/* Username Field */}
           <div className="grid gap-2">
-            <Label htmlFor="username" data-testid="label-username" className="text-sm font-medium text-white">School Username</Label>
+            <Label htmlFor="username" data-testid="label-username" className="text-sm font-medium text-white">Organization Username</Label>
             <div className="flex items-center gap-2">
               {editingField === "username" ? (
                 <>
@@ -1607,16 +1607,16 @@ export default function SchoolSettings() {
              </div>
            )}
 
-          {/* School Logo */}
+          {/* Organization Logo */}
           <div className="grid gap-2">
-            <Label className="text-sm font-medium text-white">School Logo</Label>
+            <Label className="text-sm font-medium text-white">Organization Logo</Label>
             <div className="flex items-center gap-4">
               {/* Current Logo Display */}
               <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {school?.logo ? (
                   <img 
                     src={school.logo.startsWith('http') ? school.logo : (school.logo.startsWith('/') ? school.logo : `/${school.logo}`)}
-                    alt="School logo"
+                    alt="Organization logo"
                     className="w-full h-full object-cover"
                     style={{ aspectRatio: '1 / 1' }}
                   />
@@ -1649,9 +1649,9 @@ export default function SchoolSettings() {
             </div>
           </div>
 
-          {/* School Banner */}
+          {/* Organization Banner */}
           <div className="grid gap-2">
-            <Label className="text-sm font-medium text-white">School Banner (Profile Cover Photo)</Label>
+            <Label className="text-sm font-medium text-white">Organization Banner (Profile Cover Photo)</Label>
             <div className="space-y-3">
               {/* Current Banner Display */}
               <div className="w-full h-32 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center overflow-hidden">
@@ -1697,16 +1697,16 @@ export default function SchoolSettings() {
             </CardContent>
        </Card>
 
-       {/* School Details */}
+       {/* Organization Details */}
        <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
          <CardHeader className="p-4 sm:p-6">
-           <CardTitle className="text-lg sm:text-xl text-white">School Details</CardTitle>
+           <CardTitle className="text-lg sm:text-xl text-white">Organization Details</CardTitle>
            <p className="text-sm text-blue-50">Manage the information shown on your public Yearbuk profile.</p>
          </CardHeader>
          <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-             {renderEditableSchoolField("email", "Public School Email", { type: "email", placeholder: "school@example.com" })}
-             {renderEditableSchoolField("phoneNumber", "Public School Phone", { type: "tel", placeholder: "(234)8012345678" })}
+             {renderEditableSchoolField("email", "Public Organization Email", { type: "email", placeholder: "school@example.com" })}
+             {renderEditableSchoolField("phoneNumber", "Public Organization Phone", { type: "tel", placeholder: "(234)8012345678" })}
              {renderEditableSchoolField("yearFounded", "Year Founded", { type: "number", min: 1000, max: new Date().getFullYear(), placeholder: "e.g. 1998" })}
              {renderEditableSchoolField("country", "Country", { placeholder: "Enter country" })}
              {renderEditableSchoolField("city", "City", { placeholder: "Enter city" })}
@@ -1722,7 +1722,7 @@ export default function SchoolSettings() {
         </CardHeader>
         <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
           <div className="grid gap-2">
-            <Label htmlFor="website" data-testid="label-website" className="text-sm font-medium text-white">School Website (Optional)</Label>
+            <Label htmlFor="website" data-testid="label-website" className="text-sm font-medium text-white">Organization Website (Optional)</Label>
             <div className="flex items-center gap-2">
               {editingField === "website" ? (
                 <>
@@ -1780,7 +1780,7 @@ export default function SchoolSettings() {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="address" data-testid="label-address" className="text-sm font-medium text-white">School Address (Optional)</Label>
+            <Label htmlFor="address" data-testid="label-address" className="text-sm font-medium text-white">Organization Address (Optional)</Label>
             <div className="flex items-start gap-2">
               {editingField === "address" ? (
                 <>
@@ -2230,7 +2230,7 @@ export default function SchoolSettings() {
               Generate Yearbook Access Codes
             </CardTitle>
             <p className="text-sm text-white/70">
-              Create access codes that allow viewers to unlock yearbooks without payment. Perfect for alumni events, school promotions, or special access.
+              Create access codes that allow viewers to unlock yearbooks without payment. Perfect for alumni events, organization promotions, or special access.
             </p>
           </CardHeader>
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0">
@@ -2413,7 +2413,7 @@ export default function SchoolSettings() {
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl text-white">Previously Generated Codes</CardTitle>
             <p className="text-sm text-white/70">
-              View and manage all previously generated access codes for your school.
+              View and manage all previously generated access codes for your organization.
             </p>
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
@@ -2627,24 +2627,24 @@ export default function SchoolSettings() {
       <div className="space-y-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-white">Delete account</h2>
-          <p className="text-white/70 mt-1">Permanent account actions are separated from normal school settings.</p>
+          <p className="text-white/70 mt-1">Permanent account actions are separated from normal organization settings.</p>
         </div>
 
         <Card className="bg-white/5 border-amber-400/30">
           <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-lg sm:text-xl text-white">Deactivate school account</CardTitle>
+            <CardTitle className="text-lg sm:text-xl text-white">Deactivate organization account</CardTitle>
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
-            <p className="text-sm text-white/70">Temporary school-account deactivation is not currently supported by the backend, so no deactivation control is offered.</p>
+            <p className="text-sm text-white/70">Temporary organization-account deactivation is not currently supported by the backend, so no deactivation control is offered.</p>
           </CardContent>
         </Card>
 
         <Card className="bg-red-950/30 border-red-500/50">
           <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-lg sm:text-xl text-red-100">Delete school account</CardTitle>
+            <CardTitle className="text-lg sm:text-xl text-red-100">Delete organization account</CardTitle>
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
-            <p className="text-sm text-red-100/80">Permanently delete this school account and its school-owned data according to Yearbuk&apos;s deletion policy. Financial records may be retained when required for accounting or legal reasons, and viewer accounts are not deleted.</p>
+            <p className="text-sm text-red-100/80">Permanently delete this organization account and its organization-owned data according to Yearbuk&apos;s deletion policy. Financial records may be retained when required for accounting or legal reasons, and viewer accounts are not deleted.</p>
             <Button
               type="button"
               variant="destructive"
@@ -2653,7 +2653,7 @@ export default function SchoolSettings() {
               data-testid="button-delete-school-account"
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Delete school account
+              Delete organization account
             </Button>
           </CardContent>
         </Card>
@@ -2669,7 +2669,7 @@ export default function SchoolSettings() {
       <div className="space-y-4 sm:space-y-6 max-w-4xl">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white">Support & Legal</h2>
-          <p className="text-white/70 mt-1">Get help with your school account and find important Yearbuk resources.</p>
+          <p className="text-white/70 mt-1">Get help with your organization account and find important Yearbuk resources.</p>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -2681,7 +2681,7 @@ export default function SchoolSettings() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 sm:p-6 pt-0">
-              <p className="text-sm text-white/70 mb-4">Need help with your school account or Yearbuk?</p>
+              <p className="text-sm text-white/70 mb-4">Need help with your organization account or Yearbuk?</p>
               <p className="text-sm text-white/90 mb-4">Yearbuk Support · support@yearbuk.com</p>
               <a
                 href={supportHref}
@@ -2733,8 +2733,8 @@ export default function SchoolSettings() {
             <Dialog>
               <div className="flex flex-col items-start gap-3 rounded-md border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div>
-                  <p className="text-white font-medium">School Account Privacy Policy</p>
-                  <p className="text-sm text-white/60">Read how Yearbuk handles information related to school accounts.</p>
+                  <p className="text-white font-medium">Organization Account Privacy Policy</p>
+                  <p className="text-sm text-white/60">Read how Yearbuk handles information related to organization accounts.</p>
                 </div>
                 <DialogTrigger asChild>
                   <Button
@@ -2749,9 +2749,9 @@ export default function SchoolSettings() {
               </div>
               <DialogContent className="flex h-[min(85vh,56rem)] max-h-[85vh] w-[calc(100%-2rem)] max-w-3xl flex-col gap-4 overflow-hidden border-white/20 bg-slate-950 p-4 text-white sm:p-6">
                 <DialogHeader className="pr-8 text-left">
-                  <DialogTitle className="text-white">School Account Privacy Policy</DialogTitle>
+                  <DialogTitle className="text-white">Organization Account Privacy Policy</DialogTitle>
                   <DialogDescription className="text-white/70">
-                    The complete policy for Yearbuk school accounts.
+                    The complete policy for Yearbuk organization accounts.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="min-h-0 flex-1 overflow-y-auto rounded-md border border-white/10 bg-white/5 p-4 sm:p-5">
@@ -3040,7 +3040,7 @@ export default function SchoolSettings() {
                   data-testid="tab-profile"
                 >
                   <User className="h-4 w-4 mr-2 flex-shrink-0" />
-                  School Profile
+                  Organization Profile
                 </button>
                 
               </nav>
@@ -3190,7 +3190,7 @@ export default function SchoolSettings() {
                   data-testid="tab-profile-mobile"
                 >
                   <User className="h-5 w-5 mr-3 flex-shrink-0" />
-                  School Profile
+                  Organization Profile
                 </button>
                 
               </nav>
@@ -3379,20 +3379,20 @@ export default function SchoolSettings() {
       >
         <AlertDialogContent className="bg-slate-900 border-red-500/50 max-w-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-red-100">Delete school account?</AlertDialogTitle>
+            <AlertDialogTitle className="text-red-100">Delete organization account?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/75 space-y-3">
-              <span className="block">This action is permanent. It removes the school account and school-owned content according to Yearbuk&apos;s deletion policy. It cannot be undone. Independent viewer accounts are not deleted.</span>
-              <span className="block font-medium text-red-100">To confirm, type your school username and enter your current password.</span>
+              <span className="block">This action is permanent. It removes the organization account and organization-owned content according to Yearbuk&apos;s deletion policy. It cannot be undone. Independent viewer accounts are not deleted.</span>
+              <span className="block font-medium text-red-100">To confirm, type your organization username and enter your current password.</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="delete-school-username" className="text-white">School username</Label>
+              <Label htmlFor="delete-school-username" className="text-white">Organization username</Label>
               <Input
                 id="delete-school-username"
                 value={deleteSchoolUsername}
                 onChange={(event) => setDeleteSchoolUsername(event.target.value)}
-                placeholder={school?.username || user?.username || "school username"}
+                placeholder={school?.username || user?.username || "organization username"}
                 className="bg-white/10 border-white/20 text-white"
                 autoComplete="off"
                 data-testid="input-delete-school-username"
@@ -3425,7 +3425,7 @@ export default function SchoolSettings() {
                   toast({
                     className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
                     title: "Confirmation required",
-                    description: "Type your exact school username and enter your current password.",
+                    description: "Type your exact organization username and enter your current password.",
                     variant: "destructive",
                   });
                   return;
@@ -3436,7 +3436,7 @@ export default function SchoolSettings() {
               className="bg-red-600 text-white hover:bg-red-700"
               data-testid="button-confirm-delete-school-account"
             >
-              {deleteSchoolAccountMutation.isPending ? "Deleting..." : "Delete school account"}
+              {deleteSchoolAccountMutation.isPending ? "Deleting..." : "Delete organization account"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -3502,10 +3502,10 @@ export default function SchoolSettings() {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Confirm Username Change</AlertDialogTitle>
             <AlertDialogDescription className="text-white/80">
-              Are you sure you want to change your school username from <span className="font-bold text-blue-300">"{profileForm.username}"</span> to <span className="font-bold text-green-300">"{tempValues.username}"</span>?
+              Are you sure you want to change your organization username from <span className="font-bold text-blue-300">"{profileForm.username}"</span> to <span className="font-bold text-green-300">"{tempValues.username}"</span>?
               <div className="mt-2 text-amber-200">
                 <Clock className="h-4 w-4 inline mr-1" />
-                This username controls the school's public profile URL.
+                This username controls the organization's public profile URL.
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -3534,16 +3534,16 @@ export default function SchoolSettings() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* School Name Change Confirmation Dialog */}
+      {/* Organization Name Change Confirmation Dialog */}
       <AlertDialog open={showSchoolNameConfirm} onOpenChange={() => {}}>
         <AlertDialogContent className="bg-gradient-to-br from-blue-900/95 to-purple-900/95 backdrop-blur-lg border border-white/20 shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">Confirm School Name Change</AlertDialogTitle>
+            <AlertDialogTitle className="text-white">Confirm Organization Name Change</AlertDialogTitle>
             <AlertDialogDescription className="text-white/80">
-              Are you sure you want to change your school name from <span className="font-bold text-blue-300">"{profileForm.schoolName}"</span> to <span className="font-bold text-green-300">"{tempValues.schoolName}"</span>?
+              Are you sure you want to change your organization name from <span className="font-bold text-blue-300">"{profileForm.schoolName}"</span> to <span className="font-bold text-green-300">"{tempValues.schoolName}"</span>?
               <div className="mt-2 text-amber-200">
                 <Clock className="h-4 w-4 inline mr-1" />
-                Note: School name can only be changed once every 30 days.
+                Note: Organization name can only be changed once every 30 days.
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
