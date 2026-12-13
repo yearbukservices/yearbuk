@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "tsx server/index.ts",
     "build": "node esbuild.config.js && vite build",
-    "start": "pnpm run db:push && tsx scripts/migrate-legacy-schema.ts && node dist/index.js",
-    "start:replit": "pnpm run db:push && pnpm run build && node dist/index.js",
+    "start": "tsx scripts/ensure-publication-schema.ts && tsx scripts/migrate-legacy-schema.ts && node dist/index.js",
+    "start:replit": "tsx scripts/ensure-publication-schema.ts && tsx scripts/migrate-legacy-schema.ts && pnpm run build && node dist/index.js",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
