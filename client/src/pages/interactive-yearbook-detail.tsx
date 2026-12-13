@@ -295,7 +295,7 @@ export default function InteractiveYearbookDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode(!previewMode)}><Eye className="mr-2 h-4 w-4" />{previewMode ? "Edit page" : "Preview"}</Button>
             <Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />New page</Button>
-            {selectedPage && !previewMode && <><span className="hidden text-xs text-slate-400 sm:inline">{autoSaveStatus === "saving" ? "Auto-saving…" : autoSaveStatus === "error" ? "Auto-save needs attention" : "All changes saved"}</span><Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save page"}</Button></>}}
+            {selectedPage && !previewMode && <><span className="hidden text-xs text-slate-400 sm:inline">{autoSaveStatus === "saving" ? "Auto-saving…" : autoSaveStatus === "error" ? "Auto-save needs attention" : "All changes saved"}</span><Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save page"}</Button></>}
           </div>
         </div>
       </header>
