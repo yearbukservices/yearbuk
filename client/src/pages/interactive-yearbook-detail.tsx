@@ -20,6 +20,7 @@ type YearbukData = {
 };
 type StudentAccount = { id: string; username: string; fullName: string; profileImage?: string | null; };
 type ProfileEntry = { id: string; kind: "photo" | "account"; name: string; imageUrl: string; userId?: string; username?: string; };
+type CanvasElement = { id: string; type: "text" | "image" | "shape"; x: number; y: number; width: number; height: number; text?: string; imageUrl?: string; fill?: string; color?: string; fontSize?: number; rotation?: number; };
 const TEMPLATES: Array<{ key: PageTemplate; name: string; description: string; icon: typeof BookOpen; style: string }> = [
   { key: "cover", name: "Cover page", description: "A bold opening page for a Yearbuk or section.", icon: BookOpen, style: "from-blue-700 to-indigo-950" },
   { key: "profiles-grid", name: "Profiles grid", description: "Arrange student profiles in a clean grid.", icon: Users, style: "from-violet-700 to-fuchsia-950" },
@@ -35,6 +36,7 @@ const defaultContent = (key: PageTemplate) => ({
   columns: 3,
   profiles: "",
   profileEntries: [],
+  elements: [],
 });
 const emptyPageTitle = (key: PageTemplate) => TEMPLATES.find((item) => item.key === key)?.name || "New page";
 
@@ -50,6 +52,7 @@ export default function InteractiveYearbookDetailPage() {
   const [photoDraft, setPhotoDraft] = useState("");
   const [profileDialogEntry, setProfileDialogEntry] = useState<ProfileEntry | null>(null);
   const [studentSearch, setStudentSearch] = useState("");
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery<YearbukData>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
@@ -175,6 +178,46 @@ export default function InteractiveYearbookDetailPage() {
   const content = selectedPage?.content || {};
   const template = TEMPLATES.find((item) => item.key === selectedPage?.templateKey) || TEMPLATES[0];
   const profileEntries: ProfileEntry[] = Array.isArray(content.profileEntries) ? content.profileEntries : [];
+  const elements: CanvasElement[] = Array.isArray(content.elements) ? content.elements : [];
+  const selectedElement = elements.find((element) => element.id === selectedElementId) || null;
+  const addElement = (type: CanvasElement["type"]) => {
+    if (!selectedPage) return;
+    const element: CanvasElement = type === "text"
+      ? { id: crypto.randomUUID(), type, x: 8, y: 12, width: 54, height: 12, text: "Double-click to edit text", color: "#172554", fontSize: 22 }
+      : type === "image"
+        ? { id: crypto.randomUUID(), type, x: 12, y: 18, width: 48, height: 25, imageUrl: "", fill: "#e2e8f0" }
+        : { id: crypto.randomUUID(), type, x: 12, y: 20, width: 34, height: 12, fill: "#2563eb" };
+    updateContent({ elements: [...elements, element] });
+    setSelectedElementId(element.id);
+  };
+  const updateElement = (patch: Partial<CanvasElement>) => {
+    if (!selectedElement) return;
+    updateContent({ elements: elements.map((element) => element.id === selectedElement.id ? { ...element, ...patch } : element) });
+  };
+  const removeElement = () => {
+    if (!selectedElement) return;
+    updateContent({ elements: elements.filter((element) => element.id !== selectedElement.id) });
+    setSelectedElementId(null);
+  };
+  const moveElement = (element: CanvasElement, event: any) => {
+    if (previewMode) return;
+    event.preventDefault(); event.stopPropagation();
+    setSelectedElementId(element.id);
+    const node = event.currentTarget, parent = node.parentElement;
+    if (!parent) return;
+    const rect = parent.getBoundingClientRect(), startX = event.clientX, startY = event.clientY;
+    const originX = element.x, originY = element.y;
+    node.setPointerCapture(event.pointerId);
+    const onMove = (moveEvent: PointerEvent) => {
+      const nextX = Math.max(0, Math.min(100 - element.width, originX + ((moveEvent.clientX - startX) / rect.width) * 100));
+      const nextY = Math.max(0, Math.min(100 - element.height, originY + ((moveEvent.clientY - startY) / rect.height) * 100));
+      queryClient.setQueryData(["/api/interactive-yearbooks", yearbookId, "pages"], (old: any) => ({
+        pages: (old?.pages || []).map((page: SlidePage) => page.id === selectedPage.id ? { ...page, content: { ...page.content, elements: (page.content.elements || []).map((item: CanvasElement) => item.id === element.id ? { ...item, x: nextX, y: nextY } : item) } } : page),
+      }));
+    };
+    const onUp = () => { node.removeEventListener("pointermove", onMove); node.removeEventListener("pointerup", onUp); };
+    node.addEventListener("pointermove", onMove); node.addEventListener("pointerup", onUp, { once: true });
+  };
   const profileSlots = Array.from({ length: Math.max(6, profileEntries.length) }, (_, index) => profileEntries[index] || null);
 
   return (
@@ -214,6 +257,13 @@ export default function InteractiveYearbookDetailPage() {
               <Button size="icon" variant="destructive" onClick={() => { if (window.confirm("Delete this page permanently?")) deletePage.mutate(selectedPage.id); }} disabled={deletePage.isPending} aria-label="Delete page"><Trash2 className="h-4 w-4" /></Button>
             </div>}
           </div>
+          {selectedPage && !previewMode && <div className="flex flex-wrap gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+            <span className="mr-1 self-center text-xs font-semibold uppercase tracking-wide text-slate-400">Insert</span>
+            <Button size="sm" variant="outline" onClick={() => addElement("text")}><Type className="mr-1 h-4 w-4" />Text</Button>
+            <Button size="sm" variant="outline" onClick={() => addElement("image")}><Image className="mr-1 h-4 w-4" />Image</Button>
+            <Button size="sm" variant="outline" onClick={() => addElement("shape")}><Plus className="mr-1 h-4 w-4" />Shape</Button>
+            <span className="self-center text-xs text-slate-400">Select and drag independent elements on the page.</span>
+          </div>}
           {!selectedPage ? <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-8 text-center"><LayoutTemplate className="mb-4 h-12 w-12 text-blue-300" /><h3 className="text-xl font-semibold">Start building your Yearbuk</h3><p className="mt-2 max-w-md text-sm text-slate-400">Choose one of the four page designs. You can reuse designs and arrange pages in any order.</p><Button className="mt-5" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />Choose a page design</Button></div> :
             <div className="mx-auto w-full max-w-[620px] overflow-hidden rounded-2xl border border-white/15 bg-[#f7f8fc] text-slate-900 shadow-2xl">
               <div className={`relative flex aspect-[3/4] flex-col overflow-hidden p-4 sm:p-8 ${selectedPage.templateKey === "cover" ? "justify-center bg-gradient-to-br from-[#102c59] via-[#214d85] to-[#101d3a] text-white" : selectedPage.templateKey === "profiles-grid" ? "bg-slate-50" : selectedPage.templateKey === "photo-story" ? "bg-[#eaf3ef]" : "bg-[#fff8ed]"}`>
@@ -226,6 +276,11 @@ export default function InteractiveYearbookDetailPage() {
                 {selectedPage.templateKey === "text-feature" && <div className="relative mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-slate-700 sm:text-base">{content.body || "Your story, message or special feature will appear here."}</div>}
                 {selectedPage.templateKey === "photo-story" && content.imageCaption && <p className="relative mt-3 text-sm italic text-slate-600">{content.imageCaption}</p>}
                 {selectedPage.templateKey === "cover" && <p className="relative mt-8 text-xs uppercase tracking-widest text-blue-200">A collection of memories</p>}
+                {elements.map((element) => <div key={element.id} onPointerDown={(event) => moveElement(element, event)} onClick={(event) => { event.stopPropagation(); setSelectedElementId(element.id); }} className={`absolute touch-none cursor-move overflow-hidden rounded-md ${selectedElementId === element.id && !previewMode ? "z-20 ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : "z-10"}`} style={{ left: element.x + "%", top: element.y + "%", width: element.width + "%", height: element.height + "%", transform: `rotate(${element.rotation || 0}deg)`, background: element.type === "shape" ? element.fill : "transparent" }}>
+                  {element.type === "text" && <div className="h-full w-full whitespace-pre-wrap break-words p-2 font-semibold" style={{ color: element.color || "#172554", fontSize: element.fontSize || 22 }}>{element.text}</div>}
+                  {element.type === "image" && (element.imageUrl ? <img src={element.imageUrl} alt="Page element" className="h-full w-full object-cover" draggable={false} /> : <div className="flex h-full items-center justify-center bg-slate-200 text-xs text-slate-600"><Image className="mr-2 h-4 w-4" />Add image URL</div>)}
+                  {element.type === "shape" && <div className="h-full w-full border border-black/10" />}
+                </div>)}
               </div>
             </div>
           }
@@ -233,6 +288,22 @@ export default function InteractiveYearbookDetailPage() {
         </section>
 
         <aside className="space-y-4">
+          {selectedElement && !previewMode && <div className="rounded-xl border border-blue-400/40 bg-blue-500/[0.08] p-4">
+            <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Selected element</h2><Button size="sm" variant="destructive" onClick={removeElement}><Trash2 className="mr-1 h-3 w-3" />Delete</Button></div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-xs text-slate-300">Width (%)<input type="number" min="5" max="100" value={Math.round(selectedElement.width)} onChange={(e) => updateElement({ width: Math.max(5, Math.min(100, Number(e.target.value))) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white" /></label>
+              <label className="text-xs text-slate-300">Height (%)<input type="number" min="5" max="100" value={Math.round(selectedElement.height)} onChange={(e) => updateElement({ height: Math.max(5, Math.min(100, Number(e.target.value))) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white" /></label>
+              <label className="text-xs text-slate-300">Horizontal position (%)<input type="number" min="0" max="100" value={Math.round(selectedElement.x)} onChange={(e) => updateElement({ x: Math.max(0, Math.min(100, Number(e.target.value))) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white" /></label>
+              <label className="text-xs text-slate-300">Vertical position (%)<input type="number" min="0" max="100" value={Math.round(selectedElement.y)} onChange={(e) => updateElement({ y: Math.max(0, Math.min(100, Number(e.target.value))) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white" /></label>
+            </div>
+            {selectedElement.type === "text" && <>
+              <label className="mt-3 block text-xs text-slate-300">Text<textarea rows={3} value={selectedElement.text || ""} onChange={(e) => updateElement({ text: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white" /></label>
+              <div className="mt-2 grid grid-cols-2 gap-2"><label className="text-xs text-slate-300">Font size<input type="number" min="8" max="96" value={selectedElement.fontSize || 22} onChange={(e) => updateElement({ fontSize: Math.max(8, Math.min(96, Number(e.target.value))) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white" /></label><label className="text-xs text-slate-300">Text colour<input type="color" value={selectedElement.color || "#172554"} onChange={(e) => updateElement({ color: e.target.value })} className="mt-1 h-9 w-full rounded-lg bg-slate-900" /></label></div>
+            </>}
+            {selectedElement.type === "image" && <label className="mt-3 block text-xs text-slate-300">Image URL<input value={selectedElement.imageUrl || ""} onChange={(e) => updateElement({ imageUrl: e.target.value })} placeholder="Paste an image URL" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white" /></label>}
+            {selectedElement.type === "shape" && <label className="mt-3 block text-xs text-slate-300">Fill colour<input type="color" value={selectedElement.fill || "#2563eb"} onChange={(e) => updateElement({ fill: e.target.value })} className="mt-1 h-9 w-full rounded-lg bg-slate-900" /></label>}
+            <p className="mt-3 text-xs text-slate-400">Drag the element on the page to reposition it. Fine-tune its size and position here.</p>
+          </div>}
           <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
             <div className="mb-3 flex items-center gap-2"><Pencil className="h-4 w-4 text-blue-300" /><h2 className="font-semibold">Page content</h2></div>
             {!selectedPage ? <p className="text-sm text-slate-400">Select or create a slide to edit its content.</p> : previewMode ? <p className="text-sm text-slate-400">Switch to Edit page to change this slide.</p> : <div className="space-y-3">
