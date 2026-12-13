@@ -463,7 +463,17 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
             {bookType !== "yearbook" && (
               <div className="space-y-2">
                 <label htmlFor="other-book-year" className="text-sm font-medium text-white">Publication year <span className="font-normal text-white/50">(optional)</span></label>
-                <Input id="other-book-year" type="number" min="1800" max="2200" value={publicationYear} onChange={(event) => setPublicationYear(event.target.value)} placeholder="2027" className="border-white/20 bg-white/10 text-white" />
+                <select
+                  id="other-book-year"
+                  value={publicationYear}
+                  onChange={(event) => setPublicationYear(event.target.value)}
+                  className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                >
+                  <option value="">Select publication year (optional)</option>
+                  {publicationYears.map((year) => (
+                    <option key={year} value={String(year)}>{year}</option>
+                  ))}
+                </select>
               </div>
             )}
 
