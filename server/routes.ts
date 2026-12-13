@@ -5043,7 +5043,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch pending memories" });
     }
   });
-  
+
+  // Lightweight count used by the organization dashboard notification badge.
+  // Keep this specific route before the /:schoolId/:year route below.
+  app.get("/api/memories/school/:schoolId/pending-count", async (req, res) => {
+    try {
+      const { schoolId } = req.params;
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const userId = authHeader.substring(7);
+      const user = await storage.getUser(userId);
+      if (!user || !(await hasSchoolManagementAccess(user, schoolId))) {
+        return res.status(403).json({ message: "Organization administrator access required" });
+      }
+
+      const pendingMemories = await getSimplePendingMemories(schoolId);
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({ count: pendingMemories?.length || 0 });
+    } catch (error) {
+      console.error("Error fetching pending memories count:", error);
+      return res.status(500).json({ message: "Failed to fetch pending memories count" });
+    }
+  });
+
   app.get("/api/memories/school/:schoolId/:year", async (req, res) => {
     try {
       const { schoolId, year } = req.params;
