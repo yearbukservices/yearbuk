@@ -205,25 +205,8 @@ export async function initializeDatabase() {
       `);
       console.log("✅ Verified users security columns");
 
-      // Interactive Yearbuks belong to a school and a school education level.
-      // Existing organization-linked records are backfilled without losing content.
-      await db.execute(sql`
-        ALTER TABLE IF EXISTS "interactive_yearbooks"
-          ADD COLUMN IF NOT EXISTS "school_id" varchar REFERENCES "schools"("id"),
-          ADD COLUMN IF NOT EXISTS "education_level" text NOT NULL DEFAULT 'secondary'
-      `);
-      await db.execute(sql`
-        UPDATE "interactive_yearbooks" AS iy
-        SET "school_id" = s.id
-        FROM "schools" AS s
-        WHERE iy."school_id" IS NULL
-          AND iy."group_id" IS NULL
-          AND iy."organization_id" = s."organization_id"
-      `);
-      console.log("✅ Verified school-owned interactive Yearbuk columns");
-
       // Organization Books: independently managed publication slots.
-      // The links point to existing Yearbook and Yearbuk content records.
+      // Traditional Yearbook records link to their publication slots.
       await db.execute(sql`
         CREATE TABLE IF NOT EXISTS "organization_books" (
           "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -236,7 +219,6 @@ export async function initializeDatabase() {
           "publication_year" integer,
           "education_level" text DEFAULT 'secondary',
           "yearbook_id" varchar REFERENCES "yearbooks"("id"),
-          "interactive_yearbook_id" varchar REFERENCES "interactive_yearbooks"("id"),
           "file_url" text,
           "file_public_id" text,
           "file_name" text,
@@ -268,18 +250,7 @@ export async function initializeDatabase() {
           SELECT 1 FROM "organization_books" b WHERE b."yearbook_id" = y."id"
         )
       `);
-      await db.execute(sql`
-        INSERT INTO "organization_books"
-          ("school_id", "book_type", "title", "description", "publication_year", "education_level", "interactive_yearbook_id", "status", "created_by")
-        SELECT iy."school_id", 'yearbuk', iy."title", iy."description", NULL, iy."education_level", iy."id", iy."status",
-          iy."created_by"
-        FROM "interactive_yearbooks" iy
-        WHERE iy."school_id" IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM "organization_books" b WHERE b."interactive_yearbook_id" = iy."id"
-          )
-      `);
-      console.log("✅ Verified organization Books catalog and migrated existing Yearbooks/Yearbuks");
+      console.log("✅ Verified organization Books catalog and migrated existing Yearbooks");
 
       // Viewer/School remain legacy userType values; global roles belong to Users.
       await db.execute(sql.raw("UPDATE users SET role = 'user' WHERE role IN ('viewer', 'school')"));
