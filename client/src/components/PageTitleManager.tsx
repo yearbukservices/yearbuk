@@ -8,6 +8,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/orgsettings": "Settings",
   "/viewer-settings": "Settings",
   "/cart": "Cart",
+  "/yearbooks": "Books",
   "/guest-upload": "Upload",
   "/photos-memories-manage": "School Memories",
   "/super-admin-dashboard": "",
