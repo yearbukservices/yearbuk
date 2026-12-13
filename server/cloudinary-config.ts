@@ -238,11 +238,26 @@ export const generateWatermarkedUrl = (
 };
 
 // Delete resource from Cloudinary
-export const deleteFromCloudinary = async (publicId: string): Promise<boolean> => {
+export const deleteFromCloudinary = async (
+  publicId: string,
+  resourceType: "image" | "raw" | "video" = "image"
+): Promise<boolean> => {
+  // Yearbook interior pages are uploaded as authenticated assets, while covers
+  // are ordinary uploads. Try both delivery types so neither is left orphaned.
   try {
-    await cloudinary.uploader.destroy(publicId);
-    console.log(`✅ Deleted from Cloudinary: ${publicId}`);
-    return true;
+    for (const type of ["upload", "authenticated"] as const) {
+      const result = await cloudinary.uploader.destroy(publicId, {
+        resource_type: resourceType,
+        type,
+        invalidate: true,
+      });
+      if (result?.result === "ok") {
+        console.log(`✅ Deleted from Cloudinary (${type}): ${publicId}`);
+        return true;
+      }
+    }
+    console.error(`❌ Cloudinary asset was not deleted (not found): ${publicId}`);
+    return false;
   } catch (error) {
     console.error('❌ Failed to delete from Cloudinary:', error);
     return false;
