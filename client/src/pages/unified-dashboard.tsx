@@ -228,6 +228,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
               educationLevels={schoolData?.educationLevels}
               schoolName={schoolData?.name}
               schoolLogo={schoolData?.logo}
+              foundingYear={schoolData?.yearFounded}
             />
           </div>
         );
