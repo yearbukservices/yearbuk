@@ -248,6 +248,7 @@ export interface IStorage {
   getPublicUploadLinkByCode(linkCode: string): Promise<{ id: string; schoolId: string; year: number; category: string; expiresAt: Date; isActive: boolean; currentUploads: number; maxUploads: number } | undefined>;
   getPublicUploadLinksBySchoolAndYear(schoolId: string, year: number): Promise<PublicUploadLink[]>;
   getPublicUploadLinkById(linkId: string): Promise<PublicUploadLink | undefined>;
+  deleteUploadCodeNotifications(linkId: string): Promise<number>;
   updatePublicUploadLinkStatus(linkId: string, isActive: boolean): Promise<PublicUploadLink | undefined>;
   deletePublicUploadLink(linkId: string): Promise<boolean>;
   deleteExpiredPublicUploadLinks(): Promise<number>;
@@ -1393,6 +1394,17 @@ export class MemStorage implements IStorage {
     const updatedLink = { ...link, isActive };
     this.publicUploadLinks.set(linkId, updatedLink);
     return updatedLink;
+  }
+
+  async deleteUploadCodeNotifications(linkId: string): Promise<number> {
+    let deletedCount = 0;
+    for (const [notificationId, notification] of this.notifications.entries()) {
+      if (notification.type === "upload_code_created" && notification.relatedId === linkId) {
+        this.notifications.delete(notificationId);
+        deletedCount++;
+      }
+    }
+    return deletedCount;
   }
 
   async deletePublicUploadLink(linkId: string): Promise<boolean> {
@@ -3146,6 +3158,16 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     return result[0];
+  }
+
+  async deleteUploadCodeNotifications(linkId: string): Promise<number> {
+    const deleted = await db.delete(notifications)
+      .where(and(
+        eq(notifications.type, "upload_code_created"),
+        eq(notifications.relatedId, linkId)
+      ))
+      .returning({ id: notifications.id });
+    return deleted.length;
   }
 
   async deletePublicUploadLink(linkId: string): Promise<boolean> {
