@@ -497,7 +497,7 @@ export default function InstagramSchoolProfile({
             variant="secondary"
             size="sm"
             className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-green-700/50 backdrop-blur-lg border border-green-500/50 shadow-2xl hover:bg-green-700/60"
-            onClick={() => setLocation("/school-settings?tab=profile")}
+            onClick={() => setLocation("/orgsettings?tab=profile")}
             data-testid="button-edit-banner"
           >
             <Settings className="h-4 w-4 mr-2" />
@@ -521,7 +521,7 @@ export default function InstagramSchoolProfile({
                 variant="secondary"
                 size="sm"
                 className="absolute bottom-0 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-green-700/50 backdrop-blur-lg border border-green-500/50 shadow-2xl hover:bg-green-700/60"
-                onClick={() => setLocation("/school-settings?tab=profile")}
+                onClick={() => setLocation("/orgsettings?tab=profile")}
                 data-testid="button-edit-logo"
               >
                 <Settings className="h-4 w-4 mr-2" />
@@ -553,7 +553,7 @@ export default function InstagramSchoolProfile({
 
                 {isSchoolOwner && (
                 <Button 
-                  onClick={() => setLocation("/school-settings?tab=profile")}
+                  onClick={() => setLocation("/orgsettings?tab=profile")}
                   data-testid="button-edit-school-info"
                   className="shrink-0 bg-green-700/50 backdrop-blur-lg border border-green-500/50 shadow-2xl hover:bg-green-700/60"
                   variant="secondary"
