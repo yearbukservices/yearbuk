@@ -80,7 +80,6 @@ export default function YearbookBuilder() {
   const [personName, setPersonName] = useState("");
   const [personRole, setPersonRole] = useState("");
   const [personDescription, setPersonDescription] = useState("");
-  const [personImageFile, setPersonImageFile] = useState<File | null>(null);
   const [personImagePreview, setPersonImagePreview] = useState("");
   const [userSearch, setUserSearch] = useState("");
   const [userResults, setUserResults] = useState<any[]>([]);
@@ -110,6 +109,150 @@ export default function YearbookBuilder() {
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const targetFolderId = selectedNode?.kind === "folder" ? selectedNode.id : null;
   const selectedSection = starterSections.find((section) => section.id === selected) || starterSections[0];
+
+  const openContentDialog = async (kind: "user" | "memory", parentId: string | null) => {
+    setContentDialogKind(kind);
+    setContentDialogMode("upload");
+    setAddParentId(parentId);
+    setDialogError("");
+    setChosenUser(null);
+    setChosenMemory(null);
+    setUserSearch("");
+    setUserResults([]);
+    setPersonName("");
+    setPersonRole("");
+    setPersonDescription("");
+    setPersonImagePreview("");
+    setMemoryTitle("");
+    setMemoryDescription("");
+    setMemoryImageFile(null);
+    setMemoryImagePreview("");
+    if (kind === "memory") {
+      const schoolId = workspaceUser?.schoolId || workspaceUser?.id;
+      if (!schoolId) {
+        setDialogError("Your organization workspace could not be identified. Please sign in again.");
+        return;
+      }
+      setDialogBusy(true);
+      try {
+        const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/memories-all`, { cache: "no-store" });
+        if (!response.ok) throw new Error("Could not load the organization's approved memories.");
+        setMemoryResults(await response.json());
+      } catch (error) {
+        setDialogError(error instanceof Error ? error.message : "Could not load memories.");
+      } finally {
+        setDialogBusy(false);
+      }
+    }
+  };
+
+  const addContentNode = (node: ContentNode) => {
+    setContent((current) => addToFolder(current, addParentId, node));
+    if (addParentId) setExpandedIds((current) => current.includes(addParentId) ? current : [...current, addParentId]);
+    setSelectedNodeId(node.id);
+    setSelected("groups");
+    setContentDialogKind(null);
+    setAdding(false);
+  };
+
+  const handlePersonImage = (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setDialogError("Choose an image file."); return; }
+    if (file.size > 10 * 1024 * 1024) { setDialogError("Choose an image smaller than 10MB."); return; }
+    const reader = new FileReader();
+    reader.onload = () => { if (typeof reader.result === "string") setPersonImagePreview(reader.result); };
+    reader.readAsDataURL(file);
+    setDialogError("");
+  };
+
+  const handleMemoryImage = (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setDialogError("Choose an image file."); return; }
+    if (file.size > 10 * 1024 * 1024) { setDialogError("Choose an image smaller than 10MB."); return; }
+    setMemoryImageFile(file);
+    const reader = new FileReader();
+    reader.onload = () => { if (typeof reader.result === "string") setMemoryImagePreview(reader.result); };
+    reader.readAsDataURL(file);
+    setDialogError("");
+  };
+
+  const searchExistingUsers = async (query: string) => {
+    setUserSearch(query);
+    setChosenUser(null);
+    if (query.trim().length < 2) { setUserResults([]); return; }
+    try {
+      const response = await fetch(`/api/users/search?q=${encodeURIComponent(query.trim())}`);
+      if (!response.ok) throw new Error("Could not search Yearbuk users.");
+      const results = await response.json();
+      setUserResults(results.filter((item: any) => item.userType !== "school").slice(0, 12));
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Could not search users.");
+    }
+  };
+
+  const saveUploadedPerson = () => {
+    if (!personName.trim() || !personImagePreview) {
+      setDialogError("Add the person's name and photograph.");
+      return;
+    }
+    addContentNode({
+      id: `user-${Date.now()}`, name: personName.trim(), kind: "user", children: [],
+      imageUrl: personImagePreview, subtitle: personRole.trim() || "Member",
+      description: personDescription.trim(), source: "uploaded",
+    });
+  };
+
+  const connectExistingUser = () => {
+    if (!chosenUser) return;
+    addContentNode({
+      id: `user-${chosenUser.id}-${Date.now()}`, name: chosenUser.fullName, kind: "user", children: [],
+      imageUrl: chosenUser.profileImage || null, subtitle: chosenUser.username ? `@${chosenUser.username}` : "Yearbuk member",
+      sourceId: chosenUser.id, source: "connected",
+    });
+  };
+
+  const uploadMemory = async () => {
+    const schoolId = workspaceUser?.schoolId || workspaceUser?.id;
+    if (!schoolId || !workspaceUser?.id) { setDialogError("Your organization account could not be identified. Please sign in again."); return; }
+    if (!memoryTitle.trim() || !memoryImageFile || !memoryDate || !memoryYear.trim()) {
+      setDialogError("Add a title, image, event date, and year.");
+      return;
+    }
+    setDialogBusy(true);
+    setDialogError("");
+    try {
+      const form = new FormData();
+      form.append("memoryFile", memoryImageFile);
+      form.append("title", memoryTitle.trim());
+      form.append("description", memoryDescription.trim());
+      form.append("eventDate", memoryDate);
+      form.append("year", memoryYear);
+      form.append("category", memoryCategory);
+      form.append("schoolId", schoolId);
+      const response = await fetch("/api/memories", { method: "POST", headers: { Authorization: `Bearer ${workspaceUser.id}` }, body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Memory upload failed.");
+      addContentNode({
+        id: `memory-${result.id}`, name: result.title || memoryTitle.trim(), kind: "memory", children: [],
+        imageUrl: result.imageUrl || result.image_url || memoryImagePreview,
+        description: result.description || memoryDescription.trim(), sourceId: result.id, source: "connected",
+        subtitle: result.year ? String(result.year) : memoryYear,
+      });
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Memory upload failed.");
+    } finally {
+      setDialogBusy(false);
+    }
+  };
+
+  const connectExistingMemory = () => {
+    if (!chosenMemory) return;
+    addContentNode({
+      id: `memory-${chosenMemory.id}-${Date.now()}`, name: chosenMemory.title, kind: "memory", children: [],
+      imageUrl: chosenMemory.imageUrl || null, description: chosenMemory.description || "",
+      sourceId: chosenMemory.id, source: "connected", subtitle: String(chosenMemory.year || ""),
+    });
+  };
 
   const addItem = () => {
     const name = newName.trim();
