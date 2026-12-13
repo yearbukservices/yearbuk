@@ -273,7 +273,7 @@ export default function SchoolSettings() {
       toast({
         className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Upload failed",
-        description: "Failed to save logo. Please try again.",
+        description: "Failed to save organization logo. Please try again.",
         variant: "destructive"
       });
     }
