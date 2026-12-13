@@ -31,6 +31,7 @@ import {
   communityGroups,
   communityGroupMemberships,
   interactiveYearbooks,
+  organizationBooks,
   interactiveYearbookProfiles,
   interactiveYearbookEvents,
   interactiveYearbookMemories,
@@ -6098,6 +6099,157 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error clearing cart:", error);
       res.status(500).json({ message: "Failed to clear cart" });
+    }
+  });
+
+  // Organization Books catalog: organizations create independent publication slots.
+  const OTHER_BOOK_CATEGORIES = ["magazine", "newsletter", "journal", "anniversary", "event", "special_edition", "custom"];
+
+  app.get("/api/schools/:schoolId/books", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const books = await db.select().from(organizationBooks)
+        .where(eq(organizationBooks.schoolId, schoolId));
+      const hydrated = await Promise.all(books.map(async (book) => {
+        const [yearbook] = book.yearbookId
+          ? await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1)
+          : [];
+        const [yearbuk] = book.interactiveYearbookId
+          ? await db.select().from(interactiveYearbooks).where(eq(interactiveYearbooks.id, book.interactiveYearbookId)).limit(1)
+          : [];
+        return {
+          ...book,
+          status: yearbook ? (yearbook.isPublished ? "published" : "draft")
+            : yearbuk ? yearbuk.status : book.status,
+          yearbook,
+          yearbuk,
+        };
+      }));
+      res.json(hydrated);
+    } catch (error) {
+      console.error("Error fetching organization Books:", error);
+      res.status(500).json({ message: "Could not load Books" });
+    }
+  });
+
+  app.post("/api/schools/:schoolId/books", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const school = await storage.getSchoolById(schoolId);
+      if (!school || school.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Approved organization not found" });
+      }
+
+      const bookType = req.body?.bookType;
+      const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+      const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
+      const publicationYear = req.body?.publicationYear === "" || req.body?.publicationYear == null
+        ? null : Number(req.body.publicationYear);
+      const educationLevel = req.body?.educationLevel === "primary" ? "primary" : "secondary";
+      const category = typeof req.body?.category === "string" ? req.body.category : null;
+      const customCategory = typeof req.body?.customCategory === "string" ? req.body.customCategory.trim() : "";
+
+      if (!["yearbook", "yearbuk", "other"].includes(bookType)) {
+        return res.status(400).json({ message: "Choose a valid book type" });
+      }
+      if (!title || title.length > 180) {
+        return res.status(400).json({ message: "Enter a title of 1–180 characters" });
+      }
+      if (publicationYear !== null && (!Number.isInteger(publicationYear) || publicationYear < 1800 || publicationYear > 2200)) {
+        return res.status(400).json({ message: "Enter a valid publication year" });
+      }
+      if (bookType === "yearbook" && publicationYear === null) {
+        return res.status(400).json({ message: "A Yearbook needs a publication year" });
+      }
+      if (bookType === "other" && (!category || !OTHER_BOOK_CATEGORIES.includes(category))) {
+        return res.status(400).json({ message: "Choose a publication category" });
+      }
+      if (bookType === "other" && category === "custom" && !customCategory) {
+        return res.status(400).json({ message: "Enter your custom publication category" });
+      }
+
+      const availableLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels : ["secondary"];
+      if (bookType !== "other" && !availableLevels.includes(educationLevel)) {
+        return res.status(400).json({ message: "This organization does not offer the selected education level" });
+      }
+
+      let yearbookId: string | null = null;
+      let interactiveYearbookId: string | null = null;
+
+      if (bookType === "yearbook") {
+        const [yearbook] = await db.insert(yearbooks).values({
+          schoolId, year: publicationYear!, title, educationLevel,
+          isPublished: false, isInitialized: false,
+        }).returning();
+        yearbookId = yearbook.id;
+      } else if (bookType === "yearbuk") {
+        const slugBase = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100) || "yearbuk";
+        const slug = `${slugBase}-${crypto.randomBytes(4).toString("hex")}`;
+        const [yearbuk] = await db.insert(interactiveYearbooks).values({
+          schoolId, educationLevel, organizationId: null, groupId: null,
+          title, slug, description: description || null, visibility: "members",
+          status: "draft", createdBy: req.user.id,
+        }).returning();
+        interactiveYearbookId = yearbuk.id;
+      }
+
+      const [book] = await db.insert(organizationBooks).values({
+        schoolId, bookType, category: bookType === "other" ? category : null,
+        customCategory: category === "custom" ? customCategory : null,
+        title, description: description || null, publicationYear, educationLevel,
+        yearbookId, interactiveYearbookId, status: "draft", createdBy: req.user.id,
+      }).returning();
+      res.status(201).json({ ...book });
+    } catch (error: any) {
+      console.error("Error creating organization Book:", error);
+      res.status(500).json({ message: "Could not create this book" });
+    }
+  });
+
+  app.post("/api/schools/:schoolId/books/:bookId/upload", requireAuth, upload.single("file"), async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "Book not found" });
+      if (book.bookType !== "other") return res.status(400).json({ message: "Only Other publications accept a file upload here" });
+      if (!req.file) return res.status(400).json({ message: "Choose a file to upload" });
+
+      const allowed = req.file.mimetype === "application/pdf" ||
+        req.file.mimetype.startsWith("image/") ||
+        req.file.mimetype === "application/msword" ||
+        req.file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      if (!allowed) return res.status(400).json({ message: "Upload a PDF, image, DOC or DOCX file" });
+
+      try {
+        const uploaded = await uploadToCloudinary(req.file.path, `yearbuk/organizations/${schoolId}/books`);
+        const [updated] = await db.update(organizationBooks).set({
+          fileUrl: uploaded.secureUrl,
+          filePublicId: uploaded.publicId,
+          fileName: req.file.originalname,
+          mimeType: req.file.mimetype,
+          status: "ready",
+          updatedAt: new Date(),
+        }).where(eq(organizationBooks.id, bookId)).returning();
+        res.json(updated);
+      } finally {
+        await fs.unlink(req.file.path).catch(() => undefined);
+      }
+    } catch (error) {
+      console.error("Error uploading organization publication:", error);
+      res.status(500).json({ message: "Could not upload publication" });
     }
   });
 
