@@ -225,7 +225,7 @@ export const communityGroupMemberships = pgTable("community_group_memberships", 
 export const organizationBooks = pgTable("organization_books", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  bookType: text("book_type").notNull(), // yearbook | yearbuk | other
+  bookType: text("book_type").notNull(), // yearbook | other
   category: text("category"), // magazine | newsletter | journal | anniversary | event | special_edition | custom
   customCategory: text("custom_category"),
   title: text("title").notNull(),
