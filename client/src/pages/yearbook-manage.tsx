@@ -3166,7 +3166,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           <div className="flex flex-col gap-4">
           <div className="flex flex-col lg:flex-row lg:items-center gap-4">
             {/* Publishing Checklist - Horizontal */}
-            <div className="flex flex-col lg:flex-row lg:items-center lg:flex-1 gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:flex-1 gap-4 [@media(max-width:767px)_and_(orientation:portrait)]:hidden">
               <h3 className="font-semibold text-white lg:w-40 flex-shrink-0">Publishing Checklist</h3>
               
               <div className="flex flex-col sm:flex-row gap-3 lg:flex-1">
@@ -3336,17 +3336,26 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-6 min-w-0">
+        <div className="flex flex-col lg:flex-row gap-6 min-w-0 [@media(max-width:767px)_and_(orientation:portrait)]:contents">
           {/* Left Sidebar - Price Management & Table of Contents */}
-          <div className="w-full lg:w-56 flex-shrink-0 space-y-6">
+          <div className="w-full lg:w-56 flex-shrink-0 space-y-6 [@media(max-width:767px)_and_(orientation:portrait)]:contents">
             {/* Price Management Card */}
-            <div className={`relative bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4 lg:p-6 ${BETA_VERSION ? "pointer-events-none" : ""}`}>
+            <div className={`relative order-3 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4 lg:p-6 ${BETA_VERSION ? "pointer-events-none" : ""}`}>
               {BETA_VERSION && (
                 <div className="absolute inset-0 rounded-lg bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center z-10 gap-1">
             
                   <p className="text-xs text-white/60 text-center px-2"></p>
                 </div>
               )}
+              <div className="[@media(min-width:768px)_or_(orientation:landscape)]:hidden mb-4 border-b border-white/20 pb-4">
+                <h3 className="font-semibold text-white mb-3">Publishing Checklist</h3>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className={yearbook?.pages?.some(p => p.pageType === "front_cover") ? "text-green-400" : "text-white/60"}>● Front cover</div>
+                  <div className={yearbook?.pages?.some(p => p.pageType === "back_cover") ? "text-green-400" : "text-white/60"}>● Back cover</div>
+                  {!BETA_VERSION && <div className={yearbook?.price && parseFloat(yearbook.price) >= 1.99 && parseFloat(yearbook.price) <= 49.99 ? "text-green-400" : "text-white/60"}>● Price set</div>}
+                  <div className="col-span-2 text-white/60">{canPublish ? "✓ Ready to publish!" : "Complete all items to enable publishing."}</div>
+                </div>
+              </div>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-white flex items-center gap-2">
                   <DollarSign className="h-4 w-4" />
@@ -3482,7 +3491,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             </div>
 
             {/* Table of Contents Card */}
-            <div className="flex h-[32rem] max-h-[32rem] flex-col overflow-hidden bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4 lg:p-6">
+            <div className="order-4 flex h-[32rem] max-h-[32rem] flex-col overflow-hidden bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4 lg:p-6">
               <div className="flex shrink-0 items-center justify-between mb-4">
                 <h3 className="font-semibold text-white">Table of Contents</h3>
                 <Button
@@ -3627,10 +3636,10 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           </div>
 
           {/* Main Content Area */}
-          <div className="flex-1 min-w-0 flex flex-col gap-6">
+          <div className="flex-1 min-w-0 flex flex-col gap-6 [@media(max-width:767px)_and_(orientation:portrait)]:contents">
 
             {/* Live Preview Card */}
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg min-w-0 overflow-hidden">
+            <div className="order-2 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg min-w-0 overflow-hidden">
               <div className="p-4 border-b border-white/20">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -3782,7 +3791,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </div>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg flex flex-col min-w-0 overflow-hidden">
+            <div className="order-1 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg flex flex-col min-w-0 overflow-hidden">
               <div className="p-4 border-b border-white/20 flex-shrink-0">
                 <div className="flex justify-between items-center">
                   <h2 className="text-base font-semibold text-white">Yearbook Pages</h2>
