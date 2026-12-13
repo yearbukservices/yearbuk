@@ -158,7 +158,10 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     }
     else if (pathname === "/alumni-students") setActiveTab("alumni-students");
     else if (pathname === "/yearbooks") setActiveTab("yearbooks");
-    else if (pathname === "/yearbook-builder") setActiveTab("yearbook-builder");
+    else if (pathname === "/yearbook-builder") {
+      if (userType === "school") setActiveTab("yearbook-builder");
+      else setLocation("/search", { replace: true });
+    }
     else if (pathname === "/memories") setActiveTab("memories");
     else if (pathname === "/alumni") {
       setActiveTab("alumni-students");
