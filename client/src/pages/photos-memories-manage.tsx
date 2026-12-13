@@ -873,11 +873,8 @@ export default function PhotosMemoriesManage() {
               </Button>
               <div className="min-w-0 flex-1">
                 <h1 className="text-lg sm:text-2xl font-bold text-white truncate">
-                  Photos & Memories Management
+                  {year ? `${year} Memories` : "Memories"}
                 </h1>
-                <p className="text-xs sm:text-sm text-white/80 truncate">
-                  {year ? `Managing Year ${year}` : "Manage photos and memories"}
-                </p>
               </div>
             </div>
 
