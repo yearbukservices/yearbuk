@@ -17,7 +17,6 @@ import InstagramSchoolProfile from "@/pages/instagram-school-profile";
 import { useQuery } from "@tanstack/react-query";
 import LoadingSplash from "@/components/LoadingSplash";
 import SchoolsAndCommunitiesPage from "@/pages/schools-and-communities";
-import InteractiveYearbooksPage from "@/pages/interactive-yearbooks";
 
 interface UnifiedDashboardProps {
   forceSchoolProfile?: string;
@@ -244,8 +243,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         return <SchoolOrders user={dashboardUser} />;
       case "settings":
         return <SchoolSettingsTab user={dashboardUser} />;
-      case "interactive-yearbooks":
-        return <InteractiveYearbooksPage />;
       case "profile":
         if (schoolDataLoading) return <LoadingSplash />;
         if (schoolDataError || !schoolData?.username) {
