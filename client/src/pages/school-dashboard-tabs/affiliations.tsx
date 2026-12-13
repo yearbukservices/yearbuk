@@ -35,8 +35,8 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   const availableLevels = educationLevels?.length ? educationLevels : ["secondary" as const];
   const currentYear = new Date().getFullYear();
   const firstAdmissionYear = Math.min(currentYear, Math.max(1800, Number(foundingYear) || 1800));
-  const admissionYears = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => currentYear - index);
-  const graduationYears = inviteAdmission ? Array.from({ length: Math.max(0, currentYear - Number(inviteAdmission) + 1) }, (_, index) => currentYear - index).filter(year => year >= Number(inviteAdmission)) : [];
+  const admissionYears = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => firstAdmissionYear + index);
+  const graduationYears = inviteAdmission ? Array.from({ length: Math.max(0, currentYear - Number(inviteAdmission) + 1) }, (_, index) => Number(inviteAdmission) + index) : [];
   useEffect(() => {
     if (!availableLevels.includes(inviteLevel)) setInviteLevel(availableLevels[0]);
   }, [availableLevels.join(","), inviteLevel]);
