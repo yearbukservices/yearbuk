@@ -342,7 +342,16 @@ export default function Cart() {
     return school?.name || "Unknown School";
   };
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-white">
+          <div className="h-8 w-8 rounded-full border-4 border-white/30 border-t-white animate-spin" />
+          <p className="text-sm text-white/80">Loading your cart...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
