@@ -57,7 +57,7 @@ export default function StudentPhotoCropDialog({ imageUrl, initialShape, student
     const dx = (SIZE - w) / 2 + x, dy = (SIZE - h) / 2 + y;
     ctx.fillStyle = "#111827"; ctx.fillRect(0, 0, SIZE, SIZE);
     ctx.save(); traceShape(ctx, shape, SIZE); ctx.clip(); ctx.drawImage(image, dx, dy, w, h); ctx.restore();
-    ctx.save(); ctx.fillStyle = "rgba(0,0,0,.58)"; ctx.fillRect(0, 0, SIZE, SIZE); ctx.globalCompositeOperation = "destination-out"; traceShape(ctx, shape, SIZE); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0, 0, SIZE, SIZE); ctx.globalCompositeOperation = "destination-out"; traceShape(ctx, shape, SIZE); ctx.fill(); ctx.restore();
     ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; traceShape(ctx, shape, SIZE); ctx.stroke(); ctx.restore();
     preview.width = 120; preview.height = 120;
     pctx.clearRect(0, 0, 120, 120); pctx.save(); traceShape(pctx, shape, 120); pctx.clip();
