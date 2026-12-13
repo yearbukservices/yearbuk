@@ -4,7 +4,7 @@ import { Slider } from "@/components/ui/slider";
 import { ZoomIn, ZoomOut, Save, X } from "lucide-react";
 
 type CropShape = "circle" | "square" | "star" | "diamond";
-type Props = { imageUrl: string; initialShape: CropShape; onCancel: () => void; onSave: (blob: Blob, shape: CropShape) => void | Promise<void> };
+type Props = { imageUrl: string; initialShape: CropShape; studentName: string; onStudentNameChange: (value: string) => void; onCancel: () => void; onSave: (blob: Blob, shape: CropShape) => void | Promise<void> };
 
 const SIZE = 500;
 const SHAPES: CropShape[] = ["circle", "square", "star", "diamond"];
@@ -25,7 +25,7 @@ function traceShape(ctx: CanvasRenderingContext2D, shape: CropShape, size: numbe
   }
 }
 
-export default function StudentPhotoCropDialog({ imageUrl, initialShape, onCancel, onSave }: Props) {
+export default function StudentPhotoCropDialog({ imageUrl, initialShape, studentName, onStudentNameChange, onCancel, onSave }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -101,7 +101,8 @@ export default function StudentPhotoCropDialog({ imageUrl, initialShape, onCance
         <div className="flex flex-wrap items-start gap-4"><div className="min-w-0 flex-1"><div className="flex min-h-[300px] items-center justify-center overflow-hidden rounded-lg border border-gray-600 bg-gray-800 sm:min-h-[400px]"><canvas ref={canvasRef} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} className="max-h-[400px] max-w-full cursor-move touch-none select-none" style={{ touchAction: "none", width: "min(100%, 400px)", height: "auto" }} /></div></div><div className="flex flex-col items-center gap-2"><p className="text-sm text-gray-400">Preview</p><div className="overflow-hidden rounded-lg border border-gray-600 bg-gray-800"><canvas ref={previewRef} className="block" /></div></div></div>
         <div className="space-y-2"><p className="text-sm font-medium text-gray-200">Crop shape</p><div className="grid grid-cols-4 gap-2">{SHAPES.map(s => <button key={s} type="button" onClick={() => setShape(s)} className={`rounded-md border px-2 py-2 text-sm capitalize ${shape === s ? "border-blue-400 bg-blue-600/30 text-white" : "border-gray-600 bg-white/5 text-gray-300 hover:bg-white/10"}`}>{s}</button>)}</div></div>
         <div className="space-y-2"><div className="flex items-center gap-3"><Button onClick={() => changeZoom([Math.max(1, zoom - .2)])} disabled={zoom <= 1} variant="outline" size="icon" className="h-9 w-9 border-white/20 bg-white/10 text-white"><ZoomOut className="h-4 w-4" /></Button><Slider value={[zoom]} onValueChange={changeZoom} min={1} max={4} step={.1} className="flex-1 [&_[role=slider]]:border-white [&_[role=slider]]:bg-white" /><Button onClick={() => changeZoom([Math.min(4, zoom + .2)])} disabled={zoom >= 4} variant="outline" size="icon" className="h-9 w-9 border-white/20 bg-white/10 text-white"><ZoomIn className="h-4 w-4" /></Button></div><p className="text-center text-xs text-gray-400">Drag to reposition • Zoom out to fit more • Zoom in for details • The selected shape will be saved with a transparent background.</p></div>
-        <div className="flex justify-end gap-2"><Button onClick={onCancel} variant="outline" className="border-white/20 bg-white/10 text-white"><X className="mr-2 h-4 w-4" />Cancel</Button><Button onClick={save} disabled={!imageReady || saving} className="bg-blue-600 text-white hover:bg-blue-700"><Save className="mr-2 h-4 w-4" />{saving ? "Saving..." : "Crop & insert"}</Button></div>
+        <label className="block text-sm text-gray-300">Student name<input value={studentName} onChange={e => onStudentNameChange(e.target.value)} placeholder="Enter student name" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-800 px-3 py-2 text-sm text-white" /></label>
+        <div className="flex justify-end gap-2"><Button onClick={onCancel} variant="outline" className="border-white/20 bg-white/10 text-white"><X className="mr-2 h-4 w-4" />Cancel</Button><Button onClick={save} disabled={!imageReady || saving || !studentName.trim()} className="bg-blue-600 text-white hover:bg-blue-700"><Save className="mr-2 h-4 w-4" />{saving ? "Saving..." : "Crop & insert"}</Button></div>
       </div>
     </div>
   </div>;
