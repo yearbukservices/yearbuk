@@ -300,22 +300,20 @@ export default function Cart() {
     clearCartMutation.mutate();
   };
 
+  const isOrganizationAccount = user?.userType === "school" ||
+    Boolean((user as any)?.activeOrganizationId) ||
+    Boolean(localStorage.getItem("activeOrganizationId"));
+
   const handleBackToDashboard = () => {
-    if (user?.userType === "school") {
-      // Use smart navigation for school users
-      navigateBack(setLocation);
+    if (isOrganizationAccount) {
+      navigateBack(setLocation, "/school-dashboard");
     } else {
-      // Keep original logic for viewer users
       setLocation("/");
     }
   };
 
   const handleContinueShopping = () => {
-    if (user?.userType === "school") {
-      setLocation("/school-dashboard");
-    } else {
-      setLocation("/search");
-    }
+    setLocation(isOrganizationAccount ? "/school-dashboard" : "/search");
   };
 
   // Get current price for a cart item (prevents price exploit)
@@ -508,7 +506,7 @@ export default function Cart() {
                 className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
                 onClick={() => {
                   setShowHamburgerMenu(false);
-                  if (user?.userType === "school") {
+                  if (isOrganizationAccount) {
                     setLocation("/school-dashboard");
                   } else {
                     setLocation("/");
@@ -523,7 +521,7 @@ export default function Cart() {
                 className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
                 onClick={() => {
                   setShowHamburgerMenu(false);
-                  if (user?.userType === "school") {
+                  if (isOrganizationAccount) {
                     setLocation("/orgsettings");
                   } else {
                     setLocation("/viewer-settings");
