@@ -91,7 +91,7 @@ export default function InteractiveYearbooksPage() {
           </div>
         </div>
         <p className="mt-3 max-w-3xl text-sm leading-5 text-blue-100">
-          Build a digital Yearbuk like a PowerPoint presentation. Add reusable page designs, arrange them in any order, and fill each slide with the content your organization chooses.
+          Build a digital Yearbuk like a PowerPoint presentation. Every Yearbuk includes permanent front and back covers. Choose a visual style for each new page, then add and arrange your own content.
         </p>
       </header>
 
@@ -161,8 +161,8 @@ export default function InteractiveYearbooksPage() {
             <h2 className="text-base font-semibold">How Yearbuks work</h2>
           </div>
           <div className="space-y-3 text-sm text-slate-300">
-            <p>Yearbuks are digital slide presentations made from reusable page designs.</p>
-            <p>Start with four page designs. Reuse any design as often as you like and arrange pages in any combination.</p>
+            <p>Yearbuks are digital slide presentations with permanent front and back covers and fully editable page content.</p>
+            <p>Choose from four visual page styles whenever you add a page. Each page keeps its chosen style while you add and arrange text, images, shapes and student profiles.</p>
             <p>Add student profile grids, images, memories, captions and written content to individual slides.</p>
           </div>
         </div>
