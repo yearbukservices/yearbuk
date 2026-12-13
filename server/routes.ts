@@ -2490,6 +2490,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Yearbuk slide editor: organizations own ordered pages built from the four
   // supported layouts. Page content is stored as structured JSON for editing.
+  // Upload editor images separately so page JSON never contains large base64 payloads.
+  app.post("/api/interactive-yearbooks/:yearbookId/page-assets", requireAuth, upload.single("pageImage"), async (req: any, res) => {
+    let uploadedFilePath: string | null = null;
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Yearbuk not found" });
+      if (!access.isManager) return res.status(403).json({ message: "Yearbuk management access required" });
+      if (!req.file) return res.status(400).json({ message: "Choose an image to upload" });
+      uploadedFilePath = req.file.path;
+      if (!req.file.mimetype.startsWith("image/")) {
+        return res.status(400).json({ message: "Only image files can be added to a Yearbuk page" });
+      }
+      if (req.file.size > 12 * 1024 * 1024) {
+        return res.status(413).json({ message: "Page images must be 12 MB or smaller" });
+      }
+
+      const uploaded = await uploadToCloudinary(
+        uploadedFilePath,
+        `yearbuk/interactive-yearbooks/${access.yearbook.id}/pages`,
+        { resource_type: "image" }
+      );
+      res.status(201).json({ imageUrl: uploaded.secureUrl });
+    } catch (error) {
+      console.error("Error uploading interactive Yearbuk page image:", error);
+      res.status(500).json({ message: "Could not upload page image. Please try again." });
+    } finally {
+      if (uploadedFilePath) {
+        try { await fs.unlink(uploadedFilePath); } catch (error) {
+          console.warn("Could not remove temporary interactive Yearbuk image:", error);
+        }
+      }
+    }
+  });
+
   app.get("/api/interactive-yearbooks/:yearbookId/pages", requireAuth, async (req: any, res) => {
     try {
       const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
@@ -2544,7 +2578,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!existing) return res.status(404).json({ message: "Page not found" });
       const updates: Record<string, any> = { updatedAt: new Date() };
       if (typeof req.body?.title === "string") updates.title = req.body.title.trim().slice(0, 120) || existing.title;
-      if (req.body?.content && typeof req.body.content === "object" && !Array.isArray(req.body.content)) updates.content = req.body.content;
+      if (req.body?.content && typeof req.body.content === "object" && !Array.isArray(req.body.content)) {
+        // Migrate images saved by the earlier editor version as data URLs to Cloudinary URLs.
+        const imageFolder = `yearbuk/interactive-yearbooks/${access.yearbook.id}/pages`;
+        const normalizeImages = async (value: any): Promise<any> => {
+          if (typeof value === "string" && /^data:image\\/[a-zA-Z0-9.+-]+;base64,/.test(value)) {
+            const match = value.match(/^data:(image\\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
+            if (!match) return value;
+            const mimeType = match[1].toLowerCase();
+            const extension = mimeType === "image/jpeg" ? "jpg" : (mimeType.split("/")[1] || "png").replace(/[^a-z0-9]/g, "");
+            const imageBuffer = Buffer.from(match[2], "base64");
+            if (!imageBuffer.length || imageBuffer.length > 12 * 1024 * 1024) {
+              throw new Error("An existing page image is too large to migrate. Reinsert it using the image uploader.");
+            }
+            const tempPath = path.join("public/uploads/yearbooks", `interactive-page-${crypto.randomUUID()}.${extension}`);
+            await fs.writeFile(tempPath, imageBuffer);
+            try {
+              const uploaded = await uploadToCloudinary(tempPath, imageFolder, { resource_type: "image" });
+              return uploaded.secureUrl;
+            } finally {
+              try { await fs.unlink(tempPath); } catch {}
+            }
+          }
+          if (Array.isArray(value)) return Promise.all(value.map(normalizeImages));
+          if (value && typeof value === "object") {
+            const entries = await Promise.all(Object.entries(value).map(async ([key, nested]) => [key, await normalizeImages(nested)]));
+            return Object.fromEntries(entries);
+          }
+          return value;
+        };
+        updates.content = await normalizeImages(req.body.content);
+      }
       if (Number.isInteger(req.body?.pageOrder) && req.body.pageOrder >= 0 && req.body.pageOrder <= 500) updates.pageOrder = req.body.pageOrder;
       const [page] = await db.update(interactiveYearbookPages).set(updates)
         .where(eq(interactiveYearbookPages.id, existing.id)).returning();
