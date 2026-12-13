@@ -14,21 +14,7 @@ const starterSections: Array<{ id: SectionKey; label: string; detail: string; ic
   { id: "intro", label: "Introduction", detail: "Text and welcome message", icon: Type },
 ];
 
-const initialContent: ContentNode[] = [
-  { id: "junior", name: "Junior Secondary School", kind: "folder", children: [
-    { id: "jss1", name: "JSS 1", kind: "folder", children: [
-      { id: "jss1-members", name: "Students", kind: "user", children: [] },
-      { id: "jss1-memories", name: "Class memories", kind: "memory", children: [] },
-    ] },
-    { id: "jss2", name: "JSS 2", kind: "folder", children: [] },
-  ] },
-  { id: "senior", name: "Senior Secondary School", kind: "folder", children: [
-    { id: "sss1", name: "SS 1", kind: "folder", children: [] },
-  ] },
-  { id: "staff", name: "Staff", kind: "folder", children: [
-    { id: "staff-profiles", name: "Staff profiles", kind: "user", children: [] },
-  ] },
-];
+const initialContent: ContentNode[] = [];
 
 const sampleMemories = [
   { id: "graduation", title: "Graduation Day", date: "June 2026", background: "linear-gradient(135deg, #243f68, #9aaec5)" },
@@ -147,7 +133,7 @@ export default function YearbookBuilder() {
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Structure</p><p className="text-[11px] text-white/45">Build your own hierarchy</p></div><button type="button" onClick={() => { setSelectedNodeId(null); setAdding(true); setNewKind("folder"); setSelected("groups"); }} className="rounded-lg border border-white/10 p-2 text-blue-100 hover:bg-white/10" title="Add to experience"><Plus className="h-4 w-4" /></button></div>
           <div className="space-y-1 p-2">
             <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} className={`flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm transition ${selected === "cover" ? "border border-blue-300/25 bg-blue-500/15 text-white" : "text-white/75 hover:bg-white/5"}`}><LayoutTemplate className="h-4 w-4 shrink-0 text-blue-200" /><span className="min-w-0 flex-1">Home page</span><ChevronDown className="h-3.5 w-3.5 text-white/40" /></button>
-            <div className="mt-2 border-t border-white/10 pt-2"><div className="flex items-center justify-between px-2 py-2"><span className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Your content</span><button type="button" onClick={() => { setSelectedNodeId(null); setAdding(true); setNewKind("folder"); setSelected("groups"); }} className="text-[10px] text-blue-200 hover:text-white">+ Add item</button></div>{renderTree(content)}</div>
+            <div className="mt-2 border-t border-white/10 pt-2"><div className="flex items-center justify-between px-2 py-2"><span className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Your content</span><button type="button" onClick={() => { setSelectedNodeId(null); setAdding(true); setNewKind("folder"); setSelected("groups"); }} className="text-[10px] text-blue-200 hover:text-white">+ Add item</button></div>{content.length ? renderTree(content) : <p className="px-3 py-4 text-[11px] leading-relaxed text-white/35">No content yet. Add your first folder, user, memory, or text item.</p>}</div>
             {adding && (
               <div className="mt-3 space-y-2 rounded-xl border border-blue-300/20 bg-blue-500/10 p-3">
                 <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white">{targetFolderId ? `Add inside ${selectedNode?.name}` : "Add to experience"}</p><button type="button" onClick={() => setAdding(false)} className="text-white/45 hover:text-white"><X className="h-3.5 w-3.5" /></button></div>
