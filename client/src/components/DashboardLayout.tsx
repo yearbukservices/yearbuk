@@ -605,10 +605,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                     ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
                     : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
                 }`}
-                data-testid="tab-yearbooks-desktop"
+                data-testid="tab-books-desktop"
               >
                 <BookOpen className="h-5 w-5" />
-                <span>Yearbooks</span>
+                <span>Books</span>
               </button>
               <button
                 onClick={() => setLocation("/memories")}
