@@ -811,7 +811,7 @@ const mockMemories = [
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
               onClick={() => {
                 setShowHamburgerMenu(false);
-                setLocation("/school-settings");
+                setLocation("/orgsettings");
               }}
               data-testid="menu-settings"
             >
@@ -1342,7 +1342,7 @@ const mockMemories = [
                       <Button 
                         size="sm" 
                         variant="outline"
-                        onClick={() => setLocation("/school-settings?tab=profile")}
+                        onClick={() => setLocation("/orgsettings?tab=profile")}
                         data-testid="button-add-website"
                         className="text-purple-50 border-purple-200 bg-purple-5 hover:bg-purple-50 hover:text-purple-600"
                       >
