@@ -244,14 +244,37 @@ export default function InteractiveYearbookDetailPage() {
     if (selectedPage.templateKey === "text-feature" && content.body) next.push({ id: crypto.randomUUID(), type: "text", x: 8, y: 36, width: 84, height: 48, text: content.body, color: "#334155", fontSize: 16 });
     updateContent({ elements: next }); setSelectedElementId(next[0].id);
   };
+  const buildPresetElements = (): CanvasElement[] => {
+    if (!selectedPage) return [];
+    const next: CanvasElement[] = [{
+      id: crypto.randomUUID(), type: "text", x: 8, y: 7, width: 84, height: 17,
+      text: content.heading || selectedPage.title,
+      color: selectedPage.templateKey === "cover" ? "#ffffff" : "#172554",
+      fontSize: selectedPage.templateKey === "cover" ? 38 : 30,
+    }];
+    if (content.subtitle) next.push({
+      id: crypto.randomUUID(), type: "text", x: 8, y: 24, width: 84, height: 10,
+      text: content.subtitle, color: selectedPage.templateKey === "cover" ? "#dbeafe" : "#475569", fontSize: 18,
+    });
+    if (selectedPage.templateKey === "profiles-grid") next.push({ id: crypto.randomUUID(), type: "profiles", x: 8, y: 36, width: 84, height: 55 });
+    if (selectedPage.templateKey === "photo-story") {
+      if (content.imageUrl) next.push({ id: crypto.randomUUID(), type: "image", x: 8, y: 36, width: 84, height: 40, imageUrl: content.imageUrl });
+      if (content.imageCaption) next.push({ id: crypto.randomUUID(), type: "text", x: 8, y: 78, width: 84, height: 10, text: content.imageCaption, color: "#475569", fontSize: 14 });
+    }
+    if (selectedPage.templateKey === "text-feature" && content.body) next.push({ id: crypto.randomUUID(), type: "text", x: 8, y: 36, width: 84, height: 48, text: content.body, color: "#334155", fontSize: 16 });
+    return next;
+  };
   const addElement = (type: CanvasElement["type"]) => {
     if (!selectedPage) return;
+    // The first inserted object converts the preset into editable elements.
+    // Keep the preset's title/content instead of replacing it with a blank canvas.
+    const baseElements = elements.length ? elements : buildPresetElements();
     const element: CanvasElement = type === "text"
       ? { id: crypto.randomUUID(), type, x: 8, y: 12, width: 54, height: 12, text: "Double-click to edit text", color: "#172554", fontSize: 22 }
       : type === "image"
-        ? { id: crypto.randomUUID(), type, x: 12, y: 18, width: 48, height: 25, imageUrl: "", fill: "#e2e8f0" }
+        ? { id: crypto.randomUUID(), type, x: 8, y: selectedPage.templateKey === "cover" ? 38 : 36, width: 48, height: 25, imageUrl: "", fill: "#e2e8f0" }
         : { id: crypto.randomUUID(), type, x: 12, y: 20, width: 34, height: 12, fill: "#2563eb" };
-    updateContent({ elements: [...elements, element] });
+    updateContent({ elements: [...baseElements, element] });
     setSelectedElementId(element.id);
     if (type === "image") { setPendingImageElementId(element.id); setImageSourceMode("choose"); setMemorySearch(""); setShowImageSourceDialog(true); }
   };
