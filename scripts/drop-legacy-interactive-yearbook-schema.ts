@@ -21,18 +21,20 @@ const sql = postgres(databaseUrl, {
 
 try {
   await sql.begin(async (tx) => {
+    // Remove the legacy publication-slot reference first. Its foreign key
+    // depends on interactive_yearbooks, so the column must be removed before
+    // dropping that parent table (Postgres error 2BP01 otherwise).
+    await tx.unsafe(`
+      ALTER TABLE IF EXISTS "organization_books"
+      DROP COLUMN IF EXISTS "interactive_yearbook_id"
+    `);
+
     // Drop dependent records before their parent tables.
     await tx.unsafe(`DROP TABLE IF EXISTS "interactive_yearbook_memories"`);
     await tx.unsafe(`DROP TABLE IF EXISTS "interactive_yearbook_events"`);
     await tx.unsafe(`DROP TABLE IF EXISTS "interactive_yearbook_profiles"`);
     await tx.unsafe(`DROP TABLE IF EXISTS "interactive_yearbook_pages"`);
     await tx.unsafe(`DROP TABLE IF EXISTS "interactive_yearbooks"`);
-
-    // Remove the old publication-slot link after its referenced table is gone.
-    await tx.unsafe(`
-      ALTER TABLE IF EXISTS "organization_books"
-      DROP COLUMN IF EXISTS "interactive_yearbook_id"
-    `);
   });
 
   console.log("Legacy interactive-yearbook database cleanup completed.");
