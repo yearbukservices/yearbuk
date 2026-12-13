@@ -260,6 +260,10 @@ export async function initializeDatabase() {
         FROM "yearbooks" y
         INNER JOIN "schools" s ON s."id" = y."school_id"
         WHERE EXISTS (SELECT 1 FROM "users")
+          AND COALESCE(
+            (SELECT u."id" FROM "users" u WHERE u."username" = s."username" LIMIT 1),
+            (SELECT u."id" FROM "users" u WHERE u."user_type" = 'super_admin' LIMIT 1)
+          ) IS NOT NULL
           AND NOT EXISTS (
           SELECT 1 FROM "organization_books" b WHERE b."yearbook_id" = y."id"
         )
