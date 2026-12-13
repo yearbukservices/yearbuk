@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2, UserRound, Camera, ExternalLink, X, HardDrive, Library, Search, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Type, Eye, Pencil, Loader2, UserRound, Camera, ExternalLink, X, HardDrive, Library, Search, CheckCircle2 } from "lucide-react";
 import StudentPhotoCropDialog from "@/components/StudentPhotoCropDialog";
 
 type PageTemplate = "cover" | "profiles-grid" | "photo-story" | "text-feature" | "cover-front" | "cover-back" | "style-classic" | "style-modern" | "style-minimal" | "style-editorial";
@@ -24,12 +24,6 @@ type StudentAccount = { id: string; username: string; fullName: string; profileI
 type ProfileEntry = { id: string; kind: "photo" | "account"; name: string; imageUrl: string; userId?: string; username?: string; x?: number; y?: number; width?: number; height?: number; cropShape?: "circle" | "square" | "star" | "diamond"; cropZoom?: number; cropX?: number; cropY?: number; };
 type CanvasElement = { id: string; type: "text" | "image" | "shape" | "profiles"; x: number; y: number; width: number; height: number; text?: string; imageUrl?: string; imageSource?: "upload" | "memory"; memoryId?: string; fill?: string; color?: string; fontSize?: number; rotation?: number; bold?: boolean; italic?: boolean; align?: "left" | "center" | "right"; opacity?: number; };
 type MemoryGalleryItem = { id: string; title: string; description?: string | null; imageUrl: string; mediaType?: string; status?: string; eventDate?: string; year?: number; category?: string | null; };
-const TEMPLATES: Array<{ key: PageTemplate; name: string; description: string; icon: typeof BookOpen; style: string }> = [
-  { key: "cover", name: "Cover page", description: "A bold opening page for a Yearbuk or section.", icon: BookOpen, style: "from-blue-700 to-indigo-950" },
-  { key: "profiles-grid", name: "Profiles grid", description: "Arrange student profiles in a clean grid.", icon: Users, style: "from-violet-700 to-fuchsia-950" },
-  { key: "photo-story", name: "Photo story", description: "A large image with a caption and supporting text.", icon: Image, style: "from-emerald-700 to-teal-950" },
-  { key: "text-feature", name: "Text feature", description: "A designed page for messages, stories and highlights.", icon: Type, style: "from-amber-700 to-orange-950" },
-];
 const PAGE_STYLES: Array<{ key: PageStyleKey; templateKey: PageTemplate; name: string; description: string; preview: string; canvas: string }> = [
   { key: "classic", templateKey: "style-classic", name: "Classic", description: "Elegant borders, warm paper and timeless typography.", preview: "bg-[#f4ead7]", canvas: "bg-[#f4ead7] text-[#29251f]" },
   { key: "modern", templateKey: "style-modern", name: "Modern", description: "Bold colour blocks and a clean contemporary look.", preview: "bg-gradient-to-br from-[#173b70] to-[#101a35]", canvas: "bg-[#f4f7fc] text-[#152744]" },
