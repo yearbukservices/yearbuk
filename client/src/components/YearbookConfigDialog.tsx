@@ -267,7 +267,7 @@ export function YearbookConfigDialog({
 
   const handleGoToSettings = () => {
     onClose();
-    setLocation("/school-settings?tab=revenue");
+    setLocation("/orgsettings?tab=revenue");
   };
 
   const handleClose = () => {
