@@ -496,7 +496,7 @@ export default function InteractiveYearbookDetailPage() {
             <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => addElement("text")}><Type className="mr-1 h-4 w-4" />Text</Button>
             <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => addElement("image")}><Image className="mr-1 h-4 w-4" />Image</Button>
             <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => addElement("shape")}><Plus className="mr-1 h-4 w-4" />Shape</Button>
-            <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={convertPresetToElements} disabled={elements.length > 0}>Convert preset</Button>
+            
             <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => addElement("profiles")}>Student profiles</Button>
             <span className="self-center text-xs text-slate-400">Select and drag independent elements on the page.</span>
           </div>}
@@ -551,17 +551,17 @@ export default function InteractiveYearbookDetailPage() {
             <div className="mb-3 flex items-center gap-2"><Pencil className="h-4 w-4 text-blue-300" /><h2 className="font-semibold">Page content</h2></div>
             {!selectedPage ? <p className="text-sm text-slate-400">Select or create a slide to edit its content.</p> : previewMode ? <p className="text-sm text-slate-400">Switch to Edit page to change this slide.</p> : <div className="space-y-3">
               <label className="block text-xs font-medium text-slate-300">Page name<input value={selectedPage.title} onChange={(e) => updateSelected({ title: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
-              <label className="block text-xs font-medium text-slate-300">Main heading<input value={content.heading || ""} onChange={(e) => updateContent({ heading: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
-              <label className="block text-xs font-medium text-slate-300">Subtitle / supporting line<input value={content.subtitle || ""} onChange={(e) => updateContent({ subtitle: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
-              {selectedPage.templateKey === "profiles-grid" && <>
+              {isLegacyPage && <><label className="block text-xs font-medium text-slate-300">Main heading<input value={content.heading || ""} onChange={(e) => updateContent({ heading: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
+              <label className="block text-xs font-medium text-slate-300">Subtitle / supporting line<input value={content.subtitle || ""} onChange={(e) => updateContent({ subtitle: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label></>}
+              {isLegacyPage && selectedPage.templateKey === "profiles-grid" && <>
                 <label className="block text-xs font-medium text-slate-300">Grid columns<select value={String(content.columns || 3)} onChange={(e) => updateContent({ columns: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select></label>
                 <div className="rounded-lg border border-white/10 bg-slate-900/70 p-3"><p className="text-sm font-medium text-white">Student profile slots</p><p className="mt-1 text-xs leading-5 text-slate-400">Select an empty slot on the page to add a photo or link a student account. Click an existing entry to preview it.</p><p className="mt-2 text-xs text-blue-300">{profileEntries.length} of 12 slots filled</p></div>
               </>}
-              {selectedPage.templateKey === "photo-story" && <>
+              {isLegacyPage && selectedPage.templateKey === "photo-story" && <>
                 <label className="block text-xs font-medium text-slate-300">Image URL<input value={content.imageUrl || ""} onChange={(e) => updateContent({ imageUrl: e.target.value })} placeholder="Paste an image URL" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
                 <label className="block text-xs font-medium text-slate-300">Image caption<input value={content.imageCaption || ""} onChange={(e) => updateContent({ imageCaption: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
               </>}
-              {selectedPage.templateKey === "text-feature" && <label className="block text-xs font-medium text-slate-300">Story / message<textarea rows={9} value={content.body || ""} onChange={(e) => updateContent({ body: e.target.value })} placeholder="Write the story or message for this page…" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>}
+              {isLegacyPage && selectedPage.templateKey === "text-feature" && <label className="block text-xs font-medium text-slate-300">Story / message<textarea rows={9} value={content.body || ""} onChange={(e) => updateContent({ body: e.target.value })} placeholder="Write the story or message for this page…" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>}
               <Button className="bg-blue-600 text-white hover:bg-blue-500 w-full" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save changes"}</Button>
             </div>}
           </div>
