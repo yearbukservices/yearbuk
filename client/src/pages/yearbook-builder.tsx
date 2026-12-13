@@ -14,10 +14,25 @@ const starterSections: Array<{ id: SectionKey; label: string; detail: string; ic
 
 const starterGroups = ["Class of 2026", "Class of 2025", "Class of 2024"];
 
+const sampleMemories = [
+  { id: "graduation", title: "Graduation Day", date: "June 2026", background: "linear-gradient(135deg, #243f68, #9aaec5)" },
+  { id: "sports", title: "Sports Day", date: "March 2026", background: "linear-gradient(135deg, #315b57, #b4c6a6)" },
+  { id: "science", title: "Science Fair", date: "February 2026", background: "linear-gradient(135deg, #55446e, #b8a8ce)" },
+];
+
 export default function YearbookBuilder() {
   const [selected, setSelected] = useState<SectionKey>("cover");
   const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [expandedGroups, setExpandedGroups] = useState(true);
+  const [featuredSource, setFeaturedSource] = useState<"upload" | "memory">("upload");
+  const [featuredImage, setFeaturedImage] = useState("");
+  const [selectedMemory, setSelectedMemory] = useState("");
+  const [featuredTitle, setFeaturedTitle] = useState("A year worth remembering");
+  const [featuredDescription, setFeaturedDescription] = useState("Your organization's defining moments, people, and stories belong here.");
+  const activeMemory = sampleMemories.find((memory) => memory.id === selectedMemory);
+  const featuredBackground = featuredImage
+    ? `linear-gradient(to top, rgba(6,21,46,.92), rgba(16,44,82,.18)), url("${featuredImage}") center/cover`
+    : activeMemory?.background || "linear-gradient(135deg, #1c3d70, #426a98)";
 
   const selectedSection = starterSections.find((section) => section.id === selected) || starterSections[0];
 
@@ -94,11 +109,11 @@ export default function YearbookBuilder() {
                   <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">Digital yearbook</p><h2 className="mt-1 text-xl font-bold sm:text-2xl">Our people. Our stories.</h2></div>
                   <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 shadow-sm">2025 / 2026 <ChevronDown className="ml-2 inline h-3 w-3" /></div>
                 </div>
-                <button type="button" onClick={() => setSelected("cover")} className={`group relative block w-full overflow-hidden rounded-xl bg-gradient-to-br from-[#1c3d70] to-[#426a98] text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`}>
+                <button type="button" onClick={() => setSelected("cover")} className={`group relative block w-full overflow-hidden rounded-xl bg-cover bg-center text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`} style={{ background: featuredBackground }}>
                   <div className="flex min-h-[220px] flex-col justify-end bg-gradient-to-t from-[#06152e]/90 via-[#102c52]/25 to-transparent p-5 sm:min-h-[290px] sm:p-8">
                     <span className="mb-2 inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] uppercase tracking-wider text-white/80"><Sparkles className="h-3 w-3" /> Featured moment</span>
-                    <h3 className="max-w-xl text-2xl font-bold sm:text-4xl">A year worth remembering</h3>
-                    <p className="mt-2 max-w-lg text-xs text-white/75 sm:text-sm">Your organization's defining moments, people, and stories belong here.</p>
+                    <h3 className="max-w-xl text-2xl font-bold sm:text-4xl">{featuredTitle}</h3>
+                    <p className="mt-2 max-w-lg text-xs text-white/75 sm:text-sm">{featuredDescription}</p>
                   </div>
                 </button>
                 <div className="mt-7 grid gap-5 lg:grid-cols-[1fr_1fr]">
@@ -129,15 +144,63 @@ export default function YearbookBuilder() {
           <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3"><Settings2 className="h-4 w-4 text-blue-200" /><div><p className="text-sm font-semibold">Properties</p><p className="text-[11px] text-white/45">Selected element settings</p></div></div>
           <div className="space-y-4 p-4">
             <div><p className="text-xs font-semibold text-blue-100">Selected element</p><p className="mt-1 text-sm font-medium">{selectedSection.label}</p><p className="mt-1 text-xs leading-relaxed text-white/45">{selectedSection.detail}</p></div>
-            <div className="space-y-2"><label className="text-[11px] font-medium text-white/55">Section title</label><div className="rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white/35">Editable title placeholder</div></div>
-            <div className="space-y-2"><label className="text-[11px] font-medium text-white/55">Description</label><div className="min-h-20 rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white/35">Description placeholder</div></div>
-            <div className="space-y-2"><label className="text-[11px] font-medium text-white/55">Media</label><div className="flex min-h-24 flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-black/10 text-center"><Image className="h-5 w-5 text-white/30" /><span className="mt-2 text-xs text-white/40">Image or media settings</span></div></div>
+            {selected === "cover" ? (
+              <>
+                <div className="space-y-2">
+                  <label className="text-[11px] font-medium text-white/55" htmlFor="featured-title">Featured title</label>
+                  <input id="featured-title" value={featuredTitle} onChange={(event) => setFeaturedTitle(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Enter a title" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[11px] font-medium text-white/55" htmlFor="featured-description">Description</label>
+                  <textarea id="featured-description" value={featuredDescription} onChange={(event) => setFeaturedDescription(event.target.value)} rows={3} className="w-full resize-y rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Add a short description" />
+                </div>
+                <div className="space-y-3">
+                  <div><p className="text-[11px] font-medium text-white/55">Featured image source</p><p className="mt-1 text-[10px] text-white/35">Upload a new image or choose a memory already in Yearbuk.</p></div>
+                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-white/10 bg-black/15 p-1">
+                    <button type="button" onClick={() => setFeaturedSource("upload")} className={"rounded-md px-2 py-2 text-[11px] font-medium transition " + (featuredSource === "upload" ? "bg-white/15 text-white" : "text-white/45 hover:text-white")}>Upload image</button>
+                    <button type="button" onClick={() => setFeaturedSource("memory")} className={"rounded-md px-2 py-2 text-[11px] font-medium transition " + (featuredSource === "memory" ? "bg-white/15 text-white" : "text-white/45 hover:text-white")}>Choose memory</button>
+                  </div>
+                  {featuredSource === "upload" ? (
+                    <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-black/10 p-4 text-center transition hover:border-blue-200/50 hover:bg-white/[0.04]">
+                      <Image className="h-6 w-6 text-blue-200/70" />
+                      <span className="mt-2 text-xs font-medium text-white/75">{featuredImage ? "Choose a different image" : "Choose an image to upload"}</span>
+                      <span className="mt-1 text-[10px] text-white/35">Image preview appears on the yearbook</span>
+                      <input type="file" accept="image/*" className="sr-only" onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => { if (typeof reader.result === "string") { setFeaturedImage(reader.result); setSelectedMemory(""); } };
+                        reader.readAsDataURL(file);
+                      }} />
+                    </label>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-[10px] text-white/40">Sample memories for layout preview. Connecting your organization memory library comes next.</p>
+                      {sampleMemories.map((memory) => (
+                        <button key={memory.id} type="button" onClick={() => { setSelectedMemory(memory.id); setFeaturedImage(""); }} className={"flex w-full items-center gap-3 rounded-lg border p-2 text-left transition " + (selectedMemory === memory.id ? "border-blue-300/50 bg-blue-500/10" : "border-white/10 bg-black/10 hover:bg-white/[0.04]")}>
+                          <span className="h-10 w-12 shrink-0 rounded-md" style={{ background: memory.background }} />
+                          <span className="min-w-0 flex-1"><span className="block text-xs font-medium text-white/80">{memory.title}</span><span className="mt-0.5 block text-[10px] text-white/40">{memory.date}</span></span>
+                          {selectedMemory === memory.id && <span className="text-[10px] text-blue-200">Selected</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {(featuredImage || activeMemory) && <button type="button" onClick={() => { setFeaturedImage(""); setSelectedMemory(""); }} className="text-[10px] text-white/45 underline underline-offset-4 hover:text-white/80">Remove featured image</button>}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-2"><label className="text-[11px] font-medium text-white/55">Section title</label><div className="rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white/35">Editable title placeholder</div></div>
+                <div className="space-y-2"><label className="text-[11px] font-medium text-white/55">Description</label><div className="min-h-20 rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white/35">Description placeholder</div></div>
+                <div className="space-y-2"><label className="text-[11px] font-medium text-white/55">Media</label><div className="flex min-h-24 flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-black/10 text-center"><Image className="h-5 w-5 text-white/30" /><span className="mt-2 text-xs text-white/40">Image or media settings</span></div></div>
+              </>
+            )}
             <div className="rounded-xl border border-white/10 bg-black/10 p-3"><div className="flex items-center gap-2 text-xs font-medium text-white/65"><Eye className="h-3.5 w-3.5" /> Visibility</div><p className="mt-1 text-[11px] text-white/35">Visibility controls will be added later.</p></div>
             <div className="rounded-xl border border-dashed border-white/15 p-3"><p className="text-xs font-medium text-white/55">More properties</p><p className="mt-1 text-[11px] text-white/35">Layout, styling, access, and behavior settings will live here.</p></div>
           </div>
         </aside>
       </div>
-      <div className="mx-auto max-w-[1700px] px-4 pb-6"><div className="flex items-center gap-2 text-[11px] text-white/35"><Sparkles className="h-3.5 w-3.5" /> This is the structural starting point. Editing, media uploads, saving, and publishing are intentionally placeholders for now.</div></div>
+      <div className="mx-auto max-w-[1700px] px-4 pb-6"><div className="flex items-center gap-2 text-[11px] text-white/35"><Sparkles className="h-3.5 w-3.5" /> Featured image selection and text preview are interactive locally. Saving, publishing, and connecting the real memory library come next.</div></div>
     </div>
   );
 }
