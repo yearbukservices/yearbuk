@@ -2888,10 +2888,7 @@ export default function SchoolSettings() {
           </div>
 
           <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
-            <span className="text-xs sm:text-sm font-medium text-white truncate max-w-24 sm:max-w-none" data-testid="text-user-name">
-              <span className="hidden sm:inline">{school?.name || user.fullName || user.username}</span>
-            </span>
-            
+
             {/* Notification Bell */}
             <div className="relative">
               <Button 
