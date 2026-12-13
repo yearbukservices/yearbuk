@@ -5,7 +5,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/search": "Search",
   "/library": "Library",
   "/profile": "Profile",
-  "/school-settings": "Settings",
+  "/orgsettings": "Settings",
   "/viewer-settings": "Settings",
   "/cart": "Cart",
   "/guest-upload": "Upload",
