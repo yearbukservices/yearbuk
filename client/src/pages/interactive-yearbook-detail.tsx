@@ -1,408 +1,242 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CalendarDays, ImagePlus, ShieldCheck, Users, BookOpen, Search, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2 } from "lucide-react";
 
-type YearbookContent = {
-  yearbook: {
-    id: string;
-    title: string;
-    description: string | null;
-    status: string;
-    visibility: string;
-    coverImageUrl: string | null;
-  };
-  canContribute: boolean;
+type PageTemplate = "cover" | "profiles-grid" | "photo-story" | "text-feature";
+type SlidePage = {
+  id: string;
+  templateKey: PageTemplate;
+  title: string;
+  pageOrder: number;
+  content: Record<string, any>;
+};
+type YearbukData = {
+  yearbook: { id: string; title: string; description: string | null; status: string; visibility: string };
   canManage: boolean;
-  profiles: Array<any>;
-  events: Array<any>;
-  memories: Array<any>;
 };
-
-type ModerationQueue = {
-  profiles: Array<any>;
-  events: Array<any>;
-  memories: Array<any>;
-};
+const TEMPLATES: Array<{ key: PageTemplate; name: string; description: string; icon: typeof BookOpen; style: string }> = [
+  { key: "cover", name: "Cover page", description: "A bold opening page for a Yearbuk or section.", icon: BookOpen, style: "from-blue-700 to-indigo-950" },
+  { key: "profiles-grid", name: "Profiles grid", description: "Arrange student profiles in a clean grid.", icon: Users, style: "from-violet-700 to-fuchsia-950" },
+  { key: "photo-story", name: "Photo story", description: "A large image with a caption and supporting text.", icon: Image, style: "from-emerald-700 to-teal-950" },
+  { key: "text-feature", name: "Text feature", description: "A designed page for messages, stories and highlights.", icon: Type, style: "from-amber-700 to-orange-950" },
+];
+const defaultContent = (key: PageTemplate) => ({
+  heading: key === "cover" ? "Our Story" : key === "profiles-grid" ? "Meet the Class" : key === "photo-story" ? "Moments to Remember" : "A Message to Remember",
+  subtitle: key === "cover" ? "A year worth remembering" : "",
+  body: "",
+  imageUrl: "",
+  imageCaption: "",
+  columns: 3,
+  profiles: "",
+});
+const emptyPageTitle = (key: PageTemplate) => TEMPLATES.find((item) => item.key === key)?.name || "New page";
 
 export default function InteractiveYearbookDetailPage() {
   const { yearbookId } = useParams<{ yearbookId: string }>();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [headline, setHeadline] = useState("");
-  const [bio, setBio] = useState("");
-  const [department, setDepartment] = useState("");
-  const [programme, setProgramme] = useState("");
-  const [className, setClassName] = useState("");
-  const [admissionYear, setAdmissionYear] = useState("");
-  const [graduationYear, setGraduationYear] = useState("");
-  const [achievements, setAchievements] = useState("");
-  const [eventTitle, setEventTitle] = useState("");
-  const [eventDescription, setEventDescription] = useState("");
-  const [eventDate, setEventDate] = useState("");
-  const [eventLocation, setEventLocation] = useState("");
-  const [memoryTitle, setMemoryTitle] = useState("");
-  const [memoryDescription, setMemoryDescription] = useState("");
-  const [memoryDate, setMemoryDate] = useState("");
-  const [memoryFile, setMemoryFile] = useState<File | null>(null);
-  const [memberSearch, setMemberSearch] = useState("");
-  const [memorySearch, setMemorySearch] = useState("");
-  const [expandedProfileId, setExpandedProfileId] = useState<string | null>(null);
+  const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
 
-  const { data, isLoading, isError } = useQuery<YearbookContent>({
+  const { data, isLoading, isError } = useQuery<YearbukData>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
     enabled: !!yearbookId,
-    refetchInterval: 10 * 60 * 1000,
   });
-
-  const { data: moderationQueue } = useQuery<ModerationQueue>({
-    queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"],
+  const { data: pageData, isLoading: pagesLoading } = useQuery<{ pages: SlidePage[] }>({
+    queryKey: ["/api/interactive-yearbooks", yearbookId, "pages"],
     enabled: !!yearbookId && !!data?.canManage,
-    refetchInterval: 10 * 60 * 1000,
+    queryFn: async () => {
+      const response = await fetch(`/api/interactive-yearbooks/${yearbookId}/pages`, { credentials: "include" });
+      if (!response.ok) throw new Error("Could not load Yearbuk pages");
+      return response.json();
+    },
   });
+  const pages = useMemo(() => [...(pageData?.pages || [])].sort((a, b) => a.pageOrder - b.pageOrder), [pageData?.pages]);
+  const selectedPage = pages.find((page) => page.id === selectedPageId) || pages[0] || null;
+  const selectedIndex = selectedPage ? pages.findIndex((page) => page.id === selectedPage.id) : -1;
 
-  const profileMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/interactive-yearbooks/${yearbookId}/profile`, {
-        headline, bio, department, programme, className,
-        admissionYear: admissionYear ? Number(admissionYear) : null,
-        graduationYear: graduationYear ? Number(graduationYear) : null,
-        achievements: achievements.split(",").map((item) => item.trim()).filter(Boolean),
-        visibility: "members",
+  const createPage = useMutation({
+    mutationFn: async (templateKey: PageTemplate) => {
+      const response = await apiRequest("POST", `/api/interactive-yearbooks/${yearbookId}/pages`, {
+        templateKey, title: emptyPageTitle(templateKey), content: defaultContent(templateKey),
       });
       return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"] });
-      toast({ title: "Profile submitted", description: "Your profile is awaiting yearbook review." });
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "pages"] });
+      setSelectedPageId(result.page.id);
+      setShowTemplates(false);
+      setPreviewMode(false);
+      toast({ title: "Page added", description: "Your new slide is ready to edit." });
     },
-    onError: (error: any) => toast({ title: "Profile not submitted", description: error?.message || "Please try again.", variant: "destructive" }),
+    onError: (error: any) => toast({ title: "Could not add page", description: error.message, variant: "destructive" }),
   });
-
-  const eventMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/interactive-yearbooks/${yearbookId}/events`, {
-        title: eventTitle,
-        description: eventDescription,
-        eventDate: eventDate ? new Date(eventDate).toISOString() : null,
-        location: eventLocation,
-        visibility: "members",
+  const savePage = useMutation({
+    mutationFn: async (page: SlidePage) => {
+      const response = await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${page.id}`, {
+        title: page.title, content: page.content,
       });
       return response.json();
     },
-    onSuccess: () => {
-      setEventTitle(""); setEventDescription(""); setEventDate(""); setEventLocation("");
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"] });
-      toast({ title: "Event submitted", description: "The event will appear after a yearbook manager approves it." });
+    onSuccess: (result) => {
+      queryClient.setQueryData(["/api/interactive-yearbooks", yearbookId, "pages"], (old: any) => ({
+        pages: (old?.pages || []).map((page: SlidePage) => page.id === result.page.id ? result.page : page),
+      }));
+      toast({ title: "Page saved" });
     },
-    onError: (error: any) => toast({ title: "Event not submitted", description: error?.message || "Please try again.", variant: "destructive" }),
+    onError: (error: any) => toast({ title: "Could not save page", description: error.message, variant: "destructive" }),
   });
-
-  const memoryMutation = useMutation({
-    mutationFn: async () => {
-      if (!memoryFile) throw new Error("Choose an image to upload");
-      const formData = new FormData();
-      formData.append("memoryFile", memoryFile);
-      formData.append("title", memoryTitle);
-      formData.append("description", memoryDescription);
-      if (memoryDate) formData.append("eventDate", new Date(memoryDate).toISOString());
-
-      const storedUser = localStorage.getItem("user");
-      const userId = storedUser ? JSON.parse(storedUser)?.id : null;
-      const response = await fetch(`/api/interactive-yearbooks/${yearbookId}/memories`, {
-        method: "POST",
-        headers: userId ? { Authorization: `Bearer ${userId}` } : {},
-        body: formData,
-        credentials: "include",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Memory upload failed");
-      return result;
-    },
-    onSuccess: () => {
-      setMemoryTitle(""); setMemoryDescription(""); setMemoryDate(""); setMemoryFile(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"] });
-      toast({ title: "Memory uploaded", description: "Your image is saved and awaiting review." });
-    },
-    onError: (error: any) => toast({ title: "Memory not uploaded", description: error?.message || "Please try again.", variant: "destructive" }),
-  });
-
-  const publishMutation = useMutation({
-    mutationFn: async (status: "published" | "archived") => {
-      const response = await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/publish`, { status });
+  const deletePage = useMutation({
+    mutationFn: async (pageId: string) => {
+      const response = await apiRequest("DELETE", `/api/interactive-yearbooks/${yearbookId}/pages/${pageId}`);
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/me/interactive-yearbooks"] });
-      toast({ title: "Yearbook status updated", description: "The publication status has been saved." });
+      setSelectedPageId(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "pages"] });
+      toast({ title: "Page deleted" });
     },
-    onError: (error: any) => toast({ title: "Could not update yearbook", description: error?.message || "Please try again.", variant: "destructive" }),
+    onError: (error: any) => toast({ title: "Could not delete page", description: error.message, variant: "destructive" }),
   });
 
-  const reviewMutation = useMutation({
-    mutationFn: async (input: { itemType: string; itemId: string; status: "approved" | "rejected" }) => {
-      const response = await apiRequest(
-        "PATCH",
-        `/api/interactive-yearbooks/${yearbookId}/moderation/${input.itemType}/${input.itemId}`,
-        { status: input.status }
-      );
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "moderation-queue"] });
-      toast({ title: "Review saved", description: "The submitted item has been updated." });
-    },
-    onError: (error: any) => toast({ title: "Review failed", description: error?.message || "Please try again.", variant: "destructive" }),
-  });
+  const updateSelected = (patch: Partial<SlidePage>) => {
+    if (!selectedPage) return;
+    queryClient.setQueryData(["/api/interactive-yearbooks", yearbookId, "pages"], (old: any) => ({
+      pages: (old?.pages || []).map((page: SlidePage) => page.id === selectedPage.id ? { ...page, ...patch } : page),
+    }));
+  };
+  const updateContent = (patch: Record<string, any>) => {
+    if (selectedPage) updateSelected({ content: { ...selectedPage.content, ...patch } });
+  };
+  const movePage = async (direction: -1 | 1) => {
+    if (selectedIndex < 0) return;
+    const target = pages[selectedIndex + direction];
+    if (!target) return;
+    const current = pages[selectedIndex];
+    await Promise.all([
+      apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${current.id}`, { pageOrder: target.pageOrder }),
+      apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${target.id}`, { pageOrder: current.pageOrder }),
+    ]);
+    await queryClient.invalidateQueries({ queryKey: ["/api/interactive-yearbooks", yearbookId, "pages"] });
+    setSelectedPageId(current.id);
+  };
 
-  if (isLoading) return <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#06152f] via-[#0a1e3d] to-[#07142b] px-4 py-12 text-center text-white" style={{ colorScheme: "dark" }}><div className="rounded-2xl border border-white/10 bg-white/[0.06] px-6 py-5 shadow-2xl backdrop-blur-xl">Loading interactive yearbook…</div></main>;
-  if (isError || !data) return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-[#06152f] via-[#0a1e3d] to-[#07142b] px-4 py-12 text-center text-white" style={{ colorScheme: "dark" }}>
-      <h1 className="text-xl font-semibold">Yearbook unavailable</h1>
-      <p className="mt-2 text-sm text-blue-100">This yearbook may be private, unpublished, or unavailable to your account.</p>
-      <Button className="mt-5" onClick={() => setLocation("/interactive-yearbooks")}><ArrowLeft className="mr-2 h-4 w-4" />Back to communities</Button>
-    </div>
+  if (isLoading || pagesLoading) return <main className="min-h-screen bg-slate-950 p-8 text-center text-white">Loading Yearbuk Studio…</main>;
+  if (isError || !data?.yearbook) return (
+    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
+      <h1 className="text-xl font-semibold">Yearbuk unavailable</h1>
+      <p className="mt-2 text-sm text-slate-300">This Yearbuk may be unavailable to your account.</p>
+      <Button className="mt-5" onClick={() => setLocation("/interactive-yearbooks")}><ArrowLeft className="mr-2 h-4 w-4" />Back to Yearbuks</Button>
+    </main>
+  );
+  if (!data.canManage) return (
+    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
+      <h1 className="text-xl font-semibold">Yearbuk viewer coming next</h1>
+      <p className="mt-2 text-sm text-slate-300">The slide editor is currently available to the organization managing this Yearbuk.</p>
+      <Button className="mt-5" onClick={() => setLocation("/interactive-yearbooks")}>Back to Yearbuks</Button>
+    </main>
   );
 
-  const yearbook = data.yearbook;
-  const pendingCount = (moderationQueue?.profiles.length || 0) +
-    (moderationQueue?.events.length || 0) + (moderationQueue?.memories.length || 0);
-  const visibleProfiles = (() => {
-    const term = memberSearch.trim().toLowerCase();
-    if (!term) return data.profiles;
-    return data.profiles.filter((profile: any) => [
-      profile.fullName, profile.username, profile.headline, profile.bio,
-      profile.department, profile.programme, profile.className,
-      profile.admissionYear, profile.graduationYear,
-      ...(Array.isArray(profile.achievements) ? profile.achievements : []),
-    ].filter(Boolean).join(" ").toLowerCase().includes(term));
-  })();
-  const visibleMemories = (() => {
-    const term = memorySearch.trim().toLowerCase();
-    if (!term) return data.memories;
-    return data.memories.filter((memory: any) => [
-      memory.title, memory.description, memory.authorName, memory.category,
-      ...(Array.isArray(memory.tags) ? memory.tags : []),
-    ].filter(Boolean).join(" ").toLowerCase().includes(term));
-  })();
+  const content = selectedPage?.content || {};
+  const template = TEMPLATES.find((item) => item.key === selectedPage?.templateKey) || TEMPLATES[0];
+  const profileNames = String(content.profiles || "").split("\n").map((name) => name.trim()).filter(Boolean);
 
   return (
-    <main className="relative isolate min-h-screen w-full overflow-hidden bg-gradient-to-br from-[#06152f] via-[#0a1e3d] to-[#07142b] px-0 py-6 text-white sm:py-8" style={{ colorScheme: "dark" }}><div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"><div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" /><div className="absolute -bottom-48 -right-40 h-[32rem] w-[32rem] rounded-full bg-cyan-400/[0.07] blur-3xl" /></div><div className="mx-auto w-full max-w-6xl space-y-6 px-4 sm:px-6">
-      <Button variant="ghost" className="text-blue-100 hover:bg-white/10 hover:text-white" onClick={() => setLocation("/interactive-yearbooks")}>
-        <ArrowLeft className="mr-2 h-4 w-4" />Back to communities
-      </Button>
-
-      <header className="overflow-hidden rounded-2xl border border-white/15 bg-slate-950/50 text-white shadow-xl">
-        {yearbook.coverImageUrl && <img src={yearbook.coverImageUrl} alt="" className="h-48 w-full object-cover" />}
-        <div className="p-6">
-          <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-wider text-blue-200">
-            <BookOpen className="h-4 w-4" /> Interactive Yearbook · {yearbook.status}
+    <main className="min-h-screen bg-[#071326] text-white">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#08172b]/95 px-4 py-3 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button size="sm" variant="ghost" onClick={() => setLocation("/interactive-yearbooks")}><ArrowLeft className="mr-1 h-4 w-4" />Back</Button>
+            <div className="min-w-0"><p className="text-xs uppercase tracking-wider text-blue-300">Yearbuk Studio</p><h1 className="truncate text-lg font-semibold">{data.yearbook.title}</h1></div>
           </div>
-          <h1 className="mt-2 text-2xl font-bold sm:text-3xl">{yearbook.title}</h1>
-          {yearbook.description && <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">{yearbook.description}</p>}
-          <p className="mt-3 text-xs text-slate-400">Visibility: {yearbook.visibility}</p>
-          {data.canManage && (
-            <Button
-              className="mt-4"
-              disabled={publishMutation.isPending}
-              onClick={() => publishMutation.mutate(yearbook.status === "published" ? "archived" : "published")}
-            >
-              {publishMutation.isPending ? "Saving…" : yearbook.status === "published" ? "Archive yearbook" : "Publish yearbook"}
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode(!previewMode)}><Eye className="mr-2 h-4 w-4" />{previewMode ? "Edit page" : "Preview"}</Button>
+            <Button size="sm" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />New page</Button>
+            {selectedPage && !previewMode && <Button size="sm" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save page"}</Button>}
+          </div>
         </div>
       </header>
 
-      {data.canManage && (
-        <section className="rounded-2xl border border-amber-300/20 bg-amber-400/10 p-5 text-white">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-amber-200" />
-            <h2 className="font-semibold">Yearbook moderation</h2>
-          </div>
-          <p className="mt-1 text-sm text-amber-100">{pendingCount} item(s) awaiting review.</p>
-          {pendingCount > 0 && (
-            <div className="mt-4 space-y-3">
-              {(["profiles", "events", "memories"] as const).map((type) =>
-                (moderationQueue?.[type] || []).map((item: any) => (
-                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/10 p-3">
-                    <div className="flex items-center gap-3">
-                      {item.mediaUrl && <img src={item.mediaUrl} alt={item.title || "Submitted memory"} className="h-14 w-20 rounded-lg object-cover" />}
-                      <div>
-                        <p className="text-sm font-medium">{item.title || item.headline || "Member profile"}</p>
-                        <p className="text-xs text-slate-300">{type === "profiles" ? "profile" : type === "events" ? "event" : "memory"} · submitted by {item.userId || item.createdBy}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button size="sm" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate({ itemType: type === "profiles" ? "profile" : type === "events" ? "event" : "memory", itemId: item.id, status: "approved" })}>Approve</Button>
-                      <Button size="sm" variant="outline" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate({ itemType: type === "profiles" ? "profile" : type === "events" ? "event" : "memory", itemId: item.id, status: "rejected" })}>Reject</Button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </section>
-      )}
+      <div className="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 lg:grid-cols-[250px_minmax(0,1fr)_300px]">
+        <aside className="space-y-3">
+          <div className="flex items-center justify-between"><h2 className="font-semibold">Slides <span className="text-xs text-slate-400">({pages.length})</span></h2><Button size="sm" variant="outline" onClick={() => setShowTemplates(true)}><Plus className="h-4 w-4" /></Button></div>
+          {pages.length === 0 ? <div className="rounded-xl border border-dashed border-white/20 p-4 text-sm text-slate-400">Your Yearbuk is empty. Add your first designed page to begin.</div> : pages.map((page, index) => {
+            const item = TEMPLATES.find((entry) => entry.key === page.templateKey) || TEMPLATES[0];
+            return <button key={page.id} onClick={() => { setSelectedPageId(page.id); setPreviewMode(false); }} className={`w-full rounded-xl border p-3 text-left transition ${selectedPage?.id === page.id ? "border-blue-400 bg-blue-500/15" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"}`}>
+              <div className={`mb-2 flex h-20 items-center justify-center rounded-lg bg-gradient-to-br ${item.style}`}><item.icon className="h-7 w-7 text-white/90" /></div>
+              <p className="text-xs text-slate-400">Slide {index + 1} · {item.name}</p><p className="truncate text-sm font-medium">{page.title}</p>
+            </button>;
+          })}
+        </aside>
 
-      {data.canContribute ? (
-        <section className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
-            <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Users className="h-5 w-5" />Your member profile</h2>
-            <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); profileMutation.mutate(); }}>
-              <input value={headline} onChange={(event) => setHeadline(event.target.value)} placeholder="Headline (e.g. Class of 2024)" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-              <textarea value={bio} onChange={(event) => setBio(event.target.value)} rows={3} placeholder="A short introduction or memory" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <input value={department} onChange={(event) => setDepartment(event.target.value)} placeholder="Department" className="rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <input value={programme} onChange={(event) => setProgramme(event.target.value)} placeholder="Programme" className="rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <input value={className} onChange={(event) => setClassName(event.target.value)} placeholder="Class / house / platoon" className="rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <input type="number" value={admissionYear} onChange={(event) => setAdmissionYear(event.target.value)} placeholder="Admission year" className="rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <input type="number" value={graduationYear} onChange={(event) => setGraduationYear(event.target.value)} placeholder="Graduation / service year" className="rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400 sm:col-span-2" />
+        <section className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">{previewMode ? "Slide preview" : "Page canvas"}</h2>
+            {selectedPage && <div className="flex items-center gap-1">
+              <Button size="icon" variant="outline" disabled={selectedIndex <= 0} onClick={() => movePage(-1)} aria-label="Move page up"><ChevronUp className="h-4 w-4" /></Button>
+              <Button size="icon" variant="outline" disabled={selectedIndex >= pages.length - 1} onClick={() => movePage(1)} aria-label="Move page down"><ChevronDown className="h-4 w-4" /></Button>
+              <Button size="icon" variant="destructive" onClick={() => { if (window.confirm("Delete this page permanently?")) deletePage.mutate(selectedPage.id); }} disabled={deletePage.isPending} aria-label="Delete page"><Trash2 className="h-4 w-4" /></Button>
+            </div>}
+          </div>
+          {!selectedPage ? <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-8 text-center"><LayoutTemplate className="mb-4 h-12 w-12 text-blue-300" /><h3 className="text-xl font-semibold">Start building your Yearbuk</h3><p className="mt-2 max-w-md text-sm text-slate-400">Choose one of the four page designs. You can reuse designs and arrange pages in any order.</p><Button className="mt-5" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />Choose a page design</Button></div> :
+            <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#f7f8fc] text-slate-900 shadow-2xl">
+              <div className={`relative flex aspect-[16/9] min-h-[320px] flex-col overflow-hidden p-6 sm:p-10 ${selectedPage.templateKey === "cover" ? "justify-center bg-gradient-to-br from-[#102c59] via-[#214d85] to-[#101d3a] text-white" : selectedPage.templateKey === "profiles-grid" ? "bg-slate-50" : selectedPage.templateKey === "photo-story" ? "bg-[#eaf3ef]" : "bg-[#fff8ed]"}`}>
+                {selectedPage.templateKey === "cover" && <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full border-[30px] border-white/10" />}
+                <p className={`relative text-xs font-bold uppercase tracking-[0.25em] ${selectedPage.templateKey === "cover" ? "text-blue-200" : "text-blue-700"}`}>{data.yearbook.title}</p>
+                <h2 className="relative mt-4 max-w-3xl break-words text-3xl font-black leading-tight sm:text-5xl">{content.heading || selectedPage.title}</h2>
+                {content.subtitle && <p className={`relative mt-3 max-w-2xl text-base sm:text-xl ${selectedPage.templateKey === "cover" ? "text-blue-100" : "text-slate-600"}`}>{content.subtitle}</p>}
+                {selectedPage.templateKey === "profiles-grid" && <div className={`relative mt-6 grid gap-3 ${Number(content.columns) === 2 ? "grid-cols-2" : Number(content.columns) === 4 ? "grid-cols-4" : "grid-cols-3"}`}>{(profileNames.length ? profileNames : ["Student name", "Student name", "Student name", "Student name", "Student name", "Student name"]).slice(0, 12).map((name, i) => <div key={i} className="rounded-xl border border-slate-200 bg-white p-3 text-center shadow-sm"><div className="mx-auto mb-2 h-10 w-10 rounded-full bg-gradient-to-br from-blue-200 to-indigo-300" /><p className="truncate text-xs font-semibold">{name}</p></div>)}</div>}
+                {selectedPage.templateKey === "photo-story" && <div className="relative mt-5 flex min-h-32 flex-1 items-center justify-center overflow-hidden rounded-xl bg-slate-200">{content.imageUrl ? <img src={content.imageUrl} alt={content.imageCaption || content.heading} className="max-h-64 w-full object-cover" /> : <div className="text-center text-slate-500"><Image className="mx-auto mb-2 h-10 w-10" /><span className="text-sm">Your featured image will appear here</span></div>}</div>}
+                {selectedPage.templateKey === "text-feature" && <div className="relative mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-slate-700 sm:text-base">{content.body || "Your story, message or special feature will appear here."}</div>}
+                {selectedPage.templateKey === "photo-story" && content.imageCaption && <p className="relative mt-3 text-sm italic text-slate-600">{content.imageCaption}</p>}
+                {selectedPage.templateKey === "cover" && <p className="relative mt-8 text-xs uppercase tracking-widest text-blue-200">A collection of memories</p>}
               </div>
-              <input value={achievements} onChange={(event) => setAchievements(event.target.value)} placeholder="Achievements (separate with commas)" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-              <Button type="submit" disabled={profileMutation.isPending}>{profileMutation.isPending ? "Submitting…" : "Submit profile for review"}</Button>
-            </form>
-          </div>
-
-          <div className="space-y-6">
-            <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
-              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><CalendarDays className="h-5 w-5" />Add a shared event</h2>
-              <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); eventMutation.mutate(); }}>
-                <input required maxLength={160} value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="Event title" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <input type="datetime-local" value={eventDate} onChange={(event) => setEventDate(event.target.value)} className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white" />
-                <input value={eventLocation} onChange={(event) => setEventLocation(event.target.value)} placeholder="Location" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <textarea value={eventDescription} onChange={(event) => setEventDescription(event.target.value)} rows={2} placeholder="Event details" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <Button type="submit" disabled={!eventTitle.trim() || eventMutation.isPending}>{eventMutation.isPending ? "Submitting…" : "Submit event"}</Button>
-              </form>
             </div>
-
-            <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
-              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><ImagePlus className="h-5 w-5" />Share a memory</h2>
-              <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); memoryMutation.mutate(); }}>
-                <input required maxLength={160} value={memoryTitle} onChange={(event) => setMemoryTitle(event.target.value)} placeholder="Memory title" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <textarea value={memoryDescription} onChange={(event) => setMemoryDescription(event.target.value)} rows={2} placeholder="Tell the story behind the photo" className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-400" />
-                <input type="date" value={memoryDate} onChange={(event) => setMemoryDate(event.target.value)} className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2.5 text-sm text-white" />
-                <input required type="file" accept="image/*" onChange={(event) => setMemoryFile(event.target.files?.[0] || null)} className="w-full text-sm text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-white" />
-                <p className="text-xs text-slate-400">Images are stored securely and appear after a yearbook manager approves them.</p>
-                <Button type="submit" disabled={!memoryFile || !memoryTitle.trim() || memoryMutation.isPending}>{memoryMutation.isPending ? "Uploading…" : "Upload memory"}</Button>
-              </form>
-            </div>
-          </div>
+          }
+          {selectedPage && <div className="flex items-center justify-between text-xs text-slate-400"><span>Slide {selectedIndex + 1} of {pages.length}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={selectedIndex <= 0} onClick={() => setSelectedPageId(pages[selectedIndex - 1].id)}><ChevronLeft className="h-4 w-4" />Previous</Button><Button size="sm" variant="outline" disabled={selectedIndex >= pages.length - 1} onClick={() => setSelectedPageId(pages[selectedIndex + 1].id)}>Next<ChevronRight className="h-4 w-4" /></Button></div></div>}
         </section>
-      ) : (
-        <div className="rounded-2xl border border-white/15 bg-white/5 p-5 text-sm text-slate-200">
-          Join this organization or group to submit a member profile, events and memories.
-        </div>
-      )}
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">Members ({visibleProfiles.length})</h2>
-            <label className="relative block w-full sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search members, class or department" aria-label="Search members" className="w-full rounded-lg border border-white/15 bg-white/10 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-400" />
-            </label>
+        <aside className="space-y-4">
+          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+            <div className="mb-3 flex items-center gap-2"><Pencil className="h-4 w-4 text-blue-300" /><h2 className="font-semibold">Page content</h2></div>
+            {!selectedPage ? <p className="text-sm text-slate-400">Select or create a slide to edit its content.</p> : previewMode ? <p className="text-sm text-slate-400">Switch to Edit page to change this slide.</p> : <div className="space-y-3">
+              <label className="block text-xs font-medium text-slate-300">Page name<input value={selectedPage.title} onChange={(e) => updateSelected({ title: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
+              <label className="block text-xs font-medium text-slate-300">Main heading<input value={content.heading || ""} onChange={(e) => updateContent({ heading: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
+              <label className="block text-xs font-medium text-slate-300">Subtitle / supporting line<input value={content.subtitle || ""} onChange={(e) => updateContent({ subtitle: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
+              {selectedPage.templateKey === "profiles-grid" && <>
+                <label className="block text-xs font-medium text-slate-300">Grid columns<select value={String(content.columns || 3)} onChange={(e) => updateContent({ columns: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white"><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select></label>
+                <label className="block text-xs font-medium text-slate-300">Student names / profile placeholders<textarea rows={7} value={content.profiles || ""} onChange={(e) => updateContent({ profiles: e.target.value })} placeholder="Enter one name per line" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
+                <p className="text-xs text-slate-500">The grid is a starting point. Profile records and richer drag-and-drop placement will be added in the next stage.</p>
+              </>}
+              {selectedPage.templateKey === "photo-story" && <>
+                <label className="block text-xs font-medium text-slate-300">Image URL<input value={content.imageUrl || ""} onChange={(e) => updateContent({ imageUrl: e.target.value })} placeholder="Paste an image URL" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
+                <label className="block text-xs font-medium text-slate-300">Image caption<input value={content.imageCaption || ""} onChange={(e) => updateContent({ imageCaption: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>
+              </>}
+              {selectedPage.templateKey === "text-feature" && <label className="block text-xs font-medium text-slate-300">Story / message<textarea rows={9} value={content.body || ""} onChange={(e) => updateContent({ body: e.target.value })} placeholder="Write the story or message for this page…" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white" /></label>}
+              <Button className="w-full" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save changes"}</Button>
+            </div>}
           </div>
-          {visibleProfiles.length === 0 ? <p className="text-sm text-slate-300">{data.profiles.length === 0 ? "No approved member profiles yet." : "No members match that search."}</p> : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {visibleProfiles.map((profile: any) => (
-                <article key={profile.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <div className="flex items-center gap-3">
-                    {profile.profileImage ? <img src={profile.profileImage} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm">{(profile.fullName || profile.username || "M").slice(0, 1).toUpperCase()}</div>}
-                    <div>
-                      <h3 className="font-semibold">{profile.fullName || profile.username || "Community member"}</h3>
-                      {profile.headline && <p className="text-xs text-blue-200">{profile.headline}</p>}
-                    </div>
-                  </div>
-                  {profile.bio && <p className="mt-2 text-sm text-slate-300">{profile.bio}</p>}
-                  <p className="mt-2 text-xs text-blue-200">{[profile.department, profile.programme, profile.className].filter(Boolean).join(" · ")}</p>
-                  {(profile.admissionYear || profile.graduationYear) && <p className="mt-1 text-xs text-slate-400">Timeline: {profile.admissionYear || "—"} – {profile.graduationYear || "Present"}</p>}
-                  {profile.achievements?.length > 0 && <p className="mt-2 text-xs text-slate-400">Achievements: {profile.achievements.join(", ")}</p>}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="mt-3 px-0 text-blue-200 hover:bg-transparent hover:text-white"
-                    onClick={() => setExpandedProfileId((current) => current === profile.id ? null : profile.id)}
-                  >
-                    {expandedProfileId === profile.id ? <><ChevronUp className="mr-1 h-4 w-4" />Hide profile</> : <><ChevronDown className="mr-1 h-4 w-4" />View profile timeline</>}
-                  </Button>
-                  {expandedProfileId === profile.id && (
-                    <div className="mt-3 border-t border-white/10 pt-3">
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-200">Personal memory timeline</p>
-                      {data.memories.filter((memory: any) => memory.userId === profile.userId).sort((a: any, b: any) => new Date(b.eventDate || 0).getTime() - new Date(a.eventDate || 0).getTime()).length === 0 ? (
-                        <p className="text-xs text-slate-400">No approved memories shared by this member yet.</p>
-                      ) : (
-                        <div className="grid grid-cols-2 gap-2">
-                          {data.memories.filter((memory: any) => memory.userId === profile.userId).sort((a: any, b: any) => new Date(b.eventDate || 0).getTime() - new Date(a.eventDate || 0).getTime()).slice(0, 6).map((memory: any) => (
-                            <div key={memory.id} className="overflow-hidden rounded-lg bg-black/20">
-                              {memory.mediaUrl && <img src={memory.mediaUrl} alt={memory.title} className="h-24 w-full object-cover" loading="lazy" />}
-                              <div className="p-2">
-                                <p className="line-clamp-2 text-xs font-medium">{memory.title}</p>
-                                {memory.eventDate && <p className="mt-1 text-[10px] text-slate-400">{new Date(memory.eventDate).toLocaleDateString()}</p>}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
-          <h2 className="mb-4 text-lg font-semibold">Shared events</h2>
-          {data.events.length === 0 ? <p className="text-sm text-slate-300">No approved events yet.</p> : (
-            <div className="space-y-3">
-              {data.events.map((event: any) => (
-                <article key={event.id} className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <h3 className="font-semibold">{event.title}</h3>
-                  {event.eventDate && <p className="mt-1 text-xs text-blue-200">{new Date(event.eventDate).toLocaleString()}</p>}
-                  {event.location && <p className="mt-1 text-xs text-slate-300">{event.location}</p>}
-                  {event.description && <p className="mt-2 text-sm text-slate-300">{event.description}</p>}
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Community memories ({visibleMemories.length})</h2>
-          <label className="relative block w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input value={memorySearch} onChange={(event) => setMemorySearch(event.target.value)} placeholder="Search memories, people or tags" aria-label="Search community memories" className="w-full rounded-lg border border-white/15 bg-white/10 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-400" />
-          </label>
-        </div>
-        {visibleMemories.length === 0 ? <p className="text-sm text-slate-300">{data.memories.length === 0 ? "No approved memories yet." : "No memories match that search."}</p> : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleMemories.map((memory: any) => (
-              <article key={memory.id} className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
-                <img src={memory.mediaUrl} alt={memory.title} className="h-48 w-full object-cover" loading="lazy" />
-                <div className="p-4">
-                  <h3 className="font-semibold">{memory.title}</h3>
-                  {memory.authorName && <p className="mt-1 text-xs text-blue-200">Shared by {memory.authorName}</p>}
-                  {memory.eventDate && <p className="mt-1 text-xs text-blue-200">{new Date(memory.eventDate).toLocaleDateString()}</p>}
-                  {memory.description && <p className="mt-2 text-sm text-slate-300">{memory.description}</p>}
-                </div>
-              </article>
-            ))}
+          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+            <h3 className="font-semibold">About the page designs</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-400">These four reusable layouts are the first building blocks. Add them in any combination, edit each page independently, then arrange the slides in the order you want.</p>
           </div>
-        )}
-      </section>
-    </div>
+        </aside>
+      </div>
+
+      {showTemplates && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowTemplates(false); }}>
+        <div className="w-full max-w-3xl rounded-2xl border border-white/15 bg-[#0c1c32] p-5 shadow-2xl">
+          <div className="mb-4 flex items-start justify-between"><div><h2 className="text-xl font-bold">Choose a page design</h2><p className="mt-1 text-sm text-slate-400">You can reuse any design as many times as you need.</p></div><Button size="sm" variant="ghost" onClick={() => setShowTemplates(false)}>Close</Button></div>
+          <div className="grid gap-3 sm:grid-cols-2">{TEMPLATES.map((item) => <button key={item.key} disabled={createPage.isPending} onClick={() => createPage.mutate(item.key)} className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-left transition hover:border-blue-400 hover:bg-white/[0.08]">
+            <div className={`mb-3 flex h-28 items-center justify-center rounded-lg bg-gradient-to-br ${item.style}`}><item.icon className="h-9 w-9 text-white" /></div><h3 className="font-semibold">{item.name}</h3><p className="mt-1 text-sm text-slate-400">{item.description}</p>
+          </button>)}</div>
+          {createPage.isPending && <p className="mt-4 flex items-center justify-center text-sm text-blue-200"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating page…</p>}
+        </div>
+      </div>}
     </main>
   );
 }
