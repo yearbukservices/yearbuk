@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2, UserRound, Camera, ExternalLink, X } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2, UserRound, Camera, ExternalLink, X, Settings } from "lucide-react";
 
 type PageTemplate = "cover" | "profiles-grid" | "photo-story" | "text-feature";
 type SlidePage = {
@@ -33,6 +33,7 @@ const defaultContent = (key: PageTemplate) => ({
   imageUrl: "",
   imageCaption: "",
   columns: 3,
+  orientation: "landscape",
   profiles: "",
   profileEntries: [],
 });
@@ -50,6 +51,7 @@ export default function InteractiveYearbookDetailPage() {
   const [photoDraft, setPhotoDraft] = useState("");
   const [profileDialogEntry, setProfileDialogEntry] = useState<ProfileEntry | null>(null);
   const [studentSearch, setStudentSearch] = useState("");
+  const [showPageSettings, setShowPageSettings] = useState(false);
 
   const { data, isLoading, isError } = useQuery<YearbukData>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
@@ -186,6 +188,7 @@ export default function InteractiveYearbookDetailPage() {
             <div className="min-w-0"><p className="text-xs uppercase tracking-wider text-blue-300">Yearbuk Studio</p><h1 className="truncate text-lg font-semibold">{data.yearbook.title}</h1></div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" disabled={!selectedPage} onClick={() => setShowPageSettings(true)}><Settings className="mr-2 h-4 w-4" />Page settings</Button>
             <Button size="sm" variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode(!previewMode)}><Eye className="mr-2 h-4 w-4" />{previewMode ? "Edit page" : "Preview"}</Button>
             <Button size="sm" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />New page</Button>
             {selectedPage && !previewMode && <Button size="sm" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save page"}</Button>}
@@ -215,8 +218,8 @@ export default function InteractiveYearbookDetailPage() {
             </div>}
           </div>
           {!selectedPage ? <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-8 text-center"><LayoutTemplate className="mb-4 h-12 w-12 text-blue-300" /><h3 className="text-xl font-semibold">Start building your Yearbuk</h3><p className="mt-2 max-w-md text-sm text-slate-400">Choose one of the four page designs. You can reuse designs and arrange pages in any order.</p><Button className="mt-5" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />Choose a page design</Button></div> :
-            <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#f7f8fc] text-slate-900 shadow-2xl">
-              <div className={`relative flex aspect-[16/9] min-h-[320px] flex-col overflow-hidden p-6 sm:p-10 ${selectedPage.templateKey === "cover" ? "justify-center bg-gradient-to-br from-[#102c59] via-[#214d85] to-[#101d3a] text-white" : selectedPage.templateKey === "profiles-grid" ? "bg-slate-50" : selectedPage.templateKey === "photo-story" ? "bg-[#eaf3ef]" : "bg-[#fff8ed]"}`}>
+            <div className={`mx-auto overflow-hidden rounded-2xl border border-white/15 bg-[#f7f8fc] text-slate-900 shadow-2xl ${content.orientation === "portrait" ? "w-full max-w-[620px]" : "w-full"}`}>
+              <div className={`relative flex ${content.orientation === "portrait" ? "aspect-[3/4] p-4 sm:p-8" : "aspect-[16/9] p-4 sm:p-10"} flex-col overflow-hidden ${selectedPage.templateKey === "cover" ? "justify-center bg-gradient-to-br from-[#102c59] via-[#214d85] to-[#101d3a] text-white" : selectedPage.templateKey === "profiles-grid" ? "bg-slate-50" : selectedPage.templateKey === "photo-story" ? "bg-[#eaf3ef]" : "bg-[#fff8ed]"}`}>
                 {selectedPage.templateKey === "cover" && <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full border-[30px] border-white/10" />}
                 <p className={`relative text-xs font-bold uppercase tracking-[0.25em] ${selectedPage.templateKey === "cover" ? "text-blue-200" : "text-blue-700"}`}>{data.yearbook.title}</p>
                 <h2 className="relative mt-4 max-w-3xl break-words text-3xl font-black leading-tight sm:text-5xl">{content.heading || selectedPage.title}</h2>
@@ -259,6 +262,8 @@ export default function InteractiveYearbookDetailPage() {
       </div>
 
 
+
+      {showPageSettings && selectedPage && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPageSettings(false); }}><div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0c1c32] p-5 shadow-2xl"><div className="flex items-start justify-between"><div><h2 className="text-lg font-bold">Page settings</h2><p className="mt-1 text-sm text-slate-400">Choose the page orientation. The canvas resizes to fit your screen.</p></div><Button size="icon" variant="ghost" onClick={() => setShowPageSettings(false)}><X className="h-4 w-4" /></Button></div><div className="mt-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => updateContent({ orientation: "landscape" })} className={`rounded-xl border p-3 text-left ${content.orientation !== "portrait" ? "border-blue-400 bg-blue-500/15" : "border-white/15 bg-white/[0.04]"}`}><div className="mb-3 flex aspect-[16/9] items-center justify-center rounded-lg border border-white/20 bg-slate-700"><div className="h-8 w-14 rounded border-2 border-blue-300" /></div><p className="font-semibold">Landscape</p><p className="mt-1 text-xs text-slate-400">Wide, horizontal page</p></button><button type="button" onClick={() => updateContent({ orientation: "portrait" })} className={`rounded-xl border p-3 text-left ${content.orientation === "portrait" ? "border-blue-400 bg-blue-500/15" : "border-white/15 bg-white/[0.04]"}`}><div className="mb-3 flex aspect-[16/9] items-center justify-center rounded-lg border border-white/20 bg-slate-700"><div className="h-12 w-8 rounded border-2 border-blue-300" /></div><p className="font-semibold">Portrait</p><p className="mt-1 text-xs text-slate-400">Tall, vertical page</p></button></div><p className="mt-4 text-xs leading-5 text-slate-400">This setting applies to this page only. Save the page to keep the change.</p><Button className="mt-4 w-full" onClick={() => { if (selectedPage) savePage.mutate(selectedPage); setShowPageSettings(false); }}>Save page settings</Button></div></div>}
       {activeSlot !== null && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) { setActiveSlot(null); setPhotoDraft(""); } }}>
         <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#0c1c32] p-5 shadow-2xl">
           <div className="flex items-start justify-between"><div><h2 className="text-lg font-bold">Add to student slot</h2><p className="mt-1 text-sm text-slate-400">Choose how this student should appear.</p></div><Button size="icon" variant="ghost" onClick={() => { setActiveSlot(null); setPhotoDraft(""); }}><X className="h-4 w-4" /></Button></div>
