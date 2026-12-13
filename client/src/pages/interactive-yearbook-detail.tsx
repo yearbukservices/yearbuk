@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2, UserRound, Camera, ExternalLink, X } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2, UserRound, Camera, ExternalLink, X, HardDrive, Library, Search, CheckCircle2 } from "lucide-react";
 
 type PageTemplate = "cover" | "profiles-grid" | "photo-story" | "text-feature";
 type SlidePage = {
@@ -20,7 +20,8 @@ type YearbukData = {
 };
 type StudentAccount = { id: string; username: string; fullName: string; profileImage?: string | null; };
 type ProfileEntry = { id: string; kind: "photo" | "account"; name: string; imageUrl: string; userId?: string; username?: string; };
-type CanvasElement = { id: string; type: "text" | "image" | "shape" | "profiles"; x: number; y: number; width: number; height: number; text?: string; imageUrl?: string; fill?: string; color?: string; fontSize?: number; rotation?: number; bold?: boolean; italic?: boolean; align?: "left" | "center" | "right"; opacity?: number; };
+type CanvasElement = { id: string; type: "text" | "image" | "shape" | "profiles"; x: number; y: number; width: number; height: number; text?: string; imageUrl?: string; imageSource?: "upload" | "memory"; memoryId?: string; fill?: string; color?: string; fontSize?: number; rotation?: number; bold?: boolean; italic?: boolean; align?: "left" | "center" | "right"; opacity?: number; };
+type MemoryGalleryItem = { id: string; title: string; description?: string | null; imageUrl: string; mediaType?: string; status?: string; eventDate?: string; year?: number; category?: string | null; };
 const TEMPLATES: Array<{ key: PageTemplate; name: string; description: string; icon: typeof BookOpen; style: string }> = [
   { key: "cover", name: "Cover page", description: "A bold opening page for a Yearbuk or section.", icon: BookOpen, style: "from-blue-700 to-indigo-950" },
   { key: "profiles-grid", name: "Profiles grid", description: "Arrange student profiles in a clean grid.", icon: Users, style: "from-violet-700 to-fuchsia-950" },
@@ -48,6 +49,11 @@ export default function InteractiveYearbookDetailPage() {
   const [showTemplates, setShowTemplates] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
+  const [showImageSourceDialog, setShowImageSourceDialog] = useState(false);
+  const [imageSourceMode, setImageSourceMode] = useState<"choose" | "memory">("choose");
+  const [memorySearch, setMemorySearch] = useState("");
+  const [pendingImageElementId, setPendingImageElementId] = useState<string | null>(null);
+  const [currentUserId] = useState(() => { try { return JSON.parse(localStorage.getItem("user") || "{}").id || ""; } catch { return ""; } });
   const [photoName, setPhotoName] = useState("");
   const [photoDraft, setPhotoDraft] = useState("");
   const [profileDialogEntry, setProfileDialogEntry] = useState<ProfileEntry | null>(null);
@@ -66,6 +72,24 @@ export default function InteractiveYearbookDetailPage() {
     queryFn: async () => {
       const response = await apiRequest("GET", `/api/interactive-yearbooks/${yearbookId}/pages`);
       return response.json();
+    },
+  });
+
+  const { data: memoryGallery = [], isLoading: memoriesLoading } = useQuery<MemoryGalleryItem[]>({
+    queryKey: ["/api/yearbuk-image-picker-memories", currentUserId],
+    enabled: !!currentUserId && showImageSourceDialog && imageSourceMode === "memory",
+    queryFn: async () => {
+      const [ownResponse, taggedResponse] = await Promise.all([
+        fetch("/api/memories/user/" + encodeURIComponent(currentUserId)),
+        fetch("/api/memories/tagged/" + encodeURIComponent(currentUserId)),
+      ]);
+      const own = ownResponse.ok ? await ownResponse.json() : [];
+      const tagged = taggedResponse.ok ? await taggedResponse.json() : [];
+      const unique = new Map<string, MemoryGalleryItem>();
+      [...(Array.isArray(own) ? own : []), ...(Array.isArray(tagged) ? tagged : [])].forEach((memory: MemoryGalleryItem) => {
+        if (memory?.id && memory.status === "approved" && memory.mediaType !== "video" && memory.imageUrl) unique.set(memory.id, memory);
+      });
+      return [...unique.values()].sort((a, b) => new Date(b.eventDate || "").getTime() - new Date(a.eventDate || "").getTime());
     },
   });
 
@@ -229,6 +253,7 @@ export default function InteractiveYearbookDetailPage() {
         : { id: crypto.randomUUID(), type, x: 12, y: 20, width: 34, height: 12, fill: "#2563eb" };
     updateContent({ elements: [...elements, element] });
     setSelectedElementId(element.id);
+    if (type === "image") { setPendingImageElementId(element.id); setImageSourceMode("choose"); setMemorySearch(""); setShowImageSourceDialog(true); }
   };
   const updateElement = (patch: Partial<CanvasElement>) => {
     if (!selectedElement) return;
@@ -346,7 +371,7 @@ export default function InteractiveYearbookDetailPage() {
                 {elements.length === 0 && selectedPage.templateKey === "cover" && <p className="relative mt-8 text-xs uppercase tracking-widest text-blue-200">A collection of memories</p>}
                 {elements.map((element) => <div key={element.id} onPointerDown={(event) => moveElement(element, event)} onClick={(event) => { event.stopPropagation(); setSelectedElementId(element.id); }} className={`absolute touch-none cursor-move overflow-hidden rounded-md ${selectedElementId === element.id && !previewMode ? "z-20 ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : "z-10"}`} style={{ left: element.x + "%", top: element.y + "%", width: element.width + "%", height: element.height + "%", transform: `rotate(${element.rotation || 0}deg)`, background: element.type === "shape" ? element.fill : "transparent" }}>
                   {element.type === "text" && <div className="h-full w-full whitespace-pre-wrap break-words p-2 font-semibold" style={{ color: element.color || "#172554", fontSize: element.fontSize || 22, fontWeight: element.bold === false ? 400 : 700, fontStyle: element.italic ? "italic" : "normal", textAlign: element.align || "left", opacity: element.opacity ?? 1 }}>{element.text}</div>}
-                  {element.type === "image" && (element.imageUrl ? <img src={element.imageUrl} alt="Page element" className="h-full w-full object-cover" draggable={false} /> : <div className="flex h-full items-center justify-center bg-slate-200 text-xs text-slate-600"><Image className="mr-2 h-4 w-4" />Add image URL</div>)}
+                  {element.type === "image" && (element.imageUrl ? <img src={element.imageUrl} alt="Page element" className="h-full w-full object-cover" draggable={false} /> : <div className="flex h-full items-center justify-center bg-slate-200 text-xs text-slate-600"><Image className="mr-2 h-4 w-4" />Choose an image</div>)}
                   {element.type === "shape" && <div className="h-full w-full border border-black/10" />}
                   {element.type === "profiles" && <div className={`grid h-full w-full gap-2 overflow-hidden ${Number(content.columns) === 2 ? "grid-cols-2" : Number(content.columns) === 4 ? "grid-cols-4" : "grid-cols-3"}`}>{profileSlots.slice(0, 12).map((entry, i) => <button type="button" key={entry?.id || "canvas-empty-" + i} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); entry ? setProfileDialogEntry(entry) : (!previewMode && setActiveSlot(i)); }} className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-white p-1 text-center text-slate-800"><div className="aspect-square w-full overflow-hidden rounded bg-slate-100">{entry?.imageUrl ? <img src={entry.imageUrl} alt={entry.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-slate-400"><Plus className="h-4 w-4" /></div>}</div><span className="block truncate pt-1 text-[9px] font-semibold">{entry?.name || "Add student"}</span></button>)}</div>}
                   {!previewMode && selectedElementId === element.id && <button type="button" aria-label="Resize element" onPointerDown={(event) => resizeElement(element, event)} className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize rounded-tl bg-blue-600 ring-2 ring-white" />}
@@ -372,7 +397,7 @@ export default function InteractiveYearbookDetailPage() {
               <div className="mt-2 grid grid-cols-2 gap-2"><label className="text-xs text-slate-300">Font size<input type="number" min="8" max="96" value={selectedElement.fontSize || 22} onChange={(e) => updateElement({ fontSize: Math.max(8, Math.min(96, Number(e.target.value))) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white" /></label><label className="text-xs text-slate-300">Text colour<input type="color" value={selectedElement.color || "#172554"} onChange={(e) => updateElement({ color: e.target.value })} className="mt-1 h-9 w-full rounded-lg bg-slate-900" /></label></div>
               <div className="mt-2 grid grid-cols-2 gap-2"><label className="text-xs text-slate-300">Alignment<select value={selectedElement.align || "left"} onChange={(e) => updateElement({ align: e.target.value as "left" | "center" | "right" })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label><div className="flex items-end gap-3 pb-2 text-xs text-slate-300"><label className="flex items-center gap-1"><input type="checkbox" checked={selectedElement.bold !== false} onChange={(e) => updateElement({ bold: e.target.checked })} />Bold</label><label className="flex items-center gap-1"><input type="checkbox" checked={!!selectedElement.italic} onChange={(e) => updateElement({ italic: e.target.checked })} />Italic</label></div></div>
             </>}
-            {selectedElement.type === "image" && <label className="mt-3 block text-xs text-slate-300">Image URL<input value={selectedElement.imageUrl || ""} onChange={(e) => updateElement({ imageUrl: e.target.value })} placeholder="Paste an image URL" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white" /></label>}
+            {selectedElement.type === "image" && <div className="mt-3 space-y-2"><p className="text-xs text-slate-300">Image source: <span className="font-semibold text-blue-200">{selectedElement.imageSource === "memory" ? "Yearbuk Memory" : selectedElement.imageUrl ? "Internal Storage" : "Not selected"}</span></p><Button className="w-full border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => { setPendingImageElementId(selectedElement.id); setImageSourceMode("choose"); setMemorySearch(""); setShowImageSourceDialog(true); }}><Image className="mr-2 h-4 w-4" />Choose or change image</Button></div>}
             {selectedElement.type === "shape" && <label className="mt-3 block text-xs text-slate-300">Fill colour<input type="color" value={selectedElement.fill || "#2563eb"} onChange={(e) => updateElement({ fill: e.target.value })} className="mt-1 h-9 w-full rounded-lg bg-slate-900" /></label>}
             <p className="mt-3 text-xs text-slate-400">Drag to reposition; use the blue corner handle to resize. Use Front and Back to change stacking order.</p>
             <div className="mt-4 border-t border-white/10 pt-3"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Page layers</p><div className="space-y-1">{elements.map((element, index) => <button key={element.id} onClick={() => setSelectedElementId(element.id)} className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs ${selectedElement.id === element.id ? "bg-blue-500/20 text-blue-100" : "bg-white/[0.04] text-slate-300"}`}><span>{index + 1}. {element.type === "text" ? (element.text || "Text").slice(0, 24) : element.type === "image" ? "Image" : element.type === "profiles" ? "Student profiles" : "Shape"}</span><span>{element.type}</span></button>)}</div></div>
@@ -404,6 +429,24 @@ export default function InteractiveYearbookDetailPage() {
 
 
 
+
+      {showImageSourceDialog && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowImageSourceDialog(false); }}>
+        <div className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-2xl border border-white/15 bg-[#0c1c32] text-white shadow-2xl">
+          <div className="flex items-start justify-between border-b border-white/10 p-5"><div><h2 className="text-xl font-bold">Insert image</h2><p className="mt-1 text-sm text-slate-400">Choose where you want to get this image.</p></div><Button className="text-slate-200 hover:bg-white/10 hover:text-white" size="icon" variant="ghost" onClick={() => setShowImageSourceDialog(false)}><X className="h-4 w-4" /></Button></div>
+          {imageSourceMode === "choose" ? <div className="grid gap-3 p-5 sm:grid-cols-2">
+            <label className="cursor-pointer rounded-xl border border-white/10 bg-white/[0.04] p-5 transition hover:border-blue-400 hover:bg-white/[0.08]"><HardDrive className="mb-4 h-8 w-8 text-blue-300" /><h3 className="font-semibold">Internal Storage</h3><p className="mt-1 text-sm leading-5 text-slate-400">Upload an image from your device.</p><input type="file" accept="image/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (!file || !pendingImageElementId) return; if (!file.type.startsWith("image/")) { toast({ title: "Choose an image file", variant: "destructive" }); return; } if (file.size > 12 * 1024 * 1024) { toast({ title: "Image is too large", description: "Please choose an image smaller than 12 MB.", variant: "destructive" }); return; } const reader = new FileReader(); reader.onload = () => { const imageUrl = String(reader.result || ""); updateContent({ elements: elements.map((item) => item.id === pendingImageElementId ? { ...item, imageUrl, imageSource: "upload", memoryId: undefined } : item) }); setSelectedElementId(pendingImageElementId); setShowImageSourceDialog(false); setPendingImageElementId(null); }; reader.onerror = () => toast({ title: "Could not read this image", variant: "destructive" }); reader.readAsDataURL(file); event.currentTarget.value = ""; }} /></label>
+            <button type="button" onClick={() => { setImageSourceMode("memory"); setMemorySearch(""); }} className="rounded-xl border border-white/10 bg-white/[0.04] p-5 text-left transition hover:border-violet-400 hover:bg-white/[0.08]"><Library className="mb-4 h-8 w-8 text-violet-300" /><h3 className="font-semibold">Use a Memory</h3><p className="mt-1 text-sm leading-5 text-slate-400">Choose an image from your selected Yearbuk memories.</p></button>
+          </div> : <div className="p-5">
+            <div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="font-semibold">Your Memory Gallery</h3><p className="text-xs text-slate-400">Only approved image memories are available to insert.</p></div><Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => setImageSourceMode("choose")}>Back</Button></div>
+            <div className="relative mb-4"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={memorySearch} onChange={(event) => setMemorySearch(event.target.value)} placeholder="Search your memories…" className="w-full rounded-lg border border-white/15 bg-slate-900 py-2 pl-9 pr-3 text-sm text-white" /></div>
+            <div className="max-h-[55vh] overflow-y-auto">
+              {memoriesLoading ? <div className="py-12 text-center text-sm text-slate-400"><Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin" />Loading your memories…</div> : memoryGallery.filter((memory) => (memory.title || "").toLowerCase().includes(memorySearch.toLowerCase()) || (memory.description || "").toLowerCase().includes(memorySearch.toLowerCase()) || String(memory.year || "").includes(memorySearch)).length === 0 ? <div className="py-12 text-center"><Library className="mx-auto mb-3 h-8 w-8 text-slate-500" /><p className="font-medium">No matching memories</p><p className="mt-1 text-sm text-slate-400">Approved image memories from your gallery will appear here.</p></div> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {memoryGallery.filter((memory) => (memory.title || "").toLowerCase().includes(memorySearch.toLowerCase()) || (memory.description || "").toLowerCase().includes(memorySearch.toLowerCase()) || String(memory.year || "").includes(memorySearch)).map((memory) => <button key={memory.id} type="button" onClick={() => { if (!pendingImageElementId) return; updateContent({ elements: elements.map((item) => item.id === pendingImageElementId ? { ...item, imageUrl: memory.imageUrl, imageSource: "memory", memoryId: memory.id } : item) }); setSelectedElementId(pendingImageElementId); setShowImageSourceDialog(false); setPendingImageElementId(null); }} className="group overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] text-left transition hover:border-blue-400 hover:bg-white/[0.08]"><div className="relative aspect-[4/3] bg-slate-800"><img src={memory.imageUrl} alt={memory.title || "Memory"} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.02]" /><span className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-white opacity-0 transition group-hover:opacity-100"><CheckCircle2 className="h-4 w-4" /></span></div><div className="p-2"><p className="truncate text-sm font-medium">{memory.title || "Untitled memory"}</p><p className="mt-1 text-xs text-slate-400">{memory.year || (memory.eventDate ? new Date(memory.eventDate).getFullYear() : "")}</p></div></button>)}
+              </div>}
+            </div>
+          </div>}
+        </div>
+      </div>}
       {activeSlot !== null && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) { setActiveSlot(null); setPhotoDraft(""); } }}>
         <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#0c1c32] p-5 shadow-2xl">
           <div className="flex items-start justify-between"><div><h2 className="text-lg font-bold">Add to student slot</h2><p className="mt-1 text-sm text-slate-400">Choose how this student should appear.</p></div><Button className="text-slate-200 hover:bg-white/10 hover:text-white" size="icon" variant="ghost" onClick={() => { setActiveSlot(null); setPhotoDraft(""); }}><X className="h-4 w-4" /></Button></div>
