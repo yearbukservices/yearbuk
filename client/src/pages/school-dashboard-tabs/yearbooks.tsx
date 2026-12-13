@@ -94,10 +94,16 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     queryKey: ["/api/schools", resolvedSchoolId, "books"],
     enabled: !!resolvedSchoolId && !!user?.id,
     queryFn: async () => {
+      const headers: Record<string, string> = { Authorization: `Bearer ${user?.id}` };
+      if (user?.authVersion !== undefined) headers["X-Auth-Version"] = String(user.authVersion);
       const response = await fetch(`/api/schools/${resolvedSchoolId}/books`, {
-        headers: { Authorization: `Bearer ${user?.id}` },
+        credentials: "include",
+        headers,
       });
-      if (!response.ok) throw new Error("Could not load Books");
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.message || `Could not load Books (HTTP ${response.status})`);
+      }
       return response.json();
     },
   });
@@ -131,6 +137,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${user.id}`,
+          ...(user.authVersion !== undefined ? { "X-Auth-Version": String(user.authVersion) } : {}),
         },
         body: JSON.stringify({
           bookType,
@@ -167,7 +174,10 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       formData.append("file", file);
       const response = await fetch(`/api/schools/${resolvedSchoolId}/books/${bookId}/upload`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${user.id}` },
+        headers: {
+          Authorization: `Bearer ${user.id}`,
+          ...(user.authVersion !== undefined ? { "X-Auth-Version": String(user.authVersion) } : {}),
+        },
         body: formData,
       });
       const payload = await response.json();
