@@ -95,10 +95,10 @@ export const navigationTracker = new NavigationTracker();
 
 // Smart navigation functions
 export const navigateToSchoolSettings = (setLocation: (location: string) => void, currentRoute?: string, currentTab?: string) => {
-  if (currentRoute && currentRoute !== '/school-settings') {
+  if (currentRoute && currentRoute !== '/orgsettings') {
     navigationTracker.setPreviousRoute(currentRoute, currentTab);
   }
-  setLocation('/school-settings');
+  setLocation('/orgsettings');
 };
 
 export const navigateToYearbookManage = (setLocation: (location: string) => void, schoolId: string, year: string) => {
