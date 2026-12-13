@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, BookMarked, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Sparkles, Newspaper } from "lucide-react";
+import { BookOpen, BookMarked, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Sparkles, Newspaper, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -58,6 +58,8 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [educationLevel, setEducationLevel] = useState<"primary" | "secondary">("secondary");
   const [saving, setSaving] = useState(false);
   const [uploadingBookId, setUploadingBookId] = useState<string | null>(null);
+  const [bookPendingDeletion, setBookPendingDeletion] = useState<BookRecord | null>(null);
+  const [deletingBookId, setDeletingBookId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -191,6 +193,32 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     }
   };
 
+  const deleteBook = async () => {
+    if (!bookPendingDeletion || !resolvedSchoolId || !user?.id) return;
+    const book = bookPendingDeletion;
+    setDeletingBookId(book.id);
+    try {
+      const response = await fetch(`/api/schools/${resolvedSchoolId}/books/${book.id}`, {
+        method: "DELETE",
+        credentials: "include",
+        headers: {
+          Authorization: `Bearer ${user.id}`,
+          ...(user.authVersion !== undefined ? { "X-Auth-Version": String(user.authVersion) } : {}),
+        },
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.message || "Could not delete this yearbook");
+      await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", resolvedSchoolId, "all"] });
+      setBookPendingDeletion(null);
+      toast({ title: "Yearbook deleted", description: "The yearbook and its stored pages have been permanently removed." });
+    } catch (error: any) {
+      toast({ title: "Deletion failed", description: error.message, variant: "destructive" });
+    } finally {
+      setDeletingBookId(null);
+    }
+  };
+
   const openBook = (book: BookRecord) => {
     if (book.bookType === "yearbook" && book.yearbookId) {
       setLocation(`/yearbook-manage/${book.publicationYear || book.yearbook?.year}?school=${resolvedSchoolId}&yearbook=${book.yearbookId}`);
@@ -267,9 +295,23 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
                   {book.bookType !== "other" ? (
-                    <Button size="sm" onClick={() => openBook(book)} className="bg-blue-600/80 hover:bg-blue-600">
-                      {book.bookType === "yearbook" ? "Manage Yearbook" : "Open Yearbuk"}
-                    </Button>
+                    <>
+                      <Button size="sm" onClick={() => openBook(book)} className="bg-blue-600/80 hover:bg-blue-600">
+                        {book.bookType === "yearbook" ? "Manage Yearbook" : "Open Yearbuk"}
+                      </Button>
+                      {book.bookType === "yearbook" && (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => setBookPendingDeletion(book)}
+                          disabled={!!deletingBookId}
+                          className="gap-1.5"
+                          data-testid={`button-delete-yearbook-${book.id}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Delete
+                        </Button>
+                      )}
+                    </>
                   ) : (
                     <>
                       <label className="inline-flex cursor-pointer items-center rounded-md bg-blue-600/80 px-3 py-2 text-xs font-medium hover:bg-blue-600">
@@ -290,6 +332,43 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               </CardContent>
             </Card>
           ))}
+        </div>
+      )}
+
+      {bookPendingDeletion && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget && !deletingBookId) setBookPendingDeletion(null); }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-yearbook-title"
+            aria-describedby="delete-yearbook-description"
+            className="w-full max-w-md space-y-4 rounded-xl border border-red-400/30 bg-slate-900 p-5 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-300">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 id="delete-yearbook-title" className="text-lg font-semibold text-white">Permanently delete this yearbook?</h3>
+                <p className="mt-1 text-sm text-white/75">{bookPendingDeletion.title}</p>
+              </div>
+            </div>
+            <p id="delete-yearbook-description" className="text-sm leading-relaxed text-white/70">
+              This permanently deletes the yearbook, all of its pages and table-of-contents entries, and its Cloudinary files. It will disappear from the organization’s Books list and public catalog. This action cannot be undone.
+            </p>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" onClick={() => setBookPendingDeletion(null)} disabled={!!deletingBookId} className="border-white/20 bg-white/5 text-white hover:bg-white/10">
+                Cancel
+              </Button>
+              <Button type="button" variant="destructive" onClick={deleteBook} disabled={!!deletingBookId}>
+                {deletingBookId ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Deleting…</> : <><Trash2 className="mr-2 h-4 w-4" /> Permanently delete</>}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
