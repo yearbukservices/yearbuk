@@ -230,7 +230,14 @@ export default function YearbookManage() {
   const schoolIdFromUrl = searchParams.get("school");
   const yearbookIdFromUrl = searchParams.get("yearbook");
   
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const storedUser = localStorage.getItem("user");
+      return storedUser ? JSON.parse(storedUser) as User : null;
+    } catch {
+      return null;
+    }
+  });
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [showTOCDialog, setShowTOCDialog] = useState(false);
   const [selectedPageType, setSelectedPageType] = useState<"front_cover" | "back_cover" | "content">("content");
@@ -2868,8 +2875,19 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 }
 
 
-  if (!user || user.userType !== "school") {
-    return <div className="p-4">Access denied. School administrators only.</div>;
+  const hasOrganizationContext = Boolean(localStorage.getItem("activeOrganizationId"));
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-white">
+          <div className="h-8 w-8 rounded-full border-4 border-white/30 border-t-white animate-spin" />
+          <p className="text-sm text-white/80">Loading yearbook manager...</p>
+        </div>
+      </div>
+    );
+  }
+  if (user.userType !== "school" && !hasOrganizationContext) {
+    return <div className="p-4">Access denied. Organization administrators only.</div>;
   }
 
   if (isLoading) {
