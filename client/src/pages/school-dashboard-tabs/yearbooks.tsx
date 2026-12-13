@@ -185,7 +185,7 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
           <CardTitle className="flex items-center justify-between text-white">
             <span>Available Years</span>
             <div className="flex min-w-0 flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4">
-              <span className="text-[10px] sm:text-sm text-blue-200">{filteredYears.length} years available</span>
+              <span className="text-[9px] sm:text-xs text-blue-200">{filteredYears.length} years available</span>
               <div className="flex items-center bg-white/10 backdrop-blur-lg border border-white/20 rounded-lg p-1">
                 <button
                   onClick={() => setYearViewMode('grid')}
@@ -216,12 +216,12 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
               </div>
             </div>
           ) : yearViewMode === 'grid' ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
+            <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-1.5 sm:gap-3">
               {filteredYears.map((year: any) => year && (
-                <div key={`year-${year.year}`} className="bg-white/5 backdrop-blur border border-white/20 rounded-lg p-2 sm:p-4 space-y-2 sm:space-y-3 min-w-0 overflow-hidden">
+                <div key={`year-${year.year}`} className="bg-white/5 backdrop-blur border border-white/20 rounded-lg p-1.5 sm:p-3 space-y-1.5 sm:space-y-2.5 min-w-0 overflow-hidden">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm sm:text-lg font-semibold text-white">{year.year}</h3>
-                    <span className={`px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-xs rounded-full whitespace-normal break-words max-w-full ${
+                    <h3 className="text-xs sm:text-base font-semibold text-white">{year.year}</h3>
+                    <span className={`px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[11px] rounded-full whitespace-normal break-words max-w-full ${
                       year.status === "Published"
                          ? "bg-green-100 text-green-800"
                          : year.status === "Not Published"
@@ -261,10 +261,10 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
                         size="sm" 
                         variant="outline" 
                         onClick={() => handleManageYear(year.year, year.yearbookId)}
-                        className="h-7 sm:h-9 min-w-0 w-full px-1 sm:px-3 text-[10px] sm:text-sm flex-1 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white"
+                        className="h-6 sm:h-8 min-w-0 w-full px-1 sm:px-2 text-[9px] sm:text-xs flex-1 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white"
                         data-testid={`button-manage-year-${year.year}`}
                       >
-                        <Settings className="h-3 w-3 sm:h-4 sm:w-4 mr-0.5 sm:mr-1 text-white" />
+                        <Settings className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-0.5 sm:mr-1 text-white" />
                         Manage
                       </Button>
                     ) : (
@@ -291,9 +291,9 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
               ))}
             </div>
           ) : (
-            <div className="flex w-full min-w-0 flex-col gap-2 sm:gap-3">
+            <div className="flex w-full min-w-0 flex-col gap-1.5 sm:gap-2.5">
               {filteredYears.map((year: any) => year && (
-                <div key={`year-${year.year}`} className="flex w-full min-w-0 flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 overflow-hidden p-2 sm:p-4 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10 transition-colors">
+                <div key={`year-${year.year}`} className="flex w-full min-w-0 flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 overflow-hidden p-1.5 sm:p-3 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 min-w-0">
                     <div className="flex-shrink-0">
                       <span className="text-sm sm:text-xl font-bold text-white">{year.year}</span>
