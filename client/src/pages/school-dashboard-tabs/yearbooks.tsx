@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, BookMarked, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Sparkles, Newspaper } from "lucide-react";
@@ -121,7 +121,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     setShowCreate(false);
   };
 
-  const createBook = async (event: React.FormEvent) => {
+  const createBook = async (event: FormEvent) => {
     event.preventDefault();
     if (!resolvedSchoolId || !user?.id) return;
     setSaving(true);
