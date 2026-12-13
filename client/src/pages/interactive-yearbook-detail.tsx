@@ -402,7 +402,7 @@ export default function InteractiveYearbookDetailPage() {
     node.addEventListener("pointermove", onMove); node.addEventListener("pointerup", onUp, { once: true });
   };
   const profileClipPath = (shape?: ProfileEntry["cropShape"]) => shape === "circle" ? "circle(50% at 50% 50%)" : shape === "star" ? "polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)" : shape === "diamond" ? "polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)" : "inset(0)";
-  const profileImageStyle = (entry: ProfileEntry) => ({ clipPath: profileClipPath(entry.cropShape), transform: `scale(${entry.cropZoom || 1})`, objectPosition: `${entry.cropX ?? 50}% ${entry.cropY ?? 50}%` });
+  const profileImageStyle = (entry: ProfileEntry) => ({ width: "100%", height: "100%", display: "block", objectFit: "cover" as const, clipPath: profileClipPath(entry.cropShape), transform: `scale(${entry.cropZoom || 1})`, objectPosition: `${entry.cropX ?? 50}% ${entry.cropY ?? 50}%` });
   const profilePosition = (entry: ProfileEntry, index: number) => ({
     x: entry.x ?? (index % 4) * 25 + 1,
     y: entry.y ?? Math.floor(index / 4) * 34 + 1,
