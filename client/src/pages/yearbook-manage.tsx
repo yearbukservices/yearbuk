@@ -3109,7 +3109,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
               onClick={() => {
                 setShowHamburgerMenu(false);
-                setLocation("/school-settings");
+                setLocation("/orgsettings");
               }}
               data-testid="menu-settings"
             >
