@@ -199,6 +199,11 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
+      <Route path="/yearbook-builder">
+        <RootRedirect>
+          <UnifiedDashboard />
+        </RootRedirect>
+      </Route>
       <Route path="/memories">
         <RootRedirect>
           <UnifiedDashboard />
