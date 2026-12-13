@@ -11,103 +11,35 @@ import { useToast } from "@/hooks/use-toast";
 import { Copy, Calendar } from "lucide-react";
 
 function SwipeToDeleteNotification({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
-  const [offset, setOffset] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const startX = useRef<number | null>(null);
-  const startY = useRef<number | null>(null);
-  const currentOffset = useRef(0);
-  const horizontalSwipe = useRef(false);
-  const suppressClick = useRef(false);
-
-  const beginSwipe = (x: number, y: number) => {
-    startX.current = x;
-    startY.current = y;
-    currentOffset.current = 0;
-    horizontalSwipe.current = false;
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const startX = useRef<number | null>(null); const startY = useRef<number | null>(null);
+  const currentOffset = useRef(0); const horizontalSwipe = useRef(false); const suppressClick = useRef(false);
+  const animationFrame = useRef<number | null>(null);
+  const applyOffset = (value: number, animate: boolean) => {
+    const element = contentRef.current; if (!element) return;
+    if (animationFrame.current !== null) { window.cancelAnimationFrame(animationFrame.current); animationFrame.current = null; }
+    const update = () => { element.style.transition = animate ? "transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1)" : "none"; element.style.transform = `translate3d(${value}px, 0, 0)`; element.style.willChange = animate ? "auto" : "transform"; animationFrame.current = null; };
+    if (animate) update(); else animationFrame.current = window.requestAnimationFrame(update);
   };
-
-  const moveSwipe = (x: number, y: number, preventDefault?: () => void) => {
+  const beginSwipe = (x: number, y: number) => { startX.current = x; startY.current = y; currentOffset.current = 0; horizontalSwipe.current = false; applyOffset(0, false); };
+  const moveSwipe = (event: React.PointerEvent<HTMLDivElement>) => {
     if (startX.current === null || startY.current === null) return;
-    const dx = x - startX.current;
-    const dy = y - startY.current;
-    if (!horizontalSwipe.current) {
-      if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy)) return;
-      horizontalSwipe.current = true;
-      setDragging(true);
-    }
-    preventDefault?.();
-    const next = Math.max(-120, Math.min(120, dx));
-    currentOffset.current = next;
-    setOffset(next);
+    const dx = event.clientX - startX.current, dy = event.clientY - startY.current;
+    if (!horizontalSwipe.current) { if (Math.abs(dx) < 7 || Math.abs(dx) <= Math.abs(dy) * 1.15) return; horizontalSwipe.current = true; event.currentTarget.setPointerCapture?.(event.pointerId); }
+    if (event.cancelable) event.preventDefault(); currentOffset.current = Math.max(-120, Math.min(120, dx)); applyOffset(currentOffset.current, false);
   };
-
   const finishSwipe = () => {
     if (startX.current === null) return;
     const shouldDelete = horizontalSwipe.current && Math.abs(currentOffset.current) >= 70;
-    startX.current = null;
-    startY.current = null;
-    horizontalSwipe.current = false;
-    setDragging(false);
-    if (shouldDelete) {
-      suppressClick.current = true;
-      setOffset(currentOffset.current < 0 ? -120 : 120);
-      onDelete();
-      window.setTimeout(() => { suppressClick.current = false; }, 350);
-    } else {
-      currentOffset.current = 0;
-      setOffset(0);
-    }
+    startX.current = null; startY.current = null; horizontalSwipe.current = false;
+    if (shouldDelete) { suppressClick.current = true; applyOffset(currentOffset.current < 0 ? -120 : 120, true); onDelete(); window.setTimeout(() => { suppressClick.current = false; }, 350); }
+    else { currentOffset.current = 0; applyOffset(0, true); }
   };
-
-  const cancelSwipe = () => {
-    startX.current = null;
-    startY.current = null;
-    horizontalSwipe.current = false;
-    currentOffset.current = 0;
-    setDragging(false);
-    setOffset(0);
-  };
-
+  const cancelSwipe = () => { startX.current = null; startY.current = null; horizontalSwipe.current = false; currentOffset.current = 0; applyOffset(0, true); };
   return (
-    <div
-      className="relative overflow-hidden border-b border-white/20"
-      style={{ touchAction: "pan-y" }}
-      onTouchStart={(event) => beginSwipe(event.touches[0].clientX, event.touches[0].clientY)}
-      onTouchMove={(event) => {
-        if (!event.touches[0]) return;
-        moveSwipe(event.touches[0].clientX, event.touches[0].clientY, () => {
-          if (event.cancelable) event.preventDefault();
-        });
-      }}
-      onTouchEnd={finishSwipe}
-      onTouchCancel={cancelSwipe}
-    >
-      <div className="absolute inset-0 flex items-center justify-between bg-red-600 px-5 text-white">
-        <Trash2 className="h-5 w-5" />
-        <Trash2 className="h-5 w-5" />
-      </div>
-      <div
-        className="relative z-10"
-        style={{ transform: `translateX(${offset}px)`, transition: dragging ? "none" : "transform 220ms ease-out", touchAction: "pan-y" }}
-        onPointerDown={(event) => {
-          if (event.pointerType === "touch") return;
-          beginSwipe(event.clientX, event.clientY);
-          event.currentTarget.setPointerCapture?.(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          if (event.pointerType !== "touch") moveSwipe(event.clientX, event.clientY);
-        }}
-        onPointerUp={(event) => { if (event.pointerType !== "touch") finishSwipe(); }}
-        onPointerCancel={(event) => { if (event.pointerType !== "touch") cancelSwipe(); }}
-        onClickCapture={(event) => {
-          if (suppressClick.current) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }}
-      >
-        {children}
-      </div>
+    <div className="relative overflow-hidden border-b border-white/20" style={{ touchAction: "pan-y" }} onPointerDown={(event) => beginSwipe(event.clientX, event.clientY)} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); } }}>
+      <div className="absolute inset-0 flex items-center justify-between bg-red-600 px-5 text-white"><Trash2 className="h-5 w-5" /><Trash2 className="h-5 w-5" /></div>
+      <div ref={contentRef} className="relative z-10" style={{ transform: "translate3d(0, 0, 0)", touchAction: "pan-y", backfaceVisibility: "hidden" }}>{children}</div>
     </div>
   );
 }
