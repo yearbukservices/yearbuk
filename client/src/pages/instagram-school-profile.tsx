@@ -153,6 +153,16 @@ export default function InstagramSchoolProfile({
     enabled: !!profileData?.school.id && activeTab === "yearbooks",
   });
 
+  const { data: publicBooks = [] } = useQuery<Array<any>>({
+    queryKey: ["/api/schools", profileData?.school.id, "books", "public"],
+    enabled: !!profileData?.school.id && activeTab === "yearbooks",
+    queryFn: async () => {
+      const response = await fetch(`/api/schools/${profileData!.school.id}/books/public`);
+      if (!response.ok) throw new Error("Could not load published Books");
+      return response.json();
+    },
+  });
+
   // Fetch viewer's purchased years for this school
   const { data: viewerPurchases = [] } = useQuery({
     queryKey: ["/api/viewer-year-purchases", user?.id, profileData?.school.id],
@@ -817,12 +827,12 @@ text-white">
                           onClick={() => {
                             if (yearbook.isFree) {
                               onYearbookOpen?.();
-                              setLocation(`/yearbook/${school.id}/${yearbook.year}?educationLevel=${yearbook.educationLevel || "secondary"}`);
+                              setLocation(`/yearbook/${school.id}/${yearbook.year}?educationLevel=${yearbook.educationLevel || "secondary"}&yearbookId=${yearbook.id}`);
                             } else if (!user) {
                               setShowLoginDialog(true);
                             } else if (accessible) {
                               onYearbookOpen?.();
-                              setLocation(`/yearbook/${school.id}/${yearbook.year}?educationLevel=${yearbook.educationLevel || "secondary"}`);
+                              setLocation(`/yearbook/${school.id}/${yearbook.year}?educationLevel=${yearbook.educationLevel || "secondary"}&yearbookId=${yearbook.id}`);
                             } else if (canPurchase) {
                               setSelectedYearForCart({
                                 year: yearbook.year.toString(),
@@ -899,7 +909,41 @@ text-white">
                   })}
               </div>
             )}
-          </TabsContent>
+          
+            {publicBooks.some((book) => book.bookType !== "yearbook") && (
+              <section className="mt-10 space-y-4" aria-label="Other published books">
+                <h3 className="text-xl font-semibold text-white">More from {school.name}</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                  {publicBooks.filter((book) => book.bookType !== "yearbook").map((book) => (
+                    <Card key={book.id} className="overflow-hidden border-white/20 bg-white/10 text-white">
+                      <CardContent className="space-y-3 p-3">
+                        <div className="flex h-28 items-center justify-center rounded-md bg-white/10">
+                          {book.fileUrl && book.mimeType?.startsWith("image/") ? (
+                            <img src={book.fileUrl} alt={book.title} className="h-full w-full rounded-md object-cover" />
+                          ) : <BookOpen className="h-10 w-10 text-blue-200" />}
+                        </div>
+                        <div>
+                          <h4 className="line-clamp-2 text-sm font-semibold">{book.title}</h4>
+                          <p className="mt-1 text-xs text-blue-200">
+                            {book.bookType === "yearbuk" ? "Interactive Yearbuk" :
+                              book.category === "custom" ? (book.customCategory || "Publication") :
+                              ({ magazine: "Magazine", newsletter: "Newsletter", journal: "Journal", anniversary: "Anniversary book", event: "Event publication", special_edition: "Special edition" } as Record<string, string>)[book.category] || "Publication"}
+                            {book.publicationYear ? ` · ${book.publicationYear}` : ""}
+                          </p>
+                        </div>
+                        {book.description && <p className="line-clamp-2 text-xs text-white/70">{book.description}</p>}
+                        {book.bookType === "yearbuk" && book.interactiveYearbookId ? (
+                          <Button size="sm" className="w-full" onClick={() => setLocation(`/interactive-yearbooks/${book.interactiveYearbookId}`)}>Open Yearbuk</Button>
+                        ) : book.fileUrl ? (
+                          <Button size="sm" className="w-full" onClick={() => window.open(book.fileUrl, "_blank", "noopener,noreferrer")}>View publication</Button>
+                        ) : null}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+            )}
+</TabsContent>
 
         </Tabs>
       </div>
