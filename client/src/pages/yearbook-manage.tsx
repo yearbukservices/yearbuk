@@ -2954,8 +2954,8 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           </div>
         </div>
         <div className="mx-auto px-2 sm:px-4 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center py-4 sm:py-0 sm:h-16 gap-4 sm:gap-0">
-            <div className="flex items-center w-full sm:w-auto">
+          <div className="flex flex-row justify-between items-center py-2 sm:py-0 h-14 sm:h-16 gap-2">
+            <div className="flex items-center min-w-0 flex-1 sm:flex-initial">
               <div className="hidden sm:flex items-center">
                 <Button
                   variant="ghost"
@@ -2984,14 +2984,12 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 <BookOpen className="text-white text-sm" />
               </div>
               <div className="ml-3">
-                <h1 className="text-lg sm:text-xl font-semibold text-white">
-                  <span className="hidden sm:inline">Yearbook Manager - </span>
-                  <span className="sm:hidden">Yearbook - </span>
-                  <span className="hidden sm:inline">{school?.name}</span>
-                  <span className="sm:hidden">{school?.name?.split(" ")[0]}</span>
-                  <span className="ml-1">{year}</span>
+                <h1 className="text-sm sm:text-xl font-semibold text-white whitespace-nowrap">
+                  <span className="hidden sm:inline">Yearbook Manager - {school?.name} </span>
+                  <span className="sm:hidden">{year} Yearbook</span>
+                  <span className="hidden sm:inline">{year}</span>
                 </h1>
-                <p className="text-sm text-white/80">
+                <p className="hidden sm:block text-sm text-white/80">
                   {yearbook?.isPublished ? "Published" : "Draft"} • {yearbook?.pages?.length || 0} pages
                   {hasUnsavedChanges && (
                     <span className="ml-2 text-orange-300">• Unsaved changes</span>
