@@ -6102,6 +6102,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public Books catalog: only published Yearbooks/Yearbuks and uploaded publications are discoverable.
+  app.get("/api/schools/:schoolId/books/public", async (req, res) => {
+    try {
+      const { schoolId } = req.params;
+      const school = await storage.getSchoolById(schoolId);
+      if (!school || school.approvalStatus !== "approved") return res.status(404).json({ message: "Organization not found" });
+      const rows = await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId));
+      const visible = await Promise.all(rows.map(async (book) => {
+        if (book.bookType === "yearbook" && book.yearbookId) {
+          const [yb] = await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1);
+          if (!yb?.isPublished) return null;
+          const pages = await storage.getYearbookPages(yb.id);
+          const cover = pages.find(page => page.pageType === "front_cover");
+          return { ...book, status: "published", yearbook: { id: yb.id, year: yb.year, educationLevel: yb.educationLevel || "secondary", frontCoverUrl: cover?.imageUrl || yb.frontCoverUrl, isFree: yb.isFree, price: yb.price } };
+        }
+        if (book.bookType === "yearbuk" && book.interactiveYearbookId) {
+          const [yb] = await db.select().from(interactiveYearbooks).where(eq(interactiveYearbooks.id, book.interactiveYearbookId)).limit(1);
+          if (!yb || yb.status !== "published" || yb.visibility === "private") return null;
+          return { ...book, status: "published", yearbuk: { id: yb.id, slug: yb.slug, title: yb.title, description: yb.description, visibility: yb.visibility } };
+        }
+        if (book.bookType === "other" && book.fileUrl) return { ...book, status: "published" };
+        return null;
+      }));
+      res.json(visible.filter(Boolean));
+    } catch (error) {
+      console.error("Error fetching public Books catalog:", error);
+      res.status(500).json({ message: "Could not load published Books" });
+    }
+  });
+
   // Organization Books catalog: organizations create independent publication slots.
   const OTHER_BOOK_CATEGORIES = ["magazine", "newsletter", "journal", "anniversary", "event", "special_edition", "custom"];
 
@@ -6368,7 +6398,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
-      const yearbook = await storage.getPublishedYearbook(schoolId, validYear, educationLevel);
+      const requestedYearbookId = typeof req.query.yearbookId === "string" ? req.query.yearbookId : "";
+      let yearbook = requestedYearbookId
+        ? await storage.getYearbookById(requestedYearbookId)
+        : await storage.getPublishedYearbook(schoolId, validYear, educationLevel);
+      if (yearbook && (yearbook.schoolId !== schoolId || Number(yearbook.year) !== validYear || !yearbook.isPublished)) {
+        yearbook = undefined;
+      }
       if (!yearbook) {
         return res.status(404).json({ message: "Published yearbook not found" });
       }
