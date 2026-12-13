@@ -235,7 +235,7 @@ export default function YearbookBuilder() {
       addContentNode({
         id: `memory-${result.id}`, name: result.title || memoryTitle.trim(), kind: "memory", children: [],
         imageUrl: result.imageUrl || result.image_url || memoryImagePreview,
-        description: result.description || memoryDescription.trim(), sourceId: result.id, source: "connected",
+        description: result.description || memoryDescription.trim(), sourceId: result.id, source: "uploaded",
         subtitle: result.year ? String(result.year) : memoryYear,
       });
     } catch (error) {
