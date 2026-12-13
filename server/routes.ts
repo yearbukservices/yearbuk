@@ -6227,10 +6227,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (book.bookType !== "other") return res.status(400).json({ message: "Only Other publications accept a file upload here" });
       if (!req.file) return res.status(400).json({ message: "Choose a file to upload" });
 
-      const allowed = req.file.mimetype === "application/pdf" ||
-        req.file.mimetype.startsWith("image/") ||
-        req.file.mimetype === "application/msword" ||
-        req.file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      const allowed = req.file.mimetype === "application/pdf" || req.file.mimetype.startsWith("image/");
       if (!allowed) return res.status(400).json({ message: "Upload a PDF, image, DOC or DOCX file" });
 
       try {
