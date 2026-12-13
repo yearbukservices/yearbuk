@@ -267,7 +267,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                         {book.fileUrl ? "Replace file" : "Upload publication"}
                         <input
                           type="file"
-                          accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+                          accept=".pdf,.jpg,.jpeg,.png,.webp"
                           className="hidden"
                           disabled={uploadingBookId === book.id}
                           onChange={(event) => uploadPublication(book.id, event.target.files?.[0])}
