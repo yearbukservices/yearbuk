@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -53,6 +53,8 @@ export default function InteractiveYearbookDetailPage() {
   const [profileDialogEntry, setProfileDialogEntry] = useState<ProfileEntry | null>(null);
   const [studentSearch, setStudentSearch] = useState("");
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<"saved" | "saving" | "error">("saved");
+  const autoSaveSnapshotRef = useRef<{ pageId: string; snapshot: string } | null>(null);
 
   const { data, isLoading, isError } = useQuery<YearbukData>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
@@ -146,6 +148,32 @@ export default function InteractiveYearbookDetailPage() {
   const updateContent = (patch: Record<string, any>) => {
     if (selectedPage) updateSelected({ content: { ...selectedPage.content, ...patch } });
   };
+  useEffect(() => {
+    if (!selectedPage || !data?.canManage || previewMode) return;
+    const snapshot = JSON.stringify({ title: selectedPage.title, content: selectedPage.content });
+    const previous = autoSaveSnapshotRef.current;
+    if (!previous || previous.pageId !== selectedPage.id) {
+      autoSaveSnapshotRef.current = { pageId: selectedPage.id, snapshot };
+      return;
+    }
+    if (previous.snapshot === snapshot) return;
+    const pageId = selectedPage.id;
+    const title = selectedPage.title;
+    const content = selectedPage.content;
+    const timer = window.setTimeout(async () => {
+      setAutoSaveStatus("saving");
+      try {
+        await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${pageId}`, { title, content });
+        autoSaveSnapshotRef.current = { pageId, snapshot };
+        setAutoSaveStatus("saved");
+      } catch {
+        setAutoSaveStatus("error");
+        toast({ title: "Auto-save failed", description: "Your changes are still on this page. Use Save page to retry.", variant: "destructive" });
+      }
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [selectedPage?.id, selectedPage?.title, selectedPage?.content, data?.canManage, previewMode, yearbookId, toast]);
+
   const movePage = async (direction: -1 | 1) => {
     if (selectedIndex < 0) return;
     const target = pages[selectedIndex + direction];
@@ -267,7 +295,7 @@ export default function InteractiveYearbookDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode(!previewMode)}><Eye className="mr-2 h-4 w-4" />{previewMode ? "Edit page" : "Preview"}</Button>
             <Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />New page</Button>
-            {selectedPage && !previewMode && <Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save page"}</Button>}
+            {selectedPage && !previewMode && <><span className="hidden text-xs text-slate-400 sm:inline">{autoSaveStatus === "saving" ? "Auto-saving…" : autoSaveStatus === "error" ? "Auto-save needs attention" : "All changes saved"}</span><Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save page"}</Button></>}}
           </div>
         </div>
       </header>
