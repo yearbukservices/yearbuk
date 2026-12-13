@@ -2604,6 +2604,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id),
       )).limit(1);
       if (!existing) return res.status(404).json({ message: "Page not found" });
+      if ((existing.templateKey === "cover-front" || existing.templateKey === "cover-back") && req.body?.pageOrder !== undefined) {
+        return res.status(400).json({ message: "Permanent covers cannot be moved" });
+      }
       const updates: Record<string, any> = { updatedAt: new Date() };
       if (typeof req.body?.title === "string") updates.title = req.body.title.trim().slice(0, 120) || existing.title;
       if (req.body?.content && typeof req.body.content === "object" && !Array.isArray(req.body.content)) {
