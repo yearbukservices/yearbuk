@@ -2638,7 +2638,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           return value;
         };
-        updates.content = await normalizeImages(req.body.content);
+        const normalizedContent: Record<string, any> = await normalizeImages(req.body.content);
+        const lockedStyle = existing.content?.pageStyle
+          || (existing.templateKey.startsWith("style-") ? existing.templateKey.slice("style-".length) : undefined)
+          || (existing.templateKey === "cover-front" || existing.templateKey === "cover-back" ? "classic" : undefined);
+        if (lockedStyle) normalizedContent.pageStyle = lockedStyle;
+        updates.content = normalizedContent;
       }
       if (Number.isInteger(req.body?.pageOrder) && req.body.pageOrder >= 0 && req.body.pageOrder <= 500) updates.pageOrder = req.body.pageOrder;
       const [page] = await db.update(interactiveYearbookPages).set(updates)
