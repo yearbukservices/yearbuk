@@ -171,7 +171,7 @@ export default function InteractiveYearbookDetailPage() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
       <h1 className="text-xl font-semibold">Yearbuk viewer coming next</h1>
       <p className="mt-2 text-sm text-slate-300">The slide editor is currently available to the organization managing this Yearbuk.</p>
-      <Button className="bg-blue-600 text-white hover:bg-blue-500 bg-blue-600 text-white hover:bg-blue-500" className="mt-5" onClick={() => setLocation("/interactive-yearbooks")}>Back to Yearbuks</Button>
+      <Button className="bg-blue-600 text-white hover:bg-blue-500 mt-5" onClick={() => setLocation("/interactive-yearbooks")}>Back to Yearbuks</Button>
     </main>
   );
 
@@ -249,11 +249,11 @@ export default function InteractiveYearbookDetailPage() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#08172b]/95 px-4 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Button className="text-slate-200 hover:bg-white/10 hover:text-white text-slate-200 hover:bg-white/10 hover:text-white" size="sm" variant="ghost" onClick={() => setLocation("/interactive-yearbooks")}><ArrowLeft className="mr-1 h-4 w-4" />Back</Button>
+            <Button className="text-slate-200 hover:bg-white/10 hover:text-white" size="sm" variant="ghost" onClick={() => setLocation("/interactive-yearbooks")}><ArrowLeft className="mr-1 h-4 w-4" />Back</Button>
             <div className="min-w-0"><p className="text-xs uppercase tracking-wider text-blue-300">Yearbuk Studio</p><h1 className="truncate text-lg font-semibold">{data.yearbook.title}</h1></div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button className="bg-blue-600 text-white hover:bg-blue-500 bg-blue-600 text-white hover:bg-blue-500" size="sm" variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode(!previewMode)}><Eye className="mr-2 h-4 w-4" />{previewMode ? "Edit page" : "Preview"}</Button>
+            <Button className="bg-blue-600 text-white hover:bg-blue-500" size="sm" variant={previewMode ? "default" : "outline"} onClick={() => setPreviewMode(!previewMode)}><Eye className="mr-2 h-4 w-4" />{previewMode ? "Edit page" : "Preview"}</Button>
             <Button className="bg-blue-600 text-white hover:bg-blue-500 bg-blue-600 text-white hover:bg-blue-500" size="sm" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />New page</Button>
             {selectedPage && !previewMode && <Button className="bg-blue-600 text-white hover:bg-blue-500 bg-blue-600 text-white hover:bg-blue-500" size="sm" onClick={() => savePage.mutate(selectedPage)} disabled={savePage.isPending}><Save className="mr-2 h-4 w-4" />{savePage.isPending ? "Saving…" : "Save page"}</Button>}
           </div>
@@ -262,7 +262,7 @@ export default function InteractiveYearbookDetailPage() {
 
       <div className="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 lg:grid-cols-[250px_minmax(0,1fr)_300px]">
         <aside className="space-y-3">
-          <div className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white flex items-center justify-between"><h2 className="font-semibold">Slides <span className="text-xs text-slate-400">({pages.length})</span></h2><Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => setShowTemplates(true)}><Plus className="h-4 w-4" /></Button></div>
+          <div className="flex items-center justify-between"><h2 className="font-semibold">Slides <span className="text-xs text-slate-400">({pages.length})</span></h2><Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => setShowTemplates(true)}><Plus className="h-4 w-4" /></Button></div>
           {pages.length === 0 ? <div className="rounded-xl border border-dashed border-white/20 p-4 text-sm text-slate-400">Your Yearbuk is empty. Add your first designed page to begin.</div> : pages.map((page, index) => {
             const item = TEMPLATES.find((entry) => entry.key === page.templateKey) || TEMPLATES[0];
             return <button key={page.id} onClick={() => { setSelectedPageId(page.id); setPreviewMode(false); }} className={`w-full rounded-xl border p-3 text-left transition ${selectedPage?.id === page.id ? "border-blue-400 bg-blue-500/15" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"}`}>
@@ -277,7 +277,7 @@ export default function InteractiveYearbookDetailPage() {
             <h2 className="font-semibold">{previewMode ? "Slide preview" : "Page canvas"}</h2>
             {selectedPage && <div className="flex items-center gap-1">
               <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="icon" variant="outline" disabled={selectedIndex <= 0} onClick={() => movePage(-1)} aria-label="Move page up"><ChevronUp className="h-4 w-4" /></Button>
-              <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="icon" variant="outline" disabled={selectedIndex >= pages.length - 1} onClick={() => movePage(1)} aria-label="Move page down"><ChevronDown className="h-4 w-4" /></Button>
+              <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="icon" variant="outline" disabled={selectedIndex >= pages.length - 1} onClick={() => movePage(1)} aria-label="Move page down"><ChevronDown className="h-4 w-4" /></Button>
               <Button className="border border-red-400/30 bg-red-600 text-white hover:bg-red-500" size="icon" variant="destructive" onClick={() => { if (window.confirm("Delete this page permanently?")) deletePage.mutate(selectedPage.id); }} disabled={deletePage.isPending} aria-label="Delete page"><Trash2 className="h-4 w-4" /></Button>
             </div>}
           </div>
@@ -288,7 +288,7 @@ export default function InteractiveYearbookDetailPage() {
             <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => addElement("shape")}><Plus className="mr-1 h-4 w-4" />Shape</Button>
             <span className="self-center text-xs text-slate-400">Select and drag independent elements on the page.</span>
           </div>}
-          {!selectedPage ? <div className="bg-blue-600 text-white hover:bg-blue-500 flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-8 text-center"><LayoutTemplate className="mb-4 h-12 w-12 text-blue-300" /><h3 className="text-xl font-semibold">Start building your Yearbuk</h3><p className="mt-2 max-w-md text-sm text-slate-400">Choose one of the four page designs. You can reuse designs and arrange pages in any order.</p><Button className="bg-blue-600 text-white hover:bg-blue-500 mt-5" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />Choose a page design</Button></div> :
+          {!selectedPage ? <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-8 text-center"><LayoutTemplate className="mb-4 h-12 w-12 text-blue-300" /><h3 className="text-xl font-semibold">Start building your Yearbuk</h3><p className="mt-2 max-w-md text-sm text-slate-400">Choose one of the four page designs. You can reuse designs and arrange pages in any order.</p><Button className="bg-blue-600 text-white hover:bg-blue-500 mt-5" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />Choose a page design</Button></div> :
             <div className="mx-auto w-full max-w-[620px] overflow-hidden rounded-2xl border border-white/15 bg-[#f7f8fc] text-slate-900 shadow-2xl">
               <div className={`relative flex aspect-[3/4] flex-col overflow-hidden p-4 sm:p-8 ${selectedPage.templateKey === "cover" ? "justify-center bg-gradient-to-br from-[#102c59] via-[#214d85] to-[#101d3a] text-white" : selectedPage.templateKey === "profiles-grid" ? "bg-slate-50" : selectedPage.templateKey === "photo-story" ? "bg-[#eaf3ef]" : "bg-[#fff8ed]"}`>
                 {selectedPage.templateKey === "cover" && <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full border-[30px] border-white/10" />}
@@ -309,7 +309,7 @@ export default function InteractiveYearbookDetailPage() {
               </div>
             </div>
           }
-          {selectedPage && <div className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white flex items-center justify-between text-xs text-slate-400"><span>Slide {selectedIndex + 1} of {pages.length}</span><div className="flex gap-2"><Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" disabled={selectedIndex <= 0} onClick={() => setSelectedPageId(pages[selectedIndex - 1].id)}><ChevronLeft className="h-4 w-4" />Previous</Button><Button size="sm" variant="outline" disabled={selectedIndex >= pages.length - 1} onClick={() => setSelectedPageId(pages[selectedIndex + 1].id)}>Next<ChevronRight className="h-4 w-4" /></Button></div></div>}
+          {selectedPage && <div className="flex items-center justify-between text-xs text-slate-400"><span>Slide {selectedIndex + 1} of {pages.length}</span><div className="flex gap-2"><Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" disabled={selectedIndex <= 0} onClick={() => setSelectedPageId(pages[selectedIndex - 1].id)}><ChevronLeft className="h-4 w-4" />Previous</Button><Button size="sm" variant="outline" disabled={selectedIndex >= pages.length - 1} onClick={() => setSelectedPageId(pages[selectedIndex + 1].id)}>Next<ChevronRight className="h-4 w-4" /></Button></div></div>}
         </section>
 
         <aside className="space-y-4">
