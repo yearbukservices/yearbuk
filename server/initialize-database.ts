@@ -253,10 +253,14 @@ export async function initializeDatabase() {
           ("school_id", "book_type", "title", "publication_year", "education_level", "yearbook_id", "status", "created_by")
         SELECT y."school_id", 'yearbook', y."title", y."year", y."education_level", y."id",
           CASE WHEN y."is_published" THEN 'published' ELSE 'draft' END,
-          COALESCE(s."user_id", s."id")
+          COALESCE(
+            (SELECT u."id" FROM "users" u WHERE u."username" = s."username" LIMIT 1),
+            (SELECT u."id" FROM "users" u WHERE u."user_type" = 'super_admin' LIMIT 1)
+          )
         FROM "yearbooks" y
         INNER JOIN "schools" s ON s."id" = y."school_id"
-        WHERE NOT EXISTS (
+        WHERE EXISTS (SELECT 1 FROM "users")
+          AND NOT EXISTS (
           SELECT 1 FROM "organization_books" b WHERE b."yearbook_id" = y."id"
         )
       `);
