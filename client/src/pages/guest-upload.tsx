@@ -642,14 +642,14 @@ export default function GuestUpload() {
 
           {/* Upload Form */}
           <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-            <CardHeader className="p-4 sm:p-5 pb-3">
-              <CardTitle className="flex items-center text-white text-lg sm:text-xl">
-                <Upload className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
+            <CardHeader className="p-3 sm:p-4 pb-2">
+              <CardTitle className="flex items-center text-white text-base sm:text-lg">
+                <Upload className="h-4 w-4 mr-2" />
                 Upload Photos
               </CardTitle>
             </CardHeader>
-            <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
+            <CardContent className="px-3 pb-3 pt-0 sm:px-4 sm:pb-4">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-3">
                 <TabsList className="grid w-full grid-cols-2 bg-white/5 border border-white/20">
                   <TabsTrigger 
                     value="single" 
@@ -667,19 +667,19 @@ export default function GuestUpload() {
                   </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="single" className="mt-4">
+                <TabsContent value="single" className="mt-3">
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                   {/* File Upload Section */}
-                  <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-4 sm:p-5">
+                  <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-3 sm:p-4">
                     {!selectedFile ? (
                       <div className="text-center">
-                        <Upload className="h-9 w-9 sm:h-10 sm:w-10 text-blue-200 mx-auto mb-3" />
-                        <div className="mb-4">
+                        <Upload className="h-8 w-8 text-blue-200 mx-auto mb-2" />
+                        <div className="mb-3">
                           <label htmlFor="file-upload" className="cursor-pointer">
-                            <span className="text-base sm:text-lg font-medium text-white">Choose photo</span>
+                            <span className="text-sm sm:text-base font-medium text-white">Choose photo</span>
                             <br />
-                            <span className="text-sm text-blue-100">
+                            <span className="text-xs sm:text-sm text-blue-100">
                               Click to select a file (Max 20MB)
                             </span>
                           </label>
@@ -692,18 +692,18 @@ export default function GuestUpload() {
                             data-testid="input-guest-file"
                           />
                         </div>
-                        <p className="text-xs text-blue-100">
+                        <p className="text-[11px] text-blue-100">
                           Supported formats: JPG, PNG, MP4, MOV, etc.
                         </p>
                       </div>
                     ) : (
-                      <div className="space-y-4">
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-3">
                             <FileImage className="h-8 w-8 text-blue-600" />
                             <div>
                               <p className="font-medium text-white">{selectedFile.name}</p>
-                              <p className="text-sm text-blue-100">
+                              <p className="text-xs sm:text-sm text-blue-100">
                                 {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
                               </p>
                             </div>
@@ -817,8 +817,8 @@ export default function GuestUpload() {
               </Form>
                 </TabsContent>
 
-                <TabsContent value="multiple" className="mt-4">
-                  <div className="space-y-4">
+                <TabsContent value="multiple" className="mt-3">
+                  <div className="space-y-3">
                     {/* Your Name Field for Multiple Upload */}
                     <div>
                       <label className="text-white font-medium">Your Full Name <span className="text-red-500">*</span></label>
@@ -826,20 +826,20 @@ export default function GuestUpload() {
                         placeholder="" 
                         value={uploaderName}
                         onChange={(e) => setUploaderName(e.target.value)}
-                        className="mt-2 bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0"
+                        className="mt-1.5 h-9 bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0"
                         data-testid="input-multiple-uploader-name"
                       />
                     </div>
 
                     {/* File Selection Area */}
-                    <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-4 sm:p-5">
+                    <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-3 sm:p-4">
                       <div className="text-center">
-                        <Upload className="h-9 w-9 sm:h-10 sm:w-10 text-blue-200 mx-auto mb-3" />
-                        <div className="mb-4">
+                        <Upload className="h-8 w-8 text-blue-200 mx-auto mb-2" />
+                        <div className="mb-3">
                           <label htmlFor="multiple-file-upload" className="cursor-pointer">
-                            <span className="text-base sm:text-lg font-medium text-white">Add photos</span>
+                            <span className="text-sm sm:text-base font-medium text-white">Add photos</span>
                             <br />
-                            <span className="text-sm text-blue-100">
+                            <span className="text-xs sm:text-sm text-blue-100">
                               Click to select multiple files (Total max 10MB)
                             </span>
                           </label>
@@ -853,7 +853,7 @@ export default function GuestUpload() {
                             data-testid="input-multiple-files"
                           />
                         </div>
-                        <p className="text-xs text-blue-100">
+                        <p className="text-[11px] text-blue-100">
                           Total size: {formatSize(getTotalSize())} MB / 10 MB
                         </p>
                       </div>
@@ -861,11 +861,11 @@ export default function GuestUpload() {
 
                     {/* Selected Files List */}
                     {multipleFiles.length > 0 && (
-                      <div className="space-y-4">
+                      <div className="space-y-3">
                         <h3 className="text-white font-medium">Selected Files ({multipleFiles.length})</h3>
                         {multipleFiles.map((fileItem) => (
                           <Card key={fileItem.id} className="bg-white/5 border-white/10">
-                            <CardContent className="p-4">
+                            <CardContent className="p-3">
                               <div className="flex items-start space-x-4">
                                 <div className="flex-shrink-0">
                                   <div className="relative">
@@ -882,7 +882,7 @@ export default function GuestUpload() {
                                   <div className="flex items-center justify-between">
                                     <div>
                                       <p className="font-medium text-white">{fileItem.file.name}</p>
-                                      <p className="text-sm text-blue-100">
+                                      <p className="text-xs sm:text-sm text-blue-100">
                                         {formatSize(fileItem.file.size)} MB
                                       </p>
                                     </div>
