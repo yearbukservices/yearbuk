@@ -86,6 +86,13 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       ? school.educationLevels
       : ["secondary"];
 
+  const currentYear = new Date().getFullYear();
+  const foundingYear = Number(school?.yearFounded) || currentYear;
+  const publicationYears = Array.from(
+    { length: Math.max(1, currentYear - Math.min(foundingYear, currentYear) + 1) },
+    (_, index) => Math.min(foundingYear, currentYear) + index,
+  );
+
   useEffect(() => {
     if (!enabledEducationLevels.includes(educationLevel)) {
       setEducationLevel(enabledEducationLevels[0] || "secondary");
@@ -422,7 +429,18 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label htmlFor="book-year" className="text-sm font-medium text-white">Publication year</label>
-                  <Input id="book-year" type="number" min="1800" max="2200" value={publicationYear} onChange={(event) => setPublicationYear(event.target.value)} placeholder="2027" required className="border-white/20 bg-white/10 text-white" />
+                  <select
+                    id="book-year"
+                    value={publicationYear}
+                    onChange={(event) => setPublicationYear(event.target.value)}
+                    required
+                    className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                  >
+                    <option value="" disabled>Select publication year</option>
+                    {publicationYears.map((year) => (
+                      <option key={year} value={String(year)}>{year}</option>
+                    ))}
+                  </select>
                 </div>
                 {enabledEducationLevels.length > 1 && <div className="space-y-2">
                   <label htmlFor="book-level" className="text-sm font-medium text-white">Education level</label>
