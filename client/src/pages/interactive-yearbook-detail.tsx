@@ -194,6 +194,30 @@ export default function InteractiveYearbookDetailPage() {
     if (!selectedElement) return;
     updateContent({ elements: elements.map((element) => element.id === selectedElement.id ? { ...element, ...patch } : element) });
   };
+  const reorderElement = (direction: -1 | 1) => {
+    if (!selectedElement) return;
+    const index = elements.findIndex((element) => element.id === selectedElement.id), target = index + direction;
+    if (target < 0 || target >= elements.length) return;
+    const next = [...elements]; [next[index], next[target]] = [next[target], next[index]];
+    updateContent({ elements: next });
+  };
+  const resizeElement = (element: CanvasElement, event: any) => {
+    event.preventDefault(); event.stopPropagation();
+    setSelectedElementId(element.id);
+    const node = event.currentTarget.parentElement, parent = node?.parentElement;
+    if (!parent) return;
+    const rect = parent.getBoundingClientRect(), startX = event.clientX, startY = event.clientY;
+    const startWidth = element.width, startHeight = element.height;
+    const onMove = (moveEvent: PointerEvent) => {
+      const width = Math.max(5, Math.min(100 - element.x, startWidth + ((moveEvent.clientX - startX) / rect.width) * 100));
+      const height = Math.max(5, Math.min(100 - element.y, startHeight + ((moveEvent.clientY - startY) / rect.height) * 100));
+      queryClient.setQueryData(["/api/interactive-yearbooks", yearbookId, "pages"], (old: any) => ({
+        pages: (old?.pages || []).map((page: SlidePage) => page.id === selectedPage.id ? { ...page, content: { ...page.content, elements: (page.content.elements || []).map((item: CanvasElement) => item.id === element.id ? { ...item, width, height } : item) } } : page),
+      }));
+    };
+    const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
+    window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp, { once: true });
+  };
   const removeElement = () => {
     if (!selectedElement) return;
     updateContent({ elements: elements.filter((element) => element.id !== selectedElement.id) });
@@ -280,6 +304,7 @@ export default function InteractiveYearbookDetailPage() {
                   {element.type === "text" && <div className="h-full w-full whitespace-pre-wrap break-words p-2 font-semibold" style={{ color: element.color || "#172554", fontSize: element.fontSize || 22 }}>{element.text}</div>}
                   {element.type === "image" && (element.imageUrl ? <img src={element.imageUrl} alt="Page element" className="h-full w-full object-cover" draggable={false} /> : <div className="flex h-full items-center justify-center bg-slate-200 text-xs text-slate-600"><Image className="mr-2 h-4 w-4" />Add image URL</div>)}
                   {element.type === "shape" && <div className="h-full w-full border border-black/10" />}
+                  {!previewMode && selectedElementId === element.id && <button type="button" aria-label="Resize element" onPointerDown={(event) => resizeElement(element, event)} className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize rounded-tl bg-blue-600 ring-2 ring-white" />}
                 </div>)}
               </div>
             </div>
@@ -289,7 +314,7 @@ export default function InteractiveYearbookDetailPage() {
 
         <aside className="space-y-4">
           {selectedElement && !previewMode && <div className="rounded-xl border border-blue-400/40 bg-blue-500/[0.08] p-4">
-            <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Selected element</h2><Button size="sm" variant="destructive" onClick={removeElement}><Trash2 className="mr-1 h-3 w-3" />Delete</Button></div>
+            <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Selected element</h2><div className="flex gap-1"><Button size="sm" variant="outline" disabled={elements.findIndex((item) => item.id === selectedElement.id) === elements.length - 1} onClick={() => reorderElement(1)}>Back</Button><Button size="sm" variant="outline" disabled={elements.findIndex((item) => item.id === selectedElement.id) === 0} onClick={() => reorderElement(-1)}>Front</Button><Button size="sm" variant="destructive" onClick={removeElement}><Trash2 className="mr-1 h-3 w-3" />Delete</Button></div></div>
             <div className="grid grid-cols-2 gap-2">
               <label className="text-xs text-slate-300">Width (%)<input type="number" min="5" max="100" value={Math.round(selectedElement.width)} onChange={(e) => updateElement({ width: Math.max(5, Math.min(100, Number(e.target.value))) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white" /></label>
               <label className="text-xs text-slate-300">Height (%)<input type="number" min="5" max="100" value={Math.round(selectedElement.height)} onChange={(e) => updateElement({ height: Math.max(5, Math.min(100, Number(e.target.value))) })} className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-2 py-2 text-white" /></label>
@@ -302,7 +327,8 @@ export default function InteractiveYearbookDetailPage() {
             </>}
             {selectedElement.type === "image" && <label className="mt-3 block text-xs text-slate-300">Image URL<input value={selectedElement.imageUrl || ""} onChange={(e) => updateElement({ imageUrl: e.target.value })} placeholder="Paste an image URL" className="mt-1 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white" /></label>}
             {selectedElement.type === "shape" && <label className="mt-3 block text-xs text-slate-300">Fill colour<input type="color" value={selectedElement.fill || "#2563eb"} onChange={(e) => updateElement({ fill: e.target.value })} className="mt-1 h-9 w-full rounded-lg bg-slate-900" /></label>}
-            <p className="mt-3 text-xs text-slate-400">Drag the element on the page to reposition it. Fine-tune its size and position here.</p>
+            <p className="mt-3 text-xs text-slate-400">Drag to reposition; use the blue corner handle to resize. Use Front and Back to change stacking order.</p>
+            <div className="mt-4 border-t border-white/10 pt-3"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Page layers</p><div className="space-y-1">{elements.map((element, index) => <button key={element.id} onClick={() => setSelectedElementId(element.id)} className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs ${selectedElement.id === element.id ? "bg-blue-500/20 text-blue-100" : "bg-white/[0.04] text-slate-300"}`}><span>{index + 1}. {element.type === "text" ? (element.text || "Text").slice(0, 24) : element.type === "image" ? "Image" : "Shape"}</span><span>{element.type}</span></button>)}</div></div>
           </div>}
           <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
             <div className="mb-3 flex items-center gap-2"><Pencil className="h-4 w-4 text-blue-300" /><h2 className="font-semibold">Page content</h2></div>
