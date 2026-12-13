@@ -138,6 +138,18 @@ const statements = [
     "reviewed_at" timestamp,
     "created_at" timestamp DEFAULT now()
   )`,
+  `CREATE TABLE IF NOT EXISTS "interactive_yearbook_pages" (
+    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+    "interactive_yearbook_id" varchar NOT NULL REFERENCES "interactive_yearbooks"("id"),
+    "template_key" text NOT NULL,
+    "title" text NOT NULL,
+    "page_order" integer NOT NULL DEFAULT 0,
+    "content" jsonb NOT NULL DEFAULT '{}'::jsonb,
+    "created_at" timestamp DEFAULT now(),
+    "updated_at" timestamp DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS "interactive_yearbook_pages_yearbook_order_idx"
+    ON "interactive_yearbook_pages" ("interactive_yearbook_id", "page_order")`,
   `CREATE TABLE IF NOT EXISTS "organization_books" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
     "school_id" varchar NOT NULL REFERENCES "schools"("id"),
