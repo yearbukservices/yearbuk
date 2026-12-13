@@ -515,7 +515,7 @@ export default function Cart() {
                 onClick={() => {
                   setShowHamburgerMenu(false);
                   if (user?.userType === "school") {
-                    setLocation("/school-settings");
+                    setLocation("/orgsettings");
                   } else {
                     setLocation("/viewer-settings");
                   }
