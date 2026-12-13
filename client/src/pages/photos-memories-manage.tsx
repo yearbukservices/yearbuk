@@ -1044,11 +1044,11 @@ export default function PhotosMemoriesManage() {
           {/* Constant Memory Upload Link */}
           <Card className="bg-blue-500/[0.16] backdrop-blur-2xl border border-blue-300/25 shadow-[0_20px_70px_-28px_rgba(37,99,235,0.65)] rounded-2xl">
             <CardContent className="p-3 sm:p-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
-                <div className="flex items-center space-x-3">
-                  <Upload className="h-5 w-5 text-blue-300 flex-shrink-0" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0">
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  <Upload className="h-4 w-4 sm:h-5 sm:w-5 text-blue-300 flex-shrink-0" />
                   <div className="min-w-0">
-                    <h3 className="text-white font-semibold truncate">Memory Upload Portal</h3>
+                    <h3 className="text-sm sm:text-base text-white font-semibold truncate">Memory Upload Portal</h3>
                     <p className="text-blue-100 text-xs sm:text-sm truncate">Share this link for external memory uploads</p>
                   </div>
                 </div>
@@ -1063,19 +1063,19 @@ export default function PhotosMemoriesManage() {
                       });
                     });
                   }}
-                  className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto flex-shrink-0"
+                  className="h-8 sm:h-9 px-3 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto flex-shrink-0"
                   data-testid="button-copy-memory-upload-link"
                 >
-                  <Copy className="h-4 w-4 mr-2" />
+                  <Copy className="h-3.5 w-3.5 mr-1.5" />
                   Copy Link
                 </Button>
               </div>
-              <div className="mt-3 p-2 bg-white/10 rounded-lg">
-                <code className="text-xs text-blue-200 break-all">
+              <div className="mt-2 p-1.5 sm:p-2 bg-white/10 rounded-lg">
+                <code className="text-[11px] sm:text-xs text-blue-200 break-all">
                   {window.location.origin}/guest-upload
                 </code>
               </div>
-              <p className="text-xs text-blue-200 mt-2">
+              <p className="text-xs text-blue-200 mt-1">
               
               </p>
             </CardContent>
