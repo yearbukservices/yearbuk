@@ -163,9 +163,9 @@ export default function InteractiveYearbookDetailPage() {
     onError: (error: any) => toast({ title: "Review failed", description: error?.message || "Please try again.", variant: "destructive" }),
   });
 
-  if (isLoading) return <div className="mx-auto max-w-5xl px-4 py-12 text-center text-white">Loading interactive yearbook…</div>;
+  if (isLoading) return <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#06152f] via-[#0a1e3d] to-[#07142b] px-4 py-12 text-center text-white" style={{ colorScheme: "dark" }}><div className="rounded-2xl border border-white/10 bg-white/[0.06] px-6 py-5 shadow-2xl backdrop-blur-xl">Loading interactive yearbook…</div></main>;
   if (isError || !data) return (
-    <div className="mx-auto max-w-3xl px-4 py-12 text-center text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-[#06152f] via-[#0a1e3d] to-[#07142b] px-4 py-12 text-center text-white" style={{ colorScheme: "dark" }}>
       <h1 className="text-xl font-semibold">Yearbook unavailable</h1>
       <p className="mt-2 text-sm text-blue-100">This yearbook may be private, unpublished, or unavailable to your account.</p>
       <Button className="mt-5" onClick={() => setLocation("/interactive-yearbooks")}><ArrowLeft className="mr-2 h-4 w-4" />Back to communities</Button>
@@ -195,7 +195,7 @@ export default function InteractiveYearbookDetailPage() {
   })();
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <main className="relative isolate min-h-screen w-full overflow-hidden bg-gradient-to-br from-[#06152f] via-[#0a1e3d] to-[#07142b] px-0 py-6 text-white sm:py-8" style={{ colorScheme: "dark" }}><div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"><div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" /><div className="absolute -bottom-48 -right-40 h-[32rem] w-[32rem] rounded-full bg-cyan-400/[0.07] blur-3xl" /></div><div className="mx-auto w-full max-w-6xl space-y-6 px-4 sm:px-6">
       <Button variant="ghost" className="text-blue-100 hover:bg-white/10 hover:text-white" onClick={() => setLocation("/interactive-yearbooks")}>
         <ArrowLeft className="mr-2 h-4 w-4" />Back to communities
       </Button>
@@ -403,5 +403,6 @@ export default function InteractiveYearbookDetailPage() {
         )}
       </section>
     </div>
+    </main>
   );
 }
