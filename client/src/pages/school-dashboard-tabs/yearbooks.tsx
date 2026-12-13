@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, BookMarked, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Sparkles, Newspaper, Trash2, AlertTriangle } from "lucide-react";
+import { BookOpen, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Newspaper, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import type { User, School } from "@shared/schema";
 
-type BookType = "yearbook" | "yearbuk" | "other";
+type BookType = "yearbook" | "other";
 type BookRecord = {
   id: string;
   bookType: BookType;
@@ -19,12 +19,10 @@ type BookRecord = {
   publicationYear?: number | null;
   educationLevel?: string | null;
   yearbookId?: string | null;
-  interactiveYearbookId?: string | null;
   fileUrl?: string | null;
   fileName?: string | null;
   status: string;
   yearbook?: { id: string; year: number; isPublished?: boolean; pageCount?: number } | null;
-  yearbuk?: { id: string; status: string } | null;
 };
 
 const OTHER_CATEGORIES = [
@@ -165,8 +163,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       toast({ title: "Book created", description: "Your new book slot is ready." });
       if (payload.bookType === "yearbook" && payload.yearbookId) {
         setLocation(`/yearbook-manage/${publicationYear}?school=${resolvedSchoolId}&yearbook=${payload.yearbookId}`);
-      } else if (payload.bookType === "yearbuk" && payload.interactiveYearbookId) {
-        setLocation(`/interactive-yearbooks/${payload.interactiveYearbookId}`);
       }
     } catch (error: any) {
       toast({ title: "Could not create book", description: error.message, variant: "destructive" });
@@ -229,20 +225,18 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const openBook = (book: BookRecord) => {
     if (book.bookType === "yearbook" && book.yearbookId) {
       setLocation(`/yearbook-manage/${book.publicationYear || book.yearbook?.year}?school=${resolvedSchoolId}&yearbook=${book.yearbookId}`);
-    } else if (book.bookType === "yearbuk" && book.interactiveYearbookId) {
-      setLocation(`/interactive-yearbooks/${book.interactiveYearbookId}`);
     }
   };
 
   const bookTypeLabel = (type: BookType) =>
-    type === "yearbook" ? "Yearbook" : type === "yearbuk" ? "Yearbuk · Interactive digital yearbook" : "Other publication";
+    type === "yearbook" ? "Yearbook" : "Other publication";
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-white">Books</h2>
-          <p className="mt-1 text-sm text-blue-200">Create and manage your organization's yearbooks, Yearbuks and other publications.</p>
+          <p className="mt-1 text-sm text-blue-200">Create and manage your organization's yearbooks and other publications.</p>
         </div>
         <Button onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-create-book">
           <Plus className="mr-2 h-4 w-4" /> Create Book
@@ -272,7 +266,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
             <BookOpen className="mb-4 h-10 w-10 text-blue-200" />
             <h3 className="text-lg font-semibold text-white">{books.length ? "No matching books" : "Your Books collection starts here"}</h3>
             <p className="mt-2 max-w-md text-sm text-blue-200">
-              {books.length ? "Try a different search." : "Create a Yearbook, an interactive Yearbuk, or another publication such as a magazine or newsletter."}
+              {books.length ? "Try a different search." : "Create a Yearbook or another publication such as a magazine or newsletter."}
             </p>
             {!books.length && <Button onClick={() => setShowCreate(true)} className="mt-5 bg-blue-600 hover:bg-blue-700"><Plus className="mr-2 h-4 w-4" /> Create your first book</Button>}
           </CardContent>
@@ -284,7 +278,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               <CardContent className="space-y-4 p-4">
                 <div className="flex items-start gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
-                    {book.bookType === "yearbook" ? <BookOpen className="h-5 w-5 text-blue-200" /> : book.bookType === "yearbuk" ? <Sparkles className="h-5 w-5 text-purple-200" /> : <Newspaper className="h-5 w-5 text-amber-200" />}
+                    {book.bookType === "yearbook" ? <BookOpen className="h-5 w-5 text-blue-200" /> : <Newspaper className="h-5 w-5 text-amber-200" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="break-words font-semibold">{book.title}</h3>
@@ -304,7 +298,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                   {book.bookType !== "other" ? (
                     <>
                       <Button size="sm" onClick={() => openBook(book)} className="bg-blue-600/80 hover:bg-blue-600">
-                        {book.bookType === "yearbook" ? "Manage Yearbook" : "Open Yearbuk"}
+                        Manage Yearbook
                       </Button>
                       {book.bookType === "yearbook" && (
                         <Button
@@ -390,10 +384,9 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               <button type="button" onClick={resetForm} disabled={saving} className="rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close"><span aria-hidden="true">×</span></button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               {([
                 { value: "yearbook", label: "Yearbook", note: "Traditional page-based", icon: BookOpen },
-                { value: "yearbuk", label: "Yearbuk", note: "Interactive digital", icon: BookMarked },
                 { value: "other", label: "Others", note: "Magazines and more", icon: Newspaper },
               ] as const).map((item) => {
                 const Icon = item.icon;
@@ -417,7 +410,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
 
             <div className="space-y-2">
               <label htmlFor="book-title" className="text-sm font-medium text-white">Book title</label>
-              <Input id="book-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={bookType === "yearbook" ? "e.g. Class of 2027 Yearbook" : bookType === "yearbuk" ? "e.g. Class of 2027 Interactive Yearbuk" : "e.g. The School Magazine — Volume 1"} maxLength={180} required className="border-white/20 bg-white/10 text-white placeholder:text-white/45" />
+              <Input id="book-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={bookType === "yearbook" ? "e.g. Class of 2027 Yearbook" : "e.g. The School Magazine — Volume 1"} maxLength={180} required className="border-white/20 bg-white/10 text-white placeholder:text-white/45" />
             </div>
 
             <div className="space-y-2">
@@ -448,15 +441,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                     {enabledEducationLevels.map((level) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}
                   </select>
                 </div>}
-              </div>
-            )}
-
-            {bookType === "yearbuk" && enabledEducationLevels.length > 1 && (
-              <div className="space-y-2">
-                <label htmlFor="yearbuk-level" className="text-sm font-medium text-white">Education level</label>
-                <select id="yearbuk-level" value={educationLevel} onChange={(event) => setEducationLevel(event.target.value as "primary" | "secondary")} className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white">
-                  {enabledEducationLevels.map((level) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}
-                </select>
               </div>
             )}
 
