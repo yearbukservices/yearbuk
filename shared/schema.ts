@@ -260,7 +260,7 @@ export const interactiveYearbookPages = pgTable("interactive_yearbook_pages", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
-  yearbookOrderIdx: uniqueIndex("interactive_yearbook_pages_yearbook_order_unique")
+  yearbookOrderIdx: uniqueIndex("interactive_yearbook_pages_yearbook_order_idx")
     .on(table.interactiveYearbookId, table.pageOrder),
 }));
 
