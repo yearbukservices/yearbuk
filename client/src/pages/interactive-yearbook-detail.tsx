@@ -177,12 +177,20 @@ export default function InteractiveYearbookDetailPage() {
       return response.json();
     },
     onSuccess: (result) => {
+      autoSaveSnapshotRef.current = {
+        pageId: result.page.id,
+        snapshot: JSON.stringify({ title: result.page.title, content: result.page.content }),
+      };
+      setAutoSaveStatus("saved");
       queryClient.setQueryData(["/api/interactive-yearbooks", yearbookId, "pages"], (old: any) => ({
         pages: (old?.pages || []).map((page: SlidePage) => page.id === result.page.id ? result.page : page),
       }));
       toast({ title: "Page saved" });
     },
-    onError: (error: any) => toast({ title: "Could not save page", description: error.message, variant: "destructive" }),
+    onError: (error: any) => {
+      setAutoSaveStatus("error");
+      toast({ title: "Could not save page", description: error.message, variant: "destructive" });
+    },
   });
   const deletePage = useMutation({
     mutationFn: async (pageId: string) => {
