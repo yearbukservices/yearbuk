@@ -1,50 +1,81 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, BookMarked, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Sparkles, Newspaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Search, Grid3X3, List, Settings, ShoppingCart, Lock } from "lucide-react";
-import { YearbookConfigDialog } from "@/components/YearbookConfigDialog";
-import type { User, School } from "@shared/schema";
-import { CURRENT_YEAR, SCHOOL_YEAR_PRICE, BETA_VERSION } from "@shared/constants";
-import { useCurrency } from "@/contexts/CurrencyContext";
+import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import type { User, School } from "@shared/schema";
 
-export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId?: string }) {
+type BookType = "yearbook" | "yearbuk" | "other";
+type BookRecord = {
+  id: string;
+  bookType: BookType;
+  category?: string | null;
+  customCategory?: string | null;
+  title: string;
+  description?: string | null;
+  publicationYear?: number | null;
+  educationLevel?: string | null;
+  yearbookId?: string | null;
+  interactiveYearbookId?: string | null;
+  fileUrl?: string | null;
+  fileName?: string | null;
+  status: string;
+  yearbook?: { id: string; year: number; isPublished?: boolean; pageCount?: number } | null;
+  yearbuk?: { id: string; status: string } | null;
+};
+
+const OTHER_CATEGORIES = [
+  { value: "magazine", label: "Magazine" },
+  { value: "newsletter", label: "Newsletter" },
+  { value: "journal", label: "Journal" },
+  { value: "anniversary", label: "Anniversary book" },
+  { value: "event", label: "Event publication" },
+  { value: "special_edition", label: "Special edition" },
+  { value: "custom", label: "Custom category" },
+];
+
+const categoryLabel = (book: BookRecord) =>
+  book.category === "custom"
+    ? book.customCategory || "Custom publication"
+    : OTHER_CATEGORIES.find((category) => category.value === book.category)?.label || "Publication";
+
+export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: string }) {
   const [, setLocation] = useLocation();
-  const [user, setUser] = useState<User | null>(null);
-  const [yearSearchTerm, setYearSearchTerm] = useState("");
-  const [yearViewMode, setYearViewMode] = useState<'grid' | 'list'>('grid');
-  const [showPurchaseOverlay, setShowPurchaseOverlay] = useState(false);
-  const [selectedYearForPurchase, setSelectedYearForPurchase] = useState<string>("");
-  const [selectedEducationLevel, setSelectedEducationLevel] = useState<"primary" | "secondary">("secondary");
-  const { convertPrice, formatPrice } = useCurrency();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [user, setUser] = useState<User | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [bookType, setBookType] = useState<BookType>("yearbook");
+  const [category, setCategory] = useState("magazine");
+  const [customCategory, setCustomCategory] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [publicationYear, setPublicationYear] = useState("");
+  const [educationLevel, setEducationLevel] = useState<"primary" | "secondary">("secondary");
+  const [saving, setSaving] = useState(false);
+  const [uploadingBookId, setUploadingBookId] = useState<string | null>(null);
 
   useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      setUser(JSON.parse(userData));
+    try {
+      const stored = localStorage.getItem("user");
+      if (stored) setUser(JSON.parse(stored));
+    } catch {
+      setUser(null);
     }
   }, []);
 
-  const currentYear = CURRENT_YEAR;
-
-  const { data: priceConfig } = useQuery<{ schoolYearPrice: number; viewerYearPrice: number; badgeSlotPrice: number }>({
-    queryKey: ["/api/config/prices"],
-  });
-
+  const resolvedSchoolId = activeSchoolId || user?.schoolId || user?.id;
   const { data: school } = useQuery<School>({
-    queryKey: ["/api/schools", activeSchoolId || user?.schoolId || user?.id],
-    enabled: !!(activeSchoolId || user?.schoolId || user?.id),
+    queryKey: ["/api/schools", resolvedSchoolId],
+    enabled: !!resolvedSchoolId,
     queryFn: async () => {
-      const lookupId = activeSchoolId || user?.schoolId || user?.id;
-      if (!lookupId) throw new Error("No organization");
-      const res = await fetch(`/api/schools/${lookupId}`);
-      if (!res.ok) throw new Error("Failed to fetch school");
-      return res.json();
+      const response = await fetch(`/api/schools/${resolvedSchoolId}`);
+      if (!response.ok) throw new Error("Could not load organization");
+      return response.json();
     },
   });
 
@@ -54,341 +85,289 @@ export default function SchoolYearbooks({ schoolId: activeSchoolId }: { schoolId
       : ["secondary"];
 
   useEffect(() => {
-    if (!enabledEducationLevels.includes(selectedEducationLevel)) {
-      setSelectedEducationLevel(enabledEducationLevels[0] || "secondary");
+    if (!enabledEducationLevels.includes(educationLevel)) {
+      setEducationLevel(enabledEducationLevels[0] || "secondary");
     }
-  }, [school?.id, school?.educationLevels?.join(","), selectedEducationLevel]);
+  }, [school?.id, school?.educationLevels?.join(","), educationLevel]);
 
-  const { data: purchasedYears = [], isLoading: isPurchaseDataLoading } = useQuery({
-    queryKey: ["/api/year-purchases", school?.id],
-    enabled: !!school,
-    staleTime: 0,
-    refetchOnMount: "always",
+  const { data: books = [], isLoading, isError } = useQuery<BookRecord[]>({
+    queryKey: ["/api/schools", resolvedSchoolId, "books"],
+    enabled: !!resolvedSchoolId && !!user?.id,
     queryFn: async () => {
-      if (!user?.id) return [];
-      const res = await fetch(`/api/year-purchases/school/${school?.id}`);
-      if (!res.ok) return [];
-      return res.json();
+      const response = await fetch(`/api/schools/${resolvedSchoolId}/books`, {
+        headers: { Authorization: `Bearer ${user?.id}` },
+      });
+      if (!response.ok) throw new Error("Could not load Books");
+      return response.json();
     },
   });
 
-  const { data: schoolYearbooks = [] } = useQuery({
-    queryKey: ["/api/yearbooks-all", school?.id],
-    enabled: !!school,
-    staleTime: 0,
-    refetchOnMount: "always",
-    queryFn: async () => {
-      if (!school?.id) return [];
-      const res = await fetch(`/api/yearbooks/${school.id}/all`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
+  const filteredBooks = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return books;
+    return books.filter((book) =>
+      [book.title, book.description, book.category, book.customCategory, book.publicationYear?.toString()]
+        .some((value) => String(value || "").toLowerCase().includes(term)),
+    );
+  }, [books, searchTerm]);
 
-  const mockYears = !school || isPurchaseDataLoading ? [] : (() => {
-    const schoolFoundingYear = school?.yearFounded;
-    const startYear = (schoolFoundingYear && schoolFoundingYear < 1980) ? 1980 : (schoolFoundingYear || 1980);
-    const endYear = currentYear;
-    
-    return Array.from({ length: endYear - startYear + 1 }, (_, i) => {
-      const year = endYear - i;
-      
-      if (year < startYear || year > endYear) return null;
-    
-      // An existing yearbook record is enough to manage that year, even if its purchase row is missing.
-      const yearPurchase = purchasedYears.find((p: any) =>
-        Number(p.year) === Number(year) && (p.educationLevel || "secondary") === selectedEducationLevel
-      );
-      
-      const yearbook = schoolYearbooks.find((yb: any) =>
-        Number(yb.year) === Number(year) && (yb.educationLevel || "secondary") === selectedEducationLevel
-      );
-      const hasYearbookRecord = !!yearbook;
-      const purchased = !!yearPurchase?.purchased || hasYearbookRecord;
-      const isFree = yearbook?.isFree || false;
-      const priceExplicitlySet = yearbook?.price != null;
-      const yearbookPrice = yearbook?.price ?? (priceConfig?.schoolYearPrice ?? SCHOOL_YEAR_PRICE);
-      
-      const status = purchased
-        ? (yearbook?.isPublished ? "Published" : "Not Published")
-        : "Available";
-      
-      return { 
-        year: year.toString(), 
-        purchased, 
-        status, 
-        price: yearbookPrice,
-        priceExplicitlySet,
-        isFree,
-        hasYearbookRecord,
-        yearbookId: yearbook?.id,
-        pageCount: yearbook?.pageCount ?? 0
-      };
-    }).filter(Boolean);
-  })();
-
-  const filteredYears = mockYears.filter((year: any) => 
-    year && year.year.includes(yearSearchTerm)
-  );
-
-  const handleBuyYear = (year: string) => {
-    setSelectedYearForPurchase(year);
-    setShowPurchaseOverlay(true);
+  const resetForm = () => {
+    setBookType("yearbook");
+    setCategory("magazine");
+    setCustomCategory("");
+    setTitle("");
+    setDescription("");
+    setPublicationYear("");
+    setShowCreate(false);
   };
 
-  const handleManageYear = (year: string, yearbookId?: string) => {
-    const query = new URLSearchParams({ school: school?.id || "" });
-    if (yearbookId) query.set("yearbook", yearbookId);
-    setLocation(`/yearbook-manage/${year}?${query.toString()}`);
+  const createBook = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!resolvedSchoolId || !user?.id) return;
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/schools/${resolvedSchoolId}/books`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${user.id}`,
+        },
+        body: JSON.stringify({
+          bookType,
+          category: bookType === "other" ? category : null,
+          customCategory: bookType === "other" && category === "custom" ? customCategory : null,
+          title,
+          description,
+          publicationYear: publicationYear || null,
+          educationLevel,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Could not create book");
+      await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books"] });
+      resetForm();
+      toast({ title: "Book created", description: "Your new book slot is ready." });
+      if (payload.bookType === "yearbook" && payload.yearbookId) {
+        setLocation(`/yearbook-manage/${publicationYear}?school=${resolvedSchoolId}&yearbook=${payload.yearbookId}`);
+      } else if (payload.bookType === "yearbuk" && payload.interactiveYearbookId) {
+        setLocation(`/interactive-yearbooks/${payload.interactiveYearbookId}`);
+      }
+    } catch (error: any) {
+      toast({ title: "Could not create book", description: error.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const uploadPublication = async (bookId: string, file?: File) => {
+    if (!file || !resolvedSchoolId || !user?.id) return;
+    setUploadingBookId(bookId);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await fetch(`/api/schools/${resolvedSchoolId}/books/${bookId}/upload`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${user.id}` },
+        body: formData,
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Upload failed");
+      await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books"] });
+      toast({ title: "Publication uploaded", description: "The file is now attached to this book." });
+    } catch (error: any) {
+      toast({ title: "Upload failed", description: error.message, variant: "destructive" });
+    } finally {
+      setUploadingBookId(null);
+    }
+  };
+
+  const openBook = (book: BookRecord) => {
+    if (book.bookType === "yearbook" && book.yearbookId) {
+      setLocation(`/yearbook-manage/${book.publicationYear || book.yearbook?.year}?school=${resolvedSchoolId}&yearbook=${book.yearbookId}`);
+    } else if (book.bookType === "yearbuk" && book.interactiveYearbookId) {
+      setLocation(`/interactive-yearbooks/${book.interactiveYearbookId}`);
+    }
+  };
+
+  const bookTypeLabel = (type: BookType) =>
+    type === "yearbook" ? "Yearbook" : type === "yearbuk" ? "Yearbuk · Interactive digital yearbook" : "Other publication";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <h2 className="text-xl sm:text-2xl font-bold text-white">Year Management</h2>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-white">Books</h2>
+          <p className="mt-1 text-sm text-blue-200">Create and manage your organization's yearbooks, Yearbuks and other publications.</p>
+        </div>
+        <Button onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700 text-white" data-testid="button-create-book">
+          <Plus className="mr-2 h-4 w-4" /> Create Book
+        </Button>
       </div>
 
-      {enabledEducationLevels.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Education level">
-          {enabledEducationLevels.map((level) => (
-            <Button
-              key={level}
-              type="button"
-              size="sm"
-              variant={selectedEducationLevel === level ? "default" : "outline"}
-              onClick={() => setSelectedEducationLevel(level)}
-              aria-pressed={selectedEducationLevel === level}
-              data-testid={`button-education-level-${level}`}
-            >
-              {level === "primary" ? "Primary" : "Secondary"}
-            </Button>
+      <div className="relative max-w-lg">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
+        <Input
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          placeholder="Search books by title, category or year"
+          className="border-white/20 bg-white/10 pl-10 text-white placeholder:text-white/50"
+          data-testid="input-search-books"
+        />
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-16 text-white/80">
+          <Loader2 className="mr-3 h-5 w-5 animate-spin" /> Loading Books...
+        </div>
+      ) : isError ? (
+        <Card className="border-white/20 bg-white/10"><CardContent className="p-6 text-center text-white">Could not load Books. Please refresh and try again.</CardContent></Card>
+      ) : filteredBooks.length === 0 ? (
+        <Card className="border-dashed border-white/25 bg-white/5">
+          <CardContent className="flex flex-col items-center px-6 py-14 text-center">
+            <BookOpen className="mb-4 h-10 w-10 text-blue-200" />
+            <h3 className="text-lg font-semibold text-white">{books.length ? "No matching books" : "Your Books collection starts here"}</h3>
+            <p className="mt-2 max-w-md text-sm text-blue-200">
+              {books.length ? "Try a different search." : "Create a Yearbook, an interactive Yearbuk, or another publication such as a magazine or newsletter."}
+            </p>
+            {!books.length && <Button onClick={() => setShowCreate(true)} className="mt-5 bg-blue-600 hover:bg-blue-700"><Plus className="mr-2 h-4 w-4" /> Create your first book</Button>}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filteredBooks.map((book) => (
+            <Card key={book.id} className="overflow-hidden border-white/20 bg-white/10 text-white backdrop-blur-lg">
+              <CardContent className="space-y-4 p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
+                    {book.bookType === "yearbook" ? <BookOpen className="h-5 w-5 text-blue-200" /> : book.bookType === "yearbuk" ? <Sparkles className="h-5 w-5 text-purple-200" /> : <Newspaper className="h-5 w-5 text-amber-200" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-words font-semibold">{book.title}</h3>
+                    <p className="mt-1 text-xs text-blue-200">{book.bookType === "other" ? categoryLabel(book) : bookTypeLabel(book.bookType)}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium capitalize ${book.status === "published" ? "bg-green-100 text-green-800" : "bg-white/15 text-blue-100"}`}>
+                    {book.status === "ready" ? "File uploaded" : book.status}
+                  </span>
+                </div>
+                {book.description && <p className="line-clamp-2 text-sm text-white/70">{book.description}</p>}
+                <div className="flex flex-wrap gap-3 text-xs text-blue-200">
+                  {book.publicationYear && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {book.publicationYear}</span>}
+                  {book.educationLevel && book.bookType !== "other" && <span className="capitalize">{book.educationLevel}</span>}
+                  {book.fileName && <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {book.fileName}</span>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                  {book.bookType !== "other" ? (
+                    <Button size="sm" onClick={() => openBook(book)} className="bg-blue-600/80 hover:bg-blue-600">
+                      {book.bookType === "yearbook" ? "Manage Yearbook" : "Open Yearbuk"}
+                    </Button>
+                  ) : (
+                    <>
+                      <label className="inline-flex cursor-pointer items-center rounded-md bg-blue-600/80 px-3 py-2 text-xs font-medium hover:bg-blue-600">
+                        {uploadingBookId === book.id ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="mr-2 h-3.5 w-3.5" />}
+                        {book.fileUrl ? "Replace file" : "Upload publication"}
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+                          className="hidden"
+                          disabled={uploadingBookId === book.id}
+                          onChange={(event) => uploadPublication(book.id, event.target.files?.[0])}
+                        />
+                      </label>
+                      {book.fileUrl && <a href={book.fileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-blue-200 hover:text-white">View file <ExternalLink className="h-3 w-3" /></a>}
+                    </>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}
 
-      <div className="mb-6">
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/60 h-4 w-4" />
-          <Input
-            type="text"
-            placeholder="Search years"
-            value={yearSearchTerm}
-            onChange={(e) => setYearSearchTerm(e.target.value)}
-            className="pl-10 pr-4 py-2 w-full bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/60"
-            data-testid="input-search-years"
-          />
+      {showCreate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) resetForm(); }}>
+          <form onSubmit={createBook} className="my-8 w-full max-w-xl space-y-5 rounded-xl border border-white/20 bg-slate-900 p-5 shadow-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="create-book-title">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 id="create-book-title" className="text-xl font-semibold text-white">Create a Book</h3>
+                <p className="mt-1 text-sm text-blue-200">Each book is its own publication slot. You can create multiple books for the same year.</p>
+              </div>
+              <button type="button" onClick={resetForm} disabled={saving} className="rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close"><span aria-hidden="true">×</span></button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {([
+                { value: "yearbook", label: "Yearbook", note: "Traditional page-based", icon: BookOpen },
+                { value: "yearbuk", label: "Yearbuk", note: "Interactive digital", icon: BookMarked },
+                { value: "other", label: "Others", note: "Magazines and more", icon: Newspaper },
+              ] as const).map((item) => {
+                const Icon = item.icon;
+                return <button key={item.value} type="button" onClick={() => setBookType(item.value)} className={`rounded-lg border p-3 text-left transition-colors ${bookType === item.value ? "border-blue-400 bg-blue-500/20" : "border-white/15 bg-white/5 hover:bg-white/10"}`}>
+                  <Icon className="mb-2 h-5 w-5 text-blue-200" />
+                  <span className="block text-sm font-semibold text-white">{item.label}</span>
+                  <span className="mt-1 block text-[11px] text-white/60">{item.note}</span>
+                </button>;
+              })}
+            </div>
+
+            {bookType === "other" && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-white" htmlFor="book-category">Publication category</label>
+                <select id="book-category" value={category} onChange={(event) => setCategory(event.target.value)} className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white">
+                  {OTHER_CATEGORIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+                {category === "custom" && <Input value={customCategory} onChange={(event) => setCustomCategory(event.target.value)} placeholder="Enter your category" className="border-white/20 bg-white/10 text-white" required />}
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <label htmlFor="book-title" className="text-sm font-medium text-white">Book title</label>
+              <Input id="book-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={bookType === "yearbook" ? "e.g. Class of 2027 Yearbook" : bookType === "yearbuk" ? "e.g. Class of 2027 Interactive Yearbuk" : "e.g. The School Magazine — Volume 1"} maxLength={180} required className="border-white/20 bg-white/10 text-white placeholder:text-white/45" />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="book-description" className="text-sm font-medium text-white">Description <span className="font-normal text-white/50">(optional)</span></label>
+              <textarea id="book-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="What is this publication about?" className="w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/45" />
+            </div>
+
+            {bookType === "yearbook" && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <label htmlFor="book-year" className="text-sm font-medium text-white">Publication year</label>
+                  <Input id="book-year" type="number" min="1800" max="2200" value={publicationYear} onChange={(event) => setPublicationYear(event.target.value)} placeholder="2027" required className="border-white/20 bg-white/10 text-white" />
+                </div>
+                {enabledEducationLevels.length > 1 && <div className="space-y-2">
+                  <label htmlFor="book-level" className="text-sm font-medium text-white">Education level</label>
+                  <select id="book-level" value={educationLevel} onChange={(event) => setEducationLevel(event.target.value as "primary" | "secondary")} className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white">
+                    {enabledEducationLevels.map((level) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}
+                  </select>
+                </div>}
+              </div>
+            )}
+
+            {bookType === "yearbuk" && enabledEducationLevels.length > 1 && (
+              <div className="space-y-2">
+                <label htmlFor="yearbuk-level" className="text-sm font-medium text-white">Education level</label>
+                <select id="yearbuk-level" value={educationLevel} onChange={(event) => setEducationLevel(event.target.value as "primary" | "secondary")} className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white">
+                  {enabledEducationLevels.map((level) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}
+                </select>
+              </div>
+            )}
+
+            {bookType !== "yearbook" && (
+              <div className="space-y-2">
+                <label htmlFor="other-book-year" className="text-sm font-medium text-white">Publication year <span className="font-normal text-white/50">(optional)</span></label>
+                <Input id="other-book-year" type="number" min="1800" max="2200" value={publicationYear} onChange={(event) => setPublicationYear(event.target.value)} placeholder="2027" className="border-white/20 bg-white/10 text-white" />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
+              <Button type="button" variant="outline" onClick={resetForm} disabled={saving}>Cancel</Button>
+              <Button type="submit" disabled={saving || !title.trim() || (bookType === "other" && category === "custom" && !customCategory.trim())} className="bg-blue-600 hover:bg-blue-700">
+                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Create Book
+              </Button>
+            </div>
+          </form>
         </div>
-      </div>
-
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between text-white">
-            <span>Available Years</span>
-            <div className="flex min-w-0 flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4">
-              <span className="text-[9px] sm:text-xs text-blue-200">{filteredYears.length} years available</span>
-              <div className="flex items-center bg-white/10 backdrop-blur-lg border border-white/20 rounded-lg p-1">
-                <button
-                  onClick={() => setYearViewMode('grid')}
-                  className={`p-1.5 rounded ${yearViewMode === 'grid' ? 'bg-white/30 shadow-sm text-blue-300' : 'text-white/70 hover:text-white'}`}
-                  title="Grid View"
-                  data-testid="button-grid-view"
-                >
-                  <Grid3X3 className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => setYearViewMode('list')}
-                  className={`p-1.5 rounded ${yearViewMode === 'list' ? 'bg-white/30 shadow-sm text-blue-300' : 'text-white/70 hover:text-white'}`}
-                  title="List View"
-                  data-testid="button-list-view"
-                >
-                  <List className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isPurchaseDataLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="flex min-w-0 flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-                <Loader2 className="h-6 w-6 animate-spin text-white" />
-                <span className="text-white">Loading purchase status...</span>
-              </div>
-            </div>
-          ) : yearViewMode === 'grid' ? (
-            <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-1.5 sm:gap-3">
-              {filteredYears.map((year: any) => year && (
-                <div key={`year-${year.year}`} className="bg-white/5 backdrop-blur border border-white/20 rounded-lg p-1.5 sm:p-3 space-y-1.5 sm:space-y-2.5 min-w-0 overflow-hidden">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs sm:text-base font-semibold text-white">{year.year}</h3>
-                    <span className={`px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[11px] rounded-full whitespace-normal break-words max-w-full ${
-                      year.status === "Published"
-                         ? "bg-green-100 text-green-800"
-                         : year.status === "Not Published"
-                         ? "bg-amber-100 text-amber-800"
-                         : "bg-gray-100 text-gray-800"
-                    }`}>
-                      {year.status}
-                    </span>
-                  </div>
-
-                  {year.purchased && (
-                     <>
-                       <div className="text-[10px] sm:text-sm text-blue-200">
-                         Price: <span className="font-semibold">{year.priceExplicitlySet ? formatPrice(convertPrice(year.price)) : 'Not set'}</span>
-                         {year.isFree && <span className="ml-1 text-green-400">(free)</span>}
-                       </div>
-                       <div className="text-[10px] sm:text-sm text-blue-200">
-                         Number of pages: <span className="font-semibold">{year.pageCount}</span>
-                       </div>
-                     </>
-                   )}
-
-                  <div className="flex min-w-0 space-x-2">
-                    {isPurchaseDataLoading ? (
-                      <Button 
-                        className="w-full min-w-0 text-white border-gray-400 bg-gray-600/20"
-                        size="sm" 
-                        variant="outline" 
-                        disabled
-                        data-testid={`button-loading-year-${year.year}`}
-                      >
-                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                        Loading...
-                      </Button>
-                    ) : year.hasYearbookRecord ? (
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        onClick={() => handleManageYear(year.year, year.yearbookId)}
-                        className="h-6 sm:h-8 min-w-0 w-full px-1 sm:px-2 text-[9px] sm:text-xs flex-1 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white"
-                        data-testid={`button-manage-year-${year.year}`}
-                      >
-                        <Settings className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-0.5 sm:mr-1 text-white" />
-                        Manage
-                      </Button>
-                    ) : (
-                      <div className="w-full min-w-0 space-y-2">
-                        {!BETA_VERSION && !year.purchased && (
-                          <p className="text-xs text-blue-200">Upload, manage, and sell your yearbooks here</p>
-                        )}
-                        <Button size="sm" 
-                        variant="outline"
-                        onClick={() => handleBuyYear(year.year)}
-                        className={`h-7 sm:h-9 px-1 sm:px-3 text-[10px] sm:text-sm flex-1 text-white transition-colors hover:text-white ${BETA_VERSION ? 'border-purple-400 bg-purple-600/20 hover:bg-purple-600/30' : 'border-green-400 bg-green-600/20 hover:bg-green-600/30'}`}
-                        data-testid={`button-buy-year-${year.year}`}
-                      >
-                        {BETA_VERSION ? (
-                          <><Lock className="h-3 w-3 sm:h-4 sm:w-4 mr-0.5 sm:mr-1" />Unlock</>
-                        ) : (
-                          <><ShoppingCart className="h-4 w-4 mr-1" />Buy {formatPrice(convertPrice(year.price))}</>
-                        )}
-                      </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex w-full min-w-0 flex-col gap-1.5 sm:gap-2.5">
-              {filteredYears.map((year: any) => year && (
-                <div key={`year-${year.year}`} className="flex w-full min-w-0 flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 overflow-hidden p-1.5 sm:p-3 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10 transition-colors">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 min-w-0">
-                    <div className="flex-shrink-0">
-                      <span className="text-sm sm:text-xl font-bold text-white">{year.year}</span>
-                    </div>
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 min-w-0">
-                      <span className={`max-w-full whitespace-normal break-words px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-xs rounded-full font-medium w-fit ${
-                        year.status === "Published"
-                           ? "bg-green-100 text-green-800"
-                           : year.status === "Not Published"
-                           ? "bg-amber-100 text-amber-800"
-                           : "bg-gray-100 text-gray-800"
-                      }`}>
-                        {year.status}
-                      </span>
-                      {year.purchased && (
-                         <>
-                           <span className="text-[10px] sm:text-sm text-blue-200">
-                             {year.priceExplicitlySet ? formatPrice(convertPrice(year.price)) : 'Not set'}
-                             {year.isFree && <span className="ml-1 text-green-400">(free)</span>}
-                           </span>
-                           <span className="text-[10px] sm:text-sm text-blue-200">
-                             Number of pages: <span className="font-semibold">{year.pageCount}</span>
-                           </span>
-                         </>
-                       )}
-                    </div>
-                  </div>
-                  <div className="w-full min-w-0 sm:w-auto sm:flex-shrink-0">
-                    {isPurchaseDataLoading ? (
-                      <Button 
-                        className="w-full min-w-0 text-white border-gray-400 bg-gray-600/20 sm:w-auto"
-                        size="sm" 
-                        variant="outline" 
-                        disabled
-                        data-testid={`button-loading-year-${year.year}`}
-                      >
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Loading...
-                      </Button>
-                    ) : year.hasYearbookRecord ? (
-                      <Button 
-                         className="w-full min-w-0 text-white border-blue-400 bg-blue-600/20 hover:bg-blue-600/30 transition-colors hover:text-white sm:w-auto"
-                        size="sm" 
-                        variant="outline" 
-                        onClick={() => handleManageYear(year.year, year.yearbookId)}
-                        data-testid={`button-manage-year-${year.year}`}
-                      >
-                        <Settings className="h-4 w-4 mr-2" />
-                        Manage
-                      </Button>
-                    ) : (
-                      <div className="w-full space-y-2">
-                        {!BETA_VERSION && !year.purchased && (
-                          <p className="text-xs text-blue-200">Upload, manage, and sell your yearbooks here</p>
-                        )}
-                        <Button variant="outline"
-                        className={`w-full min-w-0 text-white transition-colors hover:text-white sm:w-auto ${BETA_VERSION ? 'border-purple-400 bg-purple-600/20 hover:bg-purple-600/30' : 'border-green-400 bg-green-600/20 hover:bg-green-600/30'}`}
-                        size="sm" 
-                        onClick={() => handleBuyYear(year.year)}
-                        data-testid={`button-buy-year-${year.year}`}
-                      >
-                        {BETA_VERSION ? (
-                          <><Lock className="h-4 w-4 mr-2" />Unlock</>
-                        ) : (
-                          <><ShoppingCart className="h-4 w-4 mr-2" />Buy {formatPrice(convertPrice(year.price))}</>
-                        )}
-                      </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {filteredYears.length === 0 && yearSearchTerm && (
-            <div className="text-center py-8">
-              <p className="text-white/70">No years found matching "{yearSearchTerm}"</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {showPurchaseOverlay && selectedYearForPurchase && user && school && (
-        <YearbookConfigDialog
-          isOpen={showPurchaseOverlay}
-          onClose={() => setShowPurchaseOverlay(false)}
-          year={selectedYearForPurchase}
-          price={mockYears.find((y: any) => y && y.year === selectedYearForPurchase)?.price || 14.99}
-          schoolId={school.id}
-          userId={user.id}
-          isFree={mockYears.find((y: any) => y && y.year === selectedYearForPurchase)?.isFree || false}
-          educationLevel={selectedEducationLevel}
-          alreadyPurchased={purchasedYears.some((purchase: any) => Number(purchase.year) === Number(selectedYearForPurchase) && (purchase.educationLevel || "secondary") === selectedEducationLevel && purchase.purchased)}
-        />
       )}
     </div>
   );
