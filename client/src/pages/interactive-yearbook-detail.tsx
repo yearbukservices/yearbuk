@@ -433,23 +433,49 @@ export default function InteractiveYearbookDetailPage() {
     node.addEventListener("pointermove", onMove); node.addEventListener("pointerup", onUp, { once: true });
   };
   const resizeProfileEntry = (entry: ProfileEntry, event: any) => {
-    event.preventDefault(); event.stopPropagation();
-    const node = event.currentTarget.parentElement, parent = node?.parentElement;
+    event.preventDefault();
+    event.stopPropagation();
+    // The handle is inside a clickable profile card. Suppress the synthetic click
+    // generated on pointer release so resizing never opens the profile dialog.
+    profileWasDraggedRef.current = true;
+    const handle = event.currentTarget;
+    const node = handle.parentElement, parent = node?.parentElement;
     if (!parent) return;
     const rect = parent.getBoundingClientRect();
     const startX = event.clientX, startY = event.clientY;
     const origin = profilePosition(entry, profileEntries.findIndex((item) => item.id === entry.id));
+    // Work in rendered pixels, then apply one uniform scale to both dimensions.
+    // This keeps the image frame's physical aspect ratio even when its parent
+    // is not square and the editor stores dimensions as percentages.
+    const startPixelWidth = (origin.width / 100) * rect.width;
+    const startPixelHeight = (origin.height / 100) * rect.height;
+    const minimumScale = Math.max(10 / origin.width, 12 / origin.height);
+    const maximumScale = Math.min((100 - origin.x) / origin.width, (100 - origin.y) / origin.height);
+    try { handle.setPointerCapture(event.pointerId); } catch {}
     const onMove = (moveEvent: PointerEvent) => {
-      const width = Math.max(10, Math.min(100 - origin.x, origin.width + ((moveEvent.clientX - startX) / rect.width) * 100));
-      const height = Math.max(12, Math.min(100 - origin.y, origin.height + ((moveEvent.clientY - startY) / rect.height) * 100));
+      const deltaX = moveEvent.clientX - startX;
+      const deltaY = moveEvent.clientY - startY;
+      const denominator = startPixelWidth * startPixelWidth + startPixelHeight * startPixelHeight;
+      const scaleChange = denominator
+        ? (deltaX * startPixelWidth + deltaY * startPixelHeight) / denominator
+        : 0;
+      const scale = Math.max(minimumScale, Math.min(maximumScale, 1 + scaleChange));
+      const width = origin.width * scale;
+      const height = origin.height * scale;
       queryClient.setQueryData(["/api/interactive-yearbooks", yearbookId, "pages"], (old: any) => ({
         pages: (old?.pages || []).map((page: SlidePage) => page.id === selectedPage.id
           ? { ...page, content: { ...page.content, profileEntries: (page.content.profileEntries || []).map((item: ProfileEntry) => item.id === entry.id ? { ...item, width, height } : item) } }
           : page),
       }));
     };
-    const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
-    window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp, { once: true });
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp, { once: true });
+    window.addEventListener("pointercancel", onUp, { once: true });
   };
 
   return (
