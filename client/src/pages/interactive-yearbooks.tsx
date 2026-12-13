@@ -86,12 +86,12 @@ export default function InteractiveYearbooksPage() {
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-white/10 p-2.5"><BookOpen className="h-6 w-6" /></div>
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-blue-200">School yearbook studio</p>
-            <h1 className="text-xl font-bold sm:text-2xl">Interactive Yearbuks</h1>
+            <p className="text-xs font-medium uppercase tracking-wider text-blue-200">Digital slide studio</p>
+            <h1 className="text-xl font-bold sm:text-2xl">Yearbuks</h1>
           </div>
         </div>
         <p className="mt-3 max-w-3xl text-sm leading-5 text-blue-100">
-          Create a living digital yearbook for your school. Students and alumni can contribute profiles, events and memories, while your school manages review and publishing.
+          Build a digital Yearbuk like a PowerPoint presentation. Add reusable page designs, arrange them in any order, and fill each slide with the content your organization chooses.
         </p>
       </header>
 
@@ -99,10 +99,10 @@ export default function InteractiveYearbooksPage() {
         <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
           <div className="mb-3 flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-blue-200" />
-            <h2 className="text-base font-semibold">Create an interactive Yearbuk</h2>
+            <h2 className="text-base font-semibold">Create a Yearbuk</h2>
           </div>
           <p className="mb-3 text-xs text-slate-300">
-            Choose the school and education section. Your Yearbuk starts as a draft.
+            Choose the organization and education section. Your Yearbuk starts as a blank slide deck.
           </p>
           <form className="space-y-2.5" onSubmit={(event) => { event.preventDefault(); createYearbukMutation.mutate(); }}>
             <input
@@ -133,13 +133,13 @@ export default function InteractiveYearbooksPage() {
               {availableLevels.includes("secondary") && <option value="secondary">Secondary</option>}
             </select>
             <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
-              Members only · Draft until your school publishes it
+              Organization-managed · Start with a blank slide deck
             </div>
             <textarea
               value={yearbookDescription}
               onChange={(event) => setYearbookDescription(event.target.value)}
               rows={2}
-              placeholder="Describe this Yearbuk"
+              placeholder="Add a short description (optional)"
               className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-slate-400"
             />
             <Button
@@ -158,12 +158,12 @@ export default function InteractiveYearbooksPage() {
         <div className="rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
           <div className="mb-3 flex items-center gap-2">
             <School className="h-4 w-4 text-blue-200" />
-            <h2 className="text-base font-semibold">School ownership</h2>
+            <h2 className="text-base font-semibold">How Yearbuks work</h2>
           </div>
           <div className="space-y-3 text-sm text-slate-300">
-            <p>Interactive Yearbuks are created and managed by schools, not community groups.</p>
-            <p>Each Yearbuk belongs to one school and one education section. A combined Primary/Secondary school can create separate Yearbuks for both levels.</p>
-            <p>Standard soft-copy Yearbooks remain a separate product and are not created from this page.</p>
+            <p>Yearbuks are digital slide presentations made from reusable page designs.</p>
+            <p>Start with four page designs. Reuse any design as often as you like and arrange pages in any combination.</p>
+            <p>Add student profile grids, images, memories, captions and written content to individual slides.</p>
           </div>
         </div>
       </section>
@@ -171,10 +171,10 @@ export default function InteractiveYearbooksPage() {
       <section className="rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
         <div className="mb-3 flex items-center gap-2">
           <Layers3 className="h-4 w-4 text-blue-200" />
-          <h2 className="text-base font-semibold">Your interactive Yearbuks</h2>
+          <h2 className="text-base font-semibold">Your Yearbuks</h2>
         </div>
         {isLoading ? <p className="text-sm text-slate-300">Loading your Yearbuks…</p> : yearbookData.yearbooks.length === 0 ? (
-          <p className="text-sm text-slate-300">No interactive Yearbuks yet. Create one above to start building your school's digital archive.</p>
+          <p className="text-sm text-slate-300">No Yearbuks yet. Create one above, then add your first slide.</p>
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {yearbookData.yearbooks.map((yearbook) => (
@@ -184,9 +184,9 @@ export default function InteractiveYearbooksPage() {
                   {schoolNames.get(yearbook.schoolId || "") || "School"} · {yearbook.educationLevel === "primary" ? "Primary" : "Secondary"} · {yearbook.status}
                 </p>
                 {yearbook.description && <p className="mt-2 line-clamp-3 text-xs text-slate-300">{yearbook.description}</p>}
-                <p className="mt-2 text-xs text-slate-400">Slug: {yearbook.slug}</p>
+                <p className="mt-2 text-xs text-slate-400"></p>
                 <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => setLocation(`/interactive-yearbooks/${yearbook.id}`)}>
-                  Open Yearbuk
+                  Open in Yearbuk Studio
                 </Button>
               </div>
             ))}
