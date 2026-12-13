@@ -127,7 +127,15 @@ function PaymentCallbackHandler() {
   return null;
 }
 
-function LegacySchoolSettingsRedirect() {\n  const [, setLocation] = useLocation();\n  useEffect(() => {\n    setLocation(`/orgsettings${window.location.search}`);\n  }, [setLocation]);\n  return null;\n}\n\nfunction LegacySchoolSettingsRedirect() {\n  const [, setLocation] = useLocation();\n  useEffect(() => {\n    setLocation(`/orgsettings${window.location.search}`);\n  }, [setLocation]);\n  return null;\n}\n\nfunction Router() {
+function LegacySchoolSettingsRedirect() {
+  const [, setLocation] = useLocation();
+  useEffect(() => {
+    setLocation(`/orgsettings${window.location.search}`);
+  }, [setLocation]);
+  return null;
+}
+
+function Router() {
   return (
     <Switch>
       <Route path="/home" component={HomePage} />
