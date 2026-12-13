@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Bell, Menu, ShoppingCart, Settings, Home, LogOut, X, Library, User, Upload, Users, Search, BookOpen, Image as ImageIcon, Package, UserCheck, Trash2, Plus } from "lucide-react";
+import { Bell, Menu, ShoppingCart, Settings, Home, LogOut, X, Library, User, Upload, Users, Search, BookOpen, Image as ImageIcon, Package, UserCheck, Trash2, Plus, PanelsTopLeft } from "lucide-react";
 import logoImage from "@assets/tab_logo_good.png";
 import type { Notification, User as UserType } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -541,6 +541,22 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               >
                 <BookOpen className="h-5 w-5" />
                 <span>Books</span>
+              </button>
+              <button
+                onClick={() => setLocation("/yearbook-builder")}
+                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/yearbook-builder") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"}`}
+                data-testid="tab-builder-desktop"
+              >
+                <PanelsTopLeft className="h-5 w-5" />
+                <span>Builder</span>
+              </button>
+              <button
+                onClick={() => setLocation("/yearbook-builder")}
+                className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/yearbook-builder") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"}`}
+                data-testid="tab-builder-mobile"
+              >
+                <PanelsTopLeft className={`h-6 w-6 mb-1 ${location.startsWith("/yearbook-builder") ? "text-white" : ""}`} />
+                <span className="text-xs">Builder</span>
               </button>
               <button
                 onClick={() => setLocation("/memories")}
