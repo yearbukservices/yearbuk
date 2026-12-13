@@ -222,6 +222,34 @@ export async function initializeDatabase() {
       `);
       console.log("✅ Verified school-owned interactive Yearbuk columns");
 
+      // Organization Books: independently managed publication slots.
+      // The links point to existing Yearbook and Yearbuk content records.
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS "organization_books" (
+          "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+          "school_id" varchar NOT NULL REFERENCES "schools"("id"),
+          "book_type" text NOT NULL,
+          "category" text,
+          "custom_category" text,
+          "title" text NOT NULL,
+          "description" text,
+          "publication_year" integer,
+          "education_level" text DEFAULT 'secondary',
+          "yearbook_id" varchar REFERENCES "yearbooks"("id"),
+          "interactive_yearbook_id" varchar REFERENCES "interactive_yearbooks"("id"),
+          "file_url" text,
+          "file_public_id" text,
+          "file_name" text,
+          "mime_type" text,
+          "status" text NOT NULL DEFAULT 'draft',
+          "created_by" varchar NOT NULL REFERENCES "users"("id"),
+          "created_at" timestamp DEFAULT now(),
+          "updated_at" timestamp DEFAULT now()
+        )
+      `);
+      await db.execute(sql`CREATE INDEX IF NOT EXISTS "organization_books_school_created_idx" ON "organization_books" ("school_id", "created_at")`);
+      console.log("✅ Verified organization Books catalog table");
+
       // Viewer/School remain legacy userType values; global roles belong to Users.
       await db.execute(sql.raw("UPDATE users SET role = 'user' WHERE role IN ('viewer', 'school')"));
       console.log("✅ Normalized legacy account roles to User");
