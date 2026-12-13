@@ -249,6 +249,30 @@ export const interactiveYearbooks = pgTable("interactive_yearbooks", {
     .where(sql`${table.schoolId} is null and ${table.organizationId} is null`),
 }));
 
+// Organization-managed publication slots. Each slot is independent of its year,
+// so organizations can publish multiple books in the same year or without a year.
+export const organizationBooks = pgTable("organization_books", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  bookType: text("book_type").notNull(), // yearbook | yearbuk | other
+  category: text("category"), // magazine | newsletter | journal | anniversary | event | special_edition | custom
+  customCategory: text("custom_category"),
+  title: text("title").notNull(),
+  description: text("description"),
+  publicationYear: integer("publication_year"),
+  educationLevel: text("education_level").default("secondary"),
+  yearbookId: varchar("yearbook_id").references(() => yearbooks.id),
+  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id),
+  fileUrl: text("file_url"),
+  filePublicId: text("file_public_id"),
+  fileName: text("file_name"),
+  mimeType: text("mime_type"),
+  status: text("status").notNull().default("draft"),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // A member's contribution to a particular interactive yearbook. The same
 // account can have distinct profiles in different communities/yearbooks.
 export const interactiveYearbookProfiles = pgTable("interactive_yearbook_profiles", {
@@ -746,6 +770,12 @@ export type InsertPublicUploadLink = z.infer<typeof insertPublicUploadLinkSchema
 export type PublicUploadLink = typeof publicUploadLinks.$inferSelect;
 
 // Yearbook schema exports
+export const insertOrganizationBookSchema = createInsertSchema(organizationBooks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertYearbookSchema = createInsertSchema(yearbooks).omit({
   id: true,
   createdAt: true,
@@ -837,6 +867,8 @@ export type RecentSearch = typeof recentSearches.$inferSelect;
 export type InsertPhotoTag = z.infer<typeof insertPhotoTagSchema>;
 export type PhotoTag = typeof photoTags.$inferSelect;
 
+export type InsertOrganizationBook = z.infer<typeof insertOrganizationBookSchema>;
+export type OrganizationBook = typeof organizationBooks.$inferSelect;
 export type InsertYearbook = z.infer<typeof insertYearbookSchema>;
 export type Yearbook = typeof yearbooks.$inferSelect;
 export type InsertYearbookPage = z.infer<typeof insertYearbookPageSchema>;
