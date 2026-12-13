@@ -636,7 +636,16 @@ const mockMemories = [
 
 
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 text-white">
+        <div className="flex flex-col items-center gap-3" role="status" aria-live="polite">
+          <div className="h-9 w-9 rounded-full border-4 border-white/25 border-t-white animate-spin" />
+          <p className="text-sm text-white/80">Loading organization dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
