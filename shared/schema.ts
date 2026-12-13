@@ -249,6 +249,21 @@ export const interactiveYearbooks = pgTable("interactive_yearbooks", {
     .where(sql`${table.schoolId} is null and ${table.organizationId} is null`),
 }));
 
+// A Yearbuk is a sequence of editable, template-based presentation pages.
+export const interactiveYearbookPages = pgTable("interactive_yearbook_pages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id).notNull(),
+  templateKey: text("template_key").notNull(),
+  title: text("title").notNull(),
+  pageOrder: integer("page_order").notNull().default(0),
+  content: jsonb("content").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  yearbookOrderIdx: uniqueIndex("interactive_yearbook_pages_yearbook_order_unique")
+    .on(table.interactiveYearbookId, table.pageOrder),
+}));
+
 // Organization-managed publication slots. Each slot is independent of its year,
 // so organizations can publish multiple books in the same year or without a year.
 export const organizationBooks = pgTable("organization_books", {
