@@ -51,8 +51,7 @@ export default function InteractiveYearbookDetailPage() {
     queryKey: ["/api/interactive-yearbooks", yearbookId, "pages"],
     enabled: !!yearbookId && !!data?.canManage,
     queryFn: async () => {
-      const response = await fetch(`/api/interactive-yearbooks/${yearbookId}/pages`, { credentials: "include" });
-      if (!response.ok) throw new Error("Could not load Yearbuk pages");
+      const response = await apiRequest("GET", `/api/interactive-yearbooks/${yearbookId}/pages`);
       return response.json();
     },
   });
