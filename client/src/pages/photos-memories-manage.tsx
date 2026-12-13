@@ -1207,12 +1207,12 @@ export default function PhotosMemoriesManage() {
             </Card>
           )}
           {/* Public Upload Link Section */}
-          <Card className="bg-white/[0.07] backdrop-blur-2xl border border-white/15 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.6)] rounded-2xl">
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between text-white">
+          <Card className="w-full max-w-4xl mx-auto bg-white/[0.07] backdrop-blur-2xl border border-white/15 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.6)] rounded-2xl">
+            <CardHeader className="p-4 sm:p-5">
+              <CardTitle className="flex items-center justify-between gap-3 text-base sm:text-lg font-semibold text-white">
                 <div className="flex items-center">
-                  <Share2 className="h-5 w-5 mr-2" />
-                  Public Upload Links
+                  <Share2 className="h-4 w-4 sm:h-5 sm:w-5 mr-2 shrink-0" />
+                  <span>Public Upload Links</span>
                 </div>
                 <Dialog open={showPublicLinkDialog} onOpenChange={setShowPublicLinkDialog}>
                   <DialogTrigger asChild>
@@ -1220,10 +1220,10 @@ export default function PhotosMemoriesManage() {
                       variant="outline" 
                       size="sm"
                       disabled={!schoolId || !year}
-                      className="text-white border-white/50 hover:bg-white/10 hover:text-white bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="h-8 px-2 sm:px-3 text-xs sm:text-sm text-white border-white/50 hover:bg-white/10 hover:text-white bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                       data-testid="button-generate-public-link"
                     >
-                      <Share2 className="h-4 w-4 mr-2" />
+                      <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                       Generate Link
                     </Button>
                   </DialogTrigger>
@@ -1357,25 +1357,27 @@ export default function PhotosMemoriesManage() {
                 </Dialog>
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
               {!schoolId || !year ? (
                 <p className="text-yellow-200 text-sm">
                   Please ensure you have a school and year selected to generate upload links.
                 </p>
               ) : (
-                <p className="text-blue-100 text-sm">
+                <p className="text-blue-100 text-xs sm:text-sm leading-relaxed">
                   Generate time-limited upload codes for external contributors. Anyone with the code can upload photos that will be pending your approval.
                 </p>
               )}
             </CardContent>
             
             {/* Existing Links Management - moved from separate card */}
-            <div className="mt-6 border-t border-white/20 pt-6">
-              <div className="flex items-center space-x-3 mb-5 px-6">
-                <Share2 className="h-5 w-5 text-white" />
-                <h3 className="text-white text-lg font-semibold">Existing Upload Links</h3>
+            <div className="mt-4 border-t border-white/20 pt-4 sm:mt-5 sm:pt-5">
+              <div className="flex items-center space-x-2.5 mb-4 px-4 sm:px-5">
+                <Share2 className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                <h3 className="text-white text-base sm:text-lg font-semibold">Existing Upload Links</h3>
               </div>
-              <PublicUploadLinksManager schoolId={schoolId} year={year} />
+              <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                <PublicUploadLinksManager schoolId={schoolId} year={year} />
+              </div>
             </div>
           </Card>
 
