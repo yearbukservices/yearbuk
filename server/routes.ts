@@ -37,6 +37,7 @@ import {
   interactiveYearbookMemories,
   yearbooks,
   yearbookPages,
+  yearbookPriceHistory,
   tableOfContents,
 } from "@shared/schema";
 import { and, eq, sql, ilike, or } from "drizzle-orm";
@@ -6265,6 +6266,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error creating organization Book:", error);
       res.status(500).json({ message: "Could not create this book" });
+    }
+  });
+
+  // Permanently remove a traditional Yearbook and every asset/record owned by it.
+  app.delete("/api/schools/:schoolId/books/:bookId", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "Book not found" });
+      if (book.bookType !== "yearbook" || !book.yearbookId) {
+        return res.status(400).json({ message: "This delete action is only available for traditional Yearbooks" });
+      }
+
+      const [yearbook] = await db.select().from(yearbooks).where(and(
+        eq(yearbooks.id, book.yearbookId),
+        eq(yearbooks.schoolId, schoolId),
+      )).limit(1);
+      if (!yearbook) return res.status(404).json({ message: "The linked Yearbook no longer exists" });
+
+      const pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id));
+      const cloudinaryIds = Array.from(new Set([
+        ...pages.map((page) => page.cloudinaryPublicId),
+        yearbook.draftFrontCoverCloudinaryId,
+        yearbook.draftBackCoverCloudinaryId,
+      ].filter((id): id is string => typeof id === "string" && id.length > 0)));
+
+      // Do not remove database references if Cloudinary reports a failed deletion.
+      for (const publicId of cloudinaryIds) {
+        const deleted = await deleteFromCloudinary(publicId);
+        if (!deleted) {
+          throw new Error(`Could not remove a stored Cloudinary asset (${publicId})`);
+        }
+      }
+
+      await db.transaction(async (tx) => {
+        await tx.delete(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id));
+        await tx.delete(tableOfContents).where(eq(tableOfContents.yearbookId, yearbook.id));
+        await tx.delete(yearbookPriceHistory).where(eq(yearbookPriceHistory.yearbookId, yearbook.id));
+        await tx.delete(organizationBooks).where(eq(organizationBooks.id, book.id));
+        await tx.delete(yearbooks).where(eq(yearbooks.id, yearbook.id));
+      });
+
+      res.json({ success: true, deletedBookId: book.id, deletedYearbookId: yearbook.id });
+    } catch (error: any) {
+      console.error("Error permanently deleting organization Yearbook:", error);
+      res.status(500).json({ message: error?.message || "Could not permanently delete this Yearbook" });
     }
   });
 
