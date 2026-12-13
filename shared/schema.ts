@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json, jsonb, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, jsonb, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { VIEWER_YEAR_PRICE } from "./constants";
@@ -260,7 +260,7 @@ export const interactiveYearbookPages = pgTable("interactive_yearbook_pages", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
-  yearbookOrderIdx: uniqueIndex("interactive_yearbook_pages_yearbook_order_idx")
+  yearbookOrderIdx: index("interactive_yearbook_pages_yearbook_order_idx")
     .on(table.interactiveYearbookId, table.pageOrder),
 }));
 
