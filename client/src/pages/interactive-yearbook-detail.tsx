@@ -96,6 +96,26 @@ export default function InteractiveYearbookDetailPage() {
 
   const dataUrlToBlob = async (dataUrl: string) => (await fetch(dataUrl)).blob();
 
+  const normalizeLegacyPageImages = async (value: any): Promise<any> => {
+    if (typeof value === "string" && value.startsWith("data:image/")) {
+      const blob = await dataUrlToBlob(value);
+      return uploadPageImage(blob, "migrated-page-image");
+    }
+    if (Array.isArray(value)) {
+      const normalized = [];
+      for (const item of value) normalized.push(await normalizeLegacyPageImages(item));
+      return normalized;
+    }
+    if (value && typeof value === "object") {
+      const normalized: Record<string, any> = {};
+      for (const [key, nested] of Object.entries(value)) {
+        normalized[key] = await normalizeLegacyPageImages(nested);
+      }
+      return normalized;
+    }
+    return value;
+  };
+
   const { data, isLoading, isError } = useQuery<YearbukData>({
     queryKey: ["/api/interactive-yearbooks", yearbookId],
     enabled: !!yearbookId,
@@ -171,8 +191,9 @@ export default function InteractiveYearbookDetailPage() {
   });
   const savePage = useMutation({
     mutationFn: async (page: SlidePage) => {
+      const content = await normalizeLegacyPageImages(page.content);
       const response = await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${page.id}`, {
-        title: page.title, content: page.content,
+        title: page.title, content,
       });
       return response.json();
     },
@@ -229,7 +250,8 @@ export default function InteractiveYearbookDetailPage() {
     const timer = window.setTimeout(async () => {
       setAutoSaveStatus("saving");
       try {
-        const response = await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${pageId}`, { title, content });
+        const normalizedContent = await normalizeLegacyPageImages(content);
+        const response = await apiRequest("PATCH", `/api/interactive-yearbooks/${yearbookId}/pages/${pageId}`, { title, content: normalizedContent });
         const result = await response.json();
         const savedPage = result.page as SlidePage | undefined;
         const savedSnapshot = savedPage
