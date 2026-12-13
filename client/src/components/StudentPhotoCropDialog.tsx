@@ -67,7 +67,6 @@ export default function StudentPhotoCropDialog({ imageUrl, initialShape, student
 
   useEffect(() => { draw(); }, [draw, imageReady]);
 
-  const minZoom = imageRef.current ? Math.max(SIZE / imageRef.current.width, SIZE / imageRef.current.height) / Math.max(SIZE / imageRef.current.width, SIZE / imageRef.current.height) : 1;
   const changeZoom = (value: number[]) => { setZoom(Math.max(1, Math.min(4, value[0]))); setPosition({ x: 0, y: 0 }); };
   const pointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => { e.currentTarget.setPointerCapture(e.pointerId); dragRef.current = { x: e.clientX, y: e.clientY, px: position.x, py: position.y }; };
   const pointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
