@@ -163,6 +163,12 @@ function Router() {
       <Route path="/reset-password/:token" component={ResetPasswordPage} />
       
       {/* Unified Dashboard Routes - All authenticated views flow through UnifiedDashboard */}
+      {/* Backward-compatible organization dashboard route used by legacy organization navigation. */}
+      <Route path="/school-dashboard">
+        <RootRedirect>
+          <UnifiedDashboard />
+        </RootRedirect>
+      </Route>
       <Route path="/">
         <RootRedirect>
           <UnifiedDashboard />
