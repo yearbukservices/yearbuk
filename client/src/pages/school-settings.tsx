@@ -347,6 +347,44 @@ export default function SchoolSettings() {
     }
   }, [setLocation]);
 
+  // Resolve the organization membership for regular User accounts that manage an organization.
+  const {
+    data: organizationDashboardData,
+    isLoading: organizationContextLoading,
+    isError: organizationContextError,
+  } = useQuery<{ contexts: Array<{ organizationId: string; organizationName: string; role: string; schoolId: string }> }>({
+    queryKey: ["/api/me/organization-dashboard-context", user?.id],
+    enabled: !!user?.id && user.userType !== "school" && user.userType !== "super_admin",
+    queryFn: async () => {
+      if (!user?.id) return { contexts: [] };
+      const headers: Record<string, string> = { Authorization: `Bearer ${user.id}` };
+      if (user.authVersion !== undefined) headers["X-Auth-Version"] = String(user.authVersion);
+      const response = await fetch("/api/me/organization-dashboard-context", {
+        credentials: "include",
+        headers,
+      });
+      if (!response.ok) throw new Error("Could not load organization settings access");
+      return response.json();
+    },
+  });
+
+  useEffect(() => {
+    if (!user || user.userType === "school" || user.userType === "super_admin") return;
+    const contexts = organizationDashboardData?.contexts || [];
+    const selectedId = localStorage.getItem("activeOrganizationId");
+    const context = contexts.find(item => item.organizationId === selectedId) || contexts[0];
+    if (!context?.schoolId) return;
+    if (user.schoolId === context.schoolId && (user as any).activeOrganizationId === context.organizationId) return;
+    setUser({
+      ...user,
+      userType: "school",
+      schoolId: context.schoolId,
+      activeOrganizationId: context.organizationId,
+      activeOrganizationName: context.organizationName,
+      organizationRole: context.role,
+    } as any);
+  }, [organizationDashboardData, user?.id, user?.userType, user?.schoolId]);
+
   // Fetch school data
   const { data: school } = useQuery<School>({
     queryKey: ["/api/schools", user?.schoolId],
@@ -2787,7 +2825,12 @@ export default function SchoolSettings() {
     }
   };
 
-  if (!user) {
+  if (!user || (
+    user.userType !== "school" &&
+    user.userType !== "super_admin" &&
+    organizationContextLoading &&
+    !organizationContextError
+  )) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-white">
