@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Plus, Trash2, Save, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutTemplate, Image, Users, Type, BookOpen, Eye, Pencil, Loader2, UserRound, Camera, ExternalLink, X, HardDrive, Library, Search, CheckCircle2 } from "lucide-react";
 import StudentPhotoCropDialog from "@/components/StudentPhotoCropDialog";
 
-type PageTemplate = "cover" | "profiles-grid" | "photo-story" | "text-feature";
+type PageTemplate = "cover" | "profiles-grid" | "photo-story" | "text-feature" | "cover-front" | "cover-back" | "style-classic" | "style-modern" | "style-minimal" | "style-editorial";
+type PageStyleKey = "classic" | "modern" | "minimal" | "editorial";
 type SlidePage = {
   id: string;
   templateKey: PageTemplate;
@@ -29,18 +30,22 @@ const TEMPLATES: Array<{ key: PageTemplate; name: string; description: string; i
   { key: "photo-story", name: "Photo story", description: "A large image with a caption and supporting text.", icon: Image, style: "from-emerald-700 to-teal-950" },
   { key: "text-feature", name: "Text feature", description: "A designed page for messages, stories and highlights.", icon: Type, style: "from-amber-700 to-orange-950" },
 ];
-const defaultContent = (key: PageTemplate) => ({
-  heading: key === "cover" ? "Our Story" : key === "profiles-grid" ? "Meet the Class" : key === "photo-story" ? "Moments to Remember" : "A Message to Remember",
-  subtitle: key === "cover" ? "A year worth remembering" : "",
-  body: "",
-  imageUrl: "",
-  imageCaption: "",
-  columns: 3,
-  profiles: "",
-  profileEntries: [],
-  elements: [],
-});
-const emptyPageTitle = (key: PageTemplate) => TEMPLATES.find((item) => item.key === key)?.name || "New page";
+const PAGE_STYLES: Array<{ key: PageStyleKey; templateKey: PageTemplate; name: string; description: string; preview: string; canvas: string }> = [
+  { key: "classic", templateKey: "style-classic", name: "Classic", description: "Elegant borders, warm paper and timeless typography.", preview: "bg-[#f4ead7]", canvas: "bg-[#f4ead7] text-[#29251f]" },
+  { key: "modern", templateKey: "style-modern", name: "Modern", description: "Bold colour blocks and a clean contemporary look.", preview: "bg-gradient-to-br from-[#173b70] to-[#101a35]", canvas: "bg-[#f4f7fc] text-[#152744]" },
+  { key: "minimal", templateKey: "style-minimal", name: "Minimal", description: "Open white space, fine lines and understated detail.", preview: "bg-white", canvas: "bg-white text-[#20242b]" },
+  { key: "editorial", templateKey: "style-editorial", name: "Editorial", description: "Magazine-inspired contrast and expressive accents.", preview: "bg-[#e8e1d7]", canvas: "bg-[#e8e1d7] text-[#29221f]" },
+];
+const getPageStyle = (page?: SlidePage | null): PageStyleKey => {
+  const stored = page?.content?.pageStyle;
+  if (stored === "classic" || stored === "modern" || stored === "minimal" || stored === "editorial") return stored;
+  const legacy: Record<string, PageStyleKey> = { cover: "classic", "profiles-grid": "modern", "photo-story": "minimal", "text-feature": "editorial" };
+  const key = page?.templateKey || "";
+  if (legacy[key]) return legacy[key];
+  const style = key.replace("style-", "");
+  return style === "modern" || style === "minimal" || style === "editorial" ? style : "classic";
+};
+const isPermanentCover = (page?: SlidePage | null) => page?.templateKey === "cover-front" || page?.templateKey === "cover-back";
 
 export default function InteractiveYearbookDetailPage() {
   const { yearbookId } = useParams<{ yearbookId: string }>();
@@ -171,9 +176,10 @@ export default function InteractiveYearbookDetailPage() {
   const selectedIndex = selectedPage ? pages.findIndex((page) => page.id === selectedPage.id) : -1;
 
   const createPage = useMutation({
-    mutationFn: async (templateKey: PageTemplate) => {
+    mutationFn: async (styleKey: PageStyleKey) => {
+      const style = PAGE_STYLES.find((item) => item.key === styleKey)!;
       const response = await apiRequest("POST", `/api/interactive-yearbooks/${yearbookId}/pages`, {
-        templateKey, title: emptyPageTitle(templateKey), content: defaultContent(templateKey),
+        templateKey: style.templateKey, title: "Untitled page", content: { pageStyle: styleKey, elements: [] },
       });
       return response.json();
     },
@@ -270,7 +276,7 @@ export default function InteractiveYearbookDetailPage() {
   }, [selectedPage?.id, selectedPage?.title, selectedPage?.content, data?.canManage, previewMode, yearbookId, toast]);
 
   const movePage = async (direction: -1 | 1) => {
-    if (selectedIndex < 0) return;
+    if (selectedIndex < 0 || isPermanentCover(selectedPage)) return;
     const target = pages[selectedIndex + direction];
     if (!target) return;
     const current = pages[selectedIndex];
@@ -299,47 +305,15 @@ export default function InteractiveYearbookDetailPage() {
   );
 
   const content = selectedPage?.content || {};
-  const template = TEMPLATES.find((item) => item.key === selectedPage?.templateKey) || TEMPLATES[0];
+  const pageStyle = getPageStyle(selectedPage);
+  const styleDefinition = PAGE_STYLES.find((item) => item.key === pageStyle) || PAGE_STYLES[0];
+  const isLegacyPage = ["cover", "profiles-grid", "photo-story", "text-feature"].includes(selectedPage?.templateKey || "");
   const profileEntries: ProfileEntry[] = Array.isArray(content.profileEntries) ? content.profileEntries : [];
   const elements: CanvasElement[] = Array.isArray(content.elements) ? content.elements : [];
   const selectedElement = elements.find((element) => element.id === selectedElementId) || null;
-  const convertPresetToElements = () => {
-    if (!selectedPage || elements.length) return;
-    const next: CanvasElement[] = [{ id: crypto.randomUUID(), type: "text", x: 8, y: 7, width: 84, height: 17, text: content.heading || selectedPage.title, color: selectedPage.templateKey === "cover" ? "#ffffff" : "#172554", fontSize: selectedPage.templateKey === "cover" ? 38 : 30 }];
-    if (content.subtitle) next.push({ id: crypto.randomUUID(), type: "text", x: 8, y: 24, width: 84, height: 10, text: content.subtitle, color: selectedPage.templateKey === "cover" ? "#dbeafe" : "#475569", fontSize: 18 });
-    if (selectedPage.templateKey === "profiles-grid") next.push({ id: crypto.randomUUID(), type: "profiles", x: 8, y: 36, width: 84, height: 55 });
-    if (selectedPage.templateKey === "photo-story") {
-      if (content.imageUrl) next.push({ id: crypto.randomUUID(), type: "image", x: 8, y: 36, width: 84, height: 40, imageUrl: content.imageUrl });
-      if (content.imageCaption) next.push({ id: crypto.randomUUID(), type: "text", x: 8, y: 78, width: 84, height: 10, text: content.imageCaption, color: "#475569", fontSize: 14 });
-    }
-    if (selectedPage.templateKey === "text-feature" && content.body) next.push({ id: crypto.randomUUID(), type: "text", x: 8, y: 36, width: 84, height: 48, text: content.body, color: "#334155", fontSize: 16 });
-    updateContent({ elements: next }); setSelectedElementId(next[0].id);
-  };
-  const buildPresetElements = (): CanvasElement[] => {
-    if (!selectedPage) return [];
-    const next: CanvasElement[] = [{
-      id: crypto.randomUUID(), type: "text", x: 8, y: 7, width: 84, height: 17,
-      text: content.heading || selectedPage.title,
-      color: selectedPage.templateKey === "cover" ? "#ffffff" : "#172554",
-      fontSize: selectedPage.templateKey === "cover" ? 38 : 30,
-    }];
-    if (content.subtitle) next.push({
-      id: crypto.randomUUID(), type: "text", x: 8, y: 24, width: 84, height: 10,
-      text: content.subtitle, color: selectedPage.templateKey === "cover" ? "#dbeafe" : "#475569", fontSize: 18,
-    });
-    if (selectedPage.templateKey === "profiles-grid") next.push({ id: crypto.randomUUID(), type: "profiles", x: 8, y: 36, width: 84, height: 55 });
-    if (selectedPage.templateKey === "photo-story") {
-      if (content.imageUrl) next.push({ id: crypto.randomUUID(), type: "image", x: 8, y: 36, width: 84, height: 40, imageUrl: content.imageUrl });
-      if (content.imageCaption) next.push({ id: crypto.randomUUID(), type: "text", x: 8, y: 78, width: 84, height: 10, text: content.imageCaption, color: "#475569", fontSize: 14 });
-    }
-    if (selectedPage.templateKey === "text-feature" && content.body) next.push({ id: crypto.randomUUID(), type: "text", x: 8, y: 36, width: 84, height: 48, text: content.body, color: "#334155", fontSize: 16 });
-    return next;
-  };
   const addElement = (type: CanvasElement["type"]) => {
     if (!selectedPage) return;
-    // The first inserted object converts the preset into editable elements.
-    // Keep the preset's title/content instead of replacing it with a blank canvas.
-    const baseElements = elements.length ? elements : buildPresetElements();
+    const baseElements = elements;
     const element: CanvasElement = type === "text"
       ? { id: crypto.randomUUID(), type, x: 8, y: 12, width: 54, height: 12, text: "Double-click to edit text", color: "#172554", fontSize: 22 }
       : type === "image"
@@ -497,11 +471,12 @@ export default function InteractiveYearbookDetailPage() {
       <div className="mx-auto grid max-w-[1500px] gap-4 p-3 sm:p-5 lg:grid-cols-[250px_minmax(0,1fr)_300px]">
         <aside className="space-y-3">
           <div className="flex items-center justify-between"><h2 className="font-semibold">Slides <span className="text-xs text-slate-400">({pages.length})</span></h2><Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => setShowTemplates(true)}><Plus className="h-4 w-4" /></Button></div>
-          {pages.length === 0 ? <div className="rounded-xl border border-dashed border-white/20 p-4 text-sm text-slate-400">Your Yearbuk is empty. Add your first designed page to begin.</div> : pages.map((page, index) => {
-            const item = TEMPLATES.find((entry) => entry.key === page.templateKey) || TEMPLATES[0];
+          {pages.map((page, index) => {
+            const style = PAGE_STYLES.find((entry) => entry.key === getPageStyle(page)) || PAGE_STYLES[0];
+            const coverLabel = page.templateKey === "cover-front" ? "Front cover" : page.templateKey === "cover-back" ? "Back cover" : style.name;
             return <button key={page.id} onClick={() => { setSelectedPageId(page.id); setPreviewMode(false); }} className={`w-full rounded-xl border p-3 text-left transition ${selectedPage?.id === page.id ? "border-blue-400 bg-blue-500/15" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"}`}>
-              <div className={`mb-2 flex h-20 items-center justify-center rounded-lg bg-gradient-to-br ${item.style}`}><item.icon className="h-7 w-7 text-white/90" /></div>
-              <p className="text-xs text-slate-400">Slide {index + 1} · {item.name}</p><p className="truncate text-sm font-medium">{page.title}</p>
+              <div className={`mb-2 flex h-20 items-center justify-center rounded-lg border border-black/10 ${style.preview}`}><span className="h-12 w-9 rounded-sm border-2 border-current/60" /></div>
+              <p className="text-xs text-slate-400">Slide {index + 1} · {coverLabel}</p><p className="truncate text-sm font-medium">{page.title}</p>
             </button>;
           })}
         </aside>
@@ -510,9 +485,10 @@ export default function InteractiveYearbookDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">{previewMode ? "Slide preview" : "Page canvas"}</h2>
             {selectedPage && <div className="flex items-center gap-1">
-              <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="icon" variant="outline" disabled={selectedIndex <= 0} onClick={() => movePage(-1)} aria-label="Move page up"><ChevronUp className="h-4 w-4" /></Button>
-              <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="icon" variant="outline" disabled={selectedIndex >= pages.length - 1} onClick={() => movePage(1)} aria-label="Move page down"><ChevronDown className="h-4 w-4" /></Button>
-              <Button className="border border-red-400/30 bg-red-600 text-white hover:bg-red-500" size="icon" variant="destructive" onClick={() => { if (window.confirm("Delete this page permanently?")) deletePage.mutate(selectedPage.id); }} disabled={deletePage.isPending} aria-label="Delete page"><Trash2 className="h-4 w-4" /></Button>
+              {isPermanentCover(selectedPage) && <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => { if (window.confirm("Reset this cover to its original design? All elements on this cover will be cleared.")) { updateContent({ pageStyle: "classic", elements: [], profileEntries: [] }); setSelectedElementId(null); toast({ title: "Cover reset", description: "The cover is still here and can be designed again." }); } }}>Reset cover</Button>}
+              <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="icon" variant="outline" disabled={selectedIndex <= 1 || isPermanentCover(pages[selectedIndex - 1])} onClick={() => movePage(-1)} aria-label="Move page up"><ChevronUp className="h-4 w-4" /></Button>
+              <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="icon" variant="outline" disabled={selectedIndex >= pages.length - 2 || isPermanentCover(pages[selectedIndex + 1])} onClick={() => movePage(1)} aria-label="Move page down"><ChevronDown className="h-4 w-4" /></Button>
+              {!isPermanentCover(selectedPage) && <Button className="border border-red-400/30 bg-red-600 text-white hover:bg-red-500" size="icon" variant="destructive" onClick={() => { if (window.confirm("Delete this page permanently?")) deletePage.mutate(selectedPage.id); }} disabled={deletePage.isPending} aria-label="Delete page"><Trash2 className="h-4 w-4" /></Button>}
             </div>}
           </div>
           {selectedPage && !previewMode && <div className="flex flex-wrap gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
@@ -524,20 +500,20 @@ export default function InteractiveYearbookDetailPage() {
             <Button className="border-white/20 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white" size="sm" variant="outline" onClick={() => addElement("profiles")}>Student profiles</Button>
             <span className="self-center text-xs text-slate-400">Select and drag independent elements on the page.</span>
           </div>}
-          {!selectedPage ? <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-8 text-center"><LayoutTemplate className="mb-4 h-12 w-12 text-blue-300" /><h3 className="text-xl font-semibold">Start building your Yearbuk</h3><p className="mt-2 max-w-md text-sm text-slate-400">Choose one of the four page designs. You can reuse designs and arrange pages in any order.</p><Button className="bg-blue-600 text-white hover:bg-blue-500 mt-5" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />Choose a page design</Button></div> :
+          {!selectedPage ? <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-8 text-center"><LayoutTemplate className="mb-4 h-12 w-12 text-blue-300" /><h3 className="text-xl font-semibold">Start building your Yearbuk</h3><p className="mt-2 max-w-md text-sm text-slate-400">Your front and back covers are permanent. Choose one of the four visual styles for each new page, then add all content yourself.</p><Button className="bg-blue-600 text-white hover:bg-blue-500 mt-5" onClick={() => setShowTemplates(true)}><Plus className="mr-2 h-4 w-4" />Choose a page style</Button></div> :
             <div className="mx-auto w-full max-w-[620px] overflow-hidden rounded-2xl border border-white/15 bg-[#f7f8fc] text-slate-900 shadow-2xl">
-              <div className={`relative flex aspect-[3/4] flex-col overflow-hidden p-4 sm:p-8 ${selectedPage.templateKey === "cover" ? "justify-center bg-gradient-to-br from-[#102c59] via-[#214d85] to-[#101d3a] text-white" : selectedPage.templateKey === "profiles-grid" ? "bg-slate-50" : selectedPage.templateKey === "photo-story" ? "bg-[#eaf3ef]" : "bg-[#fff8ed]"}`}>
-                {elements.length === 0 && selectedPage.templateKey === "cover" && <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full border-[30px] border-white/10" /> }
-                {elements.length === 0 && <>
+              <div className={`relative flex aspect-[3/4] flex-col overflow-hidden p-4 sm:p-8 ${styleDefinition.canvas} ${pageStyle === "classic" ? "border-[10px] border-double border-[#b49a6a]" : pageStyle === "modern" ? "border-t-[18px] border-[#173b70]" : pageStyle === "minimal" ? "border border-[#e5e7eb]" : "border-l-[14px] border-[#9b3d2f]"}`}>
+                {isLegacyPage && elements.length === 0 && selectedPage.templateKey === "cover" && <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full border-[30px] border-white/10" /> }
+                {isLegacyPage && elements.length === 0 && <>
                 <p className={`relative text-xs font-bold uppercase tracking-[0.25em] ${selectedPage.templateKey === "cover" ? "text-blue-200" : "text-blue-700"}`}>{data.yearbook.title}</p>
                 <h2 className="relative mt-4 max-w-3xl break-words text-3xl font-black leading-tight sm:text-5xl">{content.heading || selectedPage.title}</h2>
                 {content.subtitle && <p className={`relative mt-3 max-w-2xl text-base sm:text-xl ${selectedPage.templateKey === "cover" ? "text-blue-100" : "text-slate-600"}`}>{content.subtitle}</p>}
                 </>}
-                {elements.length === 0 && selectedPage.templateKey === "profiles-grid" && <div className="relative mt-6 min-h-[260px] rounded-xl border border-dashed border-slate-300/70 bg-white/50 p-2"><div className="absolute inset-0">{profileEntries.map((entry, i) => { const pos = profilePosition(entry, i); return <button type="button" key={entry.id} onPointerDown={(event) => moveProfileEntry(entry, i, event)} onClick={(event) => { event.stopPropagation(); if (profileWasDraggedRef.current) { profileWasDraggedRef.current = false; return; } setProfileDialogEntry(entry); }} className="absolute overflow-visible border-0 bg-transparent p-0 text-center shadow-none touch-none" style={{ left: pos.x + "%", top: pos.y + "%", width: pos.width + "%", height: pos.height + "%" }}><div className="absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden"><div className="relative aspect-square w-full h-auto max-h-full shrink-0 overflow-hidden" style={{ clipPath: profileClipPath(entry.cropShape) }}><img src={entry.imageUrl} alt={entry.name} className="h-full w-full object-contain" style={profileImageStyle(entry)} /><span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/75 via-black/35 to-transparent px-1 pb-1 pt-4 text-[10px] font-semibold text-white">{entry.name}</span></div></div>{!previewMode && <span onPointerDown={(event) => resizeProfileEntry(entry, event)} className="absolute bottom-0 right-0 h-3 w-3 cursor-nwse-resize rounded-tl bg-blue-600 ring-1 ring-white" />}</button>; })}</div>{!previewMode && <button type="button" onClick={() => { setSelectedStudentIds([]); setActiveSlot(profileEntries.length); }} className="absolute bottom-2 right-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow">+ Add students</button>}{profileEntries.length === 0 && <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm text-slate-500">Add students, then drag each profile anywhere on the page.</p>}</div>}
-                {elements.length === 0 && selectedPage.templateKey === "photo-story" && <div className="relative mt-5 flex min-h-32 flex-1 items-center justify-center overflow-hidden rounded-xl bg-slate-200">{content.imageUrl ? <img src={content.imageUrl} alt={content.imageCaption || content.heading} className="max-h-64 w-full object-cover" /> : <div className="text-center text-slate-500"><Image className="mx-auto mb-2 h-10 w-10" /><span className="text-sm">Your featured image will appear here</span></div>}</div>}
-                {elements.length === 0 && selectedPage.templateKey === "text-feature" && <div className="relative mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-slate-700 sm:text-base">{content.body || "Your story, message or special feature will appear here."}</div>}
-                {elements.length === 0 && selectedPage.templateKey === "photo-story" && content.imageCaption && <p className="relative mt-3 text-sm italic text-slate-600">{content.imageCaption}</p>}
-                {elements.length === 0 && selectedPage.templateKey === "cover" && <p className="relative mt-8 text-xs uppercase tracking-widest text-blue-200">A collection of memories</p>}
+                {isLegacyPage && elements.length === 0 && selectedPage.templateKey === "profiles-grid" && <div className="relative mt-6 min-h-[260px] rounded-xl border border-dashed border-slate-300/70 bg-white/50 p-2"><div className="absolute inset-0">{profileEntries.map((entry, i) => { const pos = profilePosition(entry, i); return <button type="button" key={entry.id} onPointerDown={(event) => moveProfileEntry(entry, i, event)} onClick={(event) => { event.stopPropagation(); if (profileWasDraggedRef.current) { profileWasDraggedRef.current = false; return; } setProfileDialogEntry(entry); }} className="absolute overflow-visible border-0 bg-transparent p-0 text-center shadow-none touch-none" style={{ left: pos.x + "%", top: pos.y + "%", width: pos.width + "%", height: pos.height + "%" }}><div className="absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden"><div className="relative aspect-square w-full h-auto max-h-full shrink-0 overflow-hidden" style={{ clipPath: profileClipPath(entry.cropShape) }}><img src={entry.imageUrl} alt={entry.name} className="h-full w-full object-contain" style={profileImageStyle(entry)} /><span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/75 via-black/35 to-transparent px-1 pb-1 pt-4 text-[10px] font-semibold text-white">{entry.name}</span></div></div>{!previewMode && <span onPointerDown={(event) => resizeProfileEntry(entry, event)} className="absolute bottom-0 right-0 h-3 w-3 cursor-nwse-resize rounded-tl bg-blue-600 ring-1 ring-white" />}</button>; })}</div>{!previewMode && <button type="button" onClick={() => { setSelectedStudentIds([]); setActiveSlot(profileEntries.length); }} className="absolute bottom-2 right-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow">+ Add students</button>}{profileEntries.length === 0 && <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm text-slate-500">Add students, then drag each profile anywhere on the page.</p>}</div>}
+                {isLegacyPage && elements.length === 0 && selectedPage.templateKey === "photo-story" && <div className="relative mt-5 flex min-h-32 flex-1 items-center justify-center overflow-hidden rounded-xl bg-slate-200">{content.imageUrl ? <img src={content.imageUrl} alt={content.imageCaption || content.heading} className="max-h-64 w-full object-cover" /> : <div className="text-center text-slate-500"><Image className="mx-auto mb-2 h-10 w-10" /><span className="text-sm">Your featured image will appear here</span></div>}</div>}
+                {isLegacyPage && elements.length === 0 && selectedPage.templateKey === "text-feature" && <div className="relative mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-slate-700 sm:text-base">{content.body || "Your story, message or special feature will appear here."}</div>}
+                {isLegacyPage && elements.length === 0 && selectedPage.templateKey === "photo-story" && content.imageCaption && <p className="relative mt-3 text-sm italic text-slate-600">{content.imageCaption}</p>}
+                {isLegacyPage && elements.length === 0 && selectedPage.templateKey === "cover" && <p className="relative mt-8 text-xs uppercase tracking-widest text-blue-200">A collection of memories</p>}
                 {elements.map((element) => <div key={element.id} onPointerDown={(event) => moveElement(element, event)} onClick={(event) => { event.stopPropagation(); setSelectedElementId(element.id); }} className={`absolute touch-none cursor-move overflow-hidden rounded-md ${selectedElementId === element.id && !previewMode ? "z-20 ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : "z-10"}`} style={{ left: element.x + "%", top: element.y + "%", width: element.width + "%", height: element.height + "%", transform: `rotate(${element.rotation || 0}deg)`, background: element.type === "shape" ? element.fill : "transparent" }}>
                   {element.type === "text" && <div className="h-full w-full whitespace-pre-wrap break-words p-2 font-semibold" style={{ color: element.color || "#172554", fontSize: element.fontSize || 22, fontWeight: element.bold === false ? 400 : 700, fontStyle: element.italic ? "italic" : "normal", textAlign: element.align || "left", opacity: element.opacity ?? 1 }}>{element.text}</div>}
                   {element.type === "image" && (element.imageUrl ? <img src={element.imageUrl} alt="Page element" className="h-full w-full object-cover" draggable={false} /> : <div className="flex h-full items-center justify-center bg-slate-200 text-xs text-slate-600"><Image className="mr-2 h-4 w-4" />Choose an image</div>)}
@@ -590,8 +566,9 @@ export default function InteractiveYearbookDetailPage() {
             </div>}
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-            <h3 className="font-semibold">About the page designs</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-400">These four reusable layouts are the first building blocks. Add them in any combination, edit each page independently, then arrange the slides in the order you want.</p>
+            <h3 className="font-semibold">Page style</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-400">{isPermanentCover(selectedPage) ? "Permanent cover · editable content · cannot be deleted." : `${styleDefinition.name} · fixed for this page`}</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Add text, images, shapes and student profiles, then position and resize them freely. A page's style cannot be changed after creation.</p>
           </div>
         </aside>
       </div>
@@ -648,9 +625,12 @@ export default function InteractiveYearbookDetailPage() {
 
       {showTemplates && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowTemplates(false); }}>
         <div className="w-full max-w-3xl rounded-2xl border border-white/15 bg-[#0c1c32] p-5 shadow-2xl">
-          <div className="mb-4 flex items-start justify-between"><div><h2 className="text-xl font-bold">Choose a page design</h2><p className="mt-1 text-sm text-slate-400">You can reuse any design as many times as you need.</p></div><Button className="text-slate-200 hover:bg-white/10 hover:text-white" size="sm" variant="ghost" onClick={() => setShowTemplates(false)}>Close</Button></div>
-          <div className="grid gap-3 sm:grid-cols-2">{TEMPLATES.map((item) => <button key={item.key} disabled={createPage.isPending} onClick={() => createPage.mutate(item.key)} className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-left transition hover:border-blue-400 hover:bg-white/[0.08]">
-            <div className={`mb-3 flex h-28 items-center justify-center rounded-lg bg-gradient-to-br ${item.style}`}><item.icon className="h-9 w-9 text-white" /></div><h3 className="font-semibold">{item.name}</h3><p className="mt-1 text-sm text-slate-400">{item.description}</p>
+          <div className="mb-4 flex items-start justify-between"><div><h2 className="text-xl font-bold">Choose a page style</h2><p className="mt-1 text-sm text-slate-400">Choose the visual appearance. You will add all page content yourself.</p></div><Button className="text-slate-200 hover:bg-white/10 hover:text-white" size="sm" variant="ghost" onClick={() => setShowTemplates(false)}>Close</Button></div>
+          <div className="grid gap-3 sm:grid-cols-2">{PAGE_STYLES.map((item) => <button key={item.key} disabled={createPage.isPending} onClick={() => createPage.mutate(item.key)} className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-left transition hover:border-blue-400 hover:bg-white/[0.08]">
+            <div className={`relative mb-3 flex h-28 items-center justify-center overflow-hidden rounded-lg border border-white/10 ${item.preview}`}>
+              <div className={`relative h-20 w-14 rounded-sm border-2 ${item.key === "modern" ? "border-white/70" : "border-slate-500/50"} p-2`}><div className={`mb-2 h-1.5 w-7 rounded ${item.key === "modern" ? "bg-white/80" : "bg-slate-500/70"}`} /><div className={`mb-1 h-1 w-9 rounded ${item.key === "modern" ? "bg-white/50" : "bg-slate-400/60"}`} /><div className={`h-7 w-full rounded-sm ${item.key === "classic" ? "border border-[#b49a6a]" : item.key === "modern" ? "bg-white/20" : item.key === "minimal" ? "bg-slate-100" : "bg-[#9b3d2f]/30"}`} /></div>
+              {item.key === "classic" && <div className="absolute inset-2 border border-[#b49a6a]/70" />}{item.key === "modern" && <div className="absolute inset-x-0 top-0 h-2 bg-[#6aa4e8]" />}{item.key === "editorial" && <div className="absolute bottom-0 left-0 top-0 w-2 bg-[#9b3d2f]" />}
+            </div><h3 className="font-semibold">{item.name}</h3><p className="mt-1 text-sm text-slate-400">{item.description}</p>
           </button>)}</div>
           {createPage.isPending && <p className="mt-4 flex items-center justify-center text-sm text-blue-200"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating page…</p>}
         </div>
