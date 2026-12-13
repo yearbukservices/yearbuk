@@ -263,7 +263,7 @@ export default function SchoolSettings() {
         toast({
           className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
           title: "Logo updated successfully",
-          description: "Your school logo has been saved."
+          description: "Your organization logo has been saved."
         });
       } else {
         throw new Error(data.message || 'Upload failed');
