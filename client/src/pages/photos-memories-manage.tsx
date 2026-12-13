@@ -1382,14 +1382,14 @@ export default function PhotosMemoriesManage() {
           </Card>
 
           {/* Upload Form with Tabs */}
-          <Card className="bg-white/[0.07] backdrop-blur-2xl border border-white/15 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.6)] rounded-2xl">
-            <CardHeader>
-              <CardTitle className="flex items-center text-white">
-                <Upload className="h-5 w-5 mr-2" />
+          <Card className="w-full max-w-4xl mx-auto bg-white/[0.07] backdrop-blur-2xl border border-white/15 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.6)] rounded-2xl">
+            <CardHeader className="p-4 sm:p-5">
+              <CardTitle className="flex items-center text-base sm:text-lg font-semibold text-white">
+                <Upload className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
                 Upload Memories
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
               <Tabs value={uploadMode} onValueChange={setUploadMode} className="w-full">
                 <TabsList className="grid w-full grid-cols-2 bg-white/[0.045] backdrop-blur-2xl border border-white/10">
                   <TabsTrigger
@@ -1409,17 +1409,17 @@ export default function PhotosMemoriesManage() {
                 </TabsList>
 
                 {/* Single Upload Tab */}
-                <TabsContent value="single" className="mt-6">
+                <TabsContent value="single" className="mt-4">
                   <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                       {/* File Upload Section */}
-                      <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-6">
+                      <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-4 sm:p-5">
                         {!selectedFile ? (
                           <div className="text-center">
-                            <Upload className="h-12 w-12 text-blue-200 mx-auto mb-4" />
-                            <div className="mb-4">
+                            <Upload className="h-9 w-9 sm:h-10 sm:w-10 text-blue-200 mx-auto mb-3" />
+                            <div className="mb-3">
                               <label htmlFor="file-upload" className="cursor-pointer">
-                                <span className="text-lg font-medium text-white">Upload photo</span>
+                                <span className="text-base sm:text-lg font-medium text-white">Upload photo</span>
                                 <br />
                                 <span className="text-sm text-blue-100">
                                   Drag and drop or click to select (Max 20MB)
@@ -1579,7 +1579,7 @@ export default function PhotosMemoriesManage() {
                 </TabsContent>
 
                 {/* Multiple Upload Tab */}
-                <TabsContent value="multiple" className="mt-6">
+                <TabsContent value="multiple" className="mt-4">
                   <Form {...multipleUploadForm}>
                     <form onSubmit={multipleUploadForm.handleSubmit(onMultipleSubmit)} className="space-y-6">
                       {/* Category Field for Multiple Upload */}
@@ -1648,7 +1648,7 @@ export default function PhotosMemoriesManage() {
                         <div className="space-y-4">
                           <h4 className="text-white font-medium">Selected Files:</h4>
                           {multipleFiles.map((fileItem) => (
-                            <div key={fileItem.id} className="bg-white/5 backdrop-blur-lg rounded-lg p-4 border border-white/20">
+                            <div key={fileItem.id} className="bg-white/5 backdrop-blur-lg rounded-lg p-3 sm:p-4 border border-white/20">
                               <div className="flex items-start justify-between mb-3">
                                 <div className="flex items-center space-x-3">
                                   {fileItem.file.type.startsWith('image/') ? (
