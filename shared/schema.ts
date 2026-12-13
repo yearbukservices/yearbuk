@@ -220,50 +220,6 @@ export const communityGroupMemberships = pgTable("community_group_memberships", 
   groupUserUnique: uniqueIndex("community_group_memberships_group_user_unique").on(table.groupId, table.userId),
 }));
 
-// Interactive yearbooks are separate from fixed-page yearbooks so both
-// formats can coexist for the same organization or cohort.
-export const interactiveYearbooks = pgTable("interactive_yearbooks", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  schoolId: varchar("school_id").references(() => schools.id),
-  educationLevel: text("education_level").notNull().default("secondary"),
-  organizationId: varchar("organization_id").references(() => organizations.id),
-  groupId: varchar("group_id").references(() => communityGroups.id),
-  title: text("title").notNull(),
-  slug: text("slug").notNull(),
-  description: text("description"),
-  coverImageUrl: text("cover_image_url"),
-  visibility: text("visibility").notNull().default("members"), // public, members, paid, private
-  status: text("status").notNull().default("draft"), // draft, published, archived
-  createdBy: varchar("created_by").references(() => users.id).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  publishedAt: timestamp("published_at"),
-}, (table) => ({
-  schoolSlugUnique: uniqueIndex("interactive_yearbooks_school_level_slug_unique")
-    .on(table.schoolId, table.educationLevel, table.slug)
-    .where(sql`${table.schoolId} is not null`),
-  organizationSlugUnique: uniqueIndex("interactive_yearbooks_org_slug_unique")
-    .on(table.organizationId, table.slug)
-    .where(sql`${table.schoolId} is null and ${table.organizationId} is not null`),
-  creatorSlugUnique: uniqueIndex("interactive_yearbooks_creator_slug_unique")
-    .on(table.createdBy, table.slug)
-    .where(sql`${table.schoolId} is null and ${table.organizationId} is null`),
-}));
-
-// A Yearbuk is a sequence of editable, template-based presentation pages.
-export const interactiveYearbookPages = pgTable("interactive_yearbook_pages", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id).notNull(),
-  templateKey: text("template_key").notNull(),
-  title: text("title").notNull(),
-  pageOrder: integer("page_order").notNull().default(0),
-  content: jsonb("content").$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-}, (table) => ({
-  yearbookOrderIdx: index("interactive_yearbook_pages_yearbook_order_idx")
-    .on(table.interactiveYearbookId, table.pageOrder),
-}));
-
 // Organization-managed publication slots. Each slot is independent of its year,
 // so organizations can publish multiple books in the same year or without a year.
 export const organizationBooks = pgTable("organization_books", {
@@ -277,7 +233,6 @@ export const organizationBooks = pgTable("organization_books", {
   publicationYear: integer("publication_year"),
   educationLevel: text("education_level").default("secondary"),
   yearbookId: varchar("yearbook_id").references(() => yearbooks.id),
-  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id),
   fileUrl: text("file_url"),
   filePublicId: text("file_public_id"),
   fileName: text("file_name"),
@@ -287,70 +242,6 @@ export const organizationBooks = pgTable("organization_books", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
-
-// A member's contribution to a particular interactive yearbook. The same
-// account can have distinct profiles in different communities/yearbooks.
-export const interactiveYearbookProfiles = pgTable("interactive_yearbook_profiles", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id).notNull(),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  headline: text("headline"),
-  bio: text("bio"),
-  department: text("department"),
-  programme: text("programme"),
-  className: text("class_name"),
-  admissionYear: integer("admission_year"),
-  graduationYear: integer("graduation_year"),
-  achievements: json("achievements").$type<string[]>().default([]),
-  customFields: json("custom_fields").$type<Record<string, unknown>>().default({}),
-  visibility: text("visibility").notNull().default("members"), // public, members, private
-  status: text("status").notNull().default("pending"), // pending, approved, rejected
-  reviewedBy: varchar("reviewed_by").references(() => users.id),
-  reviewedAt: timestamp("reviewed_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-}, (table) => ({
-  yearbookUserUnique: uniqueIndex("interactive_yearbook_profiles_yearbook_user_unique").on(table.interactiveYearbookId, table.userId),
-}));
-
-export const interactiveYearbookEvents = pgTable("interactive_yearbook_events", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id).notNull(),
-  title: text("title").notNull(),
-  description: text("description"),
-  eventDate: timestamp("event_date"),
-  location: text("location"),
-  coverImageUrl: text("cover_image_url"),
-  metadata: json("metadata").$type<Record<string, unknown>>().default({}),
-  visibility: text("visibility").notNull().default("members"), // public, members, private
-  status: text("status").notNull().default("pending"), // pending, approved, rejected
-  createdBy: varchar("created_by").references(() => users.id).notNull(),
-  reviewedBy: varchar("reviewed_by").references(() => users.id),
-  reviewedAt: timestamp("reviewed_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const interactiveYearbookMemories = pgTable("interactive_yearbook_memories", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  interactiveYearbookId: varchar("interactive_yearbook_id").references(() => interactiveYearbooks.id).notNull(),
-  eventId: varchar("event_id").references(() => interactiveYearbookEvents.id),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  title: text("title").notNull(),
-  description: text("description"),
-  mediaUrl: text("media_url").notNull(),
-  cloudinaryPublicId: text("cloudinary_public_id"),
-  mediaType: text("media_type").notNull().default("image"), // image, video
-  eventDate: timestamp("event_date"),
-  category: text("category"),
-  tags: json("tags").$type<string[]>().default([]),
-  visibility: text("visibility").notNull().default("members"), // public, members, private
-  status: text("status").notNull().default("pending"), // pending, approved, rejected
-  reviewedBy: varchar("reviewed_by").references(() => users.id),
-  reviewedAt: timestamp("reviewed_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
 
 // Retained legacy records: no active API or UI creates/reads these; storage only cleans them up when related accounts or schools are deleted.
 export const alumniRequests = pgTable("alumni_requests", {
@@ -636,49 +527,6 @@ export const insertCommunityGroupMembershipSchema = createInsertSchema(community
   verificationStatus: z.enum(["unverified", "pending", "verified"]).default("unverified"),
 });
 
-export const insertInteractiveYearbookSchema = createInsertSchema(interactiveYearbooks).omit({
-  id: true,
-  createdAt: true,
-  publishedAt: true,
-}).extend({
-  visibility: z.enum(["public", "members", "paid", "private"]).default("members"),
-  status: z.enum(["draft", "published", "archived"]).default("draft"),
-});
-
-export const insertInteractiveYearbookProfileSchema = createInsertSchema(interactiveYearbookProfiles).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  reviewedAt: true,
-}).extend({
-  visibility: z.enum(["public", "members", "private"]).default("members"),
-  status: z.enum(["pending", "approved", "rejected"]).default("pending"),
-  achievements: z.array(z.string()).default([]),
-  customFields: z.record(z.unknown()).default({}),
-});
-
-export const insertInteractiveYearbookEventSchema = createInsertSchema(interactiveYearbookEvents).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  reviewedAt: true,
-}).extend({
-  visibility: z.enum(["public", "members", "private"]).default("members"),
-  status: z.enum(["pending", "approved", "rejected"]).default("pending"),
-  metadata: z.record(z.unknown()).default({}),
-});
-
-export const insertInteractiveYearbookMemorySchema = createInsertSchema(interactiveYearbookMemories).omit({
-  id: true,
-  createdAt: true,
-  reviewedAt: true,
-}).extend({
-  mediaType: z.enum(["image", "video"]).default("image"),
-  visibility: z.enum(["public", "members", "private"]).default("members"),
-  status: z.enum(["pending", "approved", "rejected"]).default("pending"),
-  tags: z.array(z.string()).default([]),
-});
-
 export const insertSchoolSchema = createInsertSchema(schools).omit({
   id: true,
   createdAt: true,
@@ -716,15 +564,6 @@ export type InsertCommunityGroup = z.infer<typeof insertCommunityGroupSchema>;
 export type CommunityGroup = typeof communityGroups.$inferSelect;
 export type InsertCommunityGroupMembership = z.infer<typeof insertCommunityGroupMembershipSchema>;
 export type CommunityGroupMembership = typeof communityGroupMemberships.$inferSelect;
-export type InsertInteractiveYearbook = z.infer<typeof insertInteractiveYearbookSchema>;
-export type InteractiveYearbook = typeof interactiveYearbooks.$inferSelect;
-export type InsertInteractiveYearbookProfile = z.infer<typeof insertInteractiveYearbookProfileSchema>;
-export type InteractiveYearbookProfile = typeof interactiveYearbookProfiles.$inferSelect;
-export type InsertInteractiveYearbookEvent = z.infer<typeof insertInteractiveYearbookEventSchema>;
-export type InteractiveYearbookEvent = typeof interactiveYearbookEvents.$inferSelect;
-export type InsertInteractiveYearbookMemory = z.infer<typeof insertInteractiveYearbookMemorySchema>;
-export type InteractiveYearbookMemory = typeof interactiveYearbookMemories.$inferSelect;
-
 export type InsertSchool = z.infer<typeof insertSchoolSchema>;
 export type School = typeof schools.$inferSelect;
 export type InsertMemory = z.infer<typeof insertMemorySchema>;
