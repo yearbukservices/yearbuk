@@ -31,6 +31,15 @@ function findNode(nodes: ContentNode[], id: string): ContentNode | undefined {
   return undefined;
 }
 
+function findParentFolderId(nodes: ContentNode[], id: string, parentId: string | null = null): string | null {
+  for (const node of nodes) {
+    if (node.id === id) return parentId;
+    const nested = findParentFolderId(node.children, id, node.kind === "folder" ? node.id : parentId);
+    if (nested !== null) return nested;
+  }
+  return null;
+}
+
 function updateTree(nodes: ContentNode[], id: string, update: (node: ContentNode) => ContentNode): ContentNode[] {
   return nodes.map((node) => node.id === id ? update(node) : { ...node, children: updateTree(node.children, id, update) });
 }
