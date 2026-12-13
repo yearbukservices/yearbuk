@@ -248,7 +248,30 @@ export async function initializeDatabase() {
         )
       `);
       await db.execute(sql`CREATE INDEX IF NOT EXISTS "organization_books_school_created_idx" ON "organization_books" ("school_id", "created_at")`);
-      console.log("✅ Verified organization Books catalog table");
+      await db.execute(sql`
+        INSERT INTO "organization_books"
+          ("school_id", "book_type", "title", "publication_year", "education_level", "yearbook_id", "status", "created_by")
+        SELECT y."school_id", 'yearbook', y."title", y."year", y."education_level", y."id",
+          CASE WHEN y."is_published" THEN 'published' ELSE 'draft' END,
+          COALESCE(s."user_id", s."id")
+        FROM "yearbooks" y
+        INNER JOIN "schools" s ON s."id" = y."school_id"
+        WHERE NOT EXISTS (
+          SELECT 1 FROM "organization_books" b WHERE b."yearbook_id" = y."id"
+        )
+      `);
+      await db.execute(sql`
+        INSERT INTO "organization_books"
+          ("school_id", "book_type", "title", "description", "publication_year", "education_level", "interactive_yearbook_id", "status", "created_by")
+        SELECT iy."school_id", 'yearbuk', iy."title", iy."description", NULL, iy."education_level", iy."id", iy."status",
+          iy."created_by"
+        FROM "interactive_yearbooks" iy
+        WHERE iy."school_id" IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM "organization_books" b WHERE b."interactive_yearbook_id" = iy."id"
+          )
+      `);
+      console.log("✅ Verified organization Books catalog and migrated existing Yearbooks/Yearbuks");
 
       // Viewer/School remain legacy userType values; global roles belong to Users.
       await db.execute(sql.raw("UPDATE users SET role = 'user' WHERE role IN ('viewer', 'school')"));
