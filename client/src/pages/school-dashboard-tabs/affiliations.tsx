@@ -24,7 +24,7 @@ type Affiliation = {
 };
 type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null };
 
-export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels, schoolName, schoolLogo }: { organizationId?: string; initialSection?: Relationship; educationLevels?: Array<"primary" | "secondary">; schoolName?: string; schoolLogo?: string | null }) {
+export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels, schoolName, schoolLogo, foundingYear }: { organizationId?: string; initialSection?: Relationship; educationLevels?: Array<"primary" | "secondary">; schoolName?: string; schoolLogo?: string | null; foundingYear?: number | null }) {
   const { toast } = useToast();
   const [section, setSection] = useState<Relationship>(initialSection);
   const [inviteSearch, setInviteSearch] = useState("");
@@ -33,6 +33,10 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   const [inviteAdmission, setInviteAdmission] = useState("");
   const [inviteGraduation, setInviteGraduation] = useState("");
   const availableLevels = educationLevels?.length ? educationLevels : ["secondary" as const];
+  const currentYear = new Date().getFullYear();
+  const firstAdmissionYear = Math.min(currentYear, Math.max(1800, Number(foundingYear) || 1800));
+  const admissionYears = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => currentYear - index);
+  const graduationYears = inviteAdmission ? Array.from({ length: Math.max(0, currentYear - Number(inviteAdmission) + 1) }, (_, index) => currentYear - index).filter(year => year >= Number(inviteAdmission)) : [];
   useEffect(() => {
     if (!availableLevels.includes(inviteLevel)) setInviteLevel(availableLevels[0]);
   }, [availableLevels.join(","), inviteLevel]);
@@ -78,11 +82,12 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   const invite = useMutation({
     mutationFn: async () => {
       if (!invitee) throw new Error("Select a user first");
+      if (!inviteAdmission || !inviteGraduation) throw new Error("Admission year and graduation year are required.");
       return apiRequest("POST", `/api/organizations/${organizationId}/affiliation-invitations`, {
         userId: invitee.id, relationshipType: section, educationLevel: inviteLevel,
-        admissionYear: inviteAdmission ? Number(inviteAdmission) : null,
-        graduationYear: section === "alumni" && inviteGraduation ? Number(inviteGraduation) : null,
-        expectedGraduationYear: section === "student" && inviteGraduation ? Number(inviteGraduation) : null,
+        admissionYear: Number(inviteAdmission),
+        graduationYear: section === "alumni" ? Number(inviteGraduation) : null,
+        expectedGraduationYear: section === "student" ? Number(inviteGraduation) : null,
       });
     },
     onSuccess: () => {
@@ -138,12 +143,12 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
         {invitee ? <div className="flex items-center justify-between rounded-md border border-white/20 bg-white/5 p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-white/60">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)} className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white">Change</Button></div> : <div className="space-y-1.5"><Input className="h-9 text-sm" value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{inviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-md border p-2 text-left text-sm hover:bg-white/10"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-white/60">@{person.username}</span></button>)}</div>}
         <div className="grid gap-2 sm:grid-cols-3">
           <div className="space-y-1"><Label className="text-xs">Education level</Label><select className="h-9 w-full rounded-md border bg-background px-2.5 text-sm" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}>{availableLevels.map(level => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
-          <div className="space-y-1"><Label className="text-xs">Admission year</Label><Input className="h-9 text-sm" type="number" value={inviteAdmission} onChange={event => setInviteAdmission(event.target.value)} placeholder="Optional"/></div>
-          <div className="space-y-1"><Label className="text-xs">{section === "alumni" ? "Graduation year" : "Expected graduation"}</Label><Input className="h-9 text-sm" type="number" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)} placeholder="Optional"/></div>
+          <div className="space-y-1"><Label className="text-xs">Admission year <span className="text-red-500">*</span></Label><select required className="h-9 w-full rounded-md border bg-background px-2.5 text-sm" value={inviteAdmission} onChange={event => { setInviteAdmission(event.target.value); setInviteGraduation(""); }}><option value="">Select admission year</option>{admissionYears.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
+          <div className="space-y-1"><Label className="text-xs">{section === "alumni" ? "Graduation year" : "Expected graduation"} <span className="text-red-500">*</span></Label><select required disabled={!inviteAdmission} className="h-9 w-full rounded-md border bg-background px-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)}><option value="">{inviteAdmission ? "Select graduation year" : "Select admission year first"}</option>{graduationYears.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" className="h-9 px-3 text-xs sm:text-sm" onClick={() => invite.mutate()} disabled={!invitee || invite.isPending || addDirect.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Invite and request acceptance</Button>
-          <Button size="sm" variant="outline" onClick={() => addDirect.mutate()} disabled={!invitee || addDirect.isPending || invite.isPending} className="h-9 border-white/20 bg-white/5 px-3 text-xs text-white hover:bg-white/10 hover:text-white sm:text-sm">{addDirect.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Add directly</Button>
+          <Button size="sm" className="h-9 px-3 text-xs sm:text-sm" onClick={() => invite.mutate()} disabled={!invitee || !inviteAdmission || !inviteGraduation || invite.isPending || addDirect.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Invite and request acceptance</Button>
+          <Button size="sm" variant="outline" onClick={() => addDirect.mutate()} disabled={!invitee || !inviteAdmission || !inviteGraduation || addDirect.isPending || invite.isPending} className="h-9 border-white/20 bg-white/5 px-3 text-xs text-white hover:bg-white/10 hover:text-white sm:text-sm">{addDirect.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Add directly</Button>
         </div>
         <p className="text-[11px] leading-relaxed text-white/60">Invitations require the person's response and your school's final approval. Add directly when the school has already confirmed the person's details.</p>
       </CardContent>
