@@ -31,6 +31,7 @@ import {
   communityGroups,
   communityGroupMemberships,
   interactiveYearbooks,
+  interactiveYearbookPages,
   organizationBooks,
   interactiveYearbookProfiles,
   interactiveYearbookEvents,
@@ -2486,6 +2487,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
+  // Yearbuk slide editor: organizations own ordered pages built from the four
+  // supported layouts. Page content is stored as structured JSON for editing.
+  app.get("/api/interactive-yearbooks/:yearbookId/pages", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Yearbuk not found" });
+      if (!access.isManager) return res.status(403).json({ message: "Yearbuk management access required" });
+      const pages = await db.select().from(interactiveYearbookPages)
+        .where(eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id))
+        .orderBy(interactiveYearbookPages.pageOrder, interactiveYearbookPages.createdAt);
+      res.json({ pages });
+    } catch (error) {
+      console.error("Error loading Yearbuk pages:", error);
+      res.status(500).json({ message: "Could not load Yearbuk pages" });
+    }
+  });
+
+  app.post("/api/interactive-yearbooks/:yearbookId/pages", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Yearbuk not found" });
+      if (!access.isManager) return res.status(403).json({ message: "Yearbuk management access required" });
+      const templates = ["cover", "profiles-grid", "photo-story", "text-feature"];
+      const templateKey = typeof req.body?.templateKey === "string" ? req.body.templateKey : "";
+      if (!templates.includes(templateKey)) return res.status(400).json({ message: "Choose one of the four page designs" });
+      const title = typeof req.body?.title === "string" ? req.body.title.trim().slice(0, 120) : "";
+      const [lastPage] = await db.select({ pageOrder: interactiveYearbookPages.pageOrder })
+        .from(interactiveYearbookPages)
+        .where(eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id))
+        .orderBy(sql`${interactiveYearbookPages.pageOrder} DESC`).limit(1);
+      const [page] = await db.insert(interactiveYearbookPages).values({
+        interactiveYearbookId: access.yearbook.id,
+        templateKey,
+        title: title || (templateKey === "cover" ? "Cover" : templateKey === "profiles-grid" ? "Profiles" : templateKey === "photo-story" ? "Photo story" : "Feature page"),
+        pageOrder: (lastPage?.pageOrder ?? -1) + 1,
+        content: req.body?.content && typeof req.body.content === "object" && !Array.isArray(req.body.content) ? req.body.content : {},
+      }).returning();
+      res.status(201).json({ page });
+    } catch (error) {
+      console.error("Error creating Yearbuk page:", error);
+      res.status(500).json({ message: "Could not create Yearbuk page" });
+    }
+  });
+
+  app.patch("/api/interactive-yearbooks/:yearbookId/pages/:pageId", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Yearbuk not found" });
+      if (!access.isManager) return res.status(403).json({ message: "Yearbuk management access required" });
+      const [existing] = await db.select().from(interactiveYearbookPages).where(and(
+        eq(interactiveYearbookPages.id, req.params.pageId),
+        eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id),
+      )).limit(1);
+      if (!existing) return res.status(404).json({ message: "Page not found" });
+      const updates: Record<string, any> = { updatedAt: new Date() };
+      if (typeof req.body?.title === "string") updates.title = req.body.title.trim().slice(0, 120) || existing.title;
+      if (req.body?.content && typeof req.body.content === "object" && !Array.isArray(req.body.content)) updates.content = req.body.content;
+      if (Number.isInteger(req.body?.pageOrder) && req.body.pageOrder >= 0 && req.body.pageOrder <= 500) updates.pageOrder = req.body.pageOrder;
+      const [page] = await db.update(interactiveYearbookPages).set(updates)
+        .where(eq(interactiveYearbookPages.id, existing.id)).returning();
+      res.json({ page });
+    } catch (error) {
+      console.error("Error updating Yearbuk page:", error);
+      res.status(500).json({ message: "Could not save Yearbuk page" });
+    }
+  });
+
+  app.delete("/api/interactive-yearbooks/:yearbookId/pages/:pageId", requireAuth, async (req: any, res) => {
+    try {
+      const access = await getInteractiveYearbookAccess(req.params.yearbookId, req.user.id);
+      if (!access) return res.status(404).json({ message: "Yearbuk not found" });
+      if (!access.isManager) return res.status(403).json({ message: "Yearbuk management access required" });
+      const deleted = await db.delete(interactiveYearbookPages).where(and(
+        eq(interactiveYearbookPages.id, req.params.pageId),
+        eq(interactiveYearbookPages.interactiveYearbookId, access.yearbook.id),
+      )).returning({ id: interactiveYearbookPages.id });
+      if (!deleted.length) return res.status(404).json({ message: "Page not found" });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting Yearbuk page:", error);
+      res.status(500).json({ message: "Could not delete Yearbuk page" });
+    }
+  });
 
   app.patch("/api/interactive-yearbooks/:yearbookId/publish", requireAuth, async (req: any, res) => {
     try {
