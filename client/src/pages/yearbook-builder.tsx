@@ -236,9 +236,6 @@ export default function YearbookBuilder() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || (nextPublished ? "Could not publish this Yearbuk." : "Could not unpublish this Yearbuk."));
       setPublished(nextPublished);
-      if (nextPublished) {
-        setLocation(`/yearbook-builder/${encodeURIComponent(schoolId)}/${encodeURIComponent(bookId)}`);
-      }
     } catch (error) {
       setBuilderError(error instanceof Error ? error.message : "Could not update publication status.");
     } finally {
@@ -586,7 +583,7 @@ export default function YearbookBuilder() {
     <div className="min-h-screen bg-[#07152f] text-white">
       <div className="sticky top-0 z-20 border-b border-white/10 bg-[#07152f]/95 py-3 backdrop-blur-xl">
         <div className="flex w-full flex-wrap items-center justify-between gap-3 px-3 sm:px-5">
-          <div className="min-w-0"><div className="flex items-center gap-2 text-xs text-blue-200/70"><button type="button" onClick={() => setLocation("/yearbooks")} className="hover:text-white">Books</button><ChevronRight className="h-3 w-3" /><span>Yearbuk builder</span></div><h1 className="mt-1 truncate text-lg font-semibold sm:text-xl">{bookTitle}</h1><p className="text-xs text-white/50">{builderSaveState === "saving" ? "Saving changes…" : builderSaveState === "error" ? "Save failed" : published ? "Published · Changes continue saving as a draft" : builderSaveState === "saved" ? "All changes saved · Draft" : "Draft · Changes save automatically"}</p></div>
+          <div className="min-w-0"><div className="flex items-center gap-2 text-xs text-blue-200/70"><button type="button" onClick={() => setLocation("/yearbooks")} className="hover:text-white">Books</button><ChevronRight className="h-3 w-3" /><span>Yearbuk builder</span></div><h1 className="mt-1 truncate text-lg font-semibold sm:text-xl">{bookTitle}</h1><p className="text-xs text-white/50">{builderSaveState === "saving" ? "Saving changes…" : builderSaveState === "error" ? "Save failed" : published ? "Published · saved edits update the live version" : builderSaveState === "saved" ? "All changes saved · Draft" : "Draft · Changes save automatically"}</p></div>
           <div className="flex items-center gap-2"><button type="button" onClick={() => void saveBuilder()} disabled={!builderLoaded || builderLoading || builderSaveState === "saving" || publishing} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-white hover:bg-white/10 disabled:opacity-40"><Save className="h-4 w-4" /> {builderSaveState === "saving" ? "Saving…" : "Save"}</button><button type="button" onClick={() => void handlePublish()} disabled={!builderLoaded || builderLoading || publishing || builderSaveState === "saving"} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 ${published ? "bg-amber-600 hover:bg-amber-500" : "bg-blue-600 hover:bg-blue-500"}`}><Globe2 className="h-4 w-4" /> {publishing ? "Please wait…" : published ? "Unpublish" : "Publish"}</button>{published && <button type="button" onClick={() => setLocation(`/yearbuk/${encodeURIComponent(schoolId)}/${encodeURIComponent(bookId)}`)} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white hover:bg-white/10">View live</button>}</div>
         </div>
       </div>
