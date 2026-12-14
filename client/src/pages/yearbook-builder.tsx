@@ -964,7 +964,7 @@ export default function YearbookBuilder() {
                     </div>)}
                     {featuredSlides.length < 5 && <button type="button" onClick={() => setFeaturedAddDialogOpen(true)} aria-label="Add featured image" className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-blue-300/40 bg-blue-500/[0.06] text-blue-200/80 hover:bg-blue-500/15"><Plus className="h-7 w-7" /></button>}
                   </div>
-                  <p className="text-[10px] text-white/35">{featuredSlides.length} of 5 images added{featuredSlides.length === 5 ? " · Slideshow is full" : " · Add another image anytime"}</p>
+                  <p className="text-[10px] text-white/35">{featuredSlides.length} of 5 images added{featuredSlides.length === 5 ? " · Slideshow is full" : ""}</p>
                 </div>
               </>
             ) : <div><p className="text-xs font-semibold text-blue-100">{selectedSection.label}</p><p className="mt-2 text-xs leading-relaxed text-white/45">Select an item in the content tree to edit its name and structure.</p></div>}
