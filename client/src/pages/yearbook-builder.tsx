@@ -852,7 +852,7 @@ export default function YearbookBuilder() {
                   ) : selectedNode.kind === "user" && selectedNodeInGraduatingSet ? (
                     <div className={previewMode === "mobile" ? "-mx-4 w-[calc(100%+2rem)] max-w-none sm:-mx-6 sm:w-[calc(100%+3rem)]" : "mx-auto w-full max-w-5xl"}>
                       <div className={"flex flex-col overflow-hidden " + (previewMode === "mobile" ? "h-[min(680px,calc(100dvh-12rem))] min-h-[480px]" : "min-h-[680px]") + " " + (previewDarkMode ? "text-white" : "text-slate-900")}>
-                        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-slate-900">
+                        <div className="relative aspect-[4/3] h-auto w-full min-w-0 shrink-0 overflow-hidden bg-slate-900">
                           {selectedNode.graduationImageUrl ? <img src={selectedNode.graduationImageUrl} alt={`${selectedNode.name} in graduation attire`} className="absolute inset-0 h-full w-full object-cover object-top" loading="eager" /> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#18345b] to-[#526d91]"><UserRound className="h-20 w-20 text-white/45" /></div>}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                           <button type="button" onClick={() => setSelectedNodeId(findParentFolderId(content, selectedNode.id))} aria-label="Back to experience" className="absolute left-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><ArrowLeft className="h-4 w-4" /></button>
