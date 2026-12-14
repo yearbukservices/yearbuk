@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useRoute } from "wouter";
 import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Tablet, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, Folder, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
 
@@ -74,6 +74,7 @@ export default function YearbookBuilder() {
   const [builderError, setBuilderError] = useState("");
   const [builderSaveState, setBuilderSaveState] = useState<"ready" | "saving" | "saved" | "error">("ready");
   const [bookTitle, setBookTitle] = useState("Yearbuk");
+  const savedSnapshotRef = useRef("");
   const [selected, setSelected] = useState<SectionKey>("cover");
   const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [content, setContent] = useState<ContentNode[]>(initialContent);
@@ -134,13 +135,22 @@ export default function YearbookBuilder() {
         if (cancelled) return;
         if (payload.book?.bookType !== "yearbuk") throw new Error("This publication is not an interactive Yearbuk.");
         const saved = payload.builderContent || {};
+        const loadedDocument = {
+          content: Array.isArray(saved.content) ? saved.content : [],
+          featuredSource: saved.featuredSource === "memory" ? "memory" : "upload",
+          featuredImage: typeof saved.featuredImage === "string" ? saved.featuredImage : "",
+          selectedMemory: typeof saved.selectedMemory === "string" ? saved.selectedMemory : "",
+          featuredTitle: typeof saved.featuredTitle === "string" ? saved.featuredTitle : payload.book.title || "A year worth remembering",
+          featuredDescription: typeof saved.featuredDescription === "string" ? saved.featuredDescription : payload.book.description || "",
+        };
+        savedSnapshotRef.current = JSON.stringify(loadedDocument);
         setBookTitle(payload.book.title || "Yearbuk");
-        setContent(Array.isArray(saved.content) ? saved.content : []);
-        setFeaturedSource(saved.featuredSource === "memory" ? "memory" : "upload");
-        setFeaturedImage(typeof saved.featuredImage === "string" ? saved.featuredImage : "");
-        setSelectedMemory(typeof saved.selectedMemory === "string" ? saved.selectedMemory : "");
-        setFeaturedTitle(typeof saved.featuredTitle === "string" ? saved.featuredTitle : payload.book.title || "A year worth remembering");
-        setFeaturedDescription(typeof saved.featuredDescription === "string" ? saved.featuredDescription : payload.book.description || "");
+        setContent(loadedDocument.content);
+        setFeaturedSource(loadedDocument.featuredSource);
+        setFeaturedImage(loadedDocument.featuredImage);
+        setSelectedMemory(loadedDocument.selectedMemory);
+        setFeaturedTitle(loadedDocument.featuredTitle);
+        setFeaturedDescription(loadedDocument.featuredDescription);
         setBuilderLoaded(true);
         setBuilderSaveState("saved");
       } catch (error) {
@@ -158,6 +168,7 @@ export default function YearbookBuilder() {
     setBuilderSaveState("saving");
     setBuilderError("");
     try {
+      const builderDocument = { content, featuredSource, featuredImage, selectedMemory, featuredTitle, featuredDescription };
       const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/builder`, {
         method: "PATCH",
         headers: {
@@ -165,10 +176,11 @@ export default function YearbookBuilder() {
           Authorization: `Bearer ${workspaceUser.id}`,
           ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
         },
-        body: JSON.stringify({ builderContent: { content, featuredSource, featuredImage, selectedMemory, featuredTitle, featuredDescription } }),
+        body: JSON.stringify({ builderContent: builderDocument }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not save this Yearbuk.");
+      savedSnapshotRef.current = JSON.stringify(builderDocument);
       setBuilderSaveState("saved");
     } catch (error) {
       setBuilderSaveState("error");
@@ -194,6 +206,13 @@ export default function YearbookBuilder() {
     if (!response.ok) throw new Error(payload.message || "Image upload failed.");
     return payload.imageUrl as string;
   };
+
+  const currentBuilderSnapshot = JSON.stringify({ content, featuredSource, featuredImage, selectedMemory, featuredTitle, featuredDescription });
+  useEffect(() => {
+    if (builderLoaded && savedSnapshotRef.current && currentBuilderSnapshot !== savedSnapshotRef.current) {
+      setBuilderSaveState((state) => state === "saving" ? state : "ready");
+    }
+  }, [builderLoaded, currentBuilderSnapshot]);
 
   const activeMemory = sampleMemories.find((memory) => memory.id === selectedMemory);
   const featuredBackground = featuredImage
@@ -343,7 +362,7 @@ export default function YearbookBuilder() {
       if (!response.ok) throw new Error(result.message || "Memory upload failed.");
       addContentNode({
         id: `memory-${result.id}`, name: result.title || memoryTitle.trim(), kind: "memory", children: [],
-        imageUrl: result.imageUrl || result.image_url || memoryImagePreview,
+        imageUrl: result.imageUrl,
         description: result.description || memoryDescription.trim(), sourceId: result.id, source: "uploaded",
         subtitle: result.year ? String(result.year) : memoryYear,
       });
