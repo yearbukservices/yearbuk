@@ -216,7 +216,7 @@ export default function YearbookBuilder() {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.message || "Could not open this Yearbuk.");
         if (cancelled) return;
-        if (payload.book?.bookType !== "yearbuk") throw new Error("This publication is not an interactive Yearbuk.");
+        if (!isPublicRoute && payload.book?.bookType !== "yearbuk") throw new Error("This publication is not an interactive Yearbuk.");
         const saved = payload.builderContent || {};
         const loadedDocument = {
           content: Array.isArray(saved.content) ? saved.content : [],
