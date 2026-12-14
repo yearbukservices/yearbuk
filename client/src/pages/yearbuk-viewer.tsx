@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRoute } from "wouter";
-import { ChevronLeft, ChevronRight, GraduationCap, Images, Layers3, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, GraduationCap, Images, Layers3, UserRound, Moon, Sun } from "lucide-react";
 
 type ContentNode = {
   id: string;
@@ -41,6 +41,31 @@ export default function YearbukViewer() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [selectedNode, setSelectedNode] = useState<ContentNode | null>(null);
   const [folderTrail, setFolderTrail] = useState<ContentNode[]>([]);
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      const savedTheme = localStorage.getItem("yearbuk-theme-preference");
+      if (savedTheme === "dark") return true;
+      if (savedTheme === "light") return false;
+    } catch {}
+    return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const syncSystemTheme = (event: MediaQueryListEvent) => {
+      try {
+        if (localStorage.getItem("yearbuk-theme-preference") === null) setDarkMode(event.matches);
+      } catch { setDarkMode(event.matches); }
+    };
+    media.addEventListener("change", syncSystemTheme);
+    return () => media.removeEventListener("change", syncSystemTheme);
+  }, []);
+  const toggleTheme = () => {
+    setDarkMode((current) => {
+      const next = !current;
+      try { localStorage.setItem("yearbuk-theme-preference", next ? "dark" : "light"); } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -93,11 +118,23 @@ export default function YearbukViewer() {
   if (error || !book) return <div className="flex min-h-screen items-center justify-center bg-[#07152f] p-6 text-center text-white"><div><h1 className="text-xl font-semibold">Yearbuk unavailable</h1><p className="mt-2 text-sm text-white/60">{error || "This Yearbuk could not be found."}</p></div></div>;
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
-      <header className="border-b border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-8">
+    <div className={darkMode ? "yearbuk-public-dark min-h-screen bg-[#0b1220] text-slate-100" : "min-h-screen bg-[#f5f7fb] text-slate-900"}>
+      <style>{`.yearbuk-public-dark { color-scheme: dark; background: #0b1220 !important; color: #e2e8f0 !important; }
+        .yearbuk-public-dark .bg-white { background-color: #172338 !important; }
+        .yearbuk-public-dark .bg-\\[\\#f5f7fb\\] { background-color: #0b1220 !important; }
+        .yearbuk-public-dark .text-slate-900, .yearbuk-public-dark .text-slate-800, .yearbuk-public-dark .text-slate-700 { color: #e2e8f0 !important; }
+        .yearbuk-public-dark .text-slate-600, .yearbuk-public-dark .text-slate-500, .yearbuk-public-dark .text-slate-400 { color: #a8b5c8 !important; }
+        .yearbuk-public-dark .border-slate-200, .yearbuk-public-dark .border-slate-300 { border-color: #334155 !important; }
+        .yearbuk-public-dark .bg-blue-50 { background-color: #1e3a5f !important; }
+        .yearbuk-public-dark .text-blue-700 { color: #93c5fd !important; }
+        .yearbuk-public-dark .hover\\:text-slate-900:hover { color: #fff !important; }
+        .yearbuk-public-dark .hover\\:border-blue-300:hover { border-color: #60a5fa !important; }
+      `}</style>
+      <header className={"border-b px-4 py-3 shadow-sm sm:px-8 " + (darkMode ? "border-slate-700 bg-[#172338]" : "border-slate-200 bg-white")}>
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           {organization?.logo ? <img src={organization.logo} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0b2450] font-bold text-white">{(organization?.name || "Y").charAt(0)}</div>}
-          <div className="min-w-0"><p className="truncate text-sm font-semibold">{organization?.name || "Yearbuk"}</p><p className="text-xs text-slate-500">Interactive Yearbuk</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{organization?.name || "Yearbuk"}</p><p className="text-xs text-slate-500">Interactive Yearbuk</p></div>
+          <button type="button" onClick={toggleTheme} aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} title={darkMode ? "Switch to light mode" : "Switch to dark mode"} className={"inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition " + (darkMode ? "border-slate-600 bg-slate-800 text-amber-300 hover:bg-slate-700" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100")}>{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
         </div>
       </header>
       <main className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-10">
@@ -132,7 +169,7 @@ export default function YearbukViewer() {
           </section>
         )}
       </main>
-      <footer className="border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">Preserving memories with Yearbuk</footer>
+      <footer className={"border-t px-4 py-6 text-center text-xs " + (darkMode ? "border-slate-700 bg-[#172338] text-slate-400" : "border-slate-200 bg-white text-slate-500")}>Preserving memories with Yearbuk</footer>
     </div>
   );
 }
