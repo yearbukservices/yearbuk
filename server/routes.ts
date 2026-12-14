@@ -5572,6 +5572,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const cover = pages.find(page => page.pageType === "front_cover");
           return { ...book, status: "published", yearbook: { id: yb.id, year: yb.year, educationLevel: yb.educationLevel || "secondary", frontCoverUrl: cover?.imageUrl || yb.frontCoverUrl, isFree: yb.isFree, price: yb.price } };
         }
+        if (book.bookType === "yearbuk" && book.status === "published") {
+          return { ...book, status: "published", publicUrl: `/yearbuk/${schoolId}/${book.id}` };
+        }
         if (book.bookType === "other" && book.fileUrl) return { ...book, status: "published" };
         return null;
       }));
@@ -5750,6 +5753,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error saving Yearbuk builder:", error);
       res.status(500).json({ message: "Could not save this Yearbuk" });
+    }
+  });
+
+  // Public read endpoint for published interactive Yearbuks.
+  app.get("/api/schools/:schoolId/books/:bookId/public", async (req, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      const [school] = await db.select().from(schools).where(eq(schools.id, schoolId)).limit(1);
+      if (!school || school.approvalStatus !== "approved") return res.status(404).json({ message: "Yearbuk not found" });
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+        eq(organizationBooks.bookType, "yearbuk"),
+        eq(organizationBooks.status, "published"),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "This Yearbuk has not been published or is no longer available" });
+      const [branding] = await db.select({
+        organizationName: organizations.name,
+        organizationLogo: organizations.logo,
+        schoolName: schools.name,
+        schoolLogo: schools.logo,
+      }).from(schools)
+        .leftJoin(organizations, eq(schools.organizationId, organizations.id))
+        .where(eq(schools.id, schoolId)).limit(1);
+      res.json({
+        book: { id: book.id, title: book.title, description: book.description, publicationYear: book.publicationYear },
+        builderContent: book.builderContent || {},
+        organization: branding ? { name: branding.organizationName || branding.schoolName, logo: branding.organizationLogo || branding.schoolLogo } : null,
+      });
+    } catch (error) {
+      console.error("Error loading published Yearbuk:", error);
+      res.status(500).json({ message: "Could not load this Yearbuk" });
+    }
+  });
+
+  // Publish or unpublish an interactive Yearbuk. Draft edits remain available after publishing.
+  app.patch("/api/schools/:schoolId/books/:bookId/publish", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+        eq(organizationBooks.bookType, "yearbuk"),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "Yearbuk not found" });
+      const publish = req.body?.published === true;
+      if (publish) {
+        const document = book.builderContent;
+        if (!document || typeof document !== "object" || Array.isArray(document)) {
+          return res.status(400).json({ message: "Save your Yearbuk content before publishing." });
+        }
+        if (!Array.isArray((document as any).content) || !Array.isArray((document as any).featuredSlides)) {
+          return res.status(400).json({ message: "The saved Yearbuk draft is incomplete. Reopen the builder and save it again." });
+        }
+      }
+      const [updated] = await db.update(organizationBooks).set({
+        status: publish ? "published" : "draft",
+        updatedAt: new Date(),
+      }).where(and(eq(organizationBooks.id, bookId), eq(organizationBooks.schoolId, schoolId))).returning();
+      res.json({ success: true, published: publish, book: updated, publicUrl: publish ? `/yearbuk/${schoolId}/${bookId}` : null });
+    } catch (error) {
+      console.error("Error updating Yearbuk publication status:", error);
+      res.status(500).json({ message: "Could not update Yearbuk publication status" });
     }
   });
 
