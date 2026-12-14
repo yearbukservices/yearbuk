@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useRoute } from "wouter";
-import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Tablet, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, Folder, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
+import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, Folder, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
@@ -74,6 +74,8 @@ export default function YearbookBuilder() {
   const [builderError, setBuilderError] = useState("");
   const [builderSaveState, setBuilderSaveState] = useState<"ready" | "saving" | "saved" | "error">("ready");
   const [bookTitle, setBookTitle] = useState("Yearbuk");
+  const [organizationName, setOrganizationName] = useState("Organization");
+  const [organizationLogo, setOrganizationLogo] = useState("");
   const savedSnapshotRef = useRef("");
   const [selected, setSelected] = useState<SectionKey>("cover");
   const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
@@ -145,6 +147,8 @@ export default function YearbookBuilder() {
         };
         savedSnapshotRef.current = JSON.stringify(loadedDocument);
         setBookTitle(payload.book.title || "Yearbuk");
+        setOrganizationName(payload.organization?.name || "Organization");
+        setOrganizationLogo(payload.organization?.logo || "");
         setContent(loadedDocument.content);
         setFeaturedSource(loadedDocument.featuredSource);
         setFeaturedImage(loadedDocument.featuredImage);
@@ -455,9 +459,9 @@ export default function YearbookBuilder() {
         </aside>
 
         <main className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1d3c]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p><p className="text-[11px] text-white/45">A preview of the published experience — not a device emulator</p></div><div className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "tablet", icon: Tablet, label: "Tablet" }, { id: "mobile", icon: Smartphone, label: "Mobile" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p><p className="text-[11px] text-white/45">A preview of the published experience — not a device emulator</p></div><div className="hidden items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1 lg:flex">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "mobile", icon: Smartphone, label: "Phone" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>
           <div className="overflow-x-auto bg-[#08162e] p-3 sm:p-5"><div className={`mx-auto min-h-[680px] overflow-hidden rounded-xl border border-white/10 bg-[#f7f8fb] text-slate-900 shadow-2xl transition-all duration-300 ${previewMode === "desktop" ? "w-full max-w-[1100px]" : previewMode === "tablet" ? "w-full max-w-[760px]" : "w-full max-w-[390px]"}`}>
-            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3"><div className="flex items-center gap-2"><div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0b2450] text-[10px] font-bold text-white">Y</div><span className="text-sm font-semibold tracking-tight">Organization name</span></div><span className="text-xs text-slate-500">Experience menu</span></div>
+            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3"><div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-7 w-7 shrink-0 rounded-lg border border-slate-200 object-cover" /> : <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-[10px] font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-sm font-semibold tracking-tight">{organizationName}</span></div><span className="shrink-0 text-xs text-slate-500">Experience menu</span></div>
             <div className="p-4 sm:p-6">
               {selectedNode ? (
                 <>
@@ -469,7 +473,7 @@ export default function YearbookBuilder() {
                 </>
               ) : (
                 <>
-                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">Digital yearbook</p><h2 className="mt-1 text-xl font-bold sm:text-2xl">Our people. Our stories.</h2></div><div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 shadow-sm">2025 / 2026 <ChevronDown className="ml-2 inline h-3 w-3" /></div></div>
+                  <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">Digital yearbook</p><h2 className="mt-1 text-xl font-bold sm:text-2xl">Our people. Our stories.</h2></div>
                   <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} className={`group relative block w-full overflow-hidden rounded-xl bg-cover bg-center text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`} style={{ background: featuredBackground }}><div className="flex min-h-[220px] flex-col justify-end bg-gradient-to-t from-[#06152e]/90 via-[#102c52]/25 to-transparent p-5 sm:min-h-[290px] sm:p-8"><span className="mb-2 inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] uppercase tracking-wider text-white/80"><Sparkles className="h-3 w-3" /> Featured moment</span><h3 className="max-w-xl text-2xl font-bold sm:text-4xl">{featuredTitle}</h3><p className="mt-2 max-w-lg text-xs text-white/75 sm:text-sm">{featuredDescription}</p></div></button>
                   <div className="mt-7"><div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-bold">Explore our content</p><p className="mt-1 text-xs text-slate-500">Browse the folders and content created by this organization.</p></div><Layers3 className="h-5 w-5 text-blue-700" /></div>
                     {content.length ? <div className="grid gap-3 sm:grid-cols-2">{content.map((item) => { const Icon = kindIcon(item.kind); return <button key={item.id} type="button" onClick={() => setSelectedNodeId(item.id)} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-blue-300"><div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-blue-50 text-blue-700">{item.imageUrl ? <img src={item.imageUrl} alt="" className="h-full w-full object-cover" /> : <Icon className="h-5 w-5" />}</div><span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-700">{item.name}</span><span className="mt-1 block text-[10px] text-slate-400">{kindLabel(item.kind)}{item.kind === "folder" ? ` · ${item.children.length} items` : ""}</span></span><ChevronRight className="h-4 w-4 text-slate-400" /></button>; })}</div> : <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-400">Your organization has not added any content yet.</div>}
