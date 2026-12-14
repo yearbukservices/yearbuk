@@ -163,6 +163,8 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       toast({ title: "Book created", description: "Your new book slot is ready." });
       if (payload.bookType === "yearbook" && payload.yearbookId) {
         setLocation(`/yearbook-manage/${publicationYear}?school=${resolvedSchoolId}&yearbook=${payload.yearbookId}`);
+      } else if (payload.bookType === "yearbuk" && payload.id) {
+        setLocation(`/yearbook-builder/${resolvedSchoolId}/${payload.id}`);
       }
     } catch (error: any) {
       toast({ title: "Could not create book", description: error.message, variant: "destructive" });
@@ -300,7 +302,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                   {book.bookType !== "other" ? (
                     <>
                       <Button size="sm" onClick={() => openBook(book)} className="bg-blue-600/80 hover:bg-blue-600">
-                        Manage Yearbook
+                        {book.bookType === "yearbuk" ? "Manage Yearbuk" : "Manage Yearbook"}
                       </Button>
                       {book.bookType === "yearbook" && (
                         <Button
@@ -386,9 +388,10 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               <button type="button" onClick={resetForm} disabled={saving} className="rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close"><span aria-hidden="true">×</span></button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {([
                 { value: "yearbook", label: "Yearbook", note: "Traditional page-based", icon: BookOpen },
+                { value: "yearbuk", label: "Yearbuk", note: "Interactive yearbook", icon: Layers3 },
                 { value: "other", label: "Others", note: "Magazines and more", icon: Newspaper },
               ] as const).map((item) => {
                 const Icon = item.icon;
@@ -420,7 +423,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               <textarea id="book-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={2} placeholder="What is this publication about?" className="w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/45" />
             </div>
 
-            {bookType === "yearbook" && (
+            {bookType !== "other" && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label htmlFor="book-year" className="text-sm font-medium text-white">Publication year</label>
@@ -446,7 +449,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               </div>
             )}
 
-            {bookType !== "yearbook" && (
+            {bookType === "other" && (
               <div className="space-y-2">
                 <label htmlFor="other-book-year" className="text-sm font-medium text-white">Publication year <span className="font-normal text-white/50">(optional)</span></label>
                 <select
