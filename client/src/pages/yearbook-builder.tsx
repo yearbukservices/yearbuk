@@ -514,8 +514,8 @@ export default function YearbookBuilder() {
     finally { setTemplateSaving(false); }
   };
   const applyTemplateToSet = (template: ProfileTemplate) => {
-    if (!selectedNode || selectedNode.kind !== "folder" || selectedNode.folderType !== "graduating-set") return;
-    setContent((current) => updateTree(current, selectedNode.id, (node) => ({
+    if (!selectedGraduatingSet) return;
+    setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({
       ...node,
       profileFields: template.fields.map((field) => {
         const existing = (node.profileFields || []).find((item) => item.templateFieldId === field.id || item.label.trim().toLowerCase() === field.label.trim().toLowerCase());
@@ -525,8 +525,8 @@ export default function YearbookBuilder() {
   };
   const addGraduatingSetField = () => {
     const label = setFieldLabel.trim();
-    if (!selectedNode || selectedNode.kind !== "folder" || selectedNode.folderType !== "graduating-set" || !label || (selectedNode.profileFields || []).length >= 30 || (selectedNode.profileFields || []).some((field) => field.label.trim().toLowerCase() === label.toLowerCase())) return;
-    setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, profileFields: [...(node.profileFields || []), { id: node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label, type: setFieldType, required: setFieldRequired }] })));
+    if (!selectedGraduatingSet || !label || (selectedGraduatingSet.profileFields || []).length >= 30 || (selectedGraduatingSet.profileFields || []).some((field) => field.label.trim().toLowerCase() === label.toLowerCase())) return;
+    setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: [...(node.profileFields || []), { id: node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label, type: setFieldType, required: setFieldRequired }] })));
     setSetFieldLabel("");
     setSetFieldRequired(false);
   };
