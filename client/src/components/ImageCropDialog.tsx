@@ -1,8 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
-import { ZoomIn, ZoomOut, Save, X } from 'lucide-react';
 
 interface ImageCropDialogProps {
   isOpen: boolean;
@@ -478,130 +475,80 @@ export default function ImageCropDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl bg-gray-900 border-gray-700 text-white" aria-describedby="crop-dialog-description">
-        <DialogHeader>
-          <DialogTitle className="text-white">
-            {cropLabel ? "Crop " + cropLabel : (isRectangular ? 'Crop Banner Image' : 'Crop Logo Image')}
-          </DialogTitle>
-          <DialogDescription id="crop-dialog-description" className="text-gray-300">
-            {cropLabel
-              ? "Adjust the position and zoom of your " + cropLabel + ". Select the portion of the image you want to keep."
-              : isRectangular
-                ? `Adjust the position and zoom of your banner to create a ${aspectRatio}:1 crop. Use the controls below to position your image perfectly.`
-                : 'Adjust the position and zoom of your logo to create a circular crop. Use the controls below to position your image perfectly.'
-            }
+      <DialogContent className="w-full max-w-xl gap-0 overflow-hidden rounded-2xl border border-white/15 bg-[#0b1d3c] p-0 text-white shadow-2xl [&>button]:hidden">
+        <DialogHeader className="flex flex-row items-center justify-between space-y-0 border-b border-white/10 px-5 py-4 text-left">
+          <DialogTitle className="text-base font-semibold leading-none text-white">Crop</DialogTitle>
+          <DialogDescription className="sr-only">
+            Drag the image to reposition it and use the zoom control to adjust the crop.
           </DialogDescription>
         </DialogHeader>
-        
-        <div className="space-y-4">
+
+        <div className="space-y-0">
           {error ? (
-            <div className="text-center py-8">
-              <p className="text-red-400 mb-4">{error}</p>
-              <Button onClick={onClose} variant="outline" className="border-gray-600 text-white hover:bg-gray-800">
-                Try Different Image
-              </Button>
+            <div className="flex h-[min(62vh,420px)] w-full items-center justify-center bg-black/40 px-6 text-center">
+              <p className="text-sm text-red-300">{error}</p>
             </div>
           ) : (
-            <>
-              {/* Canvas Container */}
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <div 
-                    className="relative border border-gray-600 rounded-lg overflow-hidden bg-gray-800 flex items-center justify-center"
-                    style={{ minHeight: '400px' }}
-                  >
-                    {image ? (
-                      <canvas
-                        ref={canvasRef}
-                        className="cursor-move touch-none select-none"
-                        onPointerDown={handlePointerDown}
-                        onPointerMove={handlePointerMove}
-                        onPointerUp={handlePointerUp}
-                        onPointerCancel={handlePointerUp}
-                        style={{
-                          maxWidth: '100%',
-                          maxHeight: '400px',
-                          touchAction: 'none',
-                        }}
-                      />
-                    ) : (
-                      <div className="text-gray-400">Loading image...</div>
-                    )}
-                  </div>
-                </div>
-                
-                {/* Preview */}
-                <div className="flex flex-col items-center gap-2">
-                  <p className="text-sm text-gray-400">Preview</p>
-                  <div className="border border-gray-600 rounded-lg overflow-hidden">
-                    <canvas ref={previewCanvasRef} className="block" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Zoom Controls */}
-              {image && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    <Button
-                      onClick={handleZoomOut}
-                      disabled={zoom <= minZoom}
-                      variant="outline"
-                      size="icon"
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white disabled:opacity-30 h-9 w-9"
-                      data-testid="button-zoom-out"
-                    >
-                      <ZoomOut className="h-4 w-4" />
-                    </Button>
-                    <Slider
-                      value={[zoom]}
-                      onValueChange={handleZoomChange}
-                      min={minZoom}
-                      max={maxZoom}
-                      step={0.1}
-                      className="flex-1 [&_[role=slider]]:bg-white [&_[role=slider]]:border-white"
-                      data-testid="slider-zoom"
-                    />
-                    <Button
-                      onClick={handleZoomIn}
-                      disabled={zoom >= maxZoom}
-                      variant="outline"
-                      size="icon"
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white disabled:opacity-30 h-9 w-9"
-                      data-testid="button-zoom-in"
-                    >
-                      <ZoomIn className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <p className="text-xs text-gray-400 text-center">
-                    Drag to reposition • Zoom out to fit more, zoom in for details • {cropLabel ? "Selected area will be saved as " + cropTypeLabel : (isRectangular ? 'Rectangular area will be saved as banner' : 'Circular area will be saved as logo')}
-                  </p>
-                </div>
+            <div className="relative flex h-[min(62vh,420px)] w-full items-center justify-center overflow-hidden bg-black/40">
+              {image ? (
+                <canvas
+                  ref={canvasRef}
+                  className="block max-h-full max-w-full cursor-move touch-none select-none"
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '100%',
+                    width: 'auto',
+                    height: 'auto',
+                    touchAction: 'none',
+                  }}
+                />
+              ) : (
+                <div className="text-sm text-white/55">Loading image...</div>
               )}
-
-              {/* Action Buttons */}
-              <div className="flex gap-2 justify-end">
-                <Button 
-                  onClick={onClose} 
-                  variant="outline" 
-                  className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white"
-                  data-testid="button-cancel-crop"
-                >
-                  <X className="h-4 w-4 mr-2" />
-                  Cancel
-                </Button>
-                <Button 
-                  onClick={handleSave} 
-                  disabled={!image || isLoading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                  data-testid={cropLabel ? "button-save-crop" : (isRectangular ? "button-save-banner" : "button-save-logo")}
-                >
-                  <Save className="h-4 w-4 mr-2" />
-                  {isLoading ? 'Saving...' : (saveButtonText || (isRectangular ? 'Save Banner' : 'Save Logo'))}
-                </Button>
-              </div>
-            </>
+            </div>
           )}
+
+          <div className="space-y-3 p-5">
+            {!error && image && (
+              <label className="block space-y-2">
+                <span className="text-xs text-white/65">Zoom</span>
+                <input
+                  type="range"
+                  min={minZoom}
+                  max={maxZoom}
+                  step={0.05}
+                  value={zoom}
+                  onChange={(event) => handleZoomChange([Number(event.target.value)])}
+                  className="w-full accent-blue-500"
+                  data-testid="slider-zoom"
+                />
+              </label>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg border border-white/15 px-4 py-2.5 text-xs font-medium text-white/70 hover:bg-white/5"
+                data-testid="button-cancel-crop"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={!image || !!error || isLoading}
+                className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-40"
+                data-testid={cropLabel ? "button-save-crop" : (isRectangular ? "button-save-banner" : "button-save-logo")}
+              >
+                {isLoading ? 'Saving...' : (saveButtonText || 'Ok')}
+              </button>
+            </div>
+          </div>
+          <canvas ref={previewCanvasRef} className="hidden" aria-hidden="true" />
         </div>
       </DialogContent>
     </Dialog>
