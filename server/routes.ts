@@ -5708,6 +5708,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         book,
         builderContent: book.builderContent || null,
+        publishedContent: book.publishedContent || null,
         organization: branding ? {
           name: branding.organizationName || branding.schoolName,
           logo: branding.organizationLogo || branding.schoolLogo,
