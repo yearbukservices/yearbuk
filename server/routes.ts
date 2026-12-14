@@ -5593,7 +5593,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const books = (await db.select().from(organizationBooks)
         .where(eq(organizationBooks.schoolId, schoolId)))
-        .filter((book) => book.bookType === "yearbook" || book.bookType === "other");
+        .filter((book) => book.bookType === "yearbook" || book.bookType === "yearbuk" || book.bookType === "other");
       const hydrated = await Promise.all(books.map(async (book) => {
         const [yearbook] = book.yearbookId
           ? await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1)
@@ -5631,7 +5631,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const category = typeof req.body?.category === "string" ? req.body.category : null;
       const customCategory = typeof req.body?.customCategory === "string" ? req.body.customCategory.trim() : "";
 
-      if (!["yearbook", "other"].includes(bookType)) {
+      if (!["yearbook", "yearbuk", "other"].includes(bookType)) {
         return res.status(400).json({ message: "Choose a valid book type" });
       }
       if (!title || title.length > 180) {
@@ -5640,7 +5640,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (publicationYear !== null && (!Number.isInteger(publicationYear) || publicationYear < 1800 || publicationYear > 2200)) {
         return res.status(400).json({ message: "Enter a valid publication year" });
       }
-      if (bookType === "yearbook" && publicationYear === null) {
+      if ((bookType === "yearbook" || bookType === "yearbuk") && publicationYear === null) {
         return res.status(400).json({ message: "A Yearbook needs a publication year" });
       }
       if (bookType === "other" && (!category || !OTHER_BOOK_CATEGORIES.includes(category))) {
@@ -5676,6 +5676,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error creating organization Book:", error);
       res.status(500).json({ message: "Could not create this book" });
+    }
+  });
+
+  // Interactive Yearbuk workspaces are scoped to one organization publication.
+  app.get("/api/schools/:schoolId/books/:bookId/builder", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "Book not found" });
+      if (book.bookType !== "yearbuk") return res.status(400).json({ message: "This publication is not an interactive Yearbuk" });
+      res.json({ book, builderContent: book.builderContent || null });
+    } catch (error) {
+      console.error("Error loading Yearbuk builder:", error);
+      res.status(500).json({ message: "Could not load this Yearbuk" });
+    }
+  });
+
+  app.patch("/api/schools/:schoolId/books/:bookId/builder", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "Book not found" });
+      if (book.bookType !== "yearbuk") return res.status(400).json({ message: "This publication is not an interactive Yearbuk" });
+      const builderContent = req.body?.builderContent;
+      if (!builderContent || typeof builderContent !== "object" || Array.isArray(builderContent)) {
+        return res.status(400).json({ message: "A valid builder document is required" });
+      }
+      const serialized = JSON.stringify(builderContent);
+      if (serialized.length > 4 * 1024 * 1024) {
+        return res.status(413).json({ message: "The builder document is too large. Upload images separately and try again." });
+      }
+      if (serialized.includes("data:image/")) {
+        return res.status(400).json({ message: "Image data must be uploaded before saving. Choose the image again to upload it." });
+      }
+      const [updated] = await db.update(organizationBooks).set({
+        builderContent,
+        updatedAt: new Date(),
+      }).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+      )).returning();
+      res.json({ success: true, book: updated });
+    } catch (error) {
+      console.error("Error saving Yearbuk builder:", error);
+      res.status(500).json({ message: "Could not save this Yearbuk" });
+    }
+  });
+
+  app.post("/api/schools/:schoolId/books/:bookId/assets", requireAuth, upload.single("file"), async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+      )).limit(1);
+      if (!book || book.bookType !== "yearbuk") return res.status(404).json({ message: "Yearbuk not found" });
+      if (!req.file || !req.file.mimetype.startsWith("image/")) {
+        return res.status(400).json({ message: "Choose an image to upload" });
+      }
+      if (req.file.size > 10 * 1024 * 1024) {
+        return res.status(413).json({ message: "Choose an image smaller than 10MB" });
+      }
+      try {
+        const uploaded = await uploadToCloudinary(req.file.path, `yearbuk/organizations/${schoolId}/yearbuks/${bookId}`);
+        res.status(201).json({ imageUrl: uploaded.secureUrl, publicId: uploaded.publicId });
+      } finally {
+        await fs.unlink(req.file.path).catch(() => undefined);
+      }
+    } catch (error) {
+      console.error("Error uploading Yearbuk asset:", error);
+      res.status(500).json({ message: "Could not upload this image" });
     }
   });
 
