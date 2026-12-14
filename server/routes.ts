@@ -5694,7 +5694,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const templates = req.body?.templates;
       if (!Array.isArray(templates) || templates.length > 30) return res.status(400).json({ message: "Provide up to 30 profile templates." });
       const cleanTemplates = templates.map((template: any) => {
-        if (!template || typeof template.id !== "string" || typeof template.name !== "string" || !template.name.trim() || template.name.length > 80 || !Array.isArray(template.fields) || template.fields.length > 30) {
+        if (!template || typeof template.id !== "string" || typeof template.name !== "string" || !template.name.trim() || template.name.length > 80 || !Array.isArray(template.fields) || template.fields.length < 1 || template.fields.length > 30) {
           throw new Error("Each template needs a name and no more than 30 fields.");
         }
         const fields = template.fields.map((field: any) => {
@@ -5723,6 +5723,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { schoolId, bookId } = req.params;
       if (!isRegularUserAccount(req.user)) return res.status(403).json({ message: "A personal User account is required." });
+      const [school] = await db.select({ approvalStatus: schools.approvalStatus }).from(schools).where(eq(schools.id, schoolId)).limit(1);
+      if (!school || school.approvalStatus !== "approved") return res.status(404).json({ message: "Yearbuk not found." });
       const [book] = await db.select().from(organizationBooks).where(and(
         eq(organizationBooks.id, bookId),
         eq(organizationBooks.schoolId, schoolId),
