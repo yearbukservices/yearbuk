@@ -5,7 +5,7 @@ import postgres from "postgres";
  *
  * Do not replace this with drizzle-kit push during service startup: push may
  * request destructive changes to existing production-like data when schema
- * constraints differ. These statements only create missing tables/indexes.
+ * constraints differ. These statements only create missing tables/indexes and add missing columns.
  */
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL is required to initialize publication tables");
