@@ -444,7 +444,7 @@ export default function YearbookBuilder() {
       const response = await fetch("/api/schools/" + encodeURIComponent(schoolId) + "/books/" + encodeURIComponent(bookId) + "/profile-responses", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + workspaceUser.id, ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}) },
-        body: JSON.stringify({ answers: profileAnswerDraft }),
+        body: JSON.stringify({ profileNodeId: selectedNode.id, answers: profileAnswerDraft }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not save your profile answers.");
