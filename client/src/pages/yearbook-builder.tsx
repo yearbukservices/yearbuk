@@ -6,7 +6,7 @@ import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDo
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
-type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected"; instagram?: string; whatsapp?: string; tiktok?: string; snapchat?: string; facebook?: string; autobiography?: string };
+type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected"; instagram?: string; whatsapp?: string; tiktok?: string; snapchat?: string; facebook?: string; autobiography?: string; graduationImageUrl?: string | null };
 
 const starterSections: Array<{ id: SectionKey; label: string; detail: string; icon: typeof Image }> = [
   { id: "cover", label: "Featured cover", detail: "Main image and introduction", icon: Image },
@@ -104,6 +104,7 @@ export default function YearbookBuilder() {
   const [newFolderType, setNewFolderType] = useState<"class" | "graduating-set">("class");
   const [newName, setNewName] = useState("");
   const [graduatingSetCropFile, setGraduatingSetCropFile] = useState<File | null>(null);
+  const [studentGraduationCropFile, setStudentGraduationCropFile] = useState<File | null>(null);
   const [contentDialogKind, setContentDialogKind] = useState<"user" | "memory" | null>(null);
   const [contentDialogMode, setContentDialogMode] = useState<"upload" | "connect">("upload");
   const [addParentId, setAddParentId] = useState<string | null>(null);
@@ -546,6 +547,25 @@ export default function YearbookBuilder() {
     setGraduatingSetCropFile(file);
   };
 
+  const saveStudentGraduationCrop = async (blob: Blob) => {
+    if (!selectedNodeId) return;
+    try {
+      const file = new File([blob], `student-graduation-${Date.now()}.jpg`, { type: "image/jpeg" });
+      const imageUrl = await uploadBuilderImage(file);
+      setContent((current) => updateTree(current, selectedNodeId, (node) => ({ ...node, graduationImageUrl: imageUrl })));
+      setStudentGraduationCropFile(null);
+    } catch (error) {
+      setBuilderError(error instanceof Error ? error.message : "Could not upload the graduation photograph.");
+    }
+  };
+
+  const handleStudentGraduationImage = (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setBuilderError("Choose an image file."); return; }
+    if (file.size > 10 * 1024 * 1024) { setBuilderError("Choose an image smaller than 10MB."); return; }
+    setStudentGraduationCropFile(file);
+  };
+
   const saveFeaturedCrop = async (blob: Blob) => {
     try {
       setBuilderSaveState("ready");
@@ -760,8 +780,8 @@ export default function YearbookBuilder() {
                   ) : selectedNode.kind === "user" && selectedNodeInGraduatingSet ? (
                     <div className={previewMode === "mobile" ? "-mx-4 w-[calc(100%+2rem)] max-w-none sm:-mx-6 sm:w-[calc(100%+3rem)]" : "mx-auto w-full max-w-5xl"}>
                       <div className={"flex flex-col overflow-hidden " + (previewMode === "mobile" ? "h-[min(680px,calc(100dvh-12rem))] min-h-[480px]" : "min-h-[680px] rounded-2xl border shadow-xl") + " " + (previewDarkMode ? "border-slate-700 bg-[#101827] text-white" : "border-slate-200 bg-white text-slate-900")}>
-                        <div className={"relative shrink-0 bg-slate-900 " + (previewMode === "mobile" ? "h-64 sm:h-72" : "h-[380px] xl:h-[440px]")}>
-                          {selectedNode.imageUrl ? <img src={selectedNode.imageUrl} alt={selectedNode.name} className="h-full w-full object-cover object-top" loading="eager" /> : <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#18345b] to-[#526d91]"><UserRound className="h-20 w-20 text-white/45" /></div>}
+                        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-slate-900">
+                          {selectedNode.graduationImageUrl ? <img src={selectedNode.graduationImageUrl} alt={`${selectedNode.name} in graduation attire`} className="absolute inset-0 h-full w-full object-cover object-top" loading="eager" /> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#18345b] to-[#526d91]"><UserRound className="h-20 w-20 text-white/45" /></div>}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                           <button type="button" onClick={() => setSelectedNodeId(null)} aria-label="Back to experience" className="absolute left-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><ArrowLeft className="h-4 w-4" /></button>
                           <button type="button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={profileMenuOpen} className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><Menu className="h-4 w-4" /></button>
@@ -836,6 +856,7 @@ export default function YearbookBuilder() {
                 {selectedNode.kind === "folder" && <div className="grid grid-cols-2 gap-2"><button type="button" aria-label="Add student" title="Add student" onClick={() => void openContentDialog("user", selectedNode.id)} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2.5 text-white/75 transition hover:bg-white/10"><UserRound className="h-5 w-5" /><Plus className="h-3.5 w-3.5" /></button><button type="button" aria-label="Add photo or memory" title="Add photo or memory" onClick={() => void openContentDialog("memory", selectedNode.id)} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2.5 text-white/75 transition hover:bg-white/10"><Image className="h-5 w-5" /><Plus className="h-3.5 w-3.5" /></button></div>}
                 {selectedNode.kind === "user" && selectedNodeInGraduatingSet && <div className="space-y-3 rounded-xl border border-blue-200/15 bg-blue-400/[0.04] p-3">
                   <p className="text-xs font-semibold text-blue-100">Profile page</p>
+                  <div className="space-y-2"><span className="text-[11px] font-medium text-white/60">Graduation photograph</span>{selectedNode.graduationImageUrl ? <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-white/10"><img src={selectedNode.graduationImageUrl} alt="Graduation attire" className="h-full w-full object-cover" /><button type="button" onClick={() => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, graduationImageUrl: null })))} className="absolute right-2 top-2 rounded-md bg-black/70 px-2 py-1 text-[10px] text-white hover:bg-red-600">Remove image</button></div> : <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-blue-200/25 bg-black/10 text-white/60 transition hover:bg-white/5"><Image className="h-6 w-6 text-blue-200/70" /><span className="text-xs">Upload graduation photograph</span><input type="file" accept="image/*" className="sr-only" onChange={(event) => { handleStudentGraduationImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>}<p className="text-[10px] text-white/35">Upload a photo of this student in their graduation attire. This image is used on the profile page.</p></div>
                   <label className="block space-y-1.5"><span className="text-[11px] text-white/60">Instagram username</span><input value={selectedNode.instagram ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, instagram: e.target.value })))} placeholder="@username" className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
                   <label className="block space-y-1.5"><span className="text-[11px] text-white/60">WhatsApp number</span><input value={selectedNode.whatsapp ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, whatsapp: e.target.value })))} placeholder="Country code + number" className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
                   <label className="block space-y-1.5"><span className="text-[11px] text-white/60">TikTok username</span><input value={selectedNode.tiktok ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, tiktok: e.target.value })))} placeholder="@username" className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
@@ -889,6 +910,7 @@ export default function YearbookBuilder() {
       )}
       {featuredCropFile && <ImageCropDialog isOpen={!!featuredCropFile} onClose={() => setFeaturedCropFile(null)} imageFile={featuredCropFile} onSave={saveFeaturedCrop} aspectRatio={1} minWidth={1200} minHeight={1200} cropLabel="Featured Image" saveButtonText="Use this image" />}
       {graduatingSetCropFile && <ImageCropDialog isOpen={!!graduatingSetCropFile} onClose={() => setGraduatingSetCropFile(null)} imageFile={graduatingSetCropFile} onSave={saveGraduatingSetCrop} aspectRatio={16 / 9} minWidth={1600} minHeight={900} cropLabel="Group Photograph" saveButtonText="Ok" />}
+      {studentGraduationCropFile && <ImageCropDialog isOpen={!!studentGraduationCropFile} onClose={() => setStudentGraduationCropFile(null)} imageFile={studentGraduationCropFile} onSave={saveStudentGraduationCrop} aspectRatio={4 / 3} minWidth={1200} minHeight={900} cropLabel="Graduation Photograph" saveButtonText="Ok" />}
       {featuredMemoryDialogOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="featured-memory-dialog-title">
           <div className="max-h-[88dvh] w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b1d3c] shadow-2xl">
