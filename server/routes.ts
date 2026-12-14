@@ -5750,7 +5750,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (field.required && !cleanAnswers[field.id]?.trim()) return res.status(400).json({ message: `Please complete “${field.label}”.` });
       }
       const current = book.profileResponses && typeof book.profileResponses === "object" ? book.profileResponses as Record<string, Record<string, string>> : {};
-      const next = { ...current, [req.user.id]: cleanAnswers };
+      const next = { ...current, [profile.id]: cleanAnswers };
       await db.update(organizationBooks).set({ profileResponses: next, updatedAt: new Date() }).where(and(
         eq(organizationBooks.id, bookId),
         eq(organizationBooks.schoolId, schoolId),
@@ -5790,6 +5790,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         book,
         builderContent: book.builderContent || null,
         publishedContent: book.publishedContent || null,
+        profileResponses: book.profileResponses || {},
         organization: branding ? {
           name: branding.organizationName || branding.schoolName,
           logo: branding.organizationLogo || branding.schoolLogo,
