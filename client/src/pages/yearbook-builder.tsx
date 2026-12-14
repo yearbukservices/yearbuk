@@ -575,7 +575,7 @@ export default function YearbookBuilder() {
                 <>
                   <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">Digital yearbook</p><h2 className="mt-1 text-xl font-bold sm:text-2xl">Our people. Our stories.</h2></div>
                   <div className={previewMode === "desktop" ? "grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start" : "space-y-7"}>
-                    <div className={previewMode === "mobile" ? "-mx-4 w-auto lg:max-w-none" : "w-full lg:max-w-[760px]"}>
+                    <div className={previewMode === "mobile" ? "-mx-4 w-[calc(100%+2rem)] max-w-none" : "w-full lg:max-w-[760px]"}>
                       <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} aria-label="Edit featured cover image" className={`group relative block aspect-square w-full overflow-hidden rounded-none bg-[#102b50] text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`}>
                         {featuredSlides.map((slide, index) => <img key={slide.id} src={slide.imageUrl} alt="" aria-hidden="true" decoding="async" loading={index === featuredSlideIndex ? "eager" : "lazy"} fetchPriority={index === featuredSlideIndex ? "high" : "auto"} className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-1000 ease-in-out motion-reduce:duration-200 ${index === featuredSlideIndex ? "scale-[1.035] opacity-100" : "scale-100 opacity-0"}`} />)}
                         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06152e]/95 via-[#102c52]/20 to-transparent" />
