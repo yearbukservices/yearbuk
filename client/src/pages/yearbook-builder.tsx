@@ -74,9 +74,12 @@ function kindIcon(kind: ContentKind) {
 
 export default function YearbookBuilder() {
   const [routeMatch, routeParams] = useRoute("/yearbook-builder/:schoolId/:bookId");
+  const [publicRouteMatch, publicRouteParams] = useRoute("/yearbuk/:schoolId/:bookId");
+  const isPublicRoute = Boolean(publicRouteMatch);
   const [, setLocation] = useLocation();
-  const schoolId = routeParams?.schoolId || "";
-  const bookId = routeParams?.bookId || "";
+  const activeRouteParams = isPublicRoute ? publicRouteParams : routeParams;
+  const schoolId = activeRouteParams?.schoolId || "";
+  const bookId = activeRouteParams?.bookId || "";
   const [builderLoaded, setBuilderLoaded] = useState(false);
   const [builderLoading, setBuilderLoading] = useState(true);
   const [builderError, setBuilderError] = useState("");
@@ -193,15 +196,18 @@ export default function YearbookBuilder() {
   useEffect(() => {
     let cancelled = false;
     const loadBuilder = async () => {
-      if (!routeMatch || !schoolId || !bookId || !workspaceUser?.id) {
-        setBuilderError("This Yearbuk workspace could not be identified. Open it from your organization's Books page.");
+      if ((!isPublicRoute && !routeMatch) || !schoolId || !bookId || (!isPublicRoute && !workspaceUser?.id)) {
+        setBuilderError(isPublicRoute ? "This Yearbuk could not be identified." : "This Yearbuk workspace could not be identified. Open it from your organization's Books page.");
         setBuilderLoading(false);
         return;
       }
       setBuilderLoading(true);
       try {
-        const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/builder`, {
-          headers: {
+        const endpoint = isPublicRoute
+          ? `/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/public`
+          : `/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/builder`;
+        const response = await fetch(endpoint, {
+          headers: isPublicRoute ? {} : {
             Authorization: `Bearer ${workspaceUser.id}`,
             ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
           },
@@ -247,7 +253,7 @@ export default function YearbookBuilder() {
     };
     void loadBuilder();
     return () => { cancelled = true; };
-  }, [routeMatch, schoolId, bookId, workspaceUser]);
+  }, [routeMatch, publicRouteMatch, isPublicRoute, schoolId, bookId, workspaceUser]);
 
   const saveBuilder = useCallback(async () => {
     if (!builderLoaded || !schoolId || !bookId || !workspaceUser?.id || saveInFlightRef.current) return;
@@ -760,17 +766,17 @@ export default function YearbookBuilder() {
   });
 
   return (
-    <div className="min-h-screen bg-[#07152f] text-white">
-      <div className="sticky top-0 z-20 border-b border-white/10 bg-[#07152f]/95 py-3 backdrop-blur-xl">
+    <div className={isPublicRoute ? "min-h-screen bg-[#f7f8fb] text-slate-900" : "min-h-screen bg-[#07152f] text-white"}>
+      {!isPublicRoute && <div className="sticky top-0 z-20 border-b border-white/10 bg-[#07152f]/95 py-3 backdrop-blur-xl">
         <div className="flex w-full flex-wrap items-center justify-between gap-3 px-3 sm:px-5">
           <div className="min-w-0"><div className="flex items-center gap-2 text-xs text-blue-200/70"><button type="button" onClick={() => setLocation("/yearbooks")} className="hover:text-white">Books</button><ChevronRight className="h-3 w-3" /><span>Yearbuk builder</span></div><h1 className="mt-1 truncate text-lg font-semibold sm:text-xl">{bookTitle}</h1><p className="text-xs text-white/50">{builderSaveState === "saving" ? "Saving draft changes…" : builderSaveState === "error" ? "Save failed" : published ? hasUnpublishedChanges ? "Published version unchanged · draft has unpublished changes" : "Published · public version is up to date" : builderSaveState === "saved" ? "All changes saved · Draft" : "Draft · changes save automatically"}</p></div>
           <div className="flex items-center gap-2"><button type="button" onClick={() => void saveBuilder()} disabled={!builderLoaded || builderLoading || builderSaveState === "saving" || publishing} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-white hover:bg-white/10 disabled:opacity-40"><Save className="h-4 w-4" /> {builderSaveState === "saving" ? "Saving…" : "Save"}</button><button type="button" onClick={() => void handlePublish()} disabled={!builderLoaded || builderLoading || publishing || builderSaveState === "saving"} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-40"><Globe2 className="h-4 w-4" /> {publishing ? "Please wait…" : published ? "Publish updates" : "Publish"}</button>{published && <><button type="button" onClick={() => void handleUnpublish()} disabled={publishing} className="rounded-lg border border-amber-300/30 px-3 py-2 text-xs font-medium text-amber-100 hover:bg-amber-500/10 disabled:opacity-40">Unpublish</button><button type="button" onClick={() => setLocation(`/yearbuk/${encodeURIComponent(schoolId)}/${encodeURIComponent(bookId)}`)} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white hover:bg-white/10">View live</button></>}</div>
         </div>
-      </div>
+      </div>}
 
-      {builderLoading ? <div className="mx-auto flex min-h-[50vh] max-w-xl items-center justify-center px-4 text-sm text-white/60">Loading this Yearbuk workspace…</div> : builderError && !builderLoaded ? <div className="mx-auto max-w-xl p-6"><div className="rounded-xl border border-red-300/20 bg-red-500/10 p-4 text-sm text-red-100">{builderError}</div><button type="button" onClick={() => setLocation("/yearbooks")} className="mt-4 rounded-lg border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Back to Books</button></div> : <>
-      <div className="grid w-full grid-cols-1 gap-3 p-0 xl:grid-cols-[270px_minmax(0,1fr)_270px]">
-        <aside className="overflow-hidden rounded-none border-y border-white/10 bg-white/[0.045]">
+      {builderLoading ? <div className={isPublicRoute ? "flex min-h-screen items-center justify-center px-4 text-sm text-slate-500" : "mx-auto flex min-h-[50vh] max-w-xl items-center justify-center px-4 text-sm text-white/60"}>Loading Yearbuk…</div> : builderError && !builderLoaded ? <div className={isPublicRoute ? "flex min-h-screen items-center justify-center p-6 text-center text-sm text-slate-600" : "mx-auto max-w-xl p-6"}><div className={isPublicRoute ? "max-w-md" : "rounded-xl border border-red-300/20 bg-red-500/10 p-4 text-sm text-red-100"}>{builderError}</div>{!isPublicRoute && <button type="button" onClick={() => setLocation("/yearbooks")} className="mt-4 rounded-lg border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Back to Books</button>}</div> : <>
+      <div className={isPublicRoute ? "grid w-full grid-cols-1 gap-0 p-0" : "grid w-full grid-cols-1 gap-3 p-0 xl:grid-cols-[270px_minmax(0,1fr)_270px]"}>
+        {!isPublicRoute && <aside className="overflow-hidden rounded-none border-y border-white/10 bg-white/[0.045]">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Structure</p><p className="text-[11px] text-white/45">Build your own hierarchy</p></div></div>
           <div className="space-y-1 p-2">
             <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} className={`flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm transition ${selected === "cover" ? "border border-blue-300/25 bg-blue-500/15 text-white" : "text-white/75 hover:bg-white/5"}`}><LayoutTemplate className="h-4 w-4 shrink-0 text-blue-200" /><span className="min-w-0 flex-1">Home page</span></button>
@@ -785,11 +791,11 @@ export default function YearbookBuilder() {
             )}
           </div>
           
-        </aside>
+        </aside>}
 
-        <main className="min-w-0 overflow-hidden rounded-none border-y border-white/10 bg-[#0b1d3c]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p></div><div className="hidden items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1 lg:flex">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "mobile", icon: Smartphone, label: "Phone" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>
-          <div className={previewMode === "mobile" ? "overflow-x-auto bg-[#08162e] p-0" : "overflow-x-auto bg-[#08162e] p-3 sm:p-5"}><div className={`yearbook-preview-shell mx-auto flex min-h-[680px] flex-col overflow-hidden text-slate-900 transition-all duration-300 ${previewDarkMode ? "yearbook-preview-dark bg-[#0b1220]" : "bg-[#f7f8fb]"} ${previewMode === "desktop" ? "w-full max-w-[1100px] rounded-xl border border-white/10 shadow-2xl" : "w-full max-w-[390px] rounded-none border-0 shadow-none"}`}>
+        <main className={isPublicRoute ? "min-w-0 overflow-hidden bg-[#f7f8fb]" : "min-w-0 overflow-hidden rounded-none border-y border-white/10 bg-[#0b1d3c]"}>
+          {!isPublicRoute && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p></div><div className="hidden items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1 lg:flex">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "mobile", icon: Smartphone, label: "Phone" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>}
+          <div className={isPublicRoute ? (previewDarkMode ? "min-h-screen overflow-x-hidden bg-[#0b1220] p-0" : "min-h-screen overflow-x-hidden bg-[#f7f8fb] p-0") : previewMode === "mobile" ? "overflow-x-auto bg-[#08162e] p-0" : "overflow-x-auto bg-[#08162e] p-3 sm:p-5"}><div className={`yearbook-preview-shell mx-auto flex min-h-[680px] flex-col overflow-hidden text-slate-900 transition-all duration-300 ${previewDarkMode ? "yearbook-preview-dark bg-[#0b1220]" : "bg-[#f7f8fb]"} ${isPublicRoute ? "w-full max-w-[1100px] rounded-none border-0 shadow-none" : previewMode === "desktop" ? "w-full max-w-[1100px] rounded-xl border border-white/10 shadow-2xl" : "w-full max-w-[390px] rounded-none border-0 shadow-none"}`}>
             <style>{`@keyframes yearbuk-preview-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } } .yearbuk-preview-page-enter { animation: yearbuk-preview-enter 140ms ease-out both; } @media (prefers-reduced-motion: reduce) { .yearbuk-preview-page-enter { animation: none; } } .yearbook-preview-dark { color-scheme: dark; color: #e2e8f0; } .yearbook-preview-dark .bg-white { background-color: #172338 !important; } .yearbook-preview-dark .bg-\\[\\#f7f8fb\\] { background-color: #0b1220 !important; } .yearbook-preview-dark .text-slate-900, .yearbook-preview-dark .text-slate-800, .yearbook-preview-dark .text-slate-700 { color: #e2e8f0 !important; } .yearbook-preview-dark .text-slate-600, .yearbook-preview-dark .text-slate-500, .yearbook-preview-dark .text-slate-400 { color: #a8b5c8 !important; } .yearbook-preview-dark .border-slate-200, .yearbook-preview-dark .border-slate-300 { border-color: #334155 !important; } .yearbook-preview-dark .bg-blue-50 { background-color: #1e3a5f !important; } .yearbook-preview-dark .text-blue-700 { color: #93c5fd !important; } .yearbook-preview-dark .hover\\:border-blue-300:hover { border-color: #60a5fa !important; } .yearbook-preview-dark .ring-offset-white { --tw-ring-offset-color: #0b1220 !important; } .yearbook-preview-dark input, .yearbook-preview-dark textarea, .yearbook-preview-dark select { color-scheme: dark; }`}</style>
             <div className={`flex items-center justify-between border-b px-5 py-3 ${previewDarkMode ? "border-slate-700 bg-[#172338]" : "border-slate-200 bg-white"}`}><div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-xs font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-base font-semibold tracking-tight">{organizationName}</span></div><button type="button" onClick={togglePreviewTheme} aria-label={previewDarkMode ? "Switch to light mode" : "Switch to dark mode"} title={previewDarkMode ? "Switch to light mode" : "Switch to dark mode"} className={`ml-3 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${previewDarkMode ? "border-slate-600 bg-slate-800 text-amber-300 hover:bg-slate-700" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"}`}>{previewDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button></div>
             <div className="flex-1 p-4 sm:p-6">
@@ -855,7 +861,7 @@ export default function YearbookBuilder() {
                   <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">{introEyebrow}</p><h2 className="mt-1 text-xl font-bold sm:text-2xl">{introHeading}</h2></div>
                   <div className={previewMode === "desktop" ? "grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start" : "space-y-7"}>
                     <div className={previewMode === "mobile" ? "-mx-4 w-[calc(100%+2rem)] max-w-none sm:-mx-6 sm:w-[calc(100%+3rem)]" : "w-full lg:max-w-[760px]"}>
-                      <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} aria-label="Edit featured cover image" className={`group relative block aspect-square w-full overflow-hidden rounded-none bg-[#102b50] text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`}>
+                      <button type="button" onClick={() => { if (!isPublicRoute) { setSelected("cover"); setSelectedNodeId(null); } }} aria-label={isPublicRoute ? "Featured cover" : "Edit featured cover image"} className={`group relative block aspect-square w-full overflow-hidden rounded-none bg-[#102b50] text-left text-white ${!isPublicRoute && selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`}>
                         {featuredSlides.map((slide, index) => <img key={slide.id} src={slide.imageUrl} alt="" aria-hidden="true" decoding="async" loading={index === featuredSlideIndex ? "eager" : "lazy"} fetchPriority={index === featuredSlideIndex ? "high" : "auto"} className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-1000 ease-in-out motion-reduce:duration-200 ${index === featuredSlideIndex ? "scale-[1.035] opacity-100" : "scale-100 opacity-0"}`} />)}
                         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06152e]/95 via-[#102c52]/20 to-transparent" />
                         {!featuredSlides.length && <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-[#1c3d70] to-[#426a98]" />}
@@ -877,7 +883,7 @@ export default function YearbookBuilder() {
           </div></div>
         </main>
 
-        <aside className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045]">
+        {!isPublicRoute && <aside className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045]">
           <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3"><Settings2 className="h-4 w-4 text-blue-200" /><div><p className="text-sm font-semibold">Properties</p></div></div>
           <div className="space-y-4 p-4">
             {selectedNode ? (
@@ -938,7 +944,7 @@ export default function YearbookBuilder() {
             ) : <div><p className="text-xs font-semibold text-blue-100">{selectedSection.label}</p><p className="mt-2 text-xs leading-relaxed text-white/45">Select an item in the content tree to edit its name and structure.</p></div>}
             
           </div>
-        </aside>
+        </aside>}
       </div>
       {featuredAddDialogOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="featured-add-dialog-title">
