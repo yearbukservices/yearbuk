@@ -529,7 +529,7 @@ export default function YearbookBuilder() {
         </main>
 
         <aside className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045]">
-          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3"><Settings2 className="h-4 w-4 text-blue-200" /><div><p className="text-sm font-semibold">Properties</p><p className="text-[11px] text-white/45">Selected element settings</p></div></div>
+          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3"><Settings2 className="h-4 w-4 text-blue-200" /><div><p className="text-sm font-semibold">Properties</p></div></div>
           <div className="space-y-4 p-4">
             {selectedNode ? (
               <>
