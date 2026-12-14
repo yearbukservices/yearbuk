@@ -111,6 +111,10 @@ export default function YearbookBuilder() {
     }, 85);
   };
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
+  useEffect(() => () => {
+    if (profileTabTimerRef.current !== null) window.clearTimeout(profileTabTimerRef.current);
+  }, []);
   const [expandedIds, setExpandedIds] = useState<string[]>(["junior", "jss1", "senior", "staff"]);
   const [newKind, setNewKind] = useState<ContentKind>("folder");
   const [newFolderType, setNewFolderType] = useState<"class" | "graduating-set">("class");
@@ -800,7 +804,7 @@ export default function YearbookBuilder() {
                           {profileMenuOpen && <div className="absolute right-4 top-14 z-20 w-40 rounded-xl border border-white/15 bg-[#101827]/95 p-1 text-white shadow-xl"><button type="button" onClick={() => { changeProfileTab("contact"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Contact</button><button type="button" onClick={() => { changeProfileTab("autobiography"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Autobiography</button></div>}
                           <div className="absolute inset-x-0 bottom-3 px-4 text-center"><h2 className="text-lg font-bold text-white drop-shadow-lg">{selectedNode.name}</h2>{selectedNode.subtitle && <p className="mt-0.5 text-xs text-white/85">{selectedNode.subtitle}</p>}</div>
                         </div>
-                        <div className={"relative mx-auto flex w-full max-w-3xl shrink-0 gap-2 border-b px-4 " + (previewDarkMode ? "border-slate-700" : "border-slate-200")}>
+                        <div className={"relative mx-auto flex w-full max-w-3xl shrink-0 gap-0 border-b px-4 " + (previewDarkMode ? "border-slate-700" : "border-slate-200")}>
                           <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-4 h-0.5 w-[calc(50%-1rem)] bg-blue-600 transition-transform duration-200 ease-out motion-reduce:transition-none" style={{ transform: profileTab === "autobiography" ? "translateX(100%)" : "translateX(0)" }} />
                           <button type="button" aria-pressed={profileTab === "contact"} onClick={() => changeProfileTab("contact")} className={"flex-1 border-b-2 border-transparent py-2 text-xs transition-colors duration-150 motion-reduce:transition-none " + (profileTab === "contact" ? "font-bold text-blue-600" : "text-slate-500 hover:text-slate-700")}>Contact</button>
                           <button type="button" aria-pressed={profileTab === "autobiography"} onClick={() => changeProfileTab("autobiography")} className={"flex-1 border-b-2 border-transparent py-2 text-xs transition-colors duration-150 motion-reduce:transition-none " + (profileTab === "autobiography" ? "font-bold text-blue-600" : "text-slate-500 hover:text-slate-700")}>Autobiography</button>
