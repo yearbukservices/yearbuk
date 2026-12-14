@@ -5724,10 +5724,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eq(organizationBooks.status, "published"),
       )).limit(1);
       if (!book?.publishedContent || typeof book.publishedContent !== "object") return res.status(404).json({ message: "Published Yearbuk not found." });
+      const profileNodeId = req.body?.profileNodeId;
+      if (typeof profileNodeId !== "string" || !profileNodeId) return res.status(400).json({ message: "A profile selection is required." });
       const findProfile = (nodes: any[], inheritedSet: any = null): any => {
         for (const node of nodes || []) {
           const activeSet = node?.kind === "folder" && node?.folderType === "graduating-set" ? node : inheritedSet;
-          if (activeSet && node?.kind === "user" && node?.sourceId === req.user.id) return { profile: node, graduatingSet: activeSet };
+          if (activeSet && node?.id === profileNodeId && node?.kind === "user" && node?.sourceId === req.user.id) return { profile: node, graduatingSet: activeSet };
           const nested = findProfile(node?.children || [], activeSet);
           if (nested) return nested;
         }
