@@ -672,7 +672,6 @@ export default function YearbookBuilder() {
         </div>
       )}
       {builderError && builderLoaded && <div className="mx-auto max-w-[1700px] px-4 pb-3 text-xs text-red-200">{builderError}</div>}
-      <div className="mx-auto max-w-[1700px] px-4 pb-6"><div className="flex items-center gap-2 text-[11px] text-white/35"><Sparkles className="h-3.5 w-3.5" /> Your changes are saved to this Yearbuk publication. Publishing and the public viewer will be added in a later stage.</div></div>
       </>}
     </div>
   );
