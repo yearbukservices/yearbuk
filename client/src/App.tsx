@@ -47,6 +47,7 @@ import SchoolYearbooks from "@/pages/school-dashboard-tabs/yearbooks";
 import SchoolMemories from "@/pages/school-dashboard-tabs/memories";
 import SchoolOrders from "@/pages/school-dashboard-tabs/orders";
 import SchoolSettingsTab from "@/pages/school-dashboard-tabs/settings";
+import YearbookBuilder from "@/pages/yearbook-builder";
 
 interface AppErrorBoundaryState {
   error: Error | null;
@@ -199,11 +200,7 @@ function Router() {
           <UnifiedDashboard />
         </RootRedirect>
       </Route>
-      <Route path="/yearbook-builder">
-        <RootRedirect>
-          <UnifiedDashboard />
-        </RootRedirect>
-      </Route>
+      <Route path="/yearbook-builder/:schoolId/:bookId" component={YearbookBuilder} />
       <Route path="/memories">
         <RootRedirect>
           <UnifiedDashboard />
