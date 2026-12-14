@@ -5814,7 +5814,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       const [updated] = await db.update(organizationBooks).set({
-        ...(publish ? { publishedContent: book.builderContent } : {}),
+        ...(publish ? { publishedContent: sql`${organizationBooks.builderContent}` } : {}),
         status: publish ? "published" : "draft",
         updatedAt: new Date(),
       }).where(and(eq(organizationBooks.id, bookId), eq(organizationBooks.schoolId, schoolId))).returning();
