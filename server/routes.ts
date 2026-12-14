@@ -5724,18 +5724,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eq(organizationBooks.status, "published"),
       )).limit(1);
       if (!book?.publishedContent || typeof book.publishedContent !== "object") return res.status(404).json({ message: "Published Yearbuk not found." });
-      const findProfile = (nodes: any[], insideGraduatingSet = false): any => {
+      const findProfile = (nodes: any[], inheritedSet: any = null): any => {
         for (const node of nodes || []) {
-          const inside = insideGraduatingSet || (node?.kind === "folder" && node?.folderType === "graduating-set");
-          if (inside && node?.kind === "user" && node?.sourceId === req.user.id) return node;
-          const nested = findProfile(node?.children || [], inside);
+          const activeSet = node?.kind === "folder" && node?.folderType === "graduating-set" ? node : inheritedSet;
+          if (activeSet && node?.kind === "user" && node?.sourceId === req.user.id) return { profile: node, graduatingSet: activeSet };
+          const nested = findProfile(node?.children || [], activeSet);
           if (nested) return nested;
         }
         return null;
       };
-      const profile = findProfile((book.publishedContent as any).content || []);
-      if (!profile) return res.status(403).json({ message: "This account is not linked to a profile in this Graduating Set." });
-      const allowedFields = new Map((Array.isArray(profile.profileFields) ? profile.profileFields : []).map((field: any) => [field.id, field]));
+      const match = findProfile((book.publishedContent as any).content || []);
+      if (!match) return res.status(403).json({ message: "This account is not linked to a profile in this Graduating Set." });
+      const profile = match.profile;
+      const allowedFields = new Map((Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []).map((field: any) => [field.id, field]));
       const answers = req.body?.answers;
       if (!answers || typeof answers !== "object" || Array.isArray(answers)) return res.status(400).json({ message: "Profile answers are required." });
       const cleanAnswers: Record<string, string> = {};
