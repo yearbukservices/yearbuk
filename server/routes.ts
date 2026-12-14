@@ -5692,7 +5692,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       )).limit(1);
       if (!book) return res.status(404).json({ message: "Book not found" });
       if (book.bookType !== "yearbuk") return res.status(400).json({ message: "This publication is not an interactive Yearbuk" });
-      res.json({ book, builderContent: book.builderContent || null });
+      const [school] = await db.select({ name: schools.name, logo: schools.logo })
+        .from(schools)
+        .where(eq(schools.id, schoolId))
+        .limit(1);
+      res.json({
+        book,
+        builderContent: book.builderContent || null,
+        organization: school ? { name: school.name, logo: school.logo } : null,
+      });
     } catch (error) {
       console.error("Error loading Yearbuk builder:", error);
       res.status(500).json({ message: "Could not load this Yearbuk" });
