@@ -238,6 +238,7 @@ export const organizationBooks = pgTable("organization_books", {
   fileName: text("file_name"),
   mimeType: text("mime_type"),
   builderContent: jsonb("builder_content").$type<Record<string, unknown>>(),
+  publishedContent: jsonb("published_content").$type<Record<string, unknown>>(),
   status: text("status").notNull().default("draft"),
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
