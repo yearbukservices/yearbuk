@@ -17,11 +17,7 @@ const starterSections: Array<{ id: SectionKey; label: string; detail: string; ic
 
 const initialContent: ContentNode[] = [];
 
-const sampleMemories = [
-  { id: "graduation", title: "Graduation Day", date: "June 2026", background: "linear-gradient(135deg, #243f68, #9aaec5)" },
-  { id: "sports", title: "Sports Day", date: "March 2026", background: "linear-gradient(135deg, #315b57, #b4c6a6)" },
-  { id: "science", title: "Science Fair", date: "February 2026", background: "linear-gradient(135deg, #55446e, #b8a8ce)" },
-];
+type FeaturedMemory = { id: string; title: string; imageUrl?: string | null; eventDate?: string | null; year?: string | number | null; category?: string | null; description?: string | null };
 
 function findNode(nodes: ContentNode[], id: string): ContentNode | undefined {
   for (const node of nodes) {
@@ -111,7 +107,12 @@ export default function YearbookBuilder() {
   const [renameValue, setRenameValue] = useState("");
   const [featuredSource, setFeaturedSource] = useState<"upload" | "memory">("upload");
   const [featuredImage, setFeaturedImage] = useState("");
-  const [selectedMemory, setSelectedMemory] = useState("");
+  const [selectedMemory, setSelectedMemory] = useState<FeaturedMemory | null>(null);
+  const [featuredMemoryDialogOpen, setFeaturedMemoryDialogOpen] = useState(false);
+  const [featuredMemorySearch, setFeaturedMemorySearch] = useState("");
+  const [featuredMemoryResults, setFeaturedMemoryResults] = useState<FeaturedMemory[]>([]);
+  const [featuredMemoryLoading, setFeaturedMemoryLoading] = useState(false);
+  const [featuredMemoryError, setFeaturedMemoryError] = useState("");
   const [featuredTitle, setFeaturedTitle] = useState("A year worth remembering");
   const [featuredDescription, setFeaturedDescription] = useState("Your organization's defining moments, people, and stories belong here.");
 
@@ -141,7 +142,7 @@ export default function YearbookBuilder() {
           content: Array.isArray(saved.content) ? saved.content : [],
           featuredSource: saved.featuredSource === "memory" ? "memory" : "upload",
           featuredImage: typeof saved.featuredImage === "string" ? saved.featuredImage : "",
-          selectedMemory: typeof saved.selectedMemory === "string" ? saved.selectedMemory : "",
+          selectedMemory: saved.selectedMemory && typeof saved.selectedMemory === "object" ? saved.selectedMemory as FeaturedMemory : null,
           featuredTitle: typeof saved.featuredTitle === "string" ? saved.featuredTitle : payload.book.title || "A year worth remembering",
           featuredDescription: typeof saved.featuredDescription === "string" ? saved.featuredDescription : payload.book.description || "",
         };
@@ -218,13 +219,39 @@ export default function YearbookBuilder() {
     }
   }, [builderLoaded, currentBuilderSnapshot]);
 
-  const activeMemory = sampleMemories.find((memory) => memory.id === selectedMemory);
+  const activeMemory = selectedMemory;
   const featuredBackground = featuredImage
     ? `linear-gradient(to top, rgba(6,21,46,.92), rgba(16,44,82,.18)), url("${featuredImage}") center/cover`
-    : activeMemory?.background || "linear-gradient(135deg, #1c3d70, #426a98)";
+    : activeMemory?.imageUrl
+      ? `linear-gradient(to top, rgba(6,21,46,.92), rgba(16,44,82,.18)), url("${activeMemory.imageUrl}") center/cover`
+      : "linear-gradient(135deg, #1c3d70, #426a98)";
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const targetFolderId = selectedNode?.kind === "folder" ? selectedNode.id : null;
   const selectedSection = starterSections.find((section) => section.id === selected) || starterSections[0];
+
+  const openFeaturedMemoryDialog = async () => {
+    setFeaturedMemoryDialogOpen(true);
+    setFeaturedMemorySearch("");
+    setFeaturedMemoryError("");
+    if (featuredMemoryResults.length) return;
+    setFeaturedMemoryLoading(true);
+    try {
+      const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/memories-all`, {
+        headers: {
+          Authorization: `Bearer ${workspaceUser?.id}`,
+          ...(workspaceUser?.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
+        },
+        cache: "no-store",
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Could not load organization memories.");
+      setFeaturedMemoryResults(Array.isArray(payload) ? payload : []);
+    } catch (error) {
+      setFeaturedMemoryError(error instanceof Error ? error.message : "Could not load organization memories.");
+    } finally {
+      setFeaturedMemoryLoading(false);
+    }
+  };
 
   const openContentDialog = async (kind: "user" | "memory", parentId: string | null) => {
     setContentDialogKind(kind);
@@ -504,7 +531,7 @@ export default function YearbookBuilder() {
                 <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="featured-title">Featured title</label><input id="featured-title" value={featuredTitle} onChange={(event) => setFeaturedTitle(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Enter a title" /></div>
                 <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="featured-description">Description</label><textarea id="featured-description" value={featuredDescription} onChange={(event) => setFeaturedDescription(event.target.value)} rows={3} className="w-full resize-y rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Add a short description" /></div>
                 <div className="space-y-3"><div><p className="text-[11px] font-medium text-white/55">Featured image source</p><p className="mt-1 text-[10px] text-white/35">Upload a new image or choose a memory already in Yearbuk.</p></div><div className="grid grid-cols-2 gap-2 rounded-lg border border-white/10 bg-black/15 p-1"><button type="button" onClick={() => setFeaturedSource("upload")} className={`rounded-md px-2 py-2 text-[11px] font-medium transition ${featuredSource === "upload" ? "bg-white/15 text-white" : "text-white/45 hover:text-white"}`}>Upload image</button><button type="button" onClick={() => setFeaturedSource("memory")} className={`rounded-md px-2 py-2 text-[11px] font-medium transition ${featuredSource === "memory" ? "bg-white/15 text-white" : "text-white/45 hover:text-white"}`}>Choose memory</button></div>
-                  {featuredSource === "upload" ? <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-black/10 p-4 text-center transition hover:border-blue-200/50 hover:bg-white/[0.04]"><Image className="h-6 w-6 text-blue-200/70" /><span className="mt-2 text-xs font-medium text-white/75">{featuredImage ? "Choose a different image" : "Choose an image to upload"}</span><span className="mt-1 text-[10px] text-white/35">Image preview appears on the yearbook</span><input type="file" accept="image/*" className="sr-only" onChange={(event) => { void handleFeaturedImage(event.target.files?.[0]); }} /></label> : <div className="space-y-2"><p className="text-[10px] text-white/40">Sample memories for layout preview. Connecting your organization memory library comes next.</p>{sampleMemories.map((memory) => <button key={memory.id} type="button" onClick={() => { setSelectedMemory(memory.id); setFeaturedImage(""); }} className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${selectedMemory === memory.id ? "border-blue-300/50 bg-blue-500/10" : "border-white/10 bg-black/10 hover:bg-white/[0.04]"}`}><span className="h-10 w-12 shrink-0 rounded-md" style={{ background: memory.background }} /><span className="min-w-0 flex-1"><span className="block text-xs font-medium text-white/80">{memory.title}</span><span className="mt-0.5 block text-[10px] text-white/40">{memory.date}</span></span>{selectedMemory === memory.id && <span className="text-[10px] text-blue-200">Selected</span>}</button>)}</div>}
+                  {featuredSource === "upload" ? <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-black/10 p-4 text-center transition hover:border-blue-200/50 hover:bg-white/[0.04]"><Image className="h-6 w-6 text-blue-200/70" /><span className="mt-2 text-xs font-medium text-white/75">{featuredImage ? "Choose a different image" : "Choose an image to upload"}</span><span className="mt-1 text-[10px] text-white/35">Image preview appears on the yearbook</span><input type="file" accept="image/*" className="sr-only" onChange={(event) => { void handleFeaturedImage(event.target.files?.[0]); }} /></label> : <div className="space-y-2"><p className="text-[10px] text-white/40">Sample memories for layout preview. Connecting your organization memory library comes next.</p><button type="button" onClick={() => void openFeaturedMemoryDialog()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-300/30 bg-blue-500/10 px-3 py-3 text-xs font-semibold text-blue-100 transition hover:bg-blue-500/20"><Images className="h-4 w-4" /> Select memory</button>{activeMemory && <div className="flex items-center gap-3 rounded-lg border border-blue-300/20 bg-blue-500/5 p-2">{activeMemory.imageUrl ? <img src={activeMemory.imageUrl} alt="" className="h-12 w-16 rounded-md object-cover" /> : <div className="flex h-12 w-16 items-center justify-center rounded-md bg-white/10"><Images className="h-5 w-5 text-white/40" /></div>}<span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/80">{activeMemory.title}</span><span className="mt-0.5 block text-[10px] text-white/40">{activeMemory.eventDate ? new Date(activeMemory.eventDate).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : activeMemory.year || "Organization memory"}</span></span><button type="button" onClick={() => setSelectedMemory(null)} className="rounded-md p-1 text-white/45 hover:bg-white/10 hover:text-white" aria-label="Remove selected memory"><X className="h-3.5 w-3.5" /></button></div>}</div>}
                   {(featuredImage || activeMemory) && <button type="button" onClick={() => { setFeaturedImage(""); setSelectedMemory(""); }} className="text-[10px] text-white/45 underline underline-offset-4 hover:text-white/80">Remove featured image</button>}
                 </div>
               </>
@@ -513,6 +540,26 @@ export default function YearbookBuilder() {
           </div>
         </aside>
       </div>
+      {featuredMemoryDialogOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="featured-memory-dialog-title">
+          <div className="max-h-[88dvh] w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b1d3c] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+              <div><h2 id="featured-memory-dialog-title" className="text-base font-semibold text-white">Select a memory</h2><p className="mt-1 text-xs text-white/45">Search your organization's approved memories.</p></div>
+              <button type="button" onClick={() => setFeaturedMemoryDialogOpen(false)} className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white" aria-label="Close memory selector"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="space-y-3 p-5">
+              <div className="relative"><Images className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" /><input autoFocus value={featuredMemorySearch} onChange={(event) => setFeaturedMemorySearch(event.target.value)} placeholder="Search memories by title, year or category..." className="w-full rounded-lg border border-white/10 bg-black/20 py-3 pl-9 pr-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" /></div>
+              <div className="max-h-[52dvh] space-y-2 overflow-y-auto">
+                {featuredMemoryLoading ? <p className="py-8 text-center text-xs text-white/45">Loading your memories...</p>
+                  : featuredMemoryError ? <p className="rounded-lg border border-red-300/20 bg-red-500/10 p-3 text-xs text-red-200">{featuredMemoryError}</p>
+                  : featuredMemoryResults.filter((memory) => [memory.title, memory.year, memory.category, memory.description].some((value) => String(value || "").toLowerCase().includes(featuredMemorySearch.trim().toLowerCase()))).map((memory) => <button key={memory.id} type="button" onClick={() => { setSelectedMemory(memory); setFeaturedImage(""); setFeaturedSource("memory"); setFeaturedMemoryDialogOpen(false); }} className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${selectedMemory?.id === memory.id ? "border-blue-300/50 bg-blue-500/10" : "border-white/10 bg-black/10 hover:bg-white/5"}`}>{memory.imageUrl ? <img src={memory.imageUrl} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" /> : <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-lg bg-white/10"><Images className="h-5 w-5 text-white/40" /></div>}<span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-white">{memory.title}</span><span className="mt-1 block text-[10px] text-white/45">{memory.eventDate ? new Date(memory.eventDate).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : memory.year || "Date not set"}{memory.category ? ` · ${memory.category}` : ""}</span></span>{selectedMemory?.id === memory.id && <Check className="h-4 w-4 shrink-0 text-blue-200" />}</button>)}
+                {!featuredMemoryLoading && !featuredMemoryError && featuredMemoryResults.filter((memory) => [memory.title, memory.year, memory.category, memory.description].some((value) => String(value || "").toLowerCase().includes(featuredMemorySearch.trim().toLowerCase()))).length === 0 && <p className="py-8 text-center text-xs text-white/45">{featuredMemorySearch.trim() ? "No memories match your search." : "No approved memories are available yet."}</p>}
+              </div>
+              <p className="text-[10px] text-white/35">Only approved memories from this organization's memory library are shown.</p>
+            </div>
+          </div>
+        </div>
+      )}
       {contentDialogKind && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="content-dialog-title">
           <div className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3c] shadow-2xl">
