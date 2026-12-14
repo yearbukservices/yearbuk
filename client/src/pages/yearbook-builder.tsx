@@ -288,10 +288,6 @@ export default function YearbookBuilder() {
 
   const handlePublish = async () => {
     if (!builderLoaded || !schoolId || !bookId || !workspaceUser?.id || publishing || builderSaveState === "saving") return;
-    const confirmation = published
-      ? "Publish these updates? Visitors will see this version instead of the currently published one."
-      : "Publish this Yearbuk? Anyone with its public link will be able to view it.";
-    if (!window.confirm(confirmation)) return;
     setPublishing(true);
     setBuilderError("");
     try {
