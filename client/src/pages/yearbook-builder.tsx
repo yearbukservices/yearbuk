@@ -78,7 +78,7 @@ export default function YearbookBuilder() {
   const [organizationLogo, setOrganizationLogo] = useState("");
   const savedSnapshotRef = useRef("");
   const [selected, setSelected] = useState<SectionKey>("cover");
-  const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const [content, setContent] = useState<ContentNode[]>(initialContent);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<string[]>(["junior", "jss1", "senior", "staff"]);
@@ -460,7 +460,7 @@ export default function YearbookBuilder() {
 
         <main className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1d3c]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p><p className="text-[11px] text-white/45">A preview of the published experience — not a device emulator</p></div><div className="hidden items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1 lg:flex">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "mobile", icon: Smartphone, label: "Phone" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>
-          <div className="overflow-x-auto bg-[#08162e] p-3 sm:p-5"><div className={`mx-auto min-h-[680px] overflow-hidden rounded-xl border border-white/10 bg-[#f7f8fb] text-slate-900 shadow-2xl transition-all duration-300 ${previewMode === "desktop" ? "w-full max-w-[1100px]" : previewMode === "tablet" ? "w-full max-w-[760px]" : "w-full max-w-[390px]"}`}>
+          <div className="overflow-x-auto bg-[#08162e] p-3 sm:p-5"><div className={`mx-auto min-h-[680px] overflow-hidden rounded-xl border border-white/10 bg-[#f7f8fb] text-slate-900 shadow-2xl transition-all duration-300 ${previewMode === "desktop" ? "w-full max-w-[1100px]" : "w-full max-w-[390px]"}`}>
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3"><div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-7 w-7 shrink-0 rounded-lg border border-slate-200 object-cover" /> : <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-[10px] font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-sm font-semibold tracking-tight">{organizationName}</span></div><span className="shrink-0 text-xs text-slate-500">Experience menu</span></div>
             <div className="p-4 sm:p-6">
               {selectedNode ? (
