@@ -129,6 +129,8 @@ export default function YearbookBuilder() {
   const [featuredTitleFont, setFeaturedTitleFont] = useState("Georgia, serif");
   const [featuredTitleColor, setFeaturedTitleColor] = useState("#ffffff");
   const [featuredDescription, setFeaturedDescription] = useState("Your organization's defining moments, people, and stories belong here.");
+  const [introEyebrow, setIntroEyebrow] = useState("Digital yearbook");
+  const [introHeading, setIntroHeading] = useState("Our people. Our stories.");
 
   useEffect(() => {
     let cancelled = false;
@@ -159,6 +161,8 @@ export default function YearbookBuilder() {
           featuredTitleFont: typeof saved.featuredTitleFont === "string" ? saved.featuredTitleFont : "Georgia, serif",
           featuredTitleColor: typeof saved.featuredTitleColor === "string" ? saved.featuredTitleColor : "#ffffff",
           featuredDescription: typeof saved.featuredDescription === "string" ? saved.featuredDescription : payload.book.description || "",
+          introEyebrow: typeof saved.introEyebrow === "string" ? saved.introEyebrow : "Digital yearbook",
+          introHeading: typeof saved.introHeading === "string" ? saved.introHeading : "Our people. Our stories.",
         };
         savedSnapshotRef.current = JSON.stringify(loadedDocument);
         setBookTitle(payload.book.title || "Yearbuk");
@@ -172,6 +176,8 @@ export default function YearbookBuilder() {
         setFeaturedTitleFont(loadedDocument.featuredTitleFont);
         setFeaturedTitleColor(loadedDocument.featuredTitleColor);
         setFeaturedDescription(loadedDocument.featuredDescription);
+        setIntroEyebrow(loadedDocument.introEyebrow);
+        setIntroHeading(loadedDocument.introHeading);
         setBuilderLoaded(true);
         setBuilderSaveState("saved");
       } catch (error) {
@@ -186,7 +192,7 @@ export default function YearbookBuilder() {
 
   const saveBuilder = useCallback(async () => {
     if (!builderLoaded || !schoolId || !bookId || !workspaceUser?.id || saveInFlightRef.current) return;
-    const builderDocument = { content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription };
+    const builderDocument = { content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription, introEyebrow, introHeading };
     const snapshot = JSON.stringify(builderDocument);
     saveInFlightRef.current = true;
     setBuilderSaveState("saving");
@@ -211,7 +217,7 @@ export default function YearbookBuilder() {
     } finally {
       saveInFlightRef.current = false;
     }
-  }, [builderLoaded, schoolId, bookId, workspaceUser, content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription]);
+  }, [builderLoaded, schoolId, bookId, workspaceUser, content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription, introEyebrow, introHeading]);
 
   const handlePublish = async () => {
     if (!builderLoaded || !schoolId || !bookId || !workspaceUser?.id || publishing || builderSaveState === "saving") return;
@@ -222,7 +228,7 @@ export default function YearbookBuilder() {
     try {
       if (nextPublished) {
         await saveBuilder();
-        const currentSnapshot = JSON.stringify({ content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription });
+        const currentSnapshot = JSON.stringify({ content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription, introEyebrow, introHeading });
         if (savedSnapshotRef.current !== currentSnapshot) throw new Error("Your latest changes have not been saved yet. Please try publishing again.");
       }
       const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/publish`, {
@@ -263,7 +269,7 @@ export default function YearbookBuilder() {
     return payload.imageUrl as string;
   };
 
-  const currentBuilderSnapshot = JSON.stringify({ content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription });
+  const currentBuilderSnapshot = JSON.stringify({ content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription, introEyebrow, introHeading });
   useEffect(() => {
     if (builderLoaded && savedSnapshotRef.current && currentBuilderSnapshot !== savedSnapshotRef.current) {
       setBuilderSaveState((state) => state === "saving" ? state : "ready");
@@ -624,7 +630,7 @@ export default function YearbookBuilder() {
                 </>
               ) : (
                 <>
-                  <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">Digital yearbook</p><h2 className="mt-1 text-xl font-bold sm:text-2xl">Our people. Our stories.</h2></div>
+                  <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">{introEyebrow}</p><h2 className="mt-1 text-xl font-bold sm:text-2xl">{introHeading}</h2></div>
                   <div className={previewMode === "desktop" ? "grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start" : "space-y-7"}>
                     <div className={previewMode === "mobile" ? "-mx-4 w-[calc(100%+2rem)] max-w-none sm:-mx-6 sm:w-[calc(100%+3rem)]" : "w-full lg:max-w-[760px]"}>
                       <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} aria-label="Edit featured cover image" className={`group relative block aspect-square w-full overflow-hidden rounded-none bg-[#102b50] text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`}>
@@ -663,6 +669,8 @@ export default function YearbookBuilder() {
             ) : selected === "cover" ? (
               <>
                 <div><p className="text-xs font-semibold text-blue-100">Selected element</p><p className="mt-1 text-sm font-medium">Featured cover</p></div>
+                <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="intro-eyebrow">Section label</label><input id="intro-eyebrow" value={introEyebrow} onChange={(event) => setIntroEyebrow(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Enter a section label" /></div>
+                <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="intro-heading">Section heading</label><input id="intro-heading" value={introHeading} onChange={(event) => setIntroHeading(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Enter a heading" /></div>
                 <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="featured-title">Featured title</label><input id="featured-title" value={featuredTitle} onChange={(event) => setFeaturedTitle(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Enter a title" /></div>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block space-y-2"><span className="text-[11px] font-medium text-white/55">Title font</span><select value={featuredTitleFont} onChange={(event) => setFeaturedTitleFont(event.target.value)} className="w-full rounded-lg border border-white/10 bg-[#10264a] px-2.5 py-2.5 text-xs text-white outline-none focus:border-blue-300/50"><option value="Georgia, serif">Georgia</option><option value="Arial, sans-serif">Arial</option><option value="Trebuchet MS, sans-serif">Trebuchet MS</option><option value="Courier New, monospace">Courier New</option></select></label>
