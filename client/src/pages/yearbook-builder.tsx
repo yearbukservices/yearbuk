@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useLocation, useRoute } from "wouter";
@@ -76,6 +76,7 @@ export default function YearbookBuilder() {
   const [organizationName, setOrganizationName] = useState("Organization");
   const [organizationLogo, setOrganizationLogo] = useState("");
   const savedSnapshotRef = useRef("");
+  const saveInFlightRef = useRef(false);
   const [selected, setSelected] = useState<SectionKey>("cover");
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const [content, setContent] = useState<ContentNode[]>(initialContent);
@@ -179,12 +180,14 @@ export default function YearbookBuilder() {
     return () => { cancelled = true; };
   }, [routeMatch, schoolId, bookId, workspaceUser]);
 
-  const saveBuilder = async () => {
-    if (!builderLoaded || !schoolId || !bookId || !workspaceUser?.id) return;
+  const saveBuilder = useCallback(async () => {
+    if (!builderLoaded || !schoolId || !bookId || !workspaceUser?.id || saveInFlightRef.current) return;
+    const builderDocument = { content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription };
+    const snapshot = JSON.stringify(builderDocument);
+    saveInFlightRef.current = true;
     setBuilderSaveState("saving");
     setBuilderError("");
     try {
-      const builderDocument = { content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription };
       const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/builder`, {
         method: "PATCH",
         headers: {
@@ -196,13 +199,15 @@ export default function YearbookBuilder() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not save this Yearbuk.");
-      savedSnapshotRef.current = JSON.stringify(builderDocument);
+      savedSnapshotRef.current = snapshot;
       setBuilderSaveState("saved");
     } catch (error) {
       setBuilderSaveState("error");
       setBuilderError(error instanceof Error ? error.message : "Could not save this Yearbuk.");
+    } finally {
+      saveInFlightRef.current = false;
     }
-  };
+  }, [builderLoaded, schoolId, bookId, workspaceUser, content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription]);
 
   const uploadBuilderImage = async (file: File) => {
     if (!schoolId || !bookId || !workspaceUser?.id) throw new Error("Open this Yearbuk from your organization Books page first.");
@@ -229,6 +234,16 @@ export default function YearbookBuilder() {
       setBuilderSaveState((state) => state === "saving" ? state : "ready");
     }
   }, [builderLoaded, currentBuilderSnapshot]);
+
+  // Save a short time after the latest edit. If an earlier save is still in
+  // flight, the save-state change below schedules another pass for newer edits.
+  useEffect(() => {
+    if (!builderLoaded || !savedSnapshotRef.current || currentBuilderSnapshot === savedSnapshotRef.current || builderSaveState !== "ready") return;
+    const timer = window.setTimeout(() => {
+      void saveBuilder();
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [builderLoaded, currentBuilderSnapshot, builderSaveState, saveBuilder]);
 
   useEffect(() => {
     if (featuredSlides.length < 2) { setFeaturedSlideIndex(0); return; }
