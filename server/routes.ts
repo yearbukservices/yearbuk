@@ -5682,6 +5682,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Organization-wide reusable profile field templates.
+  app.patch("/api/schools/:schoolId/profile-field-templates", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Organization management access required" });
+      }
+      const [school] = await db.select({ organizationId: schools.organizationId }).from(schools).where(eq(schools.id, schoolId)).limit(1);
+      if (!school?.organizationId) return res.status(400).json({ message: "This school is not linked to an organization account yet." });
+      const templates = req.body?.templates;
+      if (!Array.isArray(templates) || templates.length > 30) return res.status(400).json({ message: "Provide up to 30 profile templates." });
+      const cleanTemplates = templates.map((template: any) => {
+        if (!template || typeof template.id !== "string" || typeof template.name !== "string" || !template.name.trim() || template.name.length > 80 || !Array.isArray(template.fields) || template.fields.length > 30) {
+          throw new Error("Each template needs a name and no more than 30 fields.");
+        }
+        const fields = template.fields.map((field: any) => {
+          if (!field || typeof field.id !== "string" || typeof field.label !== "string" || !field.label.trim() || field.label.length > 80 || !["short-text", "long-text"].includes(field.type)) {
+            throw new Error("Each field needs a label and a supported field type.");
+          }
+          return { id: field.id, label: field.label.trim(), type: field.type, required: field.required === true };
+        });
+        return { id: template.id, name: template.name.trim(), fields };
+      });
+      const [updated] = await db.update(organizations).set({ profileFieldTemplates: cleanTemplates }).where(eq(organizations.id, school.organizationId)).returning({ profileFieldTemplates: organizations.profileFieldTemplates });
+      res.json({ templates: updated?.profileFieldTemplates || [] });
+    } catch (error: any) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Could not save profile templates." });
+    }
+  });
+
+  // Students can update only their own answers on a published Yearbuk profile.
+  app.patch("/api/schools/:schoolId/books/:bookId/profile-responses", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!isRegularUserAccount(req.user)) return res.status(403).json({ message: "A personal User account is required." });
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+        eq(organizationBooks.bookType, "yearbuk"),
+        eq(organizationBooks.status, "published"),
+      )).limit(1);
+      if (!book?.publishedContent || typeof book.publishedContent !== "object") return res.status(404).json({ message: "Published Yearbuk not found." });
+      const findProfile = (nodes: any[], insideGraduatingSet = false): any => {
+        for (const node of nodes || []) {
+          const inside = insideGraduatingSet || (node?.kind === "folder" && node?.folderType === "graduating-set");
+          if (inside && node?.kind === "user" && node?.sourceId === req.user.id) return node;
+          const nested = findProfile(node?.children || [], inside);
+          if (nested) return nested;
+        }
+        return null;
+      };
+      const profile = findProfile((book.publishedContent as any).content || []);
+      if (!profile) return res.status(403).json({ message: "This account is not linked to a profile in this Graduating Set." });
+      const allowedFields = new Map((Array.isArray(profile.profileFields) ? profile.profileFields : []).map((field: any) => [field.id, field]));
+      const answers = req.body?.answers;
+      if (!answers || typeof answers !== "object" || Array.isArray(answers)) return res.status(400).json({ message: "Profile answers are required." });
+      const cleanAnswers: Record<string, string> = {};
+      for (const [fieldId, value] of Object.entries(answers)) {
+        const field: any = allowedFields.get(fieldId);
+        if (!field || typeof value !== "string" || value.length > (field.type === "long-text" ? 5000 : 240)) {
+          return res.status(400).json({ message: "One or more answers are invalid. Refresh the profile and try again." });
+        }
+        cleanAnswers[fieldId] = value.trim();
+      }
+      for (const field of allowedFields.values() as any) {
+        if (field.required && !cleanAnswers[field.id]?.trim()) return res.status(400).json({ message: `Please complete “${field.label}”.` });
+      }
+      const current = book.profileResponses && typeof book.profileResponses === "object" ? book.profileResponses as Record<string, Record<string, string>> : {};
+      const next = { ...current, [req.user.id]: cleanAnswers };
+      await db.update(organizationBooks).set({ profileResponses: next, updatedAt: new Date() }).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+      ));
+      res.json({ answers: cleanAnswers });
+    } catch (error) {
+      console.error("Error saving Yearbuk profile responses:", error);
+      res.status(500).json({ message: "Could not save your profile answers." });
+    }
+  });
+
   // Interactive Yearbuk workspaces are scoped to one organization publication.
   app.get("/api/schools/:schoolId/books/:bookId/builder", requireAuth, async (req: any, res) => {
     try {
@@ -5698,6 +5778,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [branding] = await db.select({
         organizationName: organizations.name,
         organizationLogo: organizations.logo,
+        profileFieldTemplates: organizations.profileFieldTemplates,
         schoolName: schools.name,
         schoolLogo: schools.logo,
       })
@@ -5712,6 +5793,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         organization: branding ? {
           name: branding.organizationName || branding.schoolName,
           logo: branding.organizationLogo || branding.schoolLogo,
+          profileFieldTemplates: branding.profileFieldTemplates || [],
         } : null,
       });
     } catch (error) {
@@ -5781,6 +5863,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         book: { id: book.id, title: book.title, description: book.description, publicationYear: book.publicationYear },
         builderContent: book.publishedContent || {},
+        profileResponses: book.profileResponses || {},
         organization: branding ? { name: branding.organizationName || branding.schoolName, logo: branding.organizationLogo || branding.schoolLogo } : null,
       });
     } catch (error) {
