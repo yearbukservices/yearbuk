@@ -270,7 +270,7 @@ export default function YearbookBuilder() {
     if (builderLoaded && savedSnapshotRef.current && currentBuilderSnapshot !== savedSnapshotRef.current) {
       setBuilderSaveState((state) => state === "saving" ? state : "ready");
     }
-  }, [builderLoaded, currentBuilderSnapshot]);
+  }, [builderLoaded, currentBuilderSnapshot, builderSaveState]);
 
   // Save a short time after the latest edit. If an earlier save is still in
   // flight, the save-state change below schedules another pass for newer edits.
