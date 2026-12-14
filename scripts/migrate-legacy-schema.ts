@@ -80,6 +80,7 @@ async function migrate() {
         ADD COLUMN IF NOT EXISTS verification_document_id text,
         ADD COLUMN IF NOT EXISTS logo text,
         ADD COLUMN IF NOT EXISTS cover_photo text,
+        ADD COLUMN IF NOT EXISTS profile_field_templates jsonb NOT NULL DEFAULT '[]'::jsonb,
         ADD COLUMN IF NOT EXISTS approval_status text NOT NULL DEFAULT 'pending',
         ADD COLUMN IF NOT EXISTS email_verified_at timestamp,
         ADD COLUMN IF NOT EXISTS approved_by varchar,
