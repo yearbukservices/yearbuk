@@ -50,6 +50,15 @@ function isWithinGraduatingSet(nodes: ContentNode[], id: string, inherited = fal
   }
   return false;
 }
+function findGraduatingSetForNode(nodes: ContentNode[], id: string, inherited: ContentNode | null = null): ContentNode | undefined {
+  for (const node of nodes) {
+    const activeSet = node.kind === "folder" && node.folderType === "graduating-set" ? node : inherited;
+    if (node.id === id) return activeSet || undefined;
+    const nested = findGraduatingSetForNode(node.children, id, activeSet);
+    if (nested) return nested;
+  }
+  return undefined;
+}
 
 function updateTree(nodes: ContentNode[], id: string, update: (node: ContentNode) => ContentNode): ContentNode[] {
   return nodes.map((node) => node.id === id ? update(node) : { ...node, children: updateTree(node.children, id, update) });
@@ -421,11 +430,12 @@ export default function YearbookBuilder() {
   }, [featuredSlides, featuredSlideIndex]);
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const selectedNodeInGraduatingSet = selectedNode ? isWithinGraduatingSet(content, selectedNode.id) : false;
+  const selectedGraduatingSet = selectedNode ? findGraduatingSetForNode(content, selectedNode.id) : undefined;
   useEffect(() => {
     setProfileAnswerDraft(selectedNodeId ? profileResponses[selectedNodeId] || {} : {});
     setProfileAnswerMessage("");
   }, [selectedNodeId, profileResponses]);
-  const canEditProfileAnswers = Boolean(isPublicRoute && selectedNode?.kind === "user" && selectedNode.sourceId && workspaceUser?.id === selectedNode.sourceId && selectedNode.profileFields?.length);
+  const canEditProfileAnswers = Boolean(isPublicRoute && selectedNode?.kind === "user" && selectedNode.sourceId && workspaceUser?.id === selectedNode.sourceId && selectedGraduatingSet?.profileFields?.length);
   const saveProfileAnswers = async () => {
     if (!selectedNode || !canEditProfileAnswers || !workspaceUser?.id || profileAnswerSaving) return;
     setProfileAnswerSaving(true);
@@ -977,7 +987,7 @@ export default function YearbookBuilder() {
                             {!selectedNode.instagram && !selectedNode.whatsapp && !selectedNode.tiktok && !selectedNode.snapchat && !selectedNode.facebook && <p className="py-8 text-center text-xs text-slate-500">No contact details added yet.</p>}
                           </div> : <div className={"space-y-5 " + (previewDarkMode ? "text-slate-200" : "text-slate-700")}>
                             {(selectedNode.autobiography || selectedNode.description) && <div className="whitespace-pre-wrap text-sm leading-relaxed">{selectedNode.autobiography ?? selectedNode.description}</div>}
-                            {selectedNode.profileFields?.length ? <div className="space-y-4">{selectedNode.profileFields.map((field) => {
+                            {selectedGraduatingSet?.profileFields?.length ? <div className="space-y-4">{selectedGraduatingSet.profileFields.map((field) => {
                               const answer = profileResponses[selectedNode.id]?.[field.id] || "";
                               const draftValue = profileAnswerDraft[field.id] ?? answer;
                               return <div key={field.id} className="space-y-1.5">
@@ -989,7 +999,7 @@ export default function YearbookBuilder() {
                               </div>;
                             })}</div> : null}
                             {canEditProfileAnswers && <div className="space-y-2"><button type="button" onClick={() => void saveProfileAnswers()} disabled={profileAnswerSaving} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{profileAnswerSaving ? "Saving…" : "Save my answers"}</button>{profileAnswerMessage && <p className={"text-xs " + (profileAnswerMessage.includes("saved") ? "text-emerald-600" : "text-red-500")}>{profileAnswerMessage}</p>}</div>}
-                            {!selectedNode.autobiography && !selectedNode.description && !selectedNode.profileFields?.length && <p className="text-sm text-slate-500">No profile details added yet.</p>}
+                            {!selectedNode.autobiography && !selectedNode.description && !selectedGraduatingSet?.profileFields?.length && <p className="text-sm text-slate-500">No profile details added yet.</p>}
                           </div>}
                           </div>
                         </div>
