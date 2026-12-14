@@ -6,7 +6,9 @@ import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDo
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
-type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected"; instagram?: string; whatsapp?: string; tiktok?: string; snapchat?: string; facebook?: string; autobiography?: string; graduationImageUrl?: string | null };
+type ProfileField = { id: string; label: string; type: "short-text" | "long-text"; required: boolean };
+type ProfileTemplate = { id: string; name: string; fields: ProfileField[] };
+type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected"; instagram?: string; whatsapp?: string; tiktok?: string; snapchat?: string; facebook?: string; autobiography?: string; graduationImageUrl?: string | null; profileFields?: ProfileField[] };
 
 const starterSections: Array<{ id: SectionKey; label: string; detail: string; icon: typeof Image }> = [
   { id: "cover", label: "Featured cover", detail: "Main image and introduction", icon: Image },
@@ -138,6 +140,23 @@ export default function YearbookBuilder() {
     }, 85);
   };
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [profileTemplates, setProfileTemplates] = useState<ProfileTemplate[]>([]);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [templateEditing, setTemplateEditing] = useState(false);
+  const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
+  const [templateName, setTemplateName] = useState("");
+  const [templateFields, setTemplateFields] = useState<ProfileField[]>([]);
+  const [templateFieldLabel, setTemplateFieldLabel] = useState("");
+  const [templateFieldType, setTemplateFieldType] = useState<"short-text" | "long-text">("short-text");
+  const [templateFieldRequired, setTemplateFieldRequired] = useState(false);
+  const [templateSaving, setTemplateSaving] = useState(false);
+  const [profileResponses, setProfileResponses] = useState<Record<string, Record<string, string>>>({});
+  const [profileAnswerDraft, setProfileAnswerDraft] = useState<Record<string, string>>({});
+  const [profileAnswerSaving, setProfileAnswerSaving] = useState(false);
+  const [profileAnswerMessage, setProfileAnswerMessage] = useState("");
+  const [setFieldLabel, setSetFieldLabel] = useState("");
+  const [setFieldType, setSetFieldType] = useState<"short-text" | "long-text">("short-text");
+  const [setFieldRequired, setSetFieldRequired] = useState(false);
 
   useEffect(() => () => {
     if (profileTabTimerRef.current !== null) window.clearTimeout(profileTabTimerRef.current);
@@ -236,6 +255,8 @@ export default function YearbookBuilder() {
         setPublished(payload.book.status === "published");
         setOrganizationName(payload.organization?.name || "Organization");
         setOrganizationLogo(payload.organization?.logo || "");
+        setProfileTemplates(Array.isArray(payload.organization?.profileFieldTemplates) ? payload.organization.profileFieldTemplates : []);
+        setProfileResponses(payload.profileResponses && typeof payload.profileResponses === "object" ? payload.profileResponses : {});
         setContent(loadedDocument.content);
         setFeaturedSlides(loadedDocument.featuredSlides);
         setFeaturedSlideIndex(0);
@@ -400,6 +421,88 @@ export default function YearbookBuilder() {
   }, [featuredSlides, featuredSlideIndex]);
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const selectedNodeInGraduatingSet = selectedNode ? isWithinGraduatingSet(content, selectedNode.id) : false;
+  useEffect(() => {
+    setProfileAnswerDraft(selectedNodeId ? profileResponses[selectedNodeId] || {} : {});
+    setProfileAnswerMessage("");
+  }, [selectedNodeId, profileResponses]);
+  const canEditProfileAnswers = Boolean(isPublicRoute && selectedNode?.kind === "user" && selectedNode.sourceId && workspaceUser?.id === selectedNode.sourceId && selectedNode.profileFields?.length);
+  const saveProfileAnswers = async () => {
+    if (!selectedNode || !canEditProfileAnswers || !workspaceUser?.id || profileAnswerSaving) return;
+    setProfileAnswerSaving(true);
+    setProfileAnswerMessage("");
+    try {
+      const response = await fetch("/api/schools/" + encodeURIComponent(schoolId) + "/books/" + encodeURIComponent(bookId) + "/profile-responses", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + workspaceUser.id, ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}) },
+        body: JSON.stringify({ answers: profileAnswerDraft }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Could not save your profile answers.");
+      setProfileResponses((current) => ({ ...current, [selectedNode.id]: payload.answers || profileAnswerDraft }));
+      setProfileAnswerMessage("Your answers have been saved.");
+    } catch (error) {
+      setProfileAnswerMessage(error instanceof Error ? error.message : "Could not save your profile answers.");
+    } finally { setProfileAnswerSaving(false); }
+  };
+  const persistProfileTemplates = async (nextTemplates: ProfileTemplate[]) => {
+    if (!workspaceUser?.id) throw new Error("Sign in with your organization account to manage templates.");
+    const response = await fetch("/api/schools/" + encodeURIComponent(schoolId) + "/profile-field-templates", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + workspaceUser.id, ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}) },
+      body: JSON.stringify({ templates: nextTemplates }),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.message || "Could not save profile templates.");
+    setProfileTemplates(Array.isArray(payload.templates) ? payload.templates : nextTemplates);
+  };
+  const beginTemplate = (template?: ProfileTemplate) => {
+    setEditingTemplateId(template?.id || null);
+    setTemplateName(template?.name || "");
+    setTemplateFields(template ? template.fields.map((field) => ({ ...field })) : []);
+    setTemplateFieldLabel("");
+    setTemplateFieldType("short-text");
+    setTemplateFieldRequired(false);
+    setTemplateEditing(true);
+  };
+  const addTemplateField = () => {
+    const label = templateFieldLabel.trim();
+    if (!label || templateFields.length >= 30) return;
+    setTemplateFields((fields) => [...fields, { id: "field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label, type: templateFieldType, required: templateFieldRequired }]);
+    setTemplateFieldLabel("");
+    setTemplateFieldRequired(false);
+  };
+  const saveTemplate = async () => {
+    if (!templateName.trim() || !templateFields.length || templateSaving) return;
+    const template: ProfileTemplate = { id: editingTemplateId || "template-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), name: templateName.trim(), fields: templateFields };
+    const next = editingTemplateId ? profileTemplates.map((item) => item.id === editingTemplateId ? template : item) : [...profileTemplates, template];
+    setTemplateSaving(true);
+    try { await persistProfileTemplates(next); setTemplateEditing(false); }
+    catch (error) { setBuilderError(error instanceof Error ? error.message : "Could not save profile template."); }
+    finally { setTemplateSaving(false); }
+  };
+  const deleteTemplate = async (templateId: string) => {
+    setTemplateSaving(true);
+    try { await persistProfileTemplates(profileTemplates.filter((template) => template.id !== templateId)); }
+    catch (error) { setBuilderError(error instanceof Error ? error.message : "Could not delete profile template."); }
+    finally { setTemplateSaving(false); }
+  };
+  const applyTemplateToSet = (template: ProfileTemplate) => {
+    if (!selectedNode || selectedNode.kind !== "folder" || selectedNode.folderType !== "graduating-set") return;
+    setContent((current) => updateTree(current, selectedNode.id, (node) => ({
+      ...node,
+      profileFields: template.fields.map((field) => {
+        const existing = (node.profileFields || []).find((item) => item.label.trim().toLowerCase() === field.label.trim().toLowerCase());
+        return { ...field, id: existing?.id || node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) };
+      }),
+    })));
+  };
+  const addGraduatingSetField = () => {
+    const label = setFieldLabel.trim();
+    if (!selectedNode || selectedNode.kind !== "folder" || selectedNode.folderType !== "graduating-set" || !label || (selectedNode.profileFields || []).length >= 30) return;
+    setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, profileFields: [...(node.profileFields || []), { id: node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label, type: setFieldType, required: setFieldRequired }] })));
+    setSetFieldLabel("");
+    setSetFieldRequired(false);
+  };
   useEffect(() => { setProfileTab("contact"); setProfileMenuOpen(false); }, [selectedNodeId]);
   useEffect(() => {
     const container = graduatingTitleContainerRef.current;
@@ -801,6 +904,7 @@ export default function YearbookBuilder() {
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Structure</p><p className="text-[11px] text-white/45">Build your own hierarchy</p></div></div>
           <div className="space-y-1 p-2">
             <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} className={`flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm transition ${selected === "cover" ? "border border-blue-300/25 bg-blue-500/15 text-white" : "text-white/75 hover:bg-white/5"}`}><LayoutTemplate className="h-4 w-4 shrink-0 text-blue-200" /><span className="min-w-0 flex-1">Home page</span></button>
+            <button type="button" onClick={() => { setTemplatesOpen(true); setTemplateEditing(false); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm text-white/75 transition hover:bg-white/5"><FileText className="h-4 w-4 shrink-0 text-blue-200" /><span className="min-w-0 flex-1">Profile field templates</span><ChevronRight className="h-3.5 w-3.5 text-white/35" /></button>
             <div className="mt-2 border-t border-white/10 pt-2"><div className="flex items-center justify-between px-2 py-2"><span className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Your content</span><button type="button" onClick={() => { setSelectedNodeId(null); setAdding(true); setNewKind("folder"); setSelected("groups"); setAddParentId(null); }} className="text-[10px] text-blue-200 hover:text-white">+ Add item</button></div>{content.length ? renderTree(content) : <p className="px-3 py-4 text-[11px] leading-relaxed text-white/35">No folders or students have been added yet.</p>}</div>
             {adding && (
               <div className="mt-3 space-y-2 rounded-xl border border-blue-300/20 bg-blue-500/10 p-3">
@@ -871,7 +975,22 @@ export default function YearbookBuilder() {
                             {selectedNode.snapchat && <a href={"https://snapchat.com/add/" + selectedNode.snapchat.replace(/^@/, "")} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><Ghost className="h-4 w-4" /><span className="font-medium">Snapchat</span></a>}
                             {selectedNode.facebook && <a href={"https://facebook.com/" + selectedNode.facebook} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><Facebook className="h-4 w-4" /><span className="font-medium">Facebook</span></a>}
                             {!selectedNode.instagram && !selectedNode.whatsapp && !selectedNode.tiktok && !selectedNode.snapchat && !selectedNode.facebook && <p className="py-8 text-center text-xs text-slate-500">No contact details added yet.</p>}
-                          </div> : <div className={"whitespace-pre-wrap text-sm leading-relaxed " + (previewDarkMode ? "text-slate-200" : "text-slate-700")}>{selectedNode.autobiography ?? selectedNode.description ?? "No autobiography added yet."}</div>}
+                          </div> : <div className={"space-y-5 " + (previewDarkMode ? "text-slate-200" : "text-slate-700")}>
+                            {(selectedNode.autobiography || selectedNode.description) && <div className="whitespace-pre-wrap text-sm leading-relaxed">{selectedNode.autobiography ?? selectedNode.description}</div>}
+                            {selectedNode.profileFields?.length ? <div className="space-y-4">{selectedNode.profileFields.map((field) => {
+                              const answer = profileResponses[selectedNode.id]?.[field.id] || "";
+                              const draftValue = profileAnswerDraft[field.id] ?? answer;
+                              return <div key={field.id} className="space-y-1.5">
+                                <p className={"text-xs font-semibold " + (previewDarkMode ? "text-white" : "text-slate-800")}>{field.label}{field.required ? <span className="ml-1 text-red-500">*</span> : ""}</p>
+                                {canEditProfileAnswers ? (field.type === "long-text"
+                                  ? <textarea rows={4} maxLength={5000} value={draftValue} onChange={(event) => setProfileAnswerDraft((current) => ({ ...current, [field.id]: event.target.value }))} placeholder="Write your answer..." className="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2.5 text-sm outline-none focus:border-blue-500" />
+                                  : <input maxLength={240} value={draftValue} onChange={(event) => setProfileAnswerDraft((current) => ({ ...current, [field.id]: event.target.value }))} placeholder="Your answer..." className="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2.5 text-sm outline-none focus:border-blue-500" />)
+                                  : <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer || <span className="italic text-slate-400">Not answered yet</span>}</p>}
+                              </div>;
+                            })}</div> : null}
+                            {canEditProfileAnswers && <div className="space-y-2"><button type="button" onClick={() => void saveProfileAnswers()} disabled={profileAnswerSaving} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{profileAnswerSaving ? "Saving…" : "Save my answers"}</button>{profileAnswerMessage && <p className={"text-xs " + (profileAnswerMessage.includes("saved") ? "text-emerald-600" : "text-red-500")}>{profileAnswerMessage}</p>}</div>}
+                            {!selectedNode.autobiography && !selectedNode.description && !selectedNode.profileFields?.length && <p className="text-sm text-slate-500">No profile details added yet.</p>}
+                          </div>}
                           </div>
                         </div>
                       </div>
@@ -923,6 +1042,16 @@ export default function YearbookBuilder() {
                   <div className="space-y-1.5"><label className="text-[11px] font-medium text-white/60" htmlFor="graduating-set-label">Small label</label><input id="graduating-set-label" value={selectedNode.graduatingSetLabel ?? "Graduating set"} onChange={(event) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, graduatingSetLabel: event.target.value })))} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-200/40" /></div>
                   <div className="space-y-1.5"><div className="flex items-center justify-between gap-2"><label className="text-[11px] font-medium text-white/60" htmlFor="graduating-set-description">Description</label><span className="text-[10px] tabular-nums text-white/40">{(selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable.").length}/180</span></div><textarea id="graduating-set-description" rows={3} maxLength={180} value={selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable."} onChange={(event) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, graduatingSetDescription: event.target.value.slice(0, 180) })))} className="w-full resize-y rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-200/40" /><p className="text-[10px] text-white/35">Maximum 180 characters. Longer descriptions use smaller text in the banner.</p></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-medium text-white/60" htmlFor="graduating-set-footer">Bottom caption</label><input id="graduating-set-footer" value={selectedNode.graduatingSetFooter ?? "The graduating class"} onChange={(event) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, graduatingSetFooter: event.target.value })))} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-200/40" /></div>
+                </div>}
+                {selectedNode.kind === "folder" && selectedNode.folderType === "graduating-set" && <div className="space-y-3 rounded-xl border border-blue-200/15 bg-blue-400/[0.04] p-3">
+                  <div><p className="text-xs font-semibold text-blue-100">Member profile fields</p><p className="mt-1 text-[10px] leading-relaxed text-white/40">These questions appear on every member's Profile tab. Each member supplies their own answers.</p></div>
+                  {profileTemplates.length > 0 && <div className="space-y-1.5"><p className="text-[10px] font-medium text-white/55">Apply an organization template</p>{profileTemplates.map((template) => <button key={template.id} type="button" onClick={() => applyTemplateToSet(template)} className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-left text-[11px] text-white/80 hover:bg-white/10"><span>{template.name}</span><span className="text-white/35">{template.fields.length} fields · Apply</span></button>)}</div>}
+                  <div className="space-y-2">{(selectedNode.profileFields || []).map((field) => <div key={field.id} className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/10 px-2.5 py-2"><div className="min-w-0 flex-1"><p className="truncate text-xs text-white">{field.label}</p><p className="text-[10px] text-white/40">{field.type === "long-text" ? "Long answer" : "Short answer"} · {field.required ? "Required" : "Optional"}</p></div><button type="button" aria-label={"Remove " + field.label} onClick={() => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, profileFields: (node.profileFields || []).filter((item) => item.id !== field.id) })))} className="rounded p-1.5 text-white/35 hover:bg-red-500/10 hover:text-red-200"><Trash2 className="h-3.5 w-3.5" /></button></div>)}</div>
+                  <div className="space-y-2 rounded-lg border border-white/10 bg-black/10 p-2.5">
+                    <input value={setFieldLabel} onChange={(event) => setSetFieldLabel(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addGraduatingSetField(); }} placeholder="New field name (e.g. Best Moment)" maxLength={80} className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white outline-none placeholder:text-white/30" />
+                    <div className="grid grid-cols-2 gap-2"><select value={setFieldType} onChange={(event) => setSetFieldType(event.target.value as "short-text" | "long-text")} className="min-w-0 rounded-lg border border-white/10 bg-[#10264a] px-2 py-2 text-[11px] text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option></select><label className="flex items-center gap-2 text-[11px] text-white/60"><input type="checkbox" checked={setFieldRequired} onChange={(event) => setSetFieldRequired(event.target.checked)} className="accent-blue-500" /> Required</label></div>
+                    <button type="button" onClick={addGraduatingSetField} disabled={!setFieldLabel.trim() || (selectedNode.profileFields || []).length >= 30} className="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Add field</button>
+                  </div>
                 </div>}
                 {renaming ? <div className="space-y-2"><input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") saveRename(); }} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" /><div className="flex gap-2"><button type="button" onClick={saveRename} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold"><Check className="h-3.5 w-3.5" /> Save name</button><button type="button" onClick={() => setRenaming(false)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/60">Cancel</button></div></div> : <button type="button" onClick={() => { setRenameValue(selectedNode.name); setRenaming(true); }} className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/75 hover:bg-white/10"><Pencil className="h-3.5 w-3.5" /> Rename item</button>}
                 {selectedNode.kind === "folder" && <div className="grid grid-cols-2 gap-2"><button type="button" aria-label="Add student" title="Add student" onClick={() => void openContentDialog("user", selectedNode.id)} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2.5 text-white/75 transition hover:bg-white/10"><UserRound className="h-5 w-5" /><Plus className="h-3.5 w-3.5" /></button><button type="button" aria-label="Add photo or memory" title="Add photo or memory" onClick={() => void openContentDialog("memory", selectedNode.id)} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2.5 text-white/75 transition hover:bg-white/10"><Image className="h-5 w-5" /><Plus className="h-3.5 w-3.5" /></button></div>}
@@ -985,6 +1114,24 @@ export default function YearbookBuilder() {
           </div>
         </aside>}
       </div>
+      {templatesOpen && !isPublicRoute && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="profile-templates-title">
+          <div className="max-h-[90dvh] w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b1d3c] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><h2 id="profile-templates-title" className="text-base font-semibold text-white">Profile field templates</h2><p className="mt-1 text-xs text-white/45">Reusable question sets for all your Yearbuk graduating sets.</p></div><button type="button" onClick={() => { setTemplatesOpen(false); setTemplateEditing(false); }} aria-label="Close templates" className="rounded-lg p-2 text-white/50 hover:bg-white/10"><X className="h-4 w-4" /></button></div>
+            <div className="max-h-[calc(90dvh-76px)] space-y-4 overflow-y-auto p-5">
+              {!templateEditing ? <>
+                <div className="flex items-center justify-between gap-3"><p className="text-xs text-white/55">{profileTemplates.length} saved template{profileTemplates.length === 1 ? "" : "s"}</p><button type="button" onClick={() => beginTemplate()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white"><Plus className="h-3.5 w-3.5" /> Create template</button></div>
+                {profileTemplates.length ? <div className="space-y-2">{profileTemplates.map((template) => <div key={template.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-white">{template.name}</p><p className="mt-1 text-[10px] text-white/40">{template.fields.length} field{template.fields.length === 1 ? "" : "s"} · {template.fields.map((field) => field.label).join(", ")}</p></div><button type="button" onClick={() => beginTemplate(template)} className="rounded-lg border border-white/10 px-3 py-2 text-[11px] text-white/75 hover:bg-white/10">Edit</button><button type="button" onClick={() => void deleteTemplate(template.id)} disabled={templateSaving} aria-label={"Delete " + template.name} className="rounded-lg p-2 text-white/40 hover:bg-red-500/10 hover:text-red-200 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button></div>)}</div> : <div className="rounded-xl border border-dashed border-white/15 px-5 py-10 text-center"><FileText className="mx-auto h-7 w-7 text-white/30" /><p className="mt-3 text-sm font-medium text-white/80">No templates yet</p><p className="mt-1 text-xs text-white/40">Create a set of profile questions once, then reuse it across graduating sets.</p></div>}
+              </> : <>
+                <div className="space-y-2"><label className="text-xs font-medium text-white/65">Template name</label><input autoFocus value={templateName} onChange={(event) => setTemplateName(event.target.value)} maxLength={80} placeholder="e.g. Graduating Student Profile" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-300/50" /></div>
+                <div className="space-y-2"><p className="text-xs font-semibold text-white/80">Fields</p>{templateFields.map((field) => <div key={field.id} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2"><div className="min-w-0 flex-1"><p className="text-xs text-white">{field.label}</p><p className="text-[10px] text-white/40">{field.type === "long-text" ? "Long answer" : "Short answer"} · {field.required ? "Required" : "Optional"}</p></div><button type="button" onClick={() => setTemplateFields((current) => current.filter((item) => item.id !== field.id))} aria-label={"Remove " + field.label} className="rounded p-1.5 text-white/35 hover:text-red-200"><Trash2 className="h-3.5 w-3.5" /></button></div>)}</div>
+                <div className="space-y-2 rounded-xl border border-white/10 bg-black/10 p-3"><input value={templateFieldLabel} onChange={(event) => setTemplateFieldLabel(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addTemplateField(); }} maxLength={80} placeholder="Field name (e.g. Best Moment)" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30" /><div className="grid grid-cols-2 gap-2"><select value={templateFieldType} onChange={(event) => setTemplateFieldType(event.target.value as "short-text" | "long-text")} className="rounded-lg border border-white/10 bg-[#10264a] px-2.5 py-2 text-xs text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option></select><label className="flex items-center gap-2 text-xs text-white/60"><input type="checkbox" checked={templateFieldRequired} onChange={(event) => setTemplateFieldRequired(event.target.checked)} className="accent-blue-500" /> Required</label></div><button type="button" onClick={addTemplateField} disabled={!templateFieldLabel.trim() || templateFields.length >= 30} className="w-full rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/80 hover:bg-white/5 disabled:opacity-40">Add field</button></div>
+                <div className="flex justify-end gap-2"><button type="button" onClick={() => setTemplateEditing(false)} className="rounded-lg border border-white/10 px-4 py-2.5 text-xs text-white/65">Cancel</button><button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim() || !templateFields.length || templateSaving} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{templateSaving ? "Saving…" : "Save template"}</button></div>
+              </>}
+            </div>
+          </div>
+        </div>
+      )}
       {featuredAddDialogOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="featured-add-dialog-title">
           <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/15 bg-[#0b1d3c] shadow-2xl">
