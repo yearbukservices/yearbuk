@@ -5773,6 +5773,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Organization editors enter and maintain each member's profile responses.
+  app.patch("/api/schools/:schoolId/books/:bookId/profile-responses/organization", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) return res.status(403).json({ message: "Book management access required." });
+      const [book] = await db.select().from(organizationBooks).where(and(eq(organizationBooks.id, bookId), eq(organizationBooks.schoolId, schoolId), eq(organizationBooks.bookType, "yearbuk"))).limit(1);
+      if (!book) return res.status(404).json({ message: "Yearbuk not found." });
+      const profileNodeId = req.body?.profileNodeId;
+      const answers = req.body?.answers;
+      if (typeof profileNodeId !== "string" || !profileNodeId || !answers || typeof answers !== "object" || Array.isArray(answers)) return res.status(400).json({ message: "A member profile and answers are required." });
+      const document: any = book.builderContent || book.publishedContent;
+      if (!document || typeof document !== "object") return res.status(400).json({ message: "Save the Yearbuk content before editing member answers." });
+      const findProfile = (nodes: any[], inheritedSet: any = null): any => {
+        for (const node of nodes || []) {
+          const activeSet = node?.kind === "folder" && node?.folderType === "graduating-set" ? node : inheritedSet;
+          if (node?.id === profileNodeId && node?.kind === "user" && activeSet) return { profile: node, graduatingSet: activeSet };
+          const nested = findProfile(node?.children || [], activeSet);
+          if (nested) return nested;
+        }
+        return null;
+      };
+      const match = findProfile(document.content || []);
+      if (!match) return res.status(404).json({ message: "Member profile or Graduating Set not found." });
+      const allowedFields = new Map((Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []).map((field: any) => [field.id, field]));
+      const cleanAnswers: Record<string, string> = {};
+      for (const [fieldId, value] of Object.entries(answers)) {
+        const field: any = allowedFields.get(fieldId);
+        if (!field || typeof value !== "string" || value.length > (field.type === "long-text" ? 5000 : 240)) return res.status(400).json({ message: "One or more profile answers are invalid. Refresh and try again." });
+        cleanAnswers[fieldId] = value.trim();
+      }
+      for (const field of Array.from(allowedFields.values()) as any[]) {
+        if (field.required && !cleanAnswers[field.id]?.trim()) return res.status(400).json({ message: "Please complete “" + field.label + "”." });
+      }
+      const current = book.profileResponses && typeof book.profileResponses === "object" ? book.profileResponses as Record<string, Record<string, string>> : {};
+      const next = { ...current, [profileNodeId]: cleanAnswers };
+      await db.update(organizationBooks).set({ profileResponses: next, updatedAt: new Date() }).where(and(eq(organizationBooks.id, bookId), eq(organizationBooks.schoolId, schoolId)));
+      res.json({ answers: cleanAnswers });
+    } catch (error) {
+      console.error("Error saving organization-entered Yearbuk profile:", error);
+      res.status(500).json({ message: "Could not save this member's profile." });
+    }
+  });
+
+  // Organization editors enter and maintain each member's profile responses.
+  app.patch("/api/schools/:schoolId/books/:bookId/profile-responses/organization", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) return res.status(403).json({ message: "Book management access required." });
+      const [book] = await db.select().from(organizationBooks).where(and(eq(organizationBooks.id, bookId), eq(organizationBooks.schoolId, schoolId), eq(organizationBooks.bookType, "yearbuk"))).limit(1);
+      if (!book) return res.status(404).json({ message: "Yearbuk not found." });
+      const profileNodeId = req.body?.profileNodeId;
+      const answers = req.body?.answers;
+      if (typeof profileNodeId !== "string" || !profileNodeId || !answers || typeof answers !== "object" || Array.isArray(answers)) return res.status(400).json({ message: "A member profile and answers are required." });
+      const document: any = book.builderContent || book.publishedContent;
+      if (!document || typeof document !== "object") return res.status(400).json({ message: "Save the Yearbuk content before editing member answers." });
+      const findProfile = (nodes: any[], inheritedSet: any = null): any => {
+        for (const node of nodes || []) {
+          const activeSet = node?.kind === "folder" && node?.folderType === "graduating-set" ? node : inheritedSet;
+          if (node?.id === profileNodeId && node?.kind === "user" && activeSet) return { profile: node, graduatingSet: activeSet };
+          const nested = findProfile(node?.children || [], activeSet);
+          if (nested) return nested;
+        }
+        return null;
+      };
+      const match = findProfile(document.content || []);
+      if (!match) return res.status(404).json({ message: "Member profile or Graduating Set not found." });
+      const allowedFields = new Map((Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []).map((field: any) => [field.id, field]));
+      const cleanAnswers: Record<string, string> = {};
+      for (const [fieldId, value] of Object.entries(answers)) {
+        const field: any = allowedFields.get(fieldId);
+        if (!field || typeof value !== "string" || value.length > (field.type === "long-text" ? 5000 : 240)) return res.status(400).json({ message: "One or more profile answers are invalid. Refresh and try again." });
+        cleanAnswers[fieldId] = value.trim();
+      }
+      for (const field of Array.from(allowedFields.values()) as any[]) {
+        if (field.required && !cleanAnswers[field.id]?.trim()) return res.status(400).json({ message: "Please complete “" + field.label + "”." });
+      }
+      const current = book.profileResponses && typeof book.profileResponses === "object" ? book.profileResponses as Record<string, Record<string, string>> : {};
+      const next = { ...current, [profileNodeId]: cleanAnswers };
+      await db.update(organizationBooks).set({ profileResponses: next, updatedAt: new Date() }).where(and(eq(organizationBooks.id, bookId), eq(organizationBooks.schoolId, schoolId)));
+      res.json({ answers: cleanAnswers });
+    } catch (error) {
+      console.error("Error saving organization-entered Yearbuk profile:", error);
+      res.status(500).json({ message: "Could not save this member's profile." });
+    }
+  });
+
   // Interactive Yearbuk workspaces are scoped to one organization publication.
   app.get("/api/schools/:schoolId/books/:bookId/builder", requireAuth, async (req: any, res) => {
     try {
