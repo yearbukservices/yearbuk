@@ -74,6 +74,8 @@ const statements = [
   )`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "builder_content" jsonb`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "published_content" jsonb`,
+  `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "profile_responses" jsonb NOT NULL DEFAULT '{}'::jsonb`,
+  `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "profile_field_templates" jsonb NOT NULL DEFAULT '[]'::jsonb`,
   `UPDATE "organization_books" SET "published_content" = "builder_content" WHERE "status" = 'published' AND "published_content" IS NULL AND "builder_content" IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS "organization_books_school_created_idx"
     ON "organization_books" ("school_id", "created_at")`,
