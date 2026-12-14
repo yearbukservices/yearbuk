@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useLocation, useRoute } from "wouter";
@@ -23,6 +23,77 @@ const initialContent: ContentNode[] = [];
 
 type FeaturedMemory = { id: string; title: string; imageUrl?: string | null; eventDate?: string | null; year?: string | number | null; category?: string | null; description?: string | null };
 type FeaturedSlide = { id: string; imageUrl: string; title: string; memory?: FeaturedMemory | null };
+
+type ProfileAnswerEditorProps = {
+  fields: ProfileField[];
+  profileNodeId: string;
+  schoolId: string;
+  bookId: string;
+  workspaceUser: any;
+  initialAnswers: Record<string, string>;
+  onSaved: (answers: Record<string, string>) => void;
+};
+
+const EMPTY_PROFILE_ANSWERS: Record<string, string> = {};
+
+const ProfileAnswerEditor = React.memo(function ProfileAnswerEditor({
+  fields, profileNodeId, schoolId, bookId, workspaceUser, initialAnswers, onSaved,
+}: ProfileAnswerEditorProps) {
+  const [draft, setDraft] = useState<Record<string, string>>(initialAnswers);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    setDraft(initialAnswers);
+    setMessage("");
+  }, [profileNodeId, initialAnswers]);
+
+  const save = async () => {
+    if (saving || !workspaceUser?.id) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/schools/" + encodeURIComponent(schoolId) + "/books/" + encodeURIComponent(bookId) + "/profile-responses/organization", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + workspaceUser.id,
+          ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
+        },
+        body: JSON.stringify({ profileNodeId, answers: draft }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Could not save this member's profile.");
+      const savedAnswers = payload.answers || draft;
+      setDraft(savedAnswers);
+      onSaved(savedAnswers);
+      setMessage("Member profile saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save this member's profile.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 border-t border-white/10 pt-3">
+      <p className="text-[11px] font-semibold text-white/80">This member's answers</p>
+      {fields.map((field) => (
+        <label key={field.id} className="block space-y-1.5">
+          <span className="text-[11px] font-medium text-white/65">{field.label}{field.required ? <span className="ml-1 text-red-400">*</span> : ""}</span>
+          {field.type === "long-text" ? (
+            <textarea rows={3} maxLength={5000} value={draft[field.id] ?? ""} onChange={(event) => setDraft((current) => ({ ...current, [field.id]: event.target.value }))} placeholder={"Enter " + field.label.toLowerCase()} className="w-full resize-y rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" />
+          ) : (
+            <input maxLength={240} value={draft[field.id] ?? ""} onChange={(event) => setDraft((current) => ({ ...current, [field.id]: event.target.value }))} placeholder={"Enter " + field.label.toLowerCase()} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" />
+          )}
+        </label>
+      ))}
+      <button type="button" onClick={() => void save()} disabled={saving} className="w-full rounded-lg bg-blue-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{saving ? "Saving…" : "Save member profile"}</button>
+      {message && <p className={"text-[11px] " + (message.includes("saved") ? "text-emerald-300" : "text-red-300")}>{message}</p>}
+    </div>
+  );
+});
+
 
 function findNode(nodes: ContentNode[], id: string): ContentNode | undefined {
   for (const node of nodes) {
@@ -169,9 +240,6 @@ export default function YearbookBuilder() {
   const [templateSaving, setTemplateSaving] = useState(false);
   const [templateError, setTemplateError] = useState("");
   const [profileResponses, setProfileResponses] = useState<Record<string, Record<string, string>>>({});
-  const [profileAnswerDraft, setProfileAnswerDraft] = useState<Record<string, string>>({});
-  const [profileAnswerSaving, setProfileAnswerSaving] = useState(false);
-  const [profileAnswerMessage, setProfileAnswerMessage] = useState("");
   const [setFieldLabel, setSetFieldLabel] = useState("");
   const [setFieldType, setSetFieldType] = useState<"short-text" | "long-text">("short-text");
   const [setFieldRequired, setSetFieldRequired] = useState(false);
@@ -445,29 +513,11 @@ export default function YearbookBuilder() {
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const selectedNodeInGraduatingSet = selectedNode ? isWithinGraduatingSet(content, selectedNode.id) : false;
   const selectedGraduatingSet = selectedNode ? findGraduatingSetForNode(content, selectedNode.id) : undefined;
-  useEffect(() => {
-    setProfileAnswerDraft(selectedNodeId ? profileResponses[selectedNodeId] || {} : {});
-    setProfileAnswerMessage("");
-  }, [selectedNodeId, profileResponses]);
   const canEditProfileAnswers = Boolean(!isPublicRoute && selectedNode?.kind === "user" && selectedGraduatingSet?.profileFields?.length);
-  const saveProfileAnswers = async () => {
-    if (!selectedNode || !canEditProfileAnswers || !workspaceUser?.id || profileAnswerSaving) return;
-    setProfileAnswerSaving(true);
-    setProfileAnswerMessage("");
-    try {
-      const response = await fetch("/api/schools/" + encodeURIComponent(schoolId) + "/books/" + encodeURIComponent(bookId) + "/profile-responses/organization", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + workspaceUser.id, ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}) },
-        body: JSON.stringify({ profileNodeId: selectedNode.id, answers: profileAnswerDraft }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Could not save your profile answers.");
-      setProfileResponses((current) => ({ ...current, [selectedNode.id]: payload.answers || profileAnswerDraft }));
-      setProfileAnswerMessage("Your answers have been saved.");
-    } catch (error) {
-      setProfileAnswerMessage(error instanceof Error ? error.message : "Could not save your profile answers.");
-    } finally { setProfileAnswerSaving(false); }
-  };
+  const handleProfileAnswersSaved = useCallback((answers: Record<string, string>) => {
+    if (!selectedNode) return;
+    setProfileResponses((current) => ({ ...current, [selectedNode.id]: answers }));
+  }, [selectedNode?.id]);
   const persistProfileTemplates = async (nextTemplates: ProfileTemplate[]) => {
     if (!workspaceUser?.id) throw new Error("Sign in with your organization account to manage templates.");
     const response = await fetch("/api/schools/" + encodeURIComponent(schoolId) + "/profile-field-templates", {
@@ -1015,7 +1065,6 @@ export default function YearbookBuilder() {
                             {(selectedNode.autobiography || selectedNode.description) && <div className="whitespace-pre-wrap text-sm leading-relaxed">{selectedNode.autobiography ?? selectedNode.description}</div>}
                             {selectedGraduatingSet?.profileFields?.length ? <div className="space-y-4">{selectedGraduatingSet.profileFields.map((field) => {
                               const answer = profileResponses[selectedNode.id]?.[field.id] || "";
-                              const draftValue = profileAnswerDraft[field.id] ?? answer;
                               return <div key={field.id} className="space-y-1.5">
                                 <p className={"text-xs font-semibold " + (previewDarkMode ? "text-white" : "text-slate-800")}>{field.label}{field.required ? <span className="ml-1 text-red-500">*</span> : ""}</p>
                                 <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer || <span className="italic text-slate-400">Not answered yet</span>}</p>
@@ -1113,12 +1162,15 @@ export default function YearbookBuilder() {
                         <div className="space-y-2">{(selectedGraduatingSet.profileFields || []).map((field) => <div key={field.id} className="space-y-2 rounded-lg border border-white/10 bg-black/10 p-2.5"><input value={field.label} onChange={(event) => setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: (node.profileFields || []).map((item) => item.id === field.id ? { ...item, label: event.target.value } : item) })))} maxLength={80} aria-label="Profile field label" className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white" /><div className="flex items-center gap-2"><select value={field.type} onChange={(event) => setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: (node.profileFields || []).map((item) => item.id === field.id ? { ...item, type: event.target.value as "short-text" | "long-text" } : item) })))} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#10264a] px-2 py-2 text-[11px] text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option></select><label className="flex items-center gap-1.5 text-[11px] text-white/60"><input type="checkbox" checked={field.required} onChange={(event) => setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: (node.profileFields || []).map((item) => item.id === field.id ? { ...item, required: event.target.checked } : item) })))} className="accent-blue-500" /> Required</label><button type="button" aria-label={"Remove " + field.label} onClick={() => setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: (node.profileFields || []).filter((item) => item.id !== field.id) })))} className="rounded p-1.5 text-white/35 hover:bg-red-500/10 hover:text-red-200"><Trash2 className="h-3.5 w-3.5" /></button></div></div>)}</div>
                         <div className="space-y-2 rounded-lg border border-white/10 bg-black/10 p-2.5"><input value={setFieldLabel} onChange={(event) => setSetFieldLabel(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addGraduatingSetField(); }} placeholder="New field name (e.g. Best Moment)" maxLength={80} className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white outline-none placeholder:text-white/30" /><div className="grid grid-cols-2 gap-2"><select value={setFieldType} onChange={(event) => setSetFieldType(event.target.value as "short-text" | "long-text")} className="min-w-0 rounded-lg border border-white/10 bg-[#10264a] px-2 py-2 text-[11px] text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option></select><label className="flex items-center gap-2 text-[11px] text-white/60"><input type="checkbox" checked={setFieldRequired} onChange={(event) => setSetFieldRequired(event.target.checked)} className="accent-blue-500" /> Required</label></div><button type="button" onClick={addGraduatingSetField} disabled={!setFieldLabel.trim() || (selectedGraduatingSet.profileFields || []).length >= 30 || (selectedGraduatingSet.profileFields || []).some((field) => field.label.trim().toLowerCase() === setFieldLabel.trim().toLowerCase())} className="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Add field</button></div>
                       </>}
-                      {selectedGraduatingSet && <div className="space-y-3 border-t border-white/10 pt-3">
-                        <p className="text-[11px] font-semibold text-white/80">This member's answers</p>
-                        {(selectedGraduatingSet.profileFields || []).map((field) => <label key={field.id} className="block space-y-1.5"><span className="text-[11px] font-medium text-white/65">{field.label}{field.required ? <span className="ml-1 text-red-400">*</span> : ""}</span>{field.type === "long-text" ? <textarea rows={3} maxLength={5000} value={profileAnswerDraft[field.id] ?? profileResponses[selectedNode.id]?.[field.id] ?? ""} onChange={(event) => setProfileAnswerDraft((current) => ({ ...current, [field.id]: event.target.value }))} placeholder={"Enter " + field.label.toLowerCase()} className="w-full resize-y rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" /> : <input maxLength={240} value={profileAnswerDraft[field.id] ?? profileResponses[selectedNode.id]?.[field.id] ?? ""} onChange={(event) => setProfileAnswerDraft((current) => ({ ...current, [field.id]: event.target.value }))} placeholder={"Enter " + field.label.toLowerCase()} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" />}</label>)}
-                        <button type="button" onClick={() => void saveProfileAnswers()} disabled={profileAnswerSaving} className="w-full rounded-lg bg-blue-600 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{profileAnswerSaving ? "Saving…" : "Save member profile"}</button>
-                        {profileAnswerMessage && <p className={"text-[11px] " + (profileAnswerMessage.includes("saved") ? "text-emerald-300" : "text-red-300")}>{profileAnswerMessage}</p>}
-                      </div>}
+                      {selectedGraduatingSet && <ProfileAnswerEditor
+                        fields={selectedGraduatingSet.profileFields || []}
+                        profileNodeId={selectedNode.id}
+                        schoolId={schoolId}
+                        bookId={bookId}
+                        workspaceUser={workspaceUser}
+                        initialAnswers={profileResponses[selectedNode.id] || EMPTY_PROFILE_ANSWERS}
+                        onSaved={handleProfileAnswersSaved}
+                      />}
                       {!selectedGraduatingSet && <p className="text-[11px] text-white/45">This member is not inside a Graduating Set, so no set-specific profile fields are assigned.</p>}
                     </div>
                   )}
