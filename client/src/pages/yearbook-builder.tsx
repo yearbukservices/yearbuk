@@ -505,7 +505,7 @@ export default function YearbookBuilder() {
                   <div className={previewMode === "desktop" ? "grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start" : "space-y-7"}>
                     <div className="w-full lg:max-w-[760px]">
                       <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} aria-label="Edit featured cover image" className={`group relative block aspect-square w-full overflow-hidden rounded-xl bg-cover bg-center text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`} style={{ background: featuredBackground }}>
-                        {(featuredTitle.trim() || featuredDescription.trim()) && <div className="absolute inset-x-0 bottom-0 space-y-2 px-5 pb-6 pt-16 text-center sm:px-8 sm:pb-8">
+                        {(featuredTitle.trim() || featuredDescription.trim()) && <div className="absolute inset-x-0 bottom-0 space-y-2 px-5 pb-[1px] pt-16 text-center sm:px-8 sm:pb-[7px]">
                           {featuredTitle.trim() && <h3 className="text-2xl font-semibold tracking-tight text-white drop-shadow-md sm:text-3xl">{featuredTitle}</h3>}
                           {featuredDescription.trim() && <p className="mx-auto max-w-2xl text-sm font-medium leading-relaxed text-white/90 drop-shadow sm:text-base">{featuredDescription}</p>}
                         </div>}
