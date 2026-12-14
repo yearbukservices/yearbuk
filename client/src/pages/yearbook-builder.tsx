@@ -230,13 +230,24 @@ export default function YearbookBuilder() {
     }
   }, [builderLoaded, currentBuilderSnapshot]);
 
-  const activeFeaturedSlide = featuredSlides[featuredSlideIndex] || featuredSlides[0];
-  const featuredBackground = activeFeaturedSlide?.imageUrl ? `linear-gradient(to top, rgba(6,21,46,.92), rgba(16,44,82,.18)), url("${activeFeaturedSlide.imageUrl}") center/cover` : "linear-gradient(135deg, #1c3d70, #426a98)";
   useEffect(() => {
     if (featuredSlides.length < 2) { setFeaturedSlideIndex(0); return; }
-    const timer = window.setInterval(() => setFeaturedSlideIndex((current) => (current + 1) % featuredSlides.length), 5000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setFeaturedSlideIndex((current) => (current + 1) % featuredSlides.length);
+      }
+    }, 6000);
     return () => window.clearInterval(timer);
   }, [featuredSlides.length]);
+
+  useEffect(() => {
+    if (featuredSlides.length < 2) return;
+    const nextSlide = featuredSlides[(featuredSlideIndex + 1) % featuredSlides.length];
+    if (!nextSlide?.imageUrl) return;
+    const image = new window.Image();
+    image.decoding = "async";
+    image.src = nextSlide.imageUrl;
+  }, [featuredSlides, featuredSlideIndex]);
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const targetFolderId = selectedNode?.kind === "folder" ? selectedNode.id : null;
   const selectedSection = starterSections.find((section) => section.id === selected) || starterSections[0];
@@ -565,8 +576,11 @@ export default function YearbookBuilder() {
                   <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">Digital yearbook</p><h2 className="mt-1 text-xl font-bold sm:text-2xl">Our people. Our stories.</h2></div>
                   <div className={previewMode === "desktop" ? "grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start" : "space-y-7"}>
                     <div className="w-full lg:max-w-[760px]">
-                      <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} aria-label="Edit featured cover image" className={`group relative block aspect-square w-full overflow-hidden rounded-xl bg-cover bg-center text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`} style={{ background: featuredBackground }}>
-                        {(featuredTitle.trim() || featuredDescription.trim()) && <div className="absolute inset-x-0 bottom-0 space-y-2 px-5 pb-[1px] pt-16 text-center sm:px-8 sm:pb-[7px]">
+                      <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} aria-label="Edit featured cover image" className={`group relative block aspect-square w-full overflow-hidden rounded-xl bg-[#102b50] text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`}>
+                        {featuredSlides.map((slide, index) => <img key={slide.id} src={slide.imageUrl} alt="" aria-hidden="true" decoding="async" loading={index === featuredSlideIndex ? "eager" : "lazy"} fetchPriority={index === featuredSlideIndex ? "high" : "auto"} className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-1000 ease-in-out motion-reduce:duration-200 ${index === featuredSlideIndex ? "scale-[1.035] opacity-100" : "scale-100 opacity-0"}`} />)}
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06152e]/95 via-[#102c52]/20 to-transparent" />
+                        {!featuredSlides.length && <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-[#1c3d70] to-[#426a98]" />}
+                        {(featuredTitle.trim() || featuredDescription.trim()) && <div className="absolute inset-x-0 bottom-0 z-10 space-y-2 px-5 pb-[1px] pt-16 text-center sm:px-8 sm:pb-[7px]">
                           {featuredTitle.trim() && <h3 className="text-2xl font-semibold tracking-tight drop-shadow-md sm:text-3xl" style={{ fontFamily: featuredTitleFont, color: featuredTitleColor }}>{featuredTitle}</h3>}
                           {featuredDescription.trim() && <p className="mx-auto max-w-2xl text-sm font-medium leading-relaxed text-white/90 drop-shadow sm:text-base">{featuredDescription}</p>}
                         </div>}
