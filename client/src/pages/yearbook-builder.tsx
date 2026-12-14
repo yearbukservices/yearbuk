@@ -114,6 +114,8 @@ export default function YearbookBuilder() {
   const [featuredMemoryLoading, setFeaturedMemoryLoading] = useState(false);
   const [featuredMemoryError, setFeaturedMemoryError] = useState("");
   const [featuredTitle, setFeaturedTitle] = useState("A year worth remembering");
+  const [featuredTitleFont, setFeaturedTitleFont] = useState("Georgia, serif");
+  const [featuredTitleColor, setFeaturedTitleColor] = useState("#ffffff");
   const [featuredDescription, setFeaturedDescription] = useState("Your organization's defining moments, people, and stories belong here.");
 
   useEffect(() => {
@@ -144,6 +146,8 @@ export default function YearbookBuilder() {
           featuredImage: typeof saved.featuredImage === "string" ? saved.featuredImage : "",
           selectedMemory: saved.selectedMemory && typeof saved.selectedMemory === "object" ? saved.selectedMemory as FeaturedMemory : null,
           featuredTitle: typeof saved.featuredTitle === "string" ? saved.featuredTitle : payload.book.title || "A year worth remembering",
+          featuredTitleFont: typeof saved.featuredTitleFont === "string" ? saved.featuredTitleFont : "Georgia, serif",
+          featuredTitleColor: typeof saved.featuredTitleColor === "string" ? saved.featuredTitleColor : "#ffffff",
           featuredDescription: typeof saved.featuredDescription === "string" ? saved.featuredDescription : payload.book.description || "",
         };
         savedSnapshotRef.current = JSON.stringify(loadedDocument);
@@ -155,6 +159,8 @@ export default function YearbookBuilder() {
         setFeaturedImage(loadedDocument.featuredImage);
         setSelectedMemory(loadedDocument.selectedMemory);
         setFeaturedTitle(loadedDocument.featuredTitle);
+        setFeaturedTitleFont(loadedDocument.featuredTitleFont);
+        setFeaturedTitleColor(loadedDocument.featuredTitleColor);
         setFeaturedDescription(loadedDocument.featuredDescription);
         setBuilderLoaded(true);
         setBuilderSaveState("saved");
@@ -173,7 +179,7 @@ export default function YearbookBuilder() {
     setBuilderSaveState("saving");
     setBuilderError("");
     try {
-      const builderDocument = { content, featuredSource, featuredImage, selectedMemory, featuredTitle, featuredDescription };
+      const builderDocument = { content, featuredSource, featuredImage, selectedMemory, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription };
       const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/builder`, {
         method: "PATCH",
         headers: {
@@ -212,7 +218,7 @@ export default function YearbookBuilder() {
     return payload.imageUrl as string;
   };
 
-  const currentBuilderSnapshot = JSON.stringify({ content, featuredSource, featuredImage, selectedMemory, featuredTitle, featuredDescription });
+  const currentBuilderSnapshot = JSON.stringify({ content, featuredSource, featuredImage, selectedMemory, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription });
   useEffect(() => {
     if (builderLoaded && savedSnapshotRef.current && currentBuilderSnapshot !== savedSnapshotRef.current) {
       setBuilderSaveState((state) => state === "saving" ? state : "ready");
@@ -506,7 +512,7 @@ export default function YearbookBuilder() {
                     <div className="w-full lg:max-w-[760px]">
                       <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} aria-label="Edit featured cover image" className={`group relative block aspect-square w-full overflow-hidden rounded-xl bg-cover bg-center text-left text-white ${selected === "cover" ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-white" : ""}`} style={{ background: featuredBackground }}>
                         {(featuredTitle.trim() || featuredDescription.trim()) && <div className="absolute inset-x-0 bottom-0 space-y-2 px-5 pb-[1px] pt-16 text-center sm:px-8 sm:pb-[7px]">
-                          {featuredTitle.trim() && <h3 className="text-2xl font-semibold tracking-tight text-white drop-shadow-md sm:text-3xl">{featuredTitle}</h3>}
+                          {featuredTitle.trim() && <h3 className="text-2xl font-semibold tracking-tight drop-shadow-md sm:text-3xl" style={{ fontFamily: featuredTitleFont, color: featuredTitleColor }}>{featuredTitle}</h3>}
                           {featuredDescription.trim() && <p className="mx-auto max-w-2xl text-sm font-medium leading-relaxed text-white/90 drop-shadow sm:text-base">{featuredDescription}</p>}
                         </div>}
                       </button>
@@ -538,6 +544,10 @@ export default function YearbookBuilder() {
               <>
                 <div><p className="text-xs font-semibold text-blue-100">Selected element</p><p className="mt-1 text-sm font-medium">Featured cover</p><p className="mt-1 text-xs leading-relaxed text-white/45">Main image and introduction</p></div>
                 <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="featured-title">Featured title</label><input id="featured-title" value={featuredTitle} onChange={(event) => setFeaturedTitle(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Enter a title" /></div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block space-y-2"><span className="text-[11px] font-medium text-white/55">Title font</span><select value={featuredTitleFont} onChange={(event) => setFeaturedTitleFont(event.target.value)} className="w-full rounded-lg border border-white/10 bg-[#10264a] px-2.5 py-2.5 text-xs text-white outline-none focus:border-blue-300/50"><option value="Georgia, serif">Georgia</option><option value="Arial, sans-serif">Arial</option><option value="Trebuchet MS, sans-serif">Trebuchet MS</option><option value="Courier New, monospace">Courier New</option></select></label>
+                  <label className="block space-y-2"><span className="text-[11px] font-medium text-white/55">Title colour</span><span className="flex h-[38px] items-center gap-2 rounded-lg border border-white/10 bg-black/15 px-2.5"><input aria-label="Featured title colour" type="color" value={featuredTitleColor} onChange={(event) => setFeaturedTitleColor(event.target.value)} className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0" /><span className="text-[11px] uppercase text-white/65">{featuredTitleColor}</span></span></label>
+                </div>
                 <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="featured-description">Description</label><textarea id="featured-description" value={featuredDescription} onChange={(event) => setFeaturedDescription(event.target.value)} rows={3} className="w-full resize-y rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Add a short description" /></div>
                 <div className="space-y-3"><div><p className="text-[11px] font-medium text-white/55">Featured image source</p><p className="mt-1 text-[10px] text-white/35">Upload a new image or choose a memory already in Yearbuk.</p></div><div className="grid grid-cols-2 gap-2 rounded-lg border border-white/10 bg-black/15 p-1"><button type="button" onClick={() => setFeaturedSource("upload")} className={`rounded-md px-2 py-2 text-[11px] font-medium transition ${featuredSource === "upload" ? "bg-white/15 text-white" : "text-white/45 hover:text-white"}`}>Upload image</button><button type="button" onClick={() => setFeaturedSource("memory")} className={`rounded-md px-2 py-2 text-[11px] font-medium transition ${featuredSource === "memory" ? "bg-white/15 text-white" : "text-white/45 hover:text-white"}`}>Choose memory</button></div>
                   {featuredSource === "upload" ? <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-black/10 p-4 text-center transition hover:border-blue-200/50 hover:bg-white/[0.04]"><Image className="h-6 w-6 text-blue-200/70" /><span className="mt-2 text-xs font-medium text-white/75">{featuredImage ? "Choose a different image" : "Choose an image to upload"}</span><span className="mt-1 text-[10px] text-white/35">Image preview appears on the yearbook</span><input type="file" accept="image/*" className="sr-only" onChange={(event) => { void handleFeaturedImage(event.target.files?.[0]); }} /></label> : <div className="space-y-2"><p className="text-[10px] text-white/40">Choose an existing memory from your organization library.</p><button type="button" onClick={() => void openFeaturedMemoryDialog()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-300/30 bg-blue-500/10 px-3 py-3 text-xs font-semibold text-blue-100 transition hover:bg-blue-500/20"><Images className="h-4 w-4" /> Select memory</button>{activeMemory && <div className="flex items-center gap-3 rounded-lg border border-blue-300/20 bg-blue-500/5 p-2">{activeMemory.imageUrl ? <img src={activeMemory.imageUrl} alt="" className="h-12 w-16 rounded-md object-cover" /> : <div className="flex h-12 w-16 items-center justify-center rounded-md bg-white/10"><Images className="h-5 w-5 text-white/40" /></div>}<span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/80">{activeMemory.title}</span><span className="mt-0.5 block text-[10px] text-white/40">{activeMemory.eventDate ? new Date(activeMemory.eventDate).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : activeMemory.year || "Organization memory"}</span></span><button type="button" onClick={() => setSelectedMemory(null)} className="rounded-md p-1 text-white/45 hover:bg-white/10 hover:text-white" aria-label="Remove selected memory"><X className="h-3.5 w-3.5" /></button></div>}</div>}
