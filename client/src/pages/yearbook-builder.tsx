@@ -624,8 +624,7 @@ export default function YearbookBuilder() {
         <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="person-crop-title">
           <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b1d3c] shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <div><h2 id="person-crop-title" className="text-base font-semibold text-white">Crop photograph</h2><p className="mt-1 text-xs text-white/45">Move and zoom the image to choose what appears in the profile.</p></div>
-              <button type="button" onClick={() => setPersonCropSource("")} disabled={dialogBusy} className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white" aria-label="Cancel crop"><X className="h-4 w-4" /></button>
+              <h2 id="person-crop-title" className="text-base font-semibold text-white">Crop</h2>
             </div>
             <div className="relative h-[min(62vh,420px)] w-full bg-black/40">
               <Cropper image={personCropSource} crop={personCrop} zoom={personCropZoom} aspect={1} cropShape="round" showGrid={false} onCropChange={setPersonCrop} onZoomChange={setPersonCropZoom} onCropComplete={(_, areaPixels) => setPersonCroppedArea(areaPixels)} />
