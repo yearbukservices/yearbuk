@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useRoute } from "wouter";
 import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Tablet, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, Folder, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
@@ -64,6 +65,15 @@ function kindIcon(kind: ContentKind) {
 }
 
 export default function YearbookBuilder() {
+  const [routeMatch, routeParams] = useRoute("/yearbook-builder/:schoolId/:bookId");
+  const [, setLocation] = useLocation();
+  const schoolId = routeParams?.schoolId || "";
+  const bookId = routeParams?.bookId || "";
+  const [builderLoaded, setBuilderLoaded] = useState(false);
+  const [builderLoading, setBuilderLoading] = useState(true);
+  const [builderError, setBuilderError] = useState("");
+  const [builderSaveState, setBuilderSaveState] = useState<"ready" | "saving" | "saved" | "error">("ready");
+  const [bookTitle, setBookTitle] = useState("Yearbuk");
   const [selected, setSelected] = useState<SectionKey>("cover");
   const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [content, setContent] = useState<ContentNode[]>(initialContent);
@@ -101,6 +111,89 @@ export default function YearbookBuilder() {
   const [selectedMemory, setSelectedMemory] = useState("");
   const [featuredTitle, setFeaturedTitle] = useState("A year worth remembering");
   const [featuredDescription, setFeaturedDescription] = useState("Your organization's defining moments, people, and stories belong here.");
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadBuilder = async () => {
+      if (!routeMatch || !schoolId || !bookId || !workspaceUser?.id) {
+        setBuilderError("This Yearbuk workspace could not be identified. Open it from your organization's Books page.");
+        setBuilderLoading(false);
+        return;
+      }
+      setBuilderLoading(true);
+      try {
+        const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/builder`, {
+          headers: {
+            Authorization: `Bearer ${workspaceUser.id}`,
+            ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
+          },
+          cache: "no-store",
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.message || "Could not open this Yearbuk.");
+        if (cancelled) return;
+        if (payload.book?.bookType !== "yearbuk") throw new Error("This publication is not an interactive Yearbuk.");
+        const saved = payload.builderContent || {};
+        setBookTitle(payload.book.title || "Yearbuk");
+        setContent(Array.isArray(saved.content) ? saved.content : []);
+        setFeaturedSource(saved.featuredSource === "memory" ? "memory" : "upload");
+        setFeaturedImage(typeof saved.featuredImage === "string" ? saved.featuredImage : "");
+        setSelectedMemory(typeof saved.selectedMemory === "string" ? saved.selectedMemory : "");
+        setFeaturedTitle(typeof saved.featuredTitle === "string" ? saved.featuredTitle : payload.book.title || "A year worth remembering");
+        setFeaturedDescription(typeof saved.featuredDescription === "string" ? saved.featuredDescription : payload.book.description || "");
+        setBuilderLoaded(true);
+        setBuilderSaveState("saved");
+      } catch (error) {
+        if (!cancelled) setBuilderError(error instanceof Error ? error.message : "Could not load this Yearbuk.");
+      } finally {
+        if (!cancelled) setBuilderLoading(false);
+      }
+    };
+    void loadBuilder();
+    return () => { cancelled = true; };
+  }, [routeMatch, schoolId, bookId, workspaceUser]);
+
+  const saveBuilder = async () => {
+    if (!builderLoaded || !schoolId || !bookId || !workspaceUser?.id) return;
+    setBuilderSaveState("saving");
+    setBuilderError("");
+    try {
+      const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/builder`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${workspaceUser.id}`,
+          ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
+        },
+        body: JSON.stringify({ builderContent: { content, featuredSource, featuredImage, selectedMemory, featuredTitle, featuredDescription } }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Could not save this Yearbuk.");
+      setBuilderSaveState("saved");
+    } catch (error) {
+      setBuilderSaveState("error");
+      setBuilderError(error instanceof Error ? error.message : "Could not save this Yearbuk.");
+    }
+  };
+
+  const uploadBuilderImage = async (file: File) => {
+    if (!schoolId || !bookId || !workspaceUser?.id) throw new Error("Open this Yearbuk from your organization Books page first.");
+    if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
+    if (file.size > 10 * 1024 * 1024) throw new Error("Choose an image smaller than 10MB.");
+    const form = new FormData();
+    form.append("file", file);
+    const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/books/${encodeURIComponent(bookId)}/assets`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${workspaceUser.id}`,
+        ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
+      },
+      body: form,
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.message || "Image upload failed.");
+    return payload.imageUrl as string;
+  };
 
   const activeMemory = sampleMemories.find((memory) => memory.id === selectedMemory);
   const featuredBackground = featuredImage
@@ -155,14 +248,30 @@ export default function YearbookBuilder() {
     setAdding(false);
   };
 
-  const handlePersonImage = (file?: File) => {
+  const handlePersonImage = async (file?: File) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setDialogError("Choose an image file."); return; }
-    if (file.size > 10 * 1024 * 1024) { setDialogError("Choose an image smaller than 10MB."); return; }
-    const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === "string") setPersonImagePreview(reader.result); };
-    reader.readAsDataURL(file);
+    setDialogBusy(true);
     setDialogError("");
+    try {
+      setPersonImagePreview(await uploadBuilderImage(file));
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Image upload failed.");
+    } finally {
+      setDialogBusy(false);
+    }
+  };
+
+  const handleFeaturedImage = async (file?: File) => {
+    if (!file) return;
+    setBuilderSaveState("ready");
+    setBuilderError("");
+    try {
+      setFeaturedImage(await uploadBuilderImage(file));
+      setSelectedMemory("");
+      setFeaturedSource("upload");
+    } catch (error) {
+      setBuilderError(error instanceof Error ? error.message : "Image upload failed.");
+    }
   };
 
   const handleMemoryImage = (file?: File) => {
@@ -302,11 +411,12 @@ export default function YearbookBuilder() {
     <div className="min-h-[calc(100dvh-5rem)] bg-[#07152f] text-white">
       <div className="sticky top-20 z-20 border-b border-white/10 bg-[#07152f]/95 px-3 py-3 backdrop-blur-xl sm:px-5">
         <div className="mx-auto flex max-w-[1700px] flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0"><div className="flex items-center gap-2 text-xs text-blue-200/70"><span>Organization workspace</span><ChevronRight className="h-3 w-3" /><span>Experience builder</span></div><h1 className="mt-1 truncate text-lg font-semibold sm:text-xl">Untitled experience</h1><p className="text-xs text-white/50">Draft · Changes are not published</p></div>
-          <div className="flex items-center gap-2"><span className="hidden rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 sm:inline-flex">Structure editor</span><button type="button" disabled className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-white/45" title="Saving will be added in a later stage"><Save className="h-4 w-4" /> Save</button><button type="button" disabled className="inline-flex items-center gap-2 rounded-lg bg-blue-600/40 px-3 py-2 text-xs font-semibold text-blue-100/50" title="Publishing will be added in a later stage"><Globe2 className="h-4 w-4" /> Publish</button></div>
+          <div className="min-w-0"><div className="flex items-center gap-2 text-xs text-blue-200/70"><button type="button" onClick={() => setLocation("/yearbooks")} className="hover:text-white">Books</button><ChevronRight className="h-3 w-3" /><span>Yearbuk builder</span></div><h1 className="mt-1 truncate text-lg font-semibold sm:text-xl">{bookTitle}</h1><p className="text-xs text-white/50">{builderSaveState === "saved" ? "All changes saved · Draft" : builderSaveState === "saving" ? "Saving changes…" : builderSaveState === "error" ? "Save failed" : "Draft · Save your changes"}</p></div>
+          <div className="flex items-center gap-2"><span className="hidden rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 sm:inline-flex">Structure editor</span><button type="button" onClick={() => void saveBuilder()} disabled={!builderLoaded || builderLoading || builderSaveState === "saving"} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-white hover:bg-white/10 disabled:opacity-40"><Save className="h-4 w-4" /> {builderSaveState === "saving" ? "Saving…" : "Save"}</button><button type="button" disabled className="inline-flex items-center gap-2 rounded-lg bg-blue-600/40 px-3 py-2 text-xs font-semibold text-blue-100/50" title="Publishing will be added in a later stage"><Globe2 className="h-4 w-4" /> Publish</button></div>
         </div>
       </div>
 
+      {builderLoading ? <div className="mx-auto flex min-h-[50vh] max-w-xl items-center justify-center px-4 text-sm text-white/60">Loading this Yearbuk workspace…</div> : builderError && !builderLoaded ? <div className="mx-auto max-w-xl p-6"><div className="rounded-xl border border-red-300/20 bg-red-500/10 p-4 text-sm text-red-100">{builderError}</div><button type="button" onClick={() => setLocation("/yearbooks")} className="mt-4 rounded-lg border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Back to Books</button></div> : <>
       <div className="mx-auto grid max-w-[1700px] grid-cols-1 gap-3 p-3 sm:p-4 xl:grid-cols-[270px_minmax(0,1fr)_270px]">
         <aside className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045]">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Structure</p><p className="text-[11px] text-white/45">Build your own hierarchy</p></div><button type="button" onClick={() => { setSelectedNodeId(null); setAdding(true); setNewKind("folder"); setSelected("groups"); setAddParentId(null); }} className="rounded-lg border border-white/10 p-2 text-blue-100 hover:bg-white/10" title="Add to experience"><Plus className="h-4 w-4" /></button></div>
@@ -371,7 +481,7 @@ export default function YearbookBuilder() {
                 <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="featured-title">Featured title</label><input id="featured-title" value={featuredTitle} onChange={(event) => setFeaturedTitle(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Enter a title" /></div>
                 <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="featured-description">Description</label><textarea id="featured-description" value={featuredDescription} onChange={(event) => setFeaturedDescription(event.target.value)} rows={3} className="w-full resize-y rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Add a short description" /></div>
                 <div className="space-y-3"><div><p className="text-[11px] font-medium text-white/55">Featured image source</p><p className="mt-1 text-[10px] text-white/35">Upload a new image or choose a memory already in Yearbuk.</p></div><div className="grid grid-cols-2 gap-2 rounded-lg border border-white/10 bg-black/15 p-1"><button type="button" onClick={() => setFeaturedSource("upload")} className={`rounded-md px-2 py-2 text-[11px] font-medium transition ${featuredSource === "upload" ? "bg-white/15 text-white" : "text-white/45 hover:text-white"}`}>Upload image</button><button type="button" onClick={() => setFeaturedSource("memory")} className={`rounded-md px-2 py-2 text-[11px] font-medium transition ${featuredSource === "memory" ? "bg-white/15 text-white" : "text-white/45 hover:text-white"}`}>Choose memory</button></div>
-                  {featuredSource === "upload" ? <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-black/10 p-4 text-center transition hover:border-blue-200/50 hover:bg-white/[0.04]"><Image className="h-6 w-6 text-blue-200/70" /><span className="mt-2 text-xs font-medium text-white/75">{featuredImage ? "Choose a different image" : "Choose an image to upload"}</span><span className="mt-1 text-[10px] text-white/35">Image preview appears on the yearbook</span><input type="file" accept="image/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") { setFeaturedImage(reader.result); setSelectedMemory(""); } }; reader.readAsDataURL(file); }} /></label> : <div className="space-y-2"><p className="text-[10px] text-white/40">Sample memories for layout preview. Connecting your organization memory library comes next.</p>{sampleMemories.map((memory) => <button key={memory.id} type="button" onClick={() => { setSelectedMemory(memory.id); setFeaturedImage(""); }} className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${selectedMemory === memory.id ? "border-blue-300/50 bg-blue-500/10" : "border-white/10 bg-black/10 hover:bg-white/[0.04]"}`}><span className="h-10 w-12 shrink-0 rounded-md" style={{ background: memory.background }} /><span className="min-w-0 flex-1"><span className="block text-xs font-medium text-white/80">{memory.title}</span><span className="mt-0.5 block text-[10px] text-white/40">{memory.date}</span></span>{selectedMemory === memory.id && <span className="text-[10px] text-blue-200">Selected</span>}</button>)}</div>}
+                  {featuredSource === "upload" ? <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-black/10 p-4 text-center transition hover:border-blue-200/50 hover:bg-white/[0.04]"><Image className="h-6 w-6 text-blue-200/70" /><span className="mt-2 text-xs font-medium text-white/75">{featuredImage ? "Choose a different image" : "Choose an image to upload"}</span><span className="mt-1 text-[10px] text-white/35">Image preview appears on the yearbook</span><input type="file" accept="image/*" className="sr-only" onChange={(event) => { void handleFeaturedImage(event.target.files?.[0]); }} /></label> : <div className="space-y-2"><p className="text-[10px] text-white/40">Sample memories for layout preview. Connecting your organization memory library comes next.</p>{sampleMemories.map((memory) => <button key={memory.id} type="button" onClick={() => { setSelectedMemory(memory.id); setFeaturedImage(""); }} className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${selectedMemory === memory.id ? "border-blue-300/50 bg-blue-500/10" : "border-white/10 bg-black/10 hover:bg-white/[0.04]"}`}><span className="h-10 w-12 shrink-0 rounded-md" style={{ background: memory.background }} /><span className="min-w-0 flex-1"><span className="block text-xs font-medium text-white/80">{memory.title}</span><span className="mt-0.5 block text-[10px] text-white/40">{memory.date}</span></span>{selectedMemory === memory.id && <span className="text-[10px] text-blue-200">Selected</span>}</button>)}</div>}
                   {(featuredImage || activeMemory) && <button type="button" onClick={() => { setFeaturedImage(""); setSelectedMemory(""); }} className="text-[10px] text-white/45 underline underline-offset-4 hover:text-white/80">Remove featured image</button>}
                 </div>
               </>
@@ -415,7 +525,9 @@ export default function YearbookBuilder() {
           </div>
         </div>
       )}
-      <div className="mx-auto max-w-[1700px] px-4 pb-6"><div className="flex items-center gap-2 text-[11px] text-white/35"><Sparkles className="h-3.5 w-3.5" /> People can be added as draft profile cards or connected to Yearbuk accounts. Memories can be uploaded to the organization library or connected from approved memories. Builder structure still needs persistent saving and publishing.</div></div>
+      {builderError && builderLoaded && <div className="mx-auto max-w-[1700px] px-4 pb-3 text-xs text-red-200">{builderError}</div>}
+      <div className="mx-auto max-w-[1700px] px-4 pb-6"><div className="flex items-center gap-2 text-[11px] text-white/35"><Sparkles className="h-3.5 w-3.5" /> Your changes are saved to this Yearbuk publication. Publishing and the public viewer will be added in a later stage.</div></div>
+      </>}
     </div>
   );
 }
