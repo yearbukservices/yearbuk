@@ -5870,10 +5870,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }).from(schools)
         .leftJoin(organizations, eq(schools.organizationId, organizations.id))
         .where(eq(schools.id, schoolId)).limit(1);
+      const allResponses = book.profileResponses && typeof book.profileResponses === "object" ? book.profileResponses as Record<string, Record<string, string>> : {};
+      const visibleProfileResponses: Record<string, Record<string, string>> = {};
+      const collectVisibleResponses = (nodes: any[], inheritedSet: any = null) => {
+        for (const node of nodes || []) {
+          const activeSet = node?.kind === "folder" && node?.folderType === "graduating-set" ? node : inheritedSet;
+          if (activeSet && node?.kind === "user" && node?.id && allResponses[node.id]) {
+            const allowedIds = new Set((Array.isArray(activeSet.profileFields) ? activeSet.profileFields : []).map((field: any) => field.id));
+            const visibleAnswers = Object.fromEntries(Object.entries(allResponses[node.id]).filter(([fieldId]) => allowedIds.has(fieldId)));
+            if (Object.keys(visibleAnswers).length) visibleProfileResponses[node.id] = visibleAnswers;
+          }
+          collectVisibleResponses(node?.children || [], activeSet);
+        }
+      };
+      collectVisibleResponses((book.publishedContent as any)?.content || []);
       res.json({
         book: { id: book.id, title: book.title, description: book.description, publicationYear: book.publicationYear },
         builderContent: book.publishedContent || {},
-        profileResponses: book.profileResponses || {},
+        profileResponses: visibleProfileResponses,
         organization: branding ? { name: branding.organizationName || branding.schoolName, logo: branding.organizationLogo || branding.schoolLogo } : null,
       });
     } catch (error) {
