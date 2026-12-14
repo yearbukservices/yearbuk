@@ -84,6 +84,8 @@ export default function YearbookBuilder() {
   const [selected, setSelected] = useState<SectionKey>("cover");
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const [previewDarkMode, setPreviewDarkMode] = useState(false);
+  const graduatingTitleContainerRef = useRef<HTMLDivElement>(null);
+  const [graduatingTitleFontSize, setGraduatingTitleFontSize] = useState(16);
   const [content, setContent] = useState<ContentNode[]>(initialContent);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<string[]>(["junior", "jss1", "senior", "staff"]);
@@ -341,6 +343,49 @@ export default function YearbookBuilder() {
     image.src = nextSlide.imageUrl;
   }, [featuredSlides, featuredSlideIndex]);
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
+  useEffect(() => {
+    const container = graduatingTitleContainerRef.current;
+    if (!container || selectedNode?.folderType !== "graduating-set") return;
+
+    const heading = container.querySelector("h2");
+    if (!heading) return;
+
+    const fitTitle = () => {
+      const availableWidth = container.clientWidth;
+      if (!availableWidth) return;
+      const styles = window.getComputedStyle(heading);
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      if (!context) return;
+
+      const weight = styles.fontWeight || "700";
+      const family = styles.fontFamily || "sans-serif";
+      const letterSpacing = Number.parseFloat(styles.letterSpacing) || 0;
+      const title = selectedNode.name || "";
+      const fits = (size: number) => {
+        context.font = `${weight} ${size}px ${family}`;
+        return context.measureText(title).width + Math.max(0, title.length - 1) * letterSpacing <= availableWidth;
+      };
+
+      let low = 8;
+      let high = 40;
+      if (!fits(low)) {
+        setGraduatingTitleFontSize(low);
+        return;
+      }
+      for (let step = 0; step < 12; step += 1) {
+        const middle = (low + high) / 2;
+        if (fits(middle)) low = middle;
+        else high = middle;
+      }
+      setGraduatingTitleFontSize(Math.floor(low * 10) / 10);
+    };
+
+    fitTitle();
+    const observer = new ResizeObserver(fitTitle);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [selectedNode?.id, selectedNode?.name, selectedNode?.folderType, previewMode]);
   const targetFolderId = selectedNode?.kind === "folder" ? selectedNode.id : null;
   const selectedSection = starterSections.find((section) => section.id === selected) || starterSections[0];
 
@@ -683,7 +728,7 @@ export default function YearbookBuilder() {
                       {selectedNode.imageUrl && <img src={selectedNode.imageUrl} alt="Graduating set group photograph" className="absolute inset-0 h-full w-full object-cover" />}
                       {selectedNode.imageUrl && <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#081a33]/75 via-[#102746]/55 to-[#081a33]/80" />}
                       <div className={`pointer-events-none absolute -right-5 -top-8 ${selectedNode.imageUrl ? "text-white opacity-[0.12]" : "opacity-[0.08]"}`}><GraduationCap className="h-40 w-40 rotate-[-14deg]" /></div>
-                      <div className="relative flex min-h-0 items-start gap-3 sm:gap-4 lg:gap-6"><div className="h-10 w-10 shrink-0 overflow-hidden sm:h-14 sm:w-14 lg:h-20 lg:w-20">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center bg-[#0b2450] text-sm font-bold uppercase text-white lg:text-xl">{organizationName.trim().charAt(0) || "O"}</div>}</div><div className="@container min-w-0 pt-0.5"><div className={`mb-1.5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.18em] sm:mb-2 sm:text-[10px] sm:tracking-[0.2em] lg:text-xs lg:tracking-[0.22em] ${selectedNode.imageUrl || previewDarkMode ? "text-amber-200" : "text-[#94702f]"}`}>{selectedNode.graduatingSetLabel ?? "Graduating set"}</div><h2 className={`max-w-full whitespace-nowrap text-[clamp(0.7rem,3.2cqi,2.5rem)] font-bold leading-[1.1] tracking-tight ${selectedNode.imageUrl || previewDarkMode ? "text-white" : "text-[#172943]"}`}>{selectedNode.name}</h2><p className={`mt-1.5 max-w-xl leading-relaxed sm:mt-2 ${((selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable.").length > 135) ? "text-[9px] sm:text-[10px] lg:text-xs" : (selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable.").length > 90 ? "text-[9px] sm:text-xs lg:text-sm" : "text-[10px] sm:text-sm lg:text-base"} ${selectedNode.imageUrl || previewDarkMode ? "text-white/90" : "text-slate-600"}`}>{selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable."}</p></div></div>
+                      <div className="relative flex min-h-0 items-start gap-3 sm:gap-4 lg:gap-6"><div className="h-10 w-10 shrink-0 overflow-hidden sm:h-14 sm:w-14 lg:h-20 lg:w-20">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center bg-[#0b2450] text-sm font-bold uppercase text-white lg:text-xl">{organizationName.trim().charAt(0) || "O"}</div>}</div><div ref={graduatingTitleContainerRef} className="min-w-0 flex-1 pt-0.5"><div className={`mb-1.5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.18em] sm:mb-2 sm:text-[10px] sm:tracking-[0.2em] lg:text-xs lg:tracking-[0.22em] ${selectedNode.imageUrl || previewDarkMode ? "text-amber-200" : "text-[#94702f]"}`}>{selectedNode.graduatingSetLabel ?? "Graduating set"}</div><h2 style={{ fontSize: `${graduatingTitleFontSize}px` }} className={`max-w-full whitespace-nowrap font-bold leading-[1.1] tracking-tight ${selectedNode.imageUrl || previewDarkMode ? "text-white" : "text-[#172943]"}`}>{selectedNode.name}</h2><p className={`mt-1.5 max-w-xl leading-relaxed sm:mt-2 ${((selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable.").length > 135) ? "text-[9px] sm:text-[10px] lg:text-xs" : (selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable.").length > 90 ? "text-[9px] sm:text-xs lg:text-sm" : "text-[10px] sm:text-sm lg:text-base"} ${selectedNode.imageUrl || previewDarkMode ? "text-white/90" : "text-slate-600"}`}>{selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable."}</p></div></div>
                       <div className={`relative mt-3 flex items-center gap-2 border-t pt-2.5 text-[8px] font-semibold uppercase tracking-[0.16em] sm:mt-5 sm:pt-4 sm:text-[9px] sm:tracking-[0.2em] ${selectedNode.imageUrl || previewDarkMode ? "border-white/25 text-amber-100/80" : "border-[#b99a5b]/30 text-[#8c713e]"}`}><span className="h-px w-5 bg-current opacity-60 sm:w-7" /> {selectedNode.graduatingSetFooter ?? "The graduating class"} <span className="h-px flex-1 bg-current opacity-20" /></div>
                     </div>
                   ) : <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">{kindLabel(selectedNode.kind, selectedNode.folderType)}</p><h2 className="mt-1 text-2xl font-bold">{selectedNode.name}</h2></div>}
