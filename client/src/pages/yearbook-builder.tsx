@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useRoute } from "wouter";
-import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, Folder, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
+import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
@@ -53,11 +53,11 @@ function addToFolder(nodes: ContentNode[], parentId: string | null, child: Conte
 }
 
 function kindLabel(kind: ContentKind) {
-  return kind === "folder" ? "Folder" : kind === "user" ? "User / member" : kind === "memory" ? "Memory" : "Text content";
+  return kind === "folder" ? "Class" : kind === "user" ? "User / member" : kind === "memory" ? "Memory" : "Text content";
 }
 
 function kindIcon(kind: ContentKind) {
-  return kind === "folder" ? Folder : kind === "user" ? UserRound : kind === "memory" ? Images : FileText;
+  return kind === "folder" ? GraduationCap : kind === "user" ? UserRound : kind === "memory" ? Images : FileText;
 }
 
 export default function YearbookBuilder() {
@@ -448,7 +448,7 @@ export default function YearbookBuilder() {
             <button type="button" aria-label={expanded ? "Collapse folder" : "Expand folder"} onClick={() => setExpandedIds((ids) => expanded ? ids.filter((id) => id !== node.id) : [...ids, node.id])} className="p-1 text-white/45">{expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}</button>
           ) : <span className="w-5" />}
           <button type="button" onClick={() => { setSelectedNodeId(node.id); setSelected("groups"); setRenaming(false); }} className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-xs">
-            <Icon className={`h-4 w-4 shrink-0 ${node.kind === "folder" ? "text-amber-200" : "text-blue-200/80"}`} />
+            <Icon className={`h-4 w-4 shrink-0 ${node.kind === "folder" ? "text-blue-200" : "text-blue-200/80"}`} />
             <span className={`truncate ${active ? "text-white" : "text-white/70"}`}>{node.name}</span>
           </button>
           {node.kind === "folder" && <button type="button" title="Add inside this folder" onClick={() => { setSelectedNodeId(node.id); setSelected("groups"); setAdding(true); setNewKind("folder"); setAddParentId(node.id); }} className="rounded p-1 text-white/25 opacity-0 hover:bg-white/10 hover:text-white group-hover:opacity-100"><Plus className="h-3.5 w-3.5" /></button>}
@@ -477,7 +477,7 @@ export default function YearbookBuilder() {
             {adding && (
               <div className="mt-3 space-y-2 rounded-xl border border-blue-300/20 bg-blue-500/10 p-3">
                 <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white">{targetFolderId ? `Add inside ${selectedNode?.name}` : "Add to experience"}</p><button type="button" onClick={() => setAdding(false)} className="text-white/45 hover:text-white"><X className="h-3.5 w-3.5" /></button></div>
-                <select value={newKind === "user" ? "user" : "folder"} onChange={(event) => setNewKind(event.target.value as "folder" | "user")} className="w-full rounded-lg border border-white/10 bg-[#10264a] px-2.5 py-2 text-xs text-white"><option value="folder">Folder</option><option value="user">Student</option></select>
+                <select value={newKind === "user" ? "user" : "folder"} onChange={(event) => setNewKind(event.target.value as "folder" | "user")} className="w-full rounded-lg border border-white/10 bg-[#10264a] px-2.5 py-2 text-xs text-white"><option value="folder">Class</option><option value="user">Student</option></select>
                 {newKind !== "user" && newKind !== "memory" && <input autoFocus value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addItem(); }} placeholder={newKind === "folder" ? "e.g. Senior Secondary School" : newKind === "user" ? "e.g. Student profiles" : newKind === "memory" ? "e.g. Graduation Day" : "e.g. Welcome message"} className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" />}
                 <div className="flex gap-2"><button type="button" onClick={addItem} disabled={newKind !== "user" && newKind !== "memory" && !newName.trim()} className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{newKind === "user" || newKind === "memory" ? "Continue" : "Add item"}</button><button type="button" onClick={() => setAdding(false)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/60">Cancel</button></div>
               </div>
