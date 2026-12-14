@@ -72,6 +72,7 @@ const statements = [
     "created_at" timestamp DEFAULT now(),
     "updated_at" timestamp DEFAULT now()
   )`,
+  `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "builder_content" jsonb`,
   `CREATE INDEX IF NOT EXISTS "organization_books_school_created_idx"
     ON "organization_books" ("school_id", "created_at")`,
 ];
