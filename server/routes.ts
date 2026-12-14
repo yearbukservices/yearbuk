@@ -5698,13 +5698,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           throw new Error("Each template needs a name and no more than 30 fields.");
         }
         const fields = template.fields.map((field: any) => {
-          if (!field || typeof field.id !== "string" || typeof field.label !== "string" || !field.label.trim() || field.label.length > 80 || !["short-text", "long-text"].includes(field.type)) {
+          if (!field || typeof field.id !== "string" || !field.id || typeof field.label !== "string" || !field.label.trim() || field.label.length > 80 || !["short-text", "long-text"].includes(field.type)) {
             throw new Error("Each field needs a label and a supported field type.");
           }
           return { id: field.id, label: field.label.trim(), type: field.type, required: field.required === true };
         });
+        if (new Set(fields.map((field: any) => field.id)).size !== fields.length || new Set(fields.map((field: any) => field.label.toLowerCase())).size !== fields.length) {
+          throw new Error("Field names must be unique within a template.");
+        }
         return { id: template.id, name: template.name.trim(), fields };
       });
+      if (new Set(cleanTemplates.map((template: any) => template.id)).size !== cleanTemplates.length) {
+        return res.status(400).json({ message: "Template identifiers must be unique." });
+      }
       const [updated] = await db.update(organizations).set({ profileFieldTemplates: cleanTemplates }).where(eq(organizations.id, school.organizationId)).returning({ profileFieldTemplates: organizations.profileFieldTemplates });
       res.json({ templates: updated?.profileFieldTemplates || [] });
     } catch (error: any) {
@@ -5749,7 +5755,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         cleanAnswers[fieldId] = value.trim();
       }
-      for (const field of allowedFields.values() as any) {
+      for (const field of Array.from(allowedFields.values()) as any[]) {
         if (field.required && !cleanAnswers[field.id]?.trim()) return res.status(400).json({ message: `Please complete “${field.label}”.` });
       }
       const current = book.profileResponses && typeof book.profileResponses === "object" ? book.profileResponses as Record<string, Record<string, string>> : {};
