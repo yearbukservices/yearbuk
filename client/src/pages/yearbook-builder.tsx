@@ -1095,7 +1095,7 @@ export default function YearbookBuilder() {
                   <div className="space-y-3 rounded-xl border border-blue-200/15 bg-blue-400/[0.04] p-3">
                     <p className="text-xs font-semibold text-blue-100">Graduation photograph</p>
                     {selectedNode.graduationImageUrl ? <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-white/10"><img src={selectedNode.graduationImageUrl} alt="Graduation attire" className="h-full w-full object-cover" /><button type="button" onClick={() => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, graduationImageUrl: null })))} className="absolute right-2 top-2 rounded-md bg-black/70 px-2 py-1 text-[10px] text-white hover:bg-red-600">Remove image</button></div> : <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-blue-200/25 bg-black/10 text-white/60 transition hover:bg-white/5"><Image className="h-6 w-6 text-blue-200/70" /><span className="text-xs">Upload graduation photograph</span><input type="file" accept="image/*" className="sr-only" onChange={(event) => { handleStudentGraduationImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>}
-                    <p className="text-[10px] text-white/35">This photograph stays visible above both Contact and Profile tabs.</p>
+                    
                   </div>
                   {profileTab === "contact" ? (
                   <div className="space-y-3 rounded-xl border border-blue-200/15 bg-blue-400/[0.04] p-3">
