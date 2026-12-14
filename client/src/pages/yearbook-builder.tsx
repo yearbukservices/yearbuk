@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useLocation, useRoute } from "wouter";
-import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, Moon, Sun, ArrowLeft, Menu, Instagram, MessageCircle, Music2, Ghost, Facebook } from "lucide-react";
+import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, Moon, Sun, ArrowLeft, Menu, GripVertical, Instagram, MessageCircle, Music2, Ghost, Facebook } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
@@ -143,6 +143,7 @@ export default function YearbookBuilder() {
     if (profileTabTimerRef.current !== null) window.clearTimeout(profileTabTimerRef.current);
   }, []);
   const [expandedIds, setExpandedIds] = useState<string[]>(["junior", "jss1", "senior", "staff"]);
+  const [draggedTopLevelFolderId, setDraggedTopLevelFolderId] = useState<string | null>(null);
   const [newKind, setNewKind] = useState<ContentKind>("folder");
   const [newFolderType, setNewFolderType] = useState<"class" | "graduating-set">("class");
   const [newName, setNewName] = useState("");
@@ -744,17 +745,40 @@ export default function YearbookBuilder() {
     setRenaming(false);
   };
 
+  const reorderTopLevelFolders = (sourceId: string, targetId: string) => {
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    setContent((current) => {
+      const sourceIndex = current.findIndex((node) => node.id === sourceId && node.kind === "folder");
+      const targetIndex = current.findIndex((node) => node.id === targetId && node.kind === "folder");
+      if (sourceIndex < 0 || targetIndex < 0) return current;
+      const reordered = [...current];
+      const [moved] = reordered.splice(sourceIndex, 1);
+      reordered.splice(targetIndex, 0, moved);
+      return reordered;
+    });
+  };
+
   const renderTree = (nodes: ContentNode[], depth = 0): React.ReactNode => nodes.map((node) => {
     const Icon = kindIcon(node.kind);
     const expanded = expandedIds.includes(node.id);
     const active = selectedNodeId === node.id;
+    const canReorder = depth === 0 && node.kind === "folder";
+    const isDragged = draggedTopLevelFolderId === node.id;
     return (
       <div key={node.id}>
-        <div className={`group flex items-center gap-1 rounded-lg pr-1 transition ${active ? "bg-blue-500/15 ring-1 ring-blue-300/20" : "hover:bg-white/5"}`} style={{ paddingLeft: 8 + depth * 14 }}>
+        <div
+          className={`group flex items-center gap-1 rounded-lg pr-1 transition ${active ? "bg-blue-500/15 ring-1 ring-blue-300/20" : "hover:bg-white/5"} ${isDragged ? "opacity-40" : ""} ${canReorder ? "cursor-grab active:cursor-grabbing" : ""}`}
+          style={{ paddingLeft: 8 + depth * 14 }}
+          draggable={canReorder}
+          onDragStart={canReorder ? (event) => { setDraggedTopLevelFolderId(node.id); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", node.id); } : undefined}
+          onDragOver={canReorder ? (event) => { if (draggedTopLevelFolderId && draggedTopLevelFolderId !== node.id) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } } : undefined}
+          onDrop={canReorder ? (event) => { event.preventDefault(); const sourceId = draggedTopLevelFolderId || event.dataTransfer.getData("text/plain"); reorderTopLevelFolders(sourceId, node.id); setDraggedTopLevelFolderId(null); } : undefined}
+          onDragEnd={canReorder ? () => setDraggedTopLevelFolderId(null) : undefined}
+        >
           {node.kind === "folder" ? (
             <button type="button" aria-label={expanded ? "Collapse folder" : "Expand folder"} onClick={() => setExpandedIds((ids) => expanded ? ids.filter((id) => id !== node.id) : [...ids, node.id])} className="p-1 text-white/45">{expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}</button>
           ) : <span className="w-5" />}
-          <button type="button" onClick={() => { setSelectedNodeId(node.id); setSelected("groups"); setRenaming(false); }} className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-xs">
+          <button type="button" onClick={() => { setSelectedNodeId(node.id); setSelected("groups"); setRenaming(false); }} className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-xs">{canReorder && <GripVertical className="h-3.5 w-3.5 shrink-0 text-white/25 transition group-hover:text-white/60" />}
             <Icon className={`h-4 w-4 shrink-0 ${node.kind === "folder" ? "text-blue-200" : "text-blue-200/80"}`} />
             <span className={`truncate ${active ? "text-white" : "text-white/70"}`}>{node.name}</span>
           </button>
