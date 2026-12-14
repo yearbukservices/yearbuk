@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Cropper from "react-easy-crop";
 import { useLocation, useRoute } from "wouter";
 import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check } from "lucide-react";
 
@@ -90,6 +91,10 @@ export default function YearbookBuilder() {
   const [personRole, setPersonRole] = useState("");
   const [personDescription, setPersonDescription] = useState("");
   const [personImagePreview, setPersonImagePreview] = useState("");
+  const [personCropSource, setPersonCropSource] = useState("");
+  const [personCrop, setPersonCrop] = useState({ x: 0, y: 0 });
+  const [personCropZoom, setPersonCropZoom] = useState(1);
+  const [personCroppedArea, setPersonCroppedArea] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [userSearch, setUserSearch] = useState("");
   const [userResults, setUserResults] = useState<any[]>([]);
   const [chosenUser, setChosenUser] = useState<any>(null);
@@ -272,6 +277,10 @@ export default function YearbookBuilder() {
     setPersonRole("");
     setPersonDescription("");
     setPersonImagePreview("");
+    setPersonCropSource("");
+    setPersonCrop({ x: 0, y: 0 });
+    setPersonCropZoom(1);
+    setPersonCroppedArea(null);
     setMemoryTitle("");
     setMemoryDescription("");
     setMemoryImageFile(null);
@@ -304,14 +313,46 @@ export default function YearbookBuilder() {
     setAdding(false);
   };
 
-  const handlePersonImage = async (file?: File) => {
+  const handlePersonImage = (file?: File) => {
     if (!file) return;
+    if (!file.type.startsWith("image/")) { setDialogError("Choose an image file."); return; }
+    if (file.size > 10 * 1024 * 1024) { setDialogError("Choose an image smaller than 10MB."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPersonCropSource(reader.result);
+        setPersonCrop({ x: 0, y: 0 });
+        setPersonCropZoom(1);
+        setPersonCroppedArea(null);
+      }
+    };
+    reader.readAsDataURL(file);
+    setDialogError("");
+  };
+
+  const confirmPersonCrop = async () => {
+    if (!personCropSource || !personCroppedArea) { setDialogError("Adjust the crop area before continuing."); return; }
     setDialogBusy(true);
     setDialogError("");
     try {
-      setPersonImagePreview(await uploadBuilderImage(file));
+      const image = new window.Image();
+      image.src = personCropSource;
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("Could not read the selected image."));
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(personCroppedArea.width);
+      canvas.height = Math.round(personCroppedArea.height);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Image cropping is not supported in this browser.");
+      context.drawImage(image, personCroppedArea.x, personCroppedArea.y, personCroppedArea.width, personCroppedArea.height, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Could not create the cropped image.")), "image/jpeg", 0.92));
+      const croppedFile = new File([blob], "student-photo.jpg", { type: "image/jpeg" });
+      setPersonImagePreview(await uploadBuilderImage(croppedFile));
+      setPersonCropSource("");
     } catch (error) {
-      setDialogError(error instanceof Error ? error.message : "Image upload failed.");
+      setDialogError(error instanceof Error ? error.message : "Could not crop or upload the image.");
     } finally {
       setDialogBusy(false);
     }
@@ -575,6 +616,23 @@ export default function YearbookBuilder() {
                 {!featuredMemoryLoading && !featuredMemoryError && featuredMemoryResults.filter((memory) => [memory.title, memory.year, memory.category, memory.description].some((value) => String(value || "").toLowerCase().includes(featuredMemorySearch.trim().toLowerCase()))).length === 0 && <p className="py-8 text-center text-xs text-white/45">{featuredMemorySearch.trim() ? "No memories match your search." : "No approved memories are available yet."}</p>}
               </div>
               <p className="text-[10px] text-white/35">Only approved memories from this organization's memory library are shown.</p>
+            </div>
+          </div>
+        </div>
+      )}
+      {personCropSource && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="person-crop-title">
+          <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b1d3c] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+              <div><h2 id="person-crop-title" className="text-base font-semibold text-white">Crop photograph</h2><p className="mt-1 text-xs text-white/45">Move and zoom the image to choose what appears in the profile.</p></div>
+              <button type="button" onClick={() => setPersonCropSource("")} disabled={dialogBusy} className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white" aria-label="Cancel crop"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="relative h-[min(62vh,420px)] w-full bg-black/40">
+              <Cropper image={personCropSource} crop={personCrop} zoom={personCropZoom} aspect={1} cropShape="round" showGrid={false} onCropChange={setPersonCrop} onZoomChange={setPersonCropZoom} onCropComplete={(_, areaPixels) => setPersonCroppedArea(areaPixels)} />
+            </div>
+            <div className="space-y-3 p-5">
+              <label className="block space-y-2"><span className="text-xs text-white/65">Zoom</span><input type="range" min="1" max="3" step="0.05" value={personCropZoom} onChange={(event) => setPersonCropZoom(Number(event.target.value))} className="w-full accent-blue-500" /></label>
+              <div className="flex justify-end gap-2"><button type="button" onClick={() => setPersonCropSource("")} disabled={dialogBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-xs font-medium text-white/70 hover:bg-white/5">Cancel</button><button type="button" onClick={() => void confirmPersonCrop()} disabled={dialogBusy || !personCroppedArea} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{dialogBusy ? "Cropping and uploading..." : "Use this crop"}</button></div>
             </div>
           </div>
         </div>
