@@ -98,6 +98,18 @@ export default function YearbookBuilder() {
   const [content, setContent] = useState<ContentNode[]>(initialContent);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"contact" | "autobiography">("contact");
+  const [profileContentVisible, setProfileContentVisible] = useState(true);
+  const profileTabTimerRef = useRef<number | null>(null);
+  const changeProfileTab = (nextTab: "contact" | "autobiography") => {
+    if (nextTab === profileTab && profileContentVisible) return;
+    if (profileTabTimerRef.current !== null) window.clearTimeout(profileTabTimerRef.current);
+    setProfileContentVisible(false);
+    profileTabTimerRef.current = window.setTimeout(() => {
+      setProfileTab(nextTab);
+      window.requestAnimationFrame(() => setProfileContentVisible(true));
+      profileTabTimerRef.current = null;
+    }, 85);
+  };
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState<string[]>(["junior", "jss1", "senior", "staff"]);
   const [newKind, setNewKind] = useState<ContentKind>("folder");
@@ -785,15 +797,16 @@ export default function YearbookBuilder() {
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                           <button type="button" onClick={() => setSelectedNodeId(null)} aria-label="Back to experience" className="absolute left-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><ArrowLeft className="h-4 w-4" /></button>
                           <button type="button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={profileMenuOpen} className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><Menu className="h-4 w-4" /></button>
-                          {profileMenuOpen && <div className="absolute right-4 top-14 z-20 w-40 rounded-xl border border-white/15 bg-[#101827]/95 p-1 text-white shadow-xl"><button type="button" onClick={() => { setProfileTab("contact"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Contact</button><button type="button" onClick={() => { setProfileTab("autobiography"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Autobiography</button></div>}
+                          {profileMenuOpen && <div className="absolute right-4 top-14 z-20 w-40 rounded-xl border border-white/15 bg-[#101827]/95 p-1 text-white shadow-xl"><button type="button" onClick={() => { changeProfileTab("contact"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Contact</button><button type="button" onClick={() => { changeProfileTab("autobiography"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Autobiography</button></div>}
                           <div className="absolute inset-x-0 bottom-3 px-4 text-center"><h2 className="text-lg font-bold text-white drop-shadow-lg">{selectedNode.name}</h2>{selectedNode.subtitle && <p className="mt-0.5 text-xs text-white/85">{selectedNode.subtitle}</p>}</div>
                         </div>
-                        <div className={"mx-auto flex w-full max-w-3xl shrink-0 gap-2 border-b px-4 " + (previewDarkMode ? "border-slate-700" : "border-slate-200")}>
-                          <button type="button" onClick={() => setProfileTab("contact")} className={"flex-1 border-b-2 py-2 text-xs " + (profileTab === "contact" ? "border-blue-600 font-bold text-blue-600" : "border-transparent text-slate-500")}>Contact</button>
-                          <button type="button" onClick={() => setProfileTab("autobiography")} className={"flex-1 border-b-2 py-2 text-xs " + (profileTab === "autobiography" ? "border-blue-600 font-bold text-blue-600" : "border-transparent text-slate-500")}>Autobiography</button>
+                        <div className={"relative mx-auto flex w-full max-w-3xl shrink-0 gap-2 border-b px-4 " + (previewDarkMode ? "border-slate-700" : "border-slate-200")}>
+                          <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-4 h-0.5 w-[calc(50%-1rem)] bg-blue-600 transition-transform duration-200 ease-out motion-reduce:transition-none" style={{ transform: profileTab === "autobiography" ? "translateX(100%)" : "translateX(0)" }} />
+                          <button type="button" aria-pressed={profileTab === "contact"} onClick={() => changeProfileTab("contact")} className={"flex-1 border-b-2 border-transparent py-2 text-xs transition-colors duration-150 motion-reduce:transition-none " + (profileTab === "contact" ? "font-bold text-blue-600" : "text-slate-500 hover:text-slate-700")}>Contact</button>
+                          <button type="button" aria-pressed={profileTab === "autobiography"} onClick={() => changeProfileTab("autobiography")} className={"flex-1 border-b-2 border-transparent py-2 text-xs transition-colors duration-150 motion-reduce:transition-none " + (profileTab === "autobiography" ? "font-bold text-blue-600" : "text-slate-500 hover:text-slate-700")}>Autobiography</button>
                         </div>
                         <div className={"min-h-0 flex-1 overflow-y-auto p-4 " + (previewDarkMode ? "bg-[#101827]" : "bg-white")}>
-                          <div className="mx-auto w-full max-w-3xl">
+                          <div className={"mx-auto w-full max-w-3xl transition-opacity duration-150 ease-out motion-reduce:transition-none " + (profileContentVisible ? "opacity-100" : "opacity-0")} aria-live="polite">
                           {profileTab === "contact" ? <div className={previewMode === "desktop" ? "grid grid-cols-2 gap-3" : "space-y-2"}>
                             {selectedNode.instagram && <a href={"https://instagram.com/" + selectedNode.instagram.replace(/^@/, "")} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><Instagram className="h-4 w-4" /><span className="truncate font-medium">{selectedNode.instagram}</span></a>}
                             {selectedNode.whatsapp && <a href={"https://wa.me/" + selectedNode.whatsapp.replace(/\D/g, "")} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><MessageCircle className="h-4 w-4" /><span className="font-medium">WhatsApp</span></a>}
