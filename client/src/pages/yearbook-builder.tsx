@@ -6,7 +6,7 @@ import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDo
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
-type ProfileField = { id: string; label: string; type: "short-text" | "long-text"; required: boolean };
+type ProfileField = { id: string; label: string; type: "short-text" | "long-text"; required: boolean; templateFieldId?: string };
 type ProfileTemplate = { id: string; name: string; fields: ProfileField[] };
 type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected"; instagram?: string; whatsapp?: string; tiktok?: string; snapchat?: string; facebook?: string; autobiography?: string; graduationImageUrl?: string | null; profileFields?: ProfileField[] };
 
@@ -66,6 +66,14 @@ function updateTree(nodes: ContentNode[], id: string, update: (node: ContentNode
 
 function removeFromTree(nodes: ContentNode[], id: string): ContentNode[] {
   return nodes.filter((node) => node.id !== id).map((node) => ({ ...node, children: removeFromTree(node.children, id) }));
+}
+
+function hasInvalidProfileFields(nodes: ContentNode[]): boolean {
+  return nodes.some((node) => {
+    const fields = node.profileFields || [];
+    const labels = fields.map((field) => field.label.trim().toLowerCase());
+    return fields.some((field) => !field.label.trim()) || new Set(labels).size !== labels.length || hasInvalidProfileFields(node.children);
+  });
 }
 
 function addToFolder(nodes: ContentNode[], parentId: string | null, child: ContentNode): ContentNode[] {
@@ -289,6 +297,11 @@ export default function YearbookBuilder() {
 
   const saveBuilder = useCallback(async () => {
     if (!builderLoaded || !schoolId || !bookId || !workspaceUser?.id || saveInFlightRef.current) return;
+    if (hasInvalidProfileFields(content)) {
+      setBuilderError("Every profile field needs a name, and field names must be unique within a Graduating Set.");
+      setBuilderSaveState("error");
+      return;
+    }
     const builderDocument = { content, featuredSlides, featuredTitle, featuredTitleFont, featuredTitleColor, featuredDescription, introEyebrow, introHeading };
     const snapshot = JSON.stringify(builderDocument);
     saveInFlightRef.current = true;
@@ -476,7 +489,7 @@ export default function YearbookBuilder() {
   };
   const addTemplateField = () => {
     const label = templateFieldLabel.trim();
-    if (!label || templateFields.length >= 30) return;
+    if (!label || templateFields.length >= 30 || templateFields.some((field) => field.label.trim().toLowerCase() === label.toLowerCase())) return;
     setTemplateFields((fields) => [...fields, { id: "field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label, type: templateFieldType, required: templateFieldRequired }]);
     setTemplateFieldLabel("");
     setTemplateFieldRequired(false);
@@ -501,14 +514,14 @@ export default function YearbookBuilder() {
     setContent((current) => updateTree(current, selectedNode.id, (node) => ({
       ...node,
       profileFields: template.fields.map((field) => {
-        const existing = (node.profileFields || []).find((item) => item.label.trim().toLowerCase() === field.label.trim().toLowerCase());
-        return { ...field, id: existing?.id || node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) };
+        const existing = (node.profileFields || []).find((item) => item.templateFieldId === field.id || item.label.trim().toLowerCase() === field.label.trim().toLowerCase());
+        return { ...field, id: existing?.id || node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), templateFieldId: field.id };
       }),
     })));
   };
   const addGraduatingSetField = () => {
     const label = setFieldLabel.trim();
-    if (!selectedNode || selectedNode.kind !== "folder" || selectedNode.folderType !== "graduating-set" || !label || (selectedNode.profileFields || []).length >= 30) return;
+    if (!selectedNode || selectedNode.kind !== "folder" || selectedNode.folderType !== "graduating-set" || !label || (selectedNode.profileFields || []).length >= 30 || (selectedNode.profileFields || []).some((field) => field.label.trim().toLowerCase() === label.toLowerCase())) return;
     setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, profileFields: [...(node.profileFields || []), { id: node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label, type: setFieldType, required: setFieldRequired }] })));
     setSetFieldLabel("");
     setSetFieldRequired(false);
@@ -1136,7 +1149,7 @@ export default function YearbookBuilder() {
                 <div className="space-y-2"><label className="text-xs font-medium text-white/65">Template name</label><input autoFocus value={templateName} onChange={(event) => setTemplateName(event.target.value)} maxLength={80} placeholder="e.g. Graduating Student Profile" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-300/50" /></div>
                 <div className="space-y-2"><p className="text-xs font-semibold text-white/80">Fields</p>{templateFields.map((field) => <div key={field.id} className="space-y-2 rounded-lg border border-white/10 bg-white/[0.04] p-3"><input value={field.label} onChange={(event) => setTemplateFields((current) => current.map((item) => item.id === field.id ? { ...item, label: event.target.value } : item))} maxLength={80} aria-label="Field label" className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white" /><div className="flex items-center gap-2"><select value={field.type} onChange={(event) => setTemplateFields((current) => current.map((item) => item.id === field.id ? { ...item, type: event.target.value as "short-text" | "long-text" } : item))} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#10264a] px-2 py-2 text-[11px] text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option></select><label className="flex items-center gap-1.5 text-[11px] text-white/60"><input type="checkbox" checked={field.required} onChange={(event) => setTemplateFields((current) => current.map((item) => item.id === field.id ? { ...item, required: event.target.checked } : item))} className="accent-blue-500" /> Required</label><button type="button" onClick={() => setTemplateFields((current) => current.filter((item) => item.id !== field.id))} aria-label={"Remove " + field.label} className="rounded p-1.5 text-white/35 hover:text-red-200"><Trash2 className="h-3.5 w-3.5" /></button></div></div>)}</div>
                 <div className="space-y-2 rounded-xl border border-white/10 bg-black/10 p-3"><input value={templateFieldLabel} onChange={(event) => setTemplateFieldLabel(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addTemplateField(); }} maxLength={80} placeholder="Field name (e.g. Best Moment)" className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30" /><div className="grid grid-cols-2 gap-2"><select value={templateFieldType} onChange={(event) => setTemplateFieldType(event.target.value as "short-text" | "long-text")} className="rounded-lg border border-white/10 bg-[#10264a] px-2.5 py-2 text-xs text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option></select><label className="flex items-center gap-2 text-xs text-white/60"><input type="checkbox" checked={templateFieldRequired} onChange={(event) => setTemplateFieldRequired(event.target.checked)} className="accent-blue-500" /> Required</label></div><button type="button" onClick={addTemplateField} disabled={!templateFieldLabel.trim() || templateFields.length >= 30} className="w-full rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/80 hover:bg-white/5 disabled:opacity-40">Add field</button></div>
-                <div className="flex justify-end gap-2"><button type="button" onClick={() => setTemplateEditing(false)} className="rounded-lg border border-white/10 px-4 py-2.5 text-xs text-white/65">Cancel</button><button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim() || !templateFields.length || templateSaving} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{templateSaving ? "Saving…" : "Save template"}</button></div>
+                <div className="flex justify-end gap-2"><button type="button" onClick={() => setTemplateEditing(false)} className="rounded-lg border border-white/10 px-4 py-2.5 text-xs text-white/65">Cancel</button><button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim() || !templateFields.length || templateFields.some((field) => !field.label.trim()) || templateSaving} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{templateSaving ? "Saving…" : "Save template"}</button></div>
               </>}
             </div>
           </div>
