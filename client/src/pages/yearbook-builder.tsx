@@ -521,16 +521,16 @@ export default function YearbookBuilder() {
 
   return (
     <div className="min-h-screen bg-[#07152f] text-white">
-      <div className="sticky top-0 z-20 border-b border-white/10 bg-[#07152f]/95 px-3 py-3 backdrop-blur-xl sm:px-5">
-        <div className="mx-auto flex max-w-[1700px] flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-0 z-20 border-b border-white/10 bg-[#07152f]/95 py-3 backdrop-blur-xl">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-3 sm:px-5">
           <div className="min-w-0"><div className="flex items-center gap-2 text-xs text-blue-200/70"><button type="button" onClick={() => setLocation("/yearbooks")} className="hover:text-white">Books</button><ChevronRight className="h-3 w-3" /><span>Yearbuk builder</span></div><h1 className="mt-1 truncate text-lg font-semibold sm:text-xl">{bookTitle}</h1><p className="text-xs text-white/50">{builderSaveState === "saved" ? "All changes saved · Draft" : builderSaveState === "saving" ? "Saving changes…" : builderSaveState === "error" ? "Save failed" : "Draft · Save your changes"}</p></div>
           <div className="flex items-center gap-2"><button type="button" onClick={() => void saveBuilder()} disabled={!builderLoaded || builderLoading || builderSaveState === "saving"} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-white hover:bg-white/10 disabled:opacity-40"><Save className="h-4 w-4" /> {builderSaveState === "saving" ? "Saving…" : "Save"}</button><button type="button" disabled className="inline-flex items-center gap-2 rounded-lg bg-blue-600/40 px-3 py-2 text-xs font-semibold text-blue-100/50" title="Publishing will be added in a later stage"><Globe2 className="h-4 w-4" /> Publish</button></div>
         </div>
       </div>
 
       {builderLoading ? <div className="mx-auto flex min-h-[50vh] max-w-xl items-center justify-center px-4 text-sm text-white/60">Loading this Yearbuk workspace…</div> : builderError && !builderLoaded ? <div className="mx-auto max-w-xl p-6"><div className="rounded-xl border border-red-300/20 bg-red-500/10 p-4 text-sm text-red-100">{builderError}</div><button type="button" onClick={() => setLocation("/yearbooks")} className="mt-4 rounded-lg border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Back to Books</button></div> : <>
-      <div className="mx-auto grid max-w-[1700px] grid-cols-1 gap-3 p-3 sm:p-4 xl:grid-cols-[270px_minmax(0,1fr)_270px]">
-        <aside className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045]">
+      <div className="grid w-full grid-cols-1 gap-3 p-0 xl:grid-cols-[270px_minmax(0,1fr)_270px]">
+        <aside className="overflow-hidden rounded-none border-y border-white/10 bg-white/[0.045]">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Structure</p><p className="text-[11px] text-white/45">Build your own hierarchy</p></div></div>
           <div className="space-y-1 p-2">
             <button type="button" onClick={() => { setSelected("cover"); setSelectedNodeId(null); }} className={`flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm transition ${selected === "cover" ? "border border-blue-300/25 bg-blue-500/15 text-white" : "text-white/75 hover:bg-white/5"}`}><LayoutTemplate className="h-4 w-4 shrink-0 text-blue-200" /><span className="min-w-0 flex-1">Home page</span></button>
@@ -547,7 +547,7 @@ export default function YearbookBuilder() {
           
         </aside>
 
-        <main className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1d3c]">
+        <main className="min-w-0 overflow-hidden rounded-none border-y border-white/10 bg-[#0b1d3c]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p></div><div className="hidden items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1 lg:flex">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "mobile", icon: Smartphone, label: "Phone" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>
           <div className="overflow-x-auto bg-[#08162e] p-3 sm:p-5"><div className={`mx-auto flex min-h-[680px] flex-col overflow-hidden rounded-xl border border-white/10 bg-[#f7f8fb] text-slate-900 shadow-2xl transition-all duration-300 ${previewMode === "desktop" ? "w-full max-w-[1100px]" : "w-full max-w-[390px]"}`}>
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3"><div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-xs font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-base font-semibold tracking-tight">{organizationName}</span></div></div>
@@ -705,7 +705,7 @@ export default function YearbookBuilder() {
           </div>
         </div>
       )}
-      {builderError && builderLoaded && <div className="mx-auto max-w-[1700px] px-4 pb-3 text-xs text-red-200">{builderError}</div>}
+      {builderError && builderLoaded && <div className="w-full px-3 pb-3 text-xs text-red-200 sm:px-5">{builderError}</div>}
       </>}
     </div>
   );
