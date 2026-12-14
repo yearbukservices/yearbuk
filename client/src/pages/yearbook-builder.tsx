@@ -6,7 +6,7 @@ import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDo
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
-type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected" };
+type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected" };
 
 const starterSections: Array<{ id: SectionKey; label: string; detail: string; icon: typeof Image }> = [
   { id: "cover", label: "Featured cover", detail: "Main image and introduction", icon: Image },
@@ -90,6 +90,7 @@ export default function YearbookBuilder() {
   const [newKind, setNewKind] = useState<ContentKind>("folder");
   const [newFolderType, setNewFolderType] = useState<"class" | "graduating-set">("class");
   const [newName, setNewName] = useState("");
+  const [graduatingSetCropFile, setGraduatingSetCropFile] = useState<File | null>(null);
   const [contentDialogKind, setContentDialogKind] = useState<"user" | "memory" | null>(null);
   const [contentDialogMode, setContentDialogMode] = useState<"upload" | "connect">("upload");
   const [addParentId, setAddParentId] = useState<string | null>(null);
@@ -468,6 +469,25 @@ export default function YearbookBuilder() {
     setFeaturedCropFile(file);
     setFeaturedAddDialogOpen(false);
   };
+  const saveGraduatingSetCrop = async (blob: Blob) => {
+    if (!selectedNodeId) return;
+    try {
+      const file = new File([blob], `graduating-set-${Date.now()}.jpg`, { type: "image/jpeg" });
+      const imageUrl = await uploadBuilderImage(file);
+      setContent((current) => updateTree(current, selectedNodeId, (node) => ({ ...node, imageUrl })));
+      setGraduatingSetCropFile(null);
+    } catch (error) {
+      setBuilderError(error instanceof Error ? error.message : "Could not upload the graduating-set photo.");
+    }
+  };
+
+  const handleGraduatingSetImage = (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setBuilderError("Choose an image file."); return; }
+    if (file.size > 10 * 1024 * 1024) { setBuilderError("Choose an image smaller than 10MB."); return; }
+    setGraduatingSetCropFile(file);
+  };
+
   const saveFeaturedCrop = async (blob: Blob) => {
     try {
       setBuilderSaveState("ready");
@@ -659,17 +679,12 @@ export default function YearbookBuilder() {
                 <>
                   <button type="button" onClick={() => setSelectedNodeId(null)} className="mb-4 text-xs font-medium text-blue-700 hover:underline">← Back to experience</button>
                   {selectedNode.kind === "folder" && selectedNode.folderType === "graduating-set" ? (
-                    <div className={`relative mb-6 overflow-hidden rounded-2xl border px-5 py-6 sm:px-7 sm:py-8 ${previewDarkMode ? "border-amber-200/20 bg-gradient-to-br from-[#182a43] via-[#142238] to-[#253047]" : "border-amber-300/70 bg-gradient-to-br from-[#fffdf6] via-[#f8f1df] to-[#e9edf5]"}`}>
-                      <div className="pointer-events-none absolute -right-5 -top-8 opacity-[0.08]"><GraduationCap className="h-40 w-40 rotate-[-14deg]" /></div>
-                      <div className="relative flex items-start gap-4">
-                        <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border shadow-sm sm:h-16 sm:w-16 ${previewDarkMode ? "border-amber-200/25 bg-amber-100/10 text-amber-200" : "border-amber-400/50 bg-white/75 text-[#9a742f]"}`}><GraduationCap className="h-8 w-8 sm:h-9 sm:w-9" /></div>
-                        <div className="min-w-0 pt-0.5">
-                          <div className={`mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] ${previewDarkMode ? "text-amber-200" : "text-[#94702f]"}`}><Sparkles className="h-3.5 w-3.5" /> Graduating set</div>
-                          <h2 className={`text-2xl font-bold tracking-tight sm:text-3xl ${previewDarkMode ? "text-white" : "text-[#172943]"}`}>{selectedNode.name}</h2>
-                          <p className={`mt-2 max-w-xl text-xs leading-relaxed sm:text-sm ${previewDarkMode ? "text-slate-300" : "text-slate-600"}`}>A celebration of the people, memories and moments that made this journey unforgettable.</p>
-                        </div>
-                      </div>
-                      <div className={`relative mt-6 flex items-center gap-2 border-t pt-4 text-[9px] font-semibold uppercase tracking-[0.2em] ${previewDarkMode ? "border-amber-100/15 text-amber-100/65" : "border-[#b99a5b]/30 text-[#8c713e]"}`}><span className="h-px w-7 bg-current opacity-60" /> The graduating class <span className="h-px flex-1 bg-current opacity-20" /></div>
+                    <div className={`relative mb-6 flex aspect-video w-full flex-col justify-between overflow-hidden rounded-2xl border px-4 py-4 sm:px-7 sm:py-6 ${previewDarkMode ? "border-amber-200/20 bg-gradient-to-br from-[#182a43] via-[#142238] to-[#253047]" : "border-amber-300/70 bg-gradient-to-br from-[#fffdf6] via-[#f8f1df] to-[#e9edf5]"}`}>
+                      {selectedNode.imageUrl && <img src={selectedNode.imageUrl} alt="Graduating set group photograph" className="absolute inset-0 h-full w-full object-cover" />}
+                      {selectedNode.imageUrl && <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#081a33]/75 via-[#102746]/55 to-[#081a33]/80" />}
+                      <div className={`pointer-events-none absolute -right-5 -top-8 ${selectedNode.imageUrl ? "text-white opacity-[0.12]" : "opacity-[0.08]"}`}><GraduationCap className="h-40 w-40 rotate-[-14deg]" /></div>
+                      <div className="relative flex min-h-0 items-start gap-3 sm:gap-4"><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border shadow-sm sm:h-14 sm:w-14 sm:rounded-2xl ${selectedNode.imageUrl ? "border-white/25 bg-white/15 text-amber-200" : previewDarkMode ? "border-amber-200/25 bg-amber-100/10 text-amber-200" : "border-amber-400/50 bg-white/75 text-[#9a742f]"}`}><GraduationCap className="h-6 w-6 sm:h-8 sm:w-8" /></div><div className="min-w-0 pt-0.5"><div className={`mb-1.5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.18em] sm:mb-2 sm:text-[10px] sm:tracking-[0.2em] ${selectedNode.imageUrl || previewDarkMode ? "text-amber-200" : "text-[#94702f]"}`}><Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> {selectedNode.graduatingSetLabel ?? "Graduating set"}</div><h2 className={`text-xl font-bold tracking-tight sm:text-3xl ${selectedNode.imageUrl || previewDarkMode ? "text-white" : "text-[#172943]"}`}>{selectedNode.name}</h2><p className={`mt-1.5 max-w-xl text-[10px] leading-relaxed sm:mt-2 sm:text-sm ${selectedNode.imageUrl || previewDarkMode ? "text-white/90" : "text-slate-600"}`}>{selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable."}</p></div></div>
+                      <div className={`relative mt-3 flex items-center gap-2 border-t pt-2.5 text-[8px] font-semibold uppercase tracking-[0.16em] sm:mt-5 sm:pt-4 sm:text-[9px] sm:tracking-[0.2em] ${selectedNode.imageUrl || previewDarkMode ? "border-white/25 text-amber-100/80" : "border-[#b99a5b]/30 text-[#8c713e]"}`}><span className="h-px w-5 bg-current opacity-60 sm:w-7" /> {selectedNode.graduatingSetFooter ?? "The graduating class"} <span className="h-px flex-1 bg-current opacity-20" /></div>
                     </div>
                   ) : <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">{kindLabel(selectedNode.kind, selectedNode.folderType)}</p><h2 className="mt-1 text-2xl font-bold">{selectedNode.name}</h2></div>}
                   {selectedNode.kind === "folder" ? (
@@ -708,6 +723,13 @@ export default function YearbookBuilder() {
             {selectedNode ? (
               <>
                 <div><p className="text-xs font-semibold text-blue-100">Selected item</p><p className="mt-1 text-sm font-medium">{selectedNode.name}</p><p className="mt-1 text-xs text-white/45">{kindLabel(selectedNode.kind, selectedNode.folderType)}</p></div>
+                {selectedNode.kind === "folder" && selectedNode.folderType === "graduating-set" && <div className="space-y-3 rounded-xl border border-amber-200/15 bg-amber-400/[0.04] p-3">
+                  <p className="text-xs font-semibold text-amber-100">Graduating set banner</p>
+                  <div className="space-y-2"><span className="text-[11px] font-medium text-white/60">Group photograph</span>{selectedNode.imageUrl ? <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10"><img src={selectedNode.imageUrl} alt="Graduating set group photo" className="h-full w-full object-cover" /><button type="button" onClick={() => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, imageUrl: null })))} className="absolute right-2 top-2 rounded-md bg-black/70 px-2 py-1 text-[10px] text-white hover:bg-red-600">Remove image</button></div> : <label className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-amber-200/25 bg-black/10 text-white/60 transition hover:bg-white/5"><Image className="h-6 w-6 text-amber-200/70" /><span className="text-xs">Upload group photo</span><input type="file" accept="image/*" className="sr-only" onChange={(event) => { handleGraduatingSetImage(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>}</div>
+                  <div className="space-y-1.5"><label className="text-[11px] font-medium text-white/60" htmlFor="graduating-set-label">Small label</label><input id="graduating-set-label" value={selectedNode.graduatingSetLabel ?? "Graduating set"} onChange={(event) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, graduatingSetLabel: event.target.value })))} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-200/40" /></div>
+                  <div className="space-y-1.5"><label className="text-[11px] font-medium text-white/60" htmlFor="graduating-set-description">Description</label><textarea id="graduating-set-description" rows={3} value={selectedNode.graduatingSetDescription ?? "A celebration of the people, memories and moments that made this journey unforgettable."} onChange={(event) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, graduatingSetDescription: event.target.value })))} className="w-full resize-y rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-200/40" /></div>
+                  <div className="space-y-1.5"><label className="text-[11px] font-medium text-white/60" htmlFor="graduating-set-footer">Bottom caption</label><input id="graduating-set-footer" value={selectedNode.graduatingSetFooter ?? "The graduating class"} onChange={(event) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, graduatingSetFooter: event.target.value })))} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-200/40" /></div>
+                </div>}
                 {renaming ? <div className="space-y-2"><input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") saveRename(); }} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" /><div className="flex gap-2"><button type="button" onClick={saveRename} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold"><Check className="h-3.5 w-3.5" /> Save name</button><button type="button" onClick={() => setRenaming(false)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/60">Cancel</button></div></div> : <button type="button" onClick={() => { setRenameValue(selectedNode.name); setRenaming(true); }} className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/75 hover:bg-white/10"><Pencil className="h-3.5 w-3.5" /> Rename item</button>}
                 {selectedNode.kind === "folder" && <div className="grid grid-cols-2 gap-2"><button type="button" aria-label="Add student" title="Add student" onClick={() => void openContentDialog("user", selectedNode.id)} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2.5 text-white/75 transition hover:bg-white/10"><UserRound className="h-5 w-5" /><Plus className="h-3.5 w-3.5" /></button><button type="button" aria-label="Add photo or memory" title="Add photo or memory" onClick={() => void openContentDialog("memory", selectedNode.id)} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2.5 text-white/75 transition hover:bg-white/10"><Image className="h-5 w-5" /><Plus className="h-3.5 w-3.5" /></button></div>}
                 {(selectedNode.kind === "user" || selectedNode.kind === "memory") && <div className="space-y-2 rounded-xl border border-white/10 bg-black/10 p-3"><p className="text-xs font-medium text-white/70">{selectedNode.kind === "user" ? "Person source" : "Memory source"}</p><p className="text-[11px] text-white/40">{selectedNode.source === "connected" ? "This item references existing Yearbuk content." : "This item was added manually in this draft."}</p><button type="button" onClick={() => void openContentDialog(selectedNode.kind as "user" | "memory", findParentFolderId(content, selectedNode.id))} className="w-full rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70 hover:bg-white/5">Replace / choose another</button></div>}
