@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useLocation, useRoute } from "wouter";
-import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, Moon, Sun } from "lucide-react";
+import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, Moon, Sun, ArrowLeft, Menu, Instagram, MessageCircle, Music2, Ghost, Facebook } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "text";
-type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected" };
+type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected"; instagram?: string; whatsapp?: string; tiktok?: string; snapchat?: string; facebook?: string; autobiography?: string };
 
 const starterSections: Array<{ id: SectionKey; label: string; detail: string; icon: typeof Image }> = [
   { id: "cover", label: "Featured cover", detail: "Main image and introduction", icon: Image },
@@ -38,6 +38,15 @@ function findParentFolderId(nodes: ContentNode[], id: string, parentId: string |
     if (nested !== null) return nested;
   }
   return null;
+}
+
+function isWithinGraduatingSet(nodes: ContentNode[], id: string, inherited = false): boolean {
+  for (const node of nodes) {
+    const inside = inherited || (node.kind === "folder" && node.folderType === "graduating-set");
+    if (node.id === id) return inside;
+    if (isWithinGraduatingSet(node.children, id, inside)) return true;
+  }
+  return false;
 }
 
 function updateTree(nodes: ContentNode[], id: string, update: (node: ContentNode) => ContentNode): ContentNode[] {
@@ -88,6 +97,8 @@ export default function YearbookBuilder() {
   const [graduatingTitleFontSize, setGraduatingTitleFontSize] = useState(16);
   const [content, setContent] = useState<ContentNode[]>(initialContent);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [profileTab, setProfileTab] = useState<"contact" | "autobiography">("contact");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState<string[]>(["junior", "jss1", "senior", "staff"]);
   const [newKind, setNewKind] = useState<ContentKind>("folder");
   const [newFolderType, setNewFolderType] = useState<"class" | "graduating-set">("class");
@@ -343,6 +354,8 @@ export default function YearbookBuilder() {
     image.src = nextSlide.imageUrl;
   }, [featuredSlides, featuredSlideIndex]);
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
+  const selectedNodeInGraduatingSet = selectedNode ? isWithinGraduatingSet(content, selectedNode.id) : false;
+  useEffect(() => { setProfileTab("contact"); setProfileMenuOpen(false); }, [selectedNodeId]);
   useEffect(() => {
     const container = graduatingTitleContainerRef.current;
     if (!container || selectedNode?.folderType !== "graduating-set") return;
@@ -722,7 +735,7 @@ export default function YearbookBuilder() {
             <div className="flex-1 p-4 sm:p-6">
               {selectedNode ? (
                 <>
-                  <button type="button" onClick={() => setSelectedNodeId(null)} className="mb-4 text-xs font-medium text-blue-700 hover:underline">← Back to experience</button>
+                  {!(selectedNode.kind === "user" && selectedNodeInGraduatingSet) && <button type="button" onClick={() => setSelectedNodeId(null)} className="mb-4 text-xs font-medium text-blue-700 hover:underline">← Back to experience</button>}
                   {selectedNode.kind === "folder" && selectedNode.folderType === "graduating-set" ? (
                     <div className={`relative mb-6 flex aspect-video w-full flex-col justify-between overflow-hidden rounded-2xl border px-4 py-4 sm:px-7 sm:py-6 ${previewDarkMode ? "border-amber-200/20 bg-gradient-to-br from-[#182a43] via-[#142238] to-[#253047]" : "border-amber-300/70 bg-gradient-to-br from-[#fffdf6] via-[#f8f1df] to-[#e9edf5]"}`}>
                       {selectedNode.imageUrl && <img src={selectedNode.imageUrl} alt="Graduating set group photograph" className="absolute inset-0 h-full w-full object-cover" />}
@@ -734,6 +747,33 @@ export default function YearbookBuilder() {
                   ) : <div className="mb-5"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700">{kindLabel(selectedNode.kind, selectedNode.folderType)}</p></div>}
                   {selectedNode.kind === "folder" ? (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,120px))] justify-start gap-x-4 gap-y-5 sm:gap-x-6">{selectedNode.children.length ? [...selectedNode.children].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((item) => { const Icon = kindIcon(item.kind); return <button key={item.id} type="button" onClick={() => setSelectedNodeId(item.id)} aria-label={`Open ${item.name}`} className="flex min-w-0 flex-col items-center gap-2 text-center"><div className={`flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-blue-50 text-blue-700 sm:h-24 sm:w-24 ${selectedNode.folderType === "graduating-set" ? "border-2 border-[#c9a34a] shadow-[0_0_0_2px_rgba(201,163,74,0.18)]" : ""}`}>{item.imageUrl ? <img src={item.imageUrl} alt="" className="h-full w-full rounded-full object-cover" /> : <Icon className="h-7 w-7" />}</div><span className="w-full break-words text-xs font-semibold leading-snug text-slate-800 sm:text-sm">{item.name}</span>{item.kind === "user" && item.subtitle && !["Member", "Student"].includes(item.subtitle) && <span className="-mt-1 w-full break-words text-[10px] leading-snug text-slate-500 sm:text-xs">{item.subtitle}</span>}</button>; }) : <div className={`col-span-full rounded-2xl border border-dashed p-9 text-center ${selectedNode.folderType === "graduating-set" ? (previewDarkMode ? "border-amber-200/25 bg-[#172338] text-slate-300" : "border-amber-300/70 bg-white/70 text-slate-600") : "border-slate-300 bg-white"}`}>{selectedNode.folderType === "graduating-set" ? <><div className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${previewDarkMode ? "bg-amber-100/10 text-amber-200" : "bg-[#f5ecd8] text-[#9a742f]"}`}><GraduationCap className="h-6 w-6" /></div><p className={`mt-3 text-sm font-semibold ${previewDarkMode ? "text-slate-100" : "text-[#263a55]"}`}>The celebration starts here</p></> : <><FolderOpen className="mx-auto h-8 w-8 text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-600">This folder is empty</p></>}</div>}</div>
+                  ) : selectedNode.kind === "user" && selectedNodeInGraduatingSet ? (
+                    <div className={previewMode === "mobile" ? "-mx-4 w-[calc(100%+2rem)] max-w-none sm:-mx-6 sm:w-[calc(100%+3rem)]" : "mx-auto w-full max-w-xl"}>
+                      <div className={"flex h-[min(680px,calc(100dvh-12rem))] min-h-[480px] flex-col overflow-hidden " + (previewDarkMode ? "bg-[#101827] text-white" : "bg-white text-slate-900")}>
+                        <div className="relative h-64 shrink-0 bg-slate-900 sm:h-72">
+                          {selectedNode.imageUrl ? <img src={selectedNode.imageUrl} alt={selectedNode.name} className="h-full w-full object-cover object-top" loading="eager" /> : <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#18345b] to-[#526d91]"><UserRound className="h-20 w-20 text-white/45" /></div>}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                          <button type="button" onClick={() => setSelectedNodeId(null)} aria-label="Back to experience" className="absolute left-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><ArrowLeft className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={profileMenuOpen} className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><Menu className="h-4 w-4" /></button>
+                          {profileMenuOpen && <div className="absolute right-4 top-14 z-20 w-40 rounded-xl border border-white/15 bg-[#101827]/95 p-1 text-white shadow-xl"><button type="button" onClick={() => { setProfileTab("contact"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Contact</button><button type="button" onClick={() => { setProfileTab("autobiography"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Autobiography</button></div>}
+                          <div className="absolute inset-x-0 bottom-3 px-4 text-center"><h2 className="text-lg font-bold text-white drop-shadow-lg">{selectedNode.name}</h2>{selectedNode.subtitle && <p className="mt-0.5 text-xs text-white/85">{selectedNode.subtitle}</p>}</div>
+                        </div>
+                        <div className={"flex shrink-0 gap-2 border-b px-4 " + (previewDarkMode ? "border-slate-700" : "border-slate-200")}>
+                          <button type="button" onClick={() => setProfileTab("contact")} className={"flex-1 border-b-2 py-2 text-xs " + (profileTab === "contact" ? "border-blue-600 font-bold text-blue-600" : "border-transparent text-slate-500")}>Contact</button>
+                          <button type="button" onClick={() => setProfileTab("autobiography")} className={"flex-1 border-b-2 py-2 text-xs " + (profileTab === "autobiography" ? "border-blue-600 font-bold text-blue-600" : "border-transparent text-slate-500")}>Autobiography</button>
+                        </div>
+                        <div className={"min-h-0 flex-1 overflow-y-auto p-4 " + (previewDarkMode ? "bg-[#101827]" : "bg-white")}>
+                          {profileTab === "contact" ? <div className="space-y-2">
+                            {selectedNode.instagram && <a href={"https://instagram.com/" + selectedNode.instagram.replace(/^@/, "")} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><Instagram className="h-4 w-4" /><span className="truncate font-medium">{selectedNode.instagram}</span></a>}
+                            {selectedNode.whatsapp && <a href={"https://wa.me/" + selectedNode.whatsapp.replace(/\D/g, "")} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><MessageCircle className="h-4 w-4" /><span className="font-medium">WhatsApp</span></a>}
+                            {selectedNode.tiktok && <a href={"https://tiktok.com/@" + selectedNode.tiktok.replace(/^@/, "")} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><Music2 className="h-4 w-4" /><span className="font-medium">TikTok</span></a>}
+                            {selectedNode.snapchat && <a href={"https://snapchat.com/add/" + selectedNode.snapchat.replace(/^@/, "")} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><Ghost className="h-4 w-4" /><span className="font-medium">Snapchat</span></a>}
+                            {selectedNode.facebook && <a href={"https://facebook.com/" + selectedNode.facebook} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-zinc-700"><Facebook className="h-4 w-4" /><span className="font-medium">Facebook</span></a>}
+                            {!selectedNode.instagram && !selectedNode.whatsapp && !selectedNode.tiktok && !selectedNode.snapchat && !selectedNode.facebook && <p className="py-8 text-center text-xs text-slate-500">No contact details added yet.</p>}
+                          </div> : <div className={"whitespace-pre-wrap text-sm leading-relaxed " + (previewDarkMode ? "text-slate-200" : "text-slate-700")}>{selectedNode.autobiography ?? selectedNode.description ?? "No autobiography added yet."}</div>}
+                        </div>
+                      </div>
+                    </div>
                   ) : <div className={previewMode === "mobile" ? "-mx-4 w-[calc(100%+2rem)] max-w-none sm:-mx-6 sm:w-[calc(100%+3rem)]" : "mx-auto w-full max-w-xl"}><div className="flex aspect-[4/3] w-full items-center gap-4 overflow-hidden rounded-none border-0 bg-transparent px-4 py-5 text-left shadow-none sm:gap-6 sm:px-6">{selectedNode.imageUrl ? (selectedNode.kind === "user" ? <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full sm:h-32 sm:w-32"><img src={selectedNode.imageUrl} alt={selectedNode.name} className="h-full w-full object-cover" /></div> : <div className="h-28 w-28 shrink-0 overflow-hidden rounded-lg sm:h-36 sm:w-36"><img src={selectedNode.imageUrl} alt={selectedNode.name} className="h-full w-full object-cover" /></div>) : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700">{(() => { const Icon = kindIcon(selectedNode.kind); return <Icon className="h-7 w-7" />; })()}</div>}<div className="min-w-0 flex-1"><p className="text-base font-bold text-slate-800">{selectedNode.name}</p>{selectedNode.subtitle && <p className="mt-1 text-xs text-slate-500">{selectedNode.subtitle}</p>}{selectedNode.description && <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-slate-600">{selectedNode.description}</p>}</div></div></div>}
                 </>
               ) : (
@@ -777,6 +817,15 @@ export default function YearbookBuilder() {
                 </div>}
                 {renaming ? <div className="space-y-2"><input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") saveRename(); }} className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" /><div className="flex gap-2"><button type="button" onClick={saveRename} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold"><Check className="h-3.5 w-3.5" /> Save name</button><button type="button" onClick={() => setRenaming(false)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/60">Cancel</button></div></div> : <button type="button" onClick={() => { setRenameValue(selectedNode.name); setRenaming(true); }} className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/75 hover:bg-white/10"><Pencil className="h-3.5 w-3.5" /> Rename item</button>}
                 {selectedNode.kind === "folder" && <div className="grid grid-cols-2 gap-2"><button type="button" aria-label="Add student" title="Add student" onClick={() => void openContentDialog("user", selectedNode.id)} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2.5 text-white/75 transition hover:bg-white/10"><UserRound className="h-5 w-5" /><Plus className="h-3.5 w-3.5" /></button><button type="button" aria-label="Add photo or memory" title="Add photo or memory" onClick={() => void openContentDialog("memory", selectedNode.id)} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2.5 text-white/75 transition hover:bg-white/10"><Image className="h-5 w-5" /><Plus className="h-3.5 w-3.5" /></button></div>}
+                {selectedNode.kind === "user" && selectedNodeInGraduatingSet && <div className="space-y-3 rounded-xl border border-blue-200/15 bg-blue-400/[0.04] p-3">
+                  <p className="text-xs font-semibold text-blue-100">Profile page</p>
+                  <label className="block space-y-1.5"><span className="text-[11px] text-white/60">Instagram username</span><input value={selectedNode.instagram ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, instagram: e.target.value })))} placeholder="@username" className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
+                  <label className="block space-y-1.5"><span className="text-[11px] text-white/60">WhatsApp number</span><input value={selectedNode.whatsapp ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, whatsapp: e.target.value })))} placeholder="Country code + number" className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
+                  <label className="block space-y-1.5"><span className="text-[11px] text-white/60">TikTok username</span><input value={selectedNode.tiktok ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, tiktok: e.target.value })))} placeholder="@username" className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
+                  <label className="block space-y-1.5"><span className="text-[11px] text-white/60">Snapchat username</span><input value={selectedNode.snapchat ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, snapchat: e.target.value })))} placeholder="Username" className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
+                  <label className="block space-y-1.5"><span className="text-[11px] text-white/60">Facebook profile</span><input value={selectedNode.facebook ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, facebook: e.target.value })))} placeholder="Profile name" className="w-full rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
+                  <label className="block space-y-1.5"><span className="text-[11px] text-white/60">Autobiography</span><textarea rows={5} value={selectedNode.autobiography ?? selectedNode.description ?? ""} onChange={(e) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, autobiography: e.target.value })))} placeholder="Write this person's autobiography..." className="w-full resize-y rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white" /></label>
+                </div>}
                 {(selectedNode.kind === "user" || selectedNode.kind === "memory") && <div className="space-y-2 rounded-xl border border-white/10 bg-black/10 p-3"><p className="text-xs font-medium text-white/70">{selectedNode.kind === "user" ? "Person source" : "Memory source"}</p><p className="text-[11px] text-white/40">{selectedNode.source === "connected" ? "This item references existing Yearbuk content." : "This item was added manually in this draft."}</p><button type="button" onClick={() => void openContentDialog(selectedNode.kind as "user" | "memory", findParentFolderId(content, selectedNode.id))} className="w-full rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70 hover:bg-white/5">Replace / choose another</button></div>}
                 <button type="button" onClick={() => { setContent((current) => removeFromTree(current, selectedNode.id)); setSelectedNodeId(null); setRenaming(false); }} className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-300/15 bg-red-500/5 px-3 py-2.5 text-xs text-red-200/80 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" /> Delete item and its contents</button>
                 
