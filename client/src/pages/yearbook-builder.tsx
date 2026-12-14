@@ -748,7 +748,7 @@ export default function YearbookBuilder() {
                     <div className={`relative mb-6 flex aspect-video w-full flex-col justify-between overflow-hidden bg-slate-100 px-4 py-4 sm:px-7 sm:py-6 ${previewDarkMode ? "bg-slate-800" : "bg-slate-100"}`}>
                       {selectedNode.imageUrl && <img src={selectedNode.imageUrl} alt="Class group photograph" className="absolute inset-0 h-full w-full object-cover" />}
                       {selectedNode.imageUrl && <div className="pointer-events-none absolute inset-0 bg-black/40" />}
-                      <div className="relative min-w-0">
+                      <div ref={graduatingTitleContainerRef} className="relative min-w-0">
                         <p className={`text-[9px] font-semibold uppercase tracking-[0.18em] sm:text-xs ${selectedNode.imageUrl ? "text-white" : previewDarkMode ? "text-slate-300" : "text-slate-600"}`}>{organizationName.toUpperCase()}</p>
                         <h2 style={{ fontSize: `${graduatingTitleFontSize}px` }} className={`mt-1 max-w-full whitespace-nowrap font-bold leading-[1.1] tracking-tight ${selectedNode.imageUrl ? "text-white" : previewDarkMode ? "text-white" : "text-slate-900"}`}>{selectedNode.name}</h2>
                       </div>
