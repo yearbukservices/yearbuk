@@ -9,7 +9,6 @@ import ProfilePage from "@/pages/dashboard/profile";
 import MemoryUploadPage from "@/pages/dashboard/memory-upload";
 import SchoolDashboardHome from "@/pages/school-dashboard-tabs/home";
 import SchoolYearbooks from "@/pages/school-dashboard-tabs/yearbooks";
-import YearbookBuilder from "@/pages/yearbook-builder";
 import SchoolMemories from "@/pages/school-dashboard-tabs/memories";
 import SchoolOrders from "@/pages/school-dashboard-tabs/orders";
 import SchoolSettingsTab from "@/pages/school-dashboard-tabs/settings";
@@ -81,7 +80,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     if (pathname === "/interactive-yearbooks") return "interactive-yearbooks";
     if (pathname === "/alumni-students") return "alumni-students";
     if (pathname === "/yearbooks") return "yearbooks";
-    if (pathname === "/yearbook-builder") return "yearbook-builder";
     if (pathname === "/memories") return "memories";
     if (pathname === "/alumni") return "alumni";
     if (pathname === "/orders") return "orders";
@@ -158,10 +156,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     }
     else if (pathname === "/alumni-students") setActiveTab("alumni-students");
     else if (pathname === "/yearbooks") setActiveTab("yearbooks");
-    else if (pathname === "/yearbook-builder") {
-      if (userType === "school") setActiveTab("yearbook-builder");
-      else setLocation("/search", { replace: true });
-    }
     else if (pathname === "/memories") setActiveTab("memories");
     else if (pathname === "/alumni") {
       setActiveTab("alumni-students");
@@ -216,8 +210,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         return <SchoolDashboardHome user={dashboardUser} />;
       case "yearbooks":
         return <SchoolYearbooks schoolId={dashboardUser?.schoolId} />;
-      case "yearbook-builder":
-        return <YearbookBuilder />;
       case "memories":
         return <SchoolMemories schoolId={dashboardUser?.schoolId} />;
       case "alumni":
