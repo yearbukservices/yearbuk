@@ -631,7 +631,7 @@ export default function YearbookBuilder() {
             </div>
             <div className="space-y-3 p-5">
               <label className="block space-y-2"><span className="text-xs text-white/65">Zoom</span><input type="range" min="1" max="3" step="0.05" value={personCropZoom} onChange={(event) => setPersonCropZoom(Number(event.target.value))} className="w-full accent-blue-500" /></label>
-              <div className="flex justify-end gap-2"><button type="button" onClick={() => setPersonCropSource("")} disabled={dialogBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-xs font-medium text-white/70 hover:bg-white/5">Cancel</button><button type="button" onClick={() => void confirmPersonCrop()} disabled={dialogBusy || !personCroppedArea} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{dialogBusy ? "Cropping and uploading..." : "Use this crop"}</button></div>
+              <div className="flex justify-end gap-2"><button type="button" onClick={() => setPersonCropSource("")} disabled={dialogBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-xs font-medium text-white/70 hover:bg-white/5">Cancel</button><button type="button" onClick={() => void confirmPersonCrop()} disabled={dialogBusy || !personCroppedArea} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-40">{dialogBusy ? "Cropping and uploading..." : "Ok"}</button></div>
             </div>
           </div>
         </div>
