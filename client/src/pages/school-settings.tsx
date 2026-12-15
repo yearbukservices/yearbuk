@@ -1207,7 +1207,7 @@ export default function SchoolSettings() {
                   <Button 
                     onClick={handleChangeAccount}
                     variant="outline"
-                    className="w-full sm:w-auto text-black hover:bg-blue-600/15  border border-white/10 hover:text-white"
+                    className="w-full sm:w-auto text-white bg-white/[0.05] border border-white/10 hover:bg-white/10"
                     data-testid="button-change-account"
                   >
                     <Edit className="h-4 w-4 mr-2" />
@@ -1298,7 +1298,7 @@ export default function SchoolSettings() {
                             ?.map((bank) => (
                               <div
                                 key={bank.code}
-                                className="px-3 py-2 hover:bg-white/10 cursor-pointer text-white"
+                                className="px-3 py-2 hover:bg-blue-600/15 cursor-pointer text-white"
                                 onMouseDown={(e) => {
                                   e.preventDefault();
                                   setSelectedBankCode(bank.code);
@@ -1509,7 +1509,7 @@ export default function SchoolSettings() {
                     id="schoolName"
                     value={profileForm.schoolName}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-school-name"
                   />
                   <Button
@@ -1605,7 +1605,7 @@ export default function SchoolSettings() {
                     id="username"
                     value={profileForm.username}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-username"
                   />
                   <Button
@@ -1787,7 +1787,7 @@ export default function SchoolSettings() {
                     id="website"
                     value={school?.website || "Not provided"}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-website"
                   />
                   <Button
@@ -1901,7 +1901,7 @@ export default function SchoolSettings() {
                     id="state"
                     value={school?.state || "Not provided"}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-state"
                   />
                   <Button
@@ -2382,7 +2382,7 @@ export default function SchoolSettings() {
             <Button
               onClick={generateCodes}
               disabled={isGeneratingCodes}
-              className="w-full sm:w-auto text-white hover:bg-blue-600/15  border border-white/10 hover:text-white bg-green-500/60"
+              className="w-full sm:w-auto text-white bg-blue-600 border border-blue-600 hover:bg-blue-700"
               data-testid="button-generate-codes"
             >
               {isGeneratingCodes ? (
@@ -2399,7 +2399,7 @@ export default function SchoolSettings() {
                 <div className="flex items-center justify-between">
                   <h3 className="font-medium text-white">Generated Codes ({generatedCodes.length})</h3>
                   <Button
-                    className="text-black hover:bg-blue-600/15  border border-white/10 hover:text-white"
+                    className="text-white bg-white/[0.05] border border-white/10 hover:bg-white/10"
                     variant="outline"
                     size="sm"
                     onClick={() => {
@@ -2886,15 +2886,6 @@ export default function SchoolSettings() {
           .school-settings-page img { max-width: 100%; }
         }
       `}</style>
-      {/* Animated Background Pattern */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-[#0b1d3a] rounded-full opacity-20 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-[#0b1d3a] rounded-full opacity-20 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-[#0b1d3a] rounded-full opacity-20 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-[#0b1d3a] rounded-full opacity-20 animate-float-delayed"></div>
-        </div>
-      </div>
       {/* Header */}
       <div className="sticky top-0 z-50 bg-[#0b1d3a]  border-b border-white/10 shadow-none relative">
         <div className="flex items-center justify-between p-3 sm:p-4 relative z-10">
@@ -2920,7 +2911,7 @@ export default function SchoolSettings() {
               <MenuIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
             
-            <div className="w-6 h-6 sm:w-8 sm:h-8 bg-blue-600/15 rounded-full flex items-center justify-center flex-shrink-0">
+            <div className="w-6 h-6 sm:w-8 sm:h-8 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
               <Settings className="text-white text-xs sm:text-sm" />
             </div>
             <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Settings</h1>
@@ -2959,7 +2950,7 @@ export default function SchoolSettings() {
               </Button>
 
               {showHamburgerMenu && (
-                <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/10 rounded-lg shadow-none z-[999999]">
+                <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#0b1d3a] border border-white/10 rounded-lg shadow-none z-[999999]">
                   <div className="py-1">
                     <button
                       className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-[#0b1d3a] transition-colors"
@@ -3016,7 +3007,7 @@ export default function SchoolSettings() {
 
       {/* Notification Dropdown */}
       {showNotifications && createPortal(
-        <div ref={notificationDropdownRef} className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-none border border-white/10 z-[999999]">
+        <div ref={notificationDropdownRef} className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#0b1d3a] rounded-lg shadow-none border border-white/10 z-[999999]">
           <div className="p-4 border-b border-white/10">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">Notifications</h3>
@@ -3070,7 +3061,7 @@ export default function SchoolSettings() {
                   onClick={() => setActiveTab("profile")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "profile"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-profile"
@@ -3096,7 +3087,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "revenue" && billingTab === "revenue"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-revenue"
@@ -3113,7 +3104,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "revenue" && billingTab === "payments"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-payments"
@@ -3130,7 +3121,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "revenue" && billingTab === "currency"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-currency"
@@ -3148,7 +3139,7 @@ export default function SchoolSettings() {
                   onClick={() => setActiveTab("codes")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "codes"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-codes"
@@ -3167,7 +3158,7 @@ export default function SchoolSettings() {
                   onClick={() => setActiveTab("security")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "security"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-security"
@@ -3179,7 +3170,7 @@ export default function SchoolSettings() {
                   onClick={() => setActiveTab("support-legal")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "support-legal"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-support-legal"
@@ -3220,7 +3211,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "profile"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-profile-mobile"
@@ -3247,7 +3238,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "revenue" && billingTab === "revenue"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-revenue-mobile"
@@ -3265,7 +3256,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "revenue" && billingTab === "payments"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-payments-mobile"
@@ -3283,7 +3274,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "revenue" && billingTab === "currency"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-currency-mobile"
@@ -3304,7 +3295,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "codes"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-codes-mobile"
@@ -3326,7 +3317,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "security"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-security-mobile"
@@ -3341,7 +3332,7 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "support-legal"
-                      ? "bg-blue-600/15 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-support-legal-mobile"
