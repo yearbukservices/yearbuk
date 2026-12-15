@@ -206,9 +206,9 @@ export default function SchoolsAndCommunitiesPage() {
         {!selectedSchool && (
           <div className="grid gap-2 sm:grid-cols-2">
             {matchingSchools.map((school) => (
-              <button key={school.id} type="button" onClick={() => { setSelectedSchool(school); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-3 text-left hover:bg-white/10">
-                {imageUrl(school.logo) ? <img src={imageUrl(school.logo)!} alt="" className="h-10 w-10 rounded-full object-cover" /> : <School className="h-8 w-8 text-blue-200" />}
-                <span className="min-w-0"><span className="block truncate text-sm font-medium">{school.name}</span><span className="block truncate text-xs text-slate-400">{[school.city, school.state].filter(Boolean).join(", ")}</span></span>
+              <button key={school.id} type="button" onClick={() => { setSelectedSchool(school); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className="flex items-center gap-3 rounded-xl border border-white/15 bg-slate-950/40 p-4 text-left text-white shadow-lg transition hover:bg-white/10">
+                {imageUrl(school.logo) ? <img src={imageUrl(school.logo)!} alt="" className="h-12 w-12 shrink-0 rounded-full border border-white/20 object-cover" /> : <School className="h-8 w-8 text-blue-200" />}
+                <span className="min-w-0"><span className="block truncate text-sm font-medium">{school.name}</span><span className="block truncate text-xs text-blue-200">{[school.city, school.state].filter(Boolean).join(", ")}</span></span>
               </button>
             ))}
             {!schoolsLoading && matchingSchools.length === 0 && <p className="text-sm text-slate-400">No approved schools match that search.</p>}
