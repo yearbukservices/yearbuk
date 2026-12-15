@@ -1119,8 +1119,6 @@ export default function YearbookBuilder() {
     <ViewerDashboardLayout
       enabled={isPublicRoute}
       user={workspaceUser}
-      headerTitle={organizationName}
-      headerLogo={organizationLogo}
       onBack={() => {
         if (window.history.length > 1) window.history.back();
         else setLocation("/");
