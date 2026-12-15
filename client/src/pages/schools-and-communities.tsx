@@ -150,7 +150,7 @@ export default function SchoolsAndCommunitiesPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:px-6">
-      <header className="rounded-2xl border border-white/15 bg-white/10 p-6 text-white shadow-xl">
+      <header className="rounded-xl border border-white/15 bg-slate-950/40 p-6 text-white shadow-none">
         <p className="text-sm font-medium uppercase tracking-wider text-blue-200">Your school connections</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Schools and Communities</h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-blue-100">
