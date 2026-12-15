@@ -776,7 +776,7 @@ export default function SchoolSettings() {
   const handleLogout = () => {
     localStorage.removeItem("user");
     window.dispatchEvent(new Event("userChanged"));
-    setLocation("/home");
+    setLocation("/login");
   };
 
   // Real-time bank verification for preview
@@ -2607,7 +2607,7 @@ export default function SchoolSettings() {
       });
       localStorage.removeItem("user");
       window.dispatchEvent(new Event("userChanged"));
-      setLocation("/home");
+      setLocation("/login");
     } catch (error: any) {
       toast({
         title: "Verification failed",
