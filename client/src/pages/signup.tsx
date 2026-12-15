@@ -198,7 +198,7 @@ export default function Signup() {
             {/* Organization Registration */}
             <Card 
               className="bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-200 hover:bg-white/[0.07] hover:border-blue-300/35 hover:-translate-y-0.5"
-              onClick={() => setLocation("/school-signup")}
+              onClick={() => setLocation("/organization-signup")}
             >
               <CardHeader className="text-center pb-4">
                 <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
