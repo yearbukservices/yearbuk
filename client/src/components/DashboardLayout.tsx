@@ -296,12 +296,12 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showHamburgerMenu]);
 
-  if (!user) return <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900" />;
+  if (!user) return <div className="min-h-screen bg-[#07152f]" />;
 
   return (
-    <div className="dashboard-shell min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
+    <div className="dashboard-shell min-h-screen bg-[#07152f]">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl z-30">
+      <header className="fixed top-0 left-0 right-0 bg-[#0b1d3a] border-b border-white/10 z-30">
         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-16 h-20 flex items-center justify-between">
           <button 
             onClick={() => setLocation("/")}
@@ -316,7 +316,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <Button 
               variant="ghost" 
               size="sm" 
-              className="relative text-white hover:bg-white/20"
+              className="relative text-white/80 hover:text-white hover:bg-white/[0.06]"
               onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
               data-testid="button-notifications"
             >
@@ -336,7 +336,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               variant="ghost" 
               size="sm" 
               onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
-              className="text-white hover:bg-white/20 p-2 bg-white/10 rounded-lg border border-white/20"
+              className="text-white/80 hover:text-white hover:bg-white/[0.06] p-2 rounded-lg border border-white/10"
               data-testid="button-hamburger-menu"
             >
               <Menu className="h-5 w-5" />
@@ -504,14 +504,14 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       )}
 
       {/* Desktop Left Sidebar Navigation */}
-      <nav className="hidden lg:flex fixed left-0 top-20 bottom-0 w-64 bg-white/10 backdrop-blur-lg border-r border-white/20 shadow-2xl z-20 flex-col py-6 px-4">
+      <nav className="hidden lg:flex fixed left-0 top-20 bottom-0 w-64 bg-[#0b1d3a] border-r border-white/10 z-20 flex-col py-6 px-4">
         <div className="flex flex-col gap-3">
           {userType === "school" ? (
             <>
               {organizationMode ? (
                 <button
                   onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
-                  className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"}`}
+                  className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-blue-600 border border-blue-500/40 text-white" : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"}`}
                   data-testid="tab-search-desktop"
                 >
                   <Search className="h-5 w-5" /><span>Search</span>
@@ -521,8 +521,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 onClick={() => setLocation("/")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/") && location === "/"
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white" 
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-dashboard-desktop"
               >
@@ -534,8 +534,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 onClick={() => setLocation("/yearbooks")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/yearbooks")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white" 
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-books-desktop"
               >
@@ -548,8 +548,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 onClick={() => setLocation("/memories")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 relative ${
                   isActive("/memories")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white" 
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-memories-desktop"
               >
@@ -568,8 +568,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 onClick={() => setLocation("/alumni-students")}
                 className={`px-3 py-3 text-sm font-medium rounded-xl flex items-center space-x-2 transition-all duration-300 relative ${
                   isActive("/alumni") || isActive("/alumni-students") || isActive("/interactive-yearbooks")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white" 
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-alumni-students-desktop"
               >
@@ -580,8 +580,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 onClick={() => setLocation("/school-profile")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/school-profile")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10" 
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white" 
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-profile-desktop"
               >
@@ -595,8 +595,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 onClick={() => setLocation("/library")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/library")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white"
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-library-desktop"
               >
@@ -610,8 +610,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 }}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/search")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white"
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-search-desktop"
               >
@@ -632,8 +632,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 onClick={() => setLocation("/interactive-yearbooks")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/interactive-yearbooks")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white"
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-organizations-desktop"
               >
@@ -644,8 +644,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 onClick={() => setLocation("/profile")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
                   isActive("/profile")
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-lg shadow-black/10 ring-1 ring-white/10"
-                    : "bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                    ? "bg-blue-600 border border-blue-500/40 text-white"
+                    : "bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-profile-desktop"
               >
@@ -659,13 +659,13 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       </nav>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-t border-white/20 shadow-2xl z-20">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-[#0b1d3a] border-t border-white/10 z-20">
         <div className={userType === "school" ? "flex justify-around items-center px-2 py-3" : "grid grid-cols-5 place-items-center px-2 py-3"}>
           {userType === "school" ? (
             <>              {organizationMode ? (
                 <button
                   onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
-                  className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"}`}
+                  className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"}`}
                   data-testid="tab-search-mobile"
                 >
                   <Search className={`h-6 w-6 mb-1 ${location.startsWith("/search") ? "text-white" : ""}`} />
@@ -675,7 +675,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <button
                 onClick={() => setLocation("/")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
-                  location === "/" ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location === "/" ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-dashboard-mobile"
               >
@@ -686,7 +686,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               <button
                 onClick={() => setLocation("/yearbooks")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
-                  location.startsWith("/yearbooks") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location.startsWith("/yearbooks") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-yearbooks-mobile"
               >
@@ -696,7 +696,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               <button
                 onClick={() => setLocation("/memories")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 relative ${
-                  location.startsWith("/memories") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location.startsWith("/memories") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-memories-mobile"
               >
@@ -714,7 +714,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               <button
                 onClick={() => setLocation("/alumni-students")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 relative ${
-                  location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-alumni-students-mobile"
               >
@@ -724,7 +724,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               <button
                 onClick={() => setLocation("/school-profile")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
-                  location.startsWith("/school-profile") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location.startsWith("/school-profile") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-profile-mobile"
               >
@@ -737,7 +737,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               <button
                 onClick={() => setLocation("/library")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
-                  location.startsWith("/library") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location.startsWith("/library") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-library-mobile"
               >
@@ -750,7 +750,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                   else setLocation("/search");
                 }}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
-                  location.startsWith("/search") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location.startsWith("/search") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-search-mobile"
               >
@@ -759,7 +759,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => setLocation("/memory-upload")}
-                className="flex items-center justify-center h-12 w-12 rounded-full bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white border border-white/20 shadow-lg -mt-5"
+                className="flex items-center justify-center h-12 w-12 rounded-full bg-blue-600 text-white hover:bg-blue-500 border border-blue-500/40 -mt-5"
                 aria-label="Add a memory"
                 data-testid="button-memory-upload-mobile"
               >
@@ -768,7 +768,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               <button
                 onClick={() => setLocation("/interactive-yearbooks")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
-                  isActive("/interactive-yearbooks") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  isActive("/interactive-yearbooks") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-organizations-mobile"
               >
@@ -778,7 +778,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               <button
                 onClick={() => setLocation("/profile")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
-                  location.startsWith("/profile") ? "bg-white/15 border border-white/20 text-white shadow-lg shadow-black/10" : "border border-transparent text-blue-200 hover:bg-white/5"
+                  location.startsWith("/profile") ? "bg-blue-600 border border-blue-500/40 text-white" : "border border-transparent text-white/65 hover:bg-white/[0.06] hover:text-white"
                 }`}
                 data-testid="tab-profile-mobile"
               >
