@@ -199,6 +199,7 @@ export default function YearbookBuilder() {
   const activeRouteParams = isPublicRoute ? publicRouteParams : routeParams;
   const schoolId = activeRouteParams?.schoolId || "";
   const bookId = activeRouteParams?.bookId || "";
+  const builderViewStateKey = `yearbuk-builder-view:${schoolId}:${bookId}`;
   const [builderLoaded, setBuilderLoaded] = useState(false);
   const [builderLoading, setBuilderLoading] = useState(true);
   const [builderError, setBuilderError] = useState("");
@@ -212,7 +213,13 @@ export default function YearbookBuilder() {
   const publishedSnapshotRef = useRef("");
   const saveInFlightRef = useRef(false);
   const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
-  const [selected, setSelected] = useState<SectionKey>("cover");
+  const [selected, setSelected] = useState<SectionKey>(() => {
+    if (isPublicRoute) return "cover";
+    try {
+      const saved = JSON.parse(localStorage.getItem(builderViewStateKey) || "null");
+      return ["cover", "sessions", "groups", "members", "gallery", "intro"].includes(saved?.selected) ? saved.selected : "cover";
+    } catch { return "cover"; }
+  });
   const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const [previewDarkMode, setPreviewDarkMode] = useState<boolean>(() => {
     try {
@@ -242,7 +249,13 @@ export default function YearbookBuilder() {
   const graduatingTitleContainerRef = useRef<HTMLDivElement>(null);
   const [graduatingTitleFontSize, setGraduatingTitleFontSize] = useState(16);
   const [content, setContent] = useState<ContentNode[]>(initialContent);
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(() => {
+    if (isPublicRoute) return null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(builderViewStateKey) || "null");
+      return typeof saved?.selectedNodeId === "string" ? saved.selectedNodeId : null;
+    } catch { return null; }
+  });
   const [profileTab, setProfileTab] = useState<"contact" | "autobiography">("contact");
   const [profileContentVisible, setProfileContentVisible] = useState(true);
   const profileTabTimerRef = useRef<number | null>(null);
@@ -274,7 +287,13 @@ export default function YearbookBuilder() {
   useEffect(() => () => {
     if (profileTabTimerRef.current !== null) window.clearTimeout(profileTabTimerRef.current);
   }, []);
-  const [expandedIds, setExpandedIds] = useState<string[]>(["junior", "jss1", "senior", "staff"]);
+  const [expandedIds, setExpandedIds] = useState<string[]>(() => {
+    if (isPublicRoute) return ["junior", "jss1", "senior", "staff"];
+    try {
+      const saved = JSON.parse(localStorage.getItem(builderViewStateKey) || "null");
+      return Array.isArray(saved?.expandedIds) ? saved.expandedIds.filter((id: unknown): id is string => typeof id === "string") : ["junior", "jss1", "senior", "staff"];
+    } catch { return ["junior", "jss1", "senior", "staff"]; }
+  });
   const [draggedTopLevelFolderId, setDraggedTopLevelFolderId] = useState<string | null>(null);
   const [newKind, setNewKind] = useState<ContentKind>("folder");
   const [newFolderType, setNewFolderType] = useState<"class" | "graduating-set">("class");
@@ -537,6 +556,22 @@ export default function YearbookBuilder() {
     image.decoding = "async";
     image.src = nextSlide.imageUrl;
   }, [featuredSlides, featuredSlideIndex]);
+  useEffect(() => {
+    if (!builderLoaded || isPublicRoute) return;
+    const selectedNodeExists = Boolean(selectedNodeId && findNode(content, selectedNodeId));
+    try {
+      localStorage.setItem(builderViewStateKey, JSON.stringify({
+        selectedNodeId: selectedNodeExists ? selectedNodeId : null,
+        selected: selectedNodeExists ? selected : "cover",
+        expandedIds,
+      }));
+    } catch {}
+    if (selectedNodeId && !selectedNodeExists) {
+      setSelectedNodeId(null);
+      setSelected("cover");
+    }
+  }, [builderLoaded, isPublicRoute, builderViewStateKey, selectedNodeId, selected, expandedIds, content]);
+
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const selectedNodeInGraduatingSet = selectedNode ? isWithinGraduatingSet(content, selectedNode.id) : false;
   const selectedGraduatingSet = selectedNode ? findGraduatingSetForNode(content, selectedNode.id) : undefined;
