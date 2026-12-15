@@ -10,23 +10,6 @@ import { FaXTwitter, FaInstagram } from "react-icons/fa6";
 
 export default function HomePage() {
   const [, setLocation] = useLocation();
-  const navigateToSignup = () => {
-    const documentWithTransitions = document as Document & {
-      startViewTransition?: (callback: () => void) => { finished: Promise<void> };
-    };
-
-    if (documentWithTransitions.startViewTransition) {
-      document.documentElement.classList.add("signup-route-transition");
-      const transition = documentWithTransitions.startViewTransition(() => setLocation("/signup"));
-      const clearTransitionClass = () => {
-        document.documentElement.classList.remove("signup-route-transition");
-      };
-      transition.finished.then(clearTransitionClass, clearTransitionClass);
-      return;
-    }
-
-    setLocation("/signup");
-  };
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [privacyPolicyOpen, setPrivacyPolicyOpen] = useState(false);
   const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);
@@ -80,7 +63,7 @@ export default function HomePage() {
             </LoginDialog>
             <Button
               type="button"
-              onClick={navigateToSignup}
+              onClick={() => setLocation("/signup")}
               className="h-10 border border-blue-400/20 bg-blue-600 px-4 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 hover:bg-blue-500"
               data-testid="button-home-signup"
             >
@@ -109,7 +92,7 @@ export default function HomePage() {
             <div className="mx-auto mt-8 flex w-full max-w-md flex-row gap-3 lg:mx-0">
               <Button
                 type="button"
-                onClick={navigateToSignup}
+                onClick={() => setLocation("/signup")}
                 className="h-12 flex-1 border border-blue-400/20 bg-blue-600 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 hover:bg-blue-500 sm:text-base"
                 data-testid="button-get-started"
               >
