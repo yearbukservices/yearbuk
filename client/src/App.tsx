@@ -13,6 +13,7 @@ import { navigationTracker } from "./lib/navigation";
 
 import NotFound from "@/pages/not-found";
 import HomePage from "@/pages/home";
+import LoginPage from "@/pages/login";
 import TwoFactorAuthPage from "@/pages/two-factor-auth";
 import SignupPage from "@/pages/signup";
 import SchoolSignupPage from "@/pages/school-signup";
@@ -139,7 +140,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/home" component={HomePage} />
-      <Route path="/login" component={HomePage} />
+      <Route path="/login" component={LoginPage} />
       <Route path="/two-factor-auth" component={TwoFactorAuthPage} />
       <Route path="/signup">
         <GuestOnlyRoute>
