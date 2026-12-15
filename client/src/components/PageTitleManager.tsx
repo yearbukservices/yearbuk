@@ -16,7 +16,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/yearbook-finder": "Find Yearbooks",
   "/login": "Login",
   "/signup": "Sign Up",
-  "/school-signup": "Sign Up",
+  "/organization-signup": "Sign Up",
   "/viewer-signup": "Sign Up",
   "/verify-email": "Verify Email",
   "/email-verification": "Email Verification",
