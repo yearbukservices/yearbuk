@@ -5963,7 +5963,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }).from(schools)
         .leftJoin(organizations, eq(schools.organizationId, organizations.id))
         .where(eq(schools.id, schoolId)).limit(1);
-      const allResponses = book.profileResponses && typeof book.profileResponses === "object" ? book.profileResponses as Record<string, Record<string, string>> : {};
+      const publishedResponses = (book.publishedContent as any)?.profileResponses;
+      const allResponses = publishedResponses && typeof publishedResponses === "object"
+        ? publishedResponses as Record<string, Record<string, string>>
+        : book.profileResponses && typeof book.profileResponses === "object"
+          ? book.profileResponses as Record<string, Record<string, string>>
+          : {};
       const visibleProfileResponses: Record<string, Record<string, string>> = {};
       const collectVisibleResponses = (nodes: any[], inheritedSet: any = null) => {
         for (const node of nodes || []) {
@@ -6015,7 +6020,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       const [updated] = await db.update(organizationBooks).set({
-        ...(publish ? { publishedContent: sql`${organizationBooks.builderContent}` } : {}),
+        ...(publish ? { publishedContent: {
+          ...((book.builderContent || {}) as Record<string, unknown>),
+          profileResponses: book.profileResponses || {},
+        } } : {}),
         status: publish ? "published" : "draft",
         updatedAt: new Date(),
       }).where(and(eq(organizationBooks.id, bookId), eq(organizationBooks.schoolId, schoolId))).returning();
