@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -49,8 +50,8 @@ interface ViewerDashboardLayoutProps {
 
 export function ViewerDashboardLayout({ children, user }: ViewerDashboardLayoutProps) {
   const [, setLocation] = useLocation();
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const { data: notifications = [] } = useQuery<Notification[]>({
