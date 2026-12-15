@@ -460,7 +460,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {showHamburgerMenu && (
         <div
           className={`hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999] ${isHamburgerMenuClosing ? "dropdown-exit" : "dropdown-enter"}`}
-          onAnimationEnd={(event) => { if (event.target === event.currentTarget && isHamburgerMenuClosing) { closeHamburgerMenu(); setIsHamburgerMenuClosing(false); } }}
+          onAnimationEnd={(event) => { if (event.target === event.currentTarget && isHamburgerMenuClosing) { setShowHamburgerMenu(false); setIsHamburgerMenuClosing(false); } }}
         >
           <div className="py-1">
             <button
