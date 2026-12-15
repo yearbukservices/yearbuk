@@ -94,6 +94,8 @@ function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
 export function DashboardLayout({ children, userType = "viewer", onSearchTabClick, userOverride, organizationMode = false }: DashboardLayoutProps) {
   const [location, setLocation] = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [isNotificationsClosing, setIsNotificationsClosing] = useState(false);
+  const closeNotifications = () => setIsNotificationsClosing(true);
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -131,6 +133,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
   
 
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
+  const [isHamburgerMenuClosing, setIsHamburgerMenuClosing] = useState(false);
+  const closeHamburgerMenu = () => setIsHamburgerMenuClosing(true);
   // Initialise from the existing session immediately so route changes do not
   // briefly unmount the dashboard while the effect below reads localStorage.
   const [user, setUser] = useState<UserType | null>(() => {
@@ -287,7 +291,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       if (showHamburgerMenu) {
         const target = event.target as Element;
         if (!target.closest('[data-testid="button-hamburger-menu"]') && !target.closest('.hamburger-dropdown')) {
-          setShowHamburgerMenu(false);
+          closeHamburgerMenu();
         }
       }
     };
@@ -317,7 +321,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               variant="ghost" 
               size="sm" 
               className="relative text-white/80 hover:text-white hover:bg-white/[0.06]"
-              onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
+              onClick={() => { if (showNotifications) closeNotifications(); else { setIsNotificationsClosing(false); setShowNotifications(true); } closeHamburgerMenu(); }}
               data-testid="button-notifications"
             >
               <Bell className="h-5 w-5" />
@@ -335,7 +339,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <Button 
               variant="ghost" 
               size="sm" 
-              onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
+              onClick={() => { if (showHamburgerMenu) closeHamburgerMenu(); else { setIsHamburgerMenuClosing(false); setShowHamburgerMenu(true); } closeNotifications(); }}
               className="text-white/80 hover:text-white hover:bg-white/[0.06] p-2 rounded-lg border border-white/10"
               data-testid="button-hamburger-menu"
             >
@@ -349,7 +353,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {showNotifications && createPortal(
         <div
           ref={notificationDropdownRef}
-          className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/20 z-[999999]"
+          className={`notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/20 z-[999999] ${isNotificationsClosing ? "dropdown-exit" : "dropdown-enter"}`}
+          onAnimationEnd={(event) => { if (event.target === event.currentTarget && isNotificationsClosing) { setShowNotifications(false); setIsNotificationsClosing(false); } }}
         >
           <div className="p-4 border-b border-white/20">
             <div className="flex items-center justify-between">
@@ -369,7 +374,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  onClick={() => setShowNotifications(false)}
+                  onClick={closeNotifications}
                   data-testid="button-close-notifications"
                 >
                   <X className="h-4 w-4 text-white hover:text-red-500" />
@@ -453,12 +458,15 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
-        <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999]">
+        <div
+          className={`hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999] ${isHamburgerMenuClosing ? "dropdown-exit" : "dropdown-enter"}`}
+          onAnimationEnd={(event) => { if (event.target === event.currentTarget && isHamburgerMenuClosing) { closeHamburgerMenu(); setIsHamburgerMenuClosing(false); } }}
+        >
           <div className="py-1">
             <button
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
               onClick={() => {
-                setShowHamburgerMenu(false);
+                closeHamburgerMenu();
                 setLocation(organizationMode ? "/search" : "/");
               }}
               data-testid="menu-home"
@@ -469,7 +477,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <button
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
               onClick={() => {
-                setShowHamburgerMenu(false);
+                closeHamburgerMenu();
                 setLocation(userType === "school" ? "/orgsettings" : "/usersettings");
               }}
               data-testid="menu-settings"
@@ -480,7 +488,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <button
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
               onClick={() => {
-                setShowHamburgerMenu(false);
+                closeHamburgerMenu();
                 setLocation("/cart");
               }}
               data-testid="menu-cart"
@@ -491,7 +499,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <button
               className="flex items-center w-full px-4 py-2 text-sm hover:bg-red-500/40 transition-colors text-red-500"
               onClick={() => {
-                setShowHamburgerMenu(false);
+                closeHamburgerMenu();
                 handleLogout();
               }}
               data-testid="menu-logout"
