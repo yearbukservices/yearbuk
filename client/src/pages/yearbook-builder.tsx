@@ -67,7 +67,7 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
   useEffect(() => {
     for (const field of fields) {
       const input = answerInputs.current[field.id];
-      if (input) input.value = field.type === "date" && initialAnswers[field.id] ? formatProfileDate(initialAnswers[field.id]) : initialAnswers[field.id] ?? "";
+      if (input) input.value = initialAnswers[field.id] ?? "";
     }
     setMessage("");
   }, [profileNodeId, initialAnswers, fields]);
@@ -76,9 +76,7 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
     if (saving || !workspaceUser?.id) return;
     const answers = Object.fromEntries(fields.map((field) => {
       const value = answerInputs.current[field.id]?.value ?? "";
-      if (field.type !== "date" || !value.trim()) return [field.id, value];
-      const parsed = parseProfileDate(value);
-      return [field.id, parsed ?? value];
+      return [field.id, value];
     }));
     const invalidDate = fields.find((field) => field.type === "date" && (answerInputs.current[field.id]?.value ?? "").trim() && parseProfileDate(answerInputs.current[field.id]?.value ?? "") === null);
     if (invalidDate) {
@@ -102,7 +100,7 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
       const savedAnswers = payload.answers || answers;
       for (const field of fields) {
         const input = answerInputs.current[field.id];
-        if (input) input.value = field.type === "date" && savedAnswers[field.id] ? formatProfileDate(savedAnswers[field.id]) : savedAnswers[field.id] ?? "";
+        if (input) input.value = savedAnswers[field.id] ?? "";
       }
       onSaved(savedAnswers);
       setMessage("Saved.");
@@ -127,7 +125,10 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
           {field.type === "long-text" ? (
             <textarea ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full resize-y rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
           ) : field.type === "date" ? (
-            <input type="text" inputMode="text" autoComplete="off" ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ? formatProfileDate(initialAnswers[field.id]) : ""} placeholder="May 18, 2021" aria-label={field.label + " date, for example May 18, 2021"} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
+            <div className="relative">
+              <span data-date-display="true" aria-hidden="true" className={"pointer-events-none block w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white" : "border-slate-300 bg-white text-slate-900")}>{formatProfileDate(initialAnswers[field.id] ?? "") || <span className={darkMode ? "text-white/40" : "text-slate-400"}>Select date</span>}</span>
+              <input type="date" ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} aria-label={field.label} onChange={(event) => { const display = event.currentTarget.parentElement?.querySelector("[data-date-display]"); if (display) display.textContent = formatProfileDate(event.currentTarget.value) || "Select date"; }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+            </div>
           ) : (
             <input ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
           )}
