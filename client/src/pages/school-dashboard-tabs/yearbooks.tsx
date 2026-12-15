@@ -212,7 +212,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
         },
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not delete this yearbook");
+      if (!response.ok) throw new Error(payload.message || "Could not delete this publication");
       await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", resolvedSchoolId, "all"] });
       setBookPendingDeletion(null);
@@ -365,7 +365,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               </div>
             </div>
             <p id="delete-yearbook-description" className="text-sm leading-relaxed text-white/70">
-              This will permanently delete this yearbook and all of its pages. This action cannot be undone.
+              This will permanently delete this publication and its associated content and stored files. This action cannot be undone.
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" onClick={() => setBookPendingDeletion(null)} disabled={!!deletingBookId} className="border-white/20 bg-white/5 text-white hover:bg-white/10">
