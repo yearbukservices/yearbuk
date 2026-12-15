@@ -460,7 +460,7 @@ export default function InstagramSchoolProfile({
           <div className="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
             <button
               type="button"
-              onClick={() => setLocation("/home")}
+              onClick={() => setLocation("/login")}
               className="flex items-center space-x-3 hover:opacity-80 transition-opacity"
               data-testid="link-logo-home"
             >
