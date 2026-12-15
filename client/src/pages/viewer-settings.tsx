@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, type FormEvent } from "react";
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -65,9 +66,9 @@ export default function ViewerSettings() {
     const validTabs = ["profile", "unlock", "payments", "security", "privacy", "delete-account"];
     return savedTab && validTabs.includes(savedTab) ? savedTab : "profile";
   });
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   const [showSidebar, setShowSidebar] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
   const { userCurrency, setUserCurrency, formatPrice, convertPrice } = useCurrency();
