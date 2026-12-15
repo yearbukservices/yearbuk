@@ -52,7 +52,7 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: React.Rea
   };
   const cancelSwipe = () => { startX.current = null; startY.current = null; horizontalSwipe.current = false; currentOffset.current = 0; applyOffset(0, true); };
   return (
-    <div className="relative overflow-hidden border-b border-white/20" style={{ touchAction: "pan-y" }} onPointerDown={(event) => beginSwipe(event.clientX, event.clientY)} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); } }}>
+    <div className="relative overflow-hidden border-b border-white/15" style={{ touchAction: "pan-y" }} onPointerDown={(event) => beginSwipe(event.clientX, event.clientY)} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); } }}>
       <div className="absolute inset-0 flex items-center justify-between bg-red-600 px-5 text-white"><Trash2 className="h-5 w-5" /><Trash2 className="h-5 w-5" /></div>
       <div ref={contentRef} className="relative z-10" style={{ transform: "translate3d(0, 0, 0)", touchAction: "pan-y", backfaceVisibility: "hidden" }}>{children}</div>
     </div>
@@ -156,14 +156,14 @@ export default function ViewerSettings() {
     },
     onSuccess: () => {
       toast({
-        className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-green-600/60 border border-white/15 shadow-none text-white",
         title: "Password reset email sent",
         description: "Check your mailbox for a secure link to reset your password.",
       });
     },
     onError: (error: any) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600/60 border border-white/15 shadow-none text-white",
         title: "Unable to send password reset email",
         description: error.message || "Please try again later.",
         variant: "destructive",
@@ -241,14 +241,14 @@ export default function ViewerSettings() {
     },
     onSuccess: () => {
       toast({
-        className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-green-600/60 border border-white/15 shadow-none text-white",
         title: "Verification email sent",
         description: "Check your inbox for the verification link.",
       });
     },
     onError: (error: any) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600/60 border border-white/15 shadow-none text-white",
         title: "Unable to send verification email",
         description: error.message || "Please try again later.",
         variant: "destructive",
@@ -336,7 +336,7 @@ export default function ViewerSettings() {
       queryClient.clear();
       window.dispatchEvent(new Event('userChanged'));
       toast({
-        className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-green-600/60 border border-white/15 shadow-none text-white",
         title: "Account deleted",
         description: "Your Yearbuk account and personal data have been deleted.",
       });
@@ -377,7 +377,7 @@ export default function ViewerSettings() {
        setIsTwoFactorEnabled(updatedUser.twoFactorEnabled === true);
       
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-blue-600/60 border border-white/15 shadow-none text-white",
         title: "Profile updated",
         description: "Your profile has been successfully updated.",
       });
@@ -388,7 +388,7 @@ export default function ViewerSettings() {
     },
     onError: (error: any) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600/60 border border-white/15 shadow-none text-white",
         title: "Update failed",
         description: error.message || "Failed to update profile",
         variant: "destructive",
@@ -463,7 +463,7 @@ export default function ViewerSettings() {
 
     if ((field === "fullName" || field === "username") && !value) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600/60 border border-white/15 shadow-none text-white",
         title: "Invalid input",
         description: field === "fullName" ? "Full name cannot be empty" : "Username cannot be empty",
         variant: "destructive",
@@ -473,7 +473,7 @@ export default function ViewerSettings() {
 
     if (field === "phoneNumber" && value && !/^\([1-9]\d{0,3}\)\d{4,15}$/.test(value)) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600/60 border border-white/15 shadow-none text-white",
         title: "Invalid phone number",
         description: "Use the format (country code)(number), for example (234)8012345678.",
         variant: "destructive",
@@ -499,7 +499,7 @@ export default function ViewerSettings() {
       if (daysSinceLastChange < 14) {
         const daysRemaining = Math.ceil(14 - daysSinceLastChange);
         toast({
-          className: "bg-amber-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-amber-600/60 border border-white/15 shadow-none text-white",
           title: "Username change unavailable",
           description: `You can change your username again in ${daysRemaining} day${daysRemaining === 1 ? "" : "s"}.`,
         });
@@ -529,14 +529,14 @@ export default function ViewerSettings() {
       window.dispatchEvent(new Event('userChanged'));
       setUser(updatedUser);
       toast({
-        className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-green-600/60 border border-white/15 shadow-none text-white",
         title: "Profile photo updated",
         description: "Your profile photo has been successfully updated.",
       });
     },
     onError: (error: any) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600/60 border border-white/15 shadow-none text-white",
         title: "Update failed",
         description: error.message || "Failed to update profile photo",
         variant: "destructive",
@@ -546,7 +546,7 @@ export default function ViewerSettings() {
 
   const renderProfileTab = () => (
     <div className="space-y-4 sm:space-y-6 max-w-4xl">
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="bg-slate-950/40 border border-white/15 shadow-none">
         <CardHeader className="p-4 sm:p-6">
           <CardTitle className="text-lg sm:text-xl text-white">Account Information</CardTitle>
         </CardHeader>
@@ -561,7 +561,7 @@ export default function ViewerSettings() {
                     id="fullName"
                     value={tempValues.fullName}
                     onChange={(e) => setTempValues(prev => ({ ...prev, fullName: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/60"
+                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/15 text-white placeholder:text-white/60"
                     data-testid="input-full-name-edit"
                   />
                   <Button
@@ -591,7 +591,7 @@ export default function ViewerSettings() {
                     id="fullName"
                     value={profileForm.fullName}
                     readOnly
-                    className="flex-1 bg-white/5 backdrop-blur-lg border border-white/20 text-white/70 h-10 sm:h-11"
+                    className="flex-1 bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11"
                     data-testid="input-full-name"
                   />
                   <Button
@@ -618,7 +618,7 @@ export default function ViewerSettings() {
                     id="username"
                     value={tempValues.username}
                     onChange={(e) => setTempValues(prev => ({ ...prev, username: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/60"
+                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/15 text-white placeholder:text-white/60"
                     data-testid="input-username-edit"
                   />
                   <Button
@@ -648,7 +648,7 @@ export default function ViewerSettings() {
                     id="username"
                     value={profileForm.username}
                     readOnly
-                    className="flex-1 bg-white/5 backdrop-blur-lg border border-white/20 text-white/70 h-10 sm:h-11"
+                    className="flex-1 bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11"
                     data-testid="input-username"
                   />
                    {user?.lastUsernameChange && (
@@ -679,7 +679,7 @@ export default function ViewerSettings() {
               value={profileForm.email}
               readOnly
               disabled
-              className="bg-white/5 backdrop-blur-lg border border-white/20 text-white/70 h-10 sm:h-11 cursor-not-allowed"
+              className="bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11 cursor-not-allowed"
               data-testid="input-email"
             />
           </div>
@@ -695,7 +695,7 @@ export default function ViewerSettings() {
                     type="tel"
                     value={tempValues.phoneNumber}
                     onChange={(e) => setTempValues(prev => ({ ...prev, phoneNumber: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/60"
+                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/15 text-white placeholder:text-white/60"
                     placeholder="(234)8012345678"
                     data-testid="input-phone-number-edit"
                   />
@@ -728,7 +728,7 @@ export default function ViewerSettings() {
                     value={profileForm.phoneNumber}
                     readOnly
                     placeholder="Not provided"
-                    className="flex-1 bg-white/5 backdrop-blur-lg border border-white/20 text-white/70 h-10 sm:h-11"
+                    className="flex-1 bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11"
                     data-testid="input-phone-number"
                   />
                   <Button
@@ -755,7 +755,7 @@ export default function ViewerSettings() {
                 value={formatDateOfBirth(user.dateOfBirth)}
                 readOnly
                 disabled
-                className="bg-white/5 backdrop-blur-lg border border-white/20 text-white/70 h-10 sm:h-11 cursor-not-allowed"
+                className="bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11 cursor-not-allowed"
                 data-testid="input-date-of-birth"
               />
               <p className="text-xs text-white/60">Private account information.</p>
@@ -764,7 +764,7 @@ export default function ViewerSettings() {
         </CardContent>
       </Card>
 
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="bg-slate-950/40 border border-white/15 shadow-none">
         <CardHeader className="p-4 sm:p-6">
           <CardTitle className="text-lg sm:text-xl text-white">Currency Preference</CardTitle>
         </CardHeader>
@@ -772,10 +772,10 @@ export default function ViewerSettings() {
           <div className="grid gap-3">
             <Label htmlFor="currency" className="text-sm font-medium text-white">Preferred Currency</Label>
             <Select value={userCurrency} onValueChange={(value: Currency) => setUserCurrency(value)}>
-              <SelectTrigger className="h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white">
+              <SelectTrigger className="h-10 sm:h-11 bg-slate-950/40 border border-white/15 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20 text-white">
+              <SelectContent className="bg-blue-600/60 border border-white/15 text-white">
                 <SelectItem value="USD">USD ($)</SelectItem>
                 <SelectItem value="NGN">NGN (₦)</SelectItem>
               </SelectContent>
@@ -787,7 +787,7 @@ export default function ViewerSettings() {
         </CardContent>
       </Card>
 
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="bg-slate-950/40 border border-white/15 shadow-none">
         <CardHeader className="p-4 sm:p-6">
           <CardTitle className="text-lg sm:text-xl text-white flex items-center">
             <Camera className="h-5 w-5 mr-2" />
@@ -826,7 +826,7 @@ export default function ViewerSettings() {
                     className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all hover:scale-105 ${
                        user?.profileImage === color.imageUrl
                         ? 'border-blue-400 ring-2 ring-blue-400/50'
-                        : 'border-white/20 hover:border-white/40'
+                        : 'border-white/15 hover:border-white/40'
                     }`}
                      aria-label={`${color.name} profile color`}
                      data-testid={`button-profile-color-${index}`}
@@ -856,7 +856,7 @@ export default function ViewerSettings() {
   const redeemCode = async () => {
     if (!codeInput.trim() || !user) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600/60 border border-white/15 shadow-none text-white",
         title: "Invalid Input",
         description: "Please enter a valid code",
         variant: "destructive"
@@ -875,7 +875,7 @@ export default function ViewerSettings() {
       
       if (data.success) {
         toast({
-          className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-green-600/60 border border-white/15 shadow-none text-white",
           title: "Code Redeemed!",
           description: `Successfully unlocked ${data.year} ${data.educationLevel === "primary" ? "Primary" : "Secondary"} yearbook access`,
         });
@@ -884,7 +884,7 @@ export default function ViewerSettings() {
         queryClient.invalidateQueries({ queryKey: ["/api/yearbook-access"] });
       } else {
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600/60 border border-white/15 shadow-none text-white",
           title: "Redemption Failed",
           description: data.message || "Invalid or expired code",
           variant: "destructive"
@@ -892,7 +892,7 @@ export default function ViewerSettings() {
       }
     } catch (error: any) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600/60 border border-white/15 shadow-none text-white",
         title: "Redemption Failed",
         description: error.message || "Failed to redeem code",
         variant: "destructive"
@@ -905,7 +905,7 @@ export default function ViewerSettings() {
   const renderUnlockYearTab = () => {
     return (
       <div className="space-y-4 sm:space-y-6 max-w-2xl">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl text-white flex items-center">
               <Key className="h-5 w-5 mr-2" />
@@ -935,7 +935,7 @@ export default function ViewerSettings() {
                     setCodeInput(value);
                   }}
                   placeholder="XXXX-XXXX-XXXX"
-                  className="h-12 text-center font-mono text-lg bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                  className="h-12 text-center font-mono text-lg bg-slate-950/40 border border-white/15 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   maxLength={14}
                   data-testid="input-access-code"
                 />
@@ -982,7 +982,7 @@ export default function ViewerSettings() {
   const renderPaymentHistoryTab = () => {
     return (
       <div className="space-y-4 sm:space-y-6 max-w-4xl">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl text-white flex items-center">
               <Receipt className="h-5 w-5 mr-2" />
@@ -1051,7 +1051,7 @@ export default function ViewerSettings() {
   const renderPrivacyTab = () => {
     return (
       <div className="space-y-4 sm:space-y-6 max-w-4xl">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <Eye className="h-5 w-5 mr-2 text-green-400" />
@@ -1064,7 +1064,7 @@ export default function ViewerSettings() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl" data-testid="card-blocked-accounts">
+        <Card className="bg-slate-950/40 border border-white/15 shadow-none" data-testid="card-blocked-accounts">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <UserX className="h-5 w-5 mr-2 text-orange-300" />
@@ -1124,7 +1124,7 @@ export default function ViewerSettings() {
 
     return (
       <div className="space-y-4 sm:space-y-6 max-w-4xl">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <Shield className="h-5 w-5 mr-2 text-green-400" />
@@ -1160,7 +1160,7 @@ export default function ViewerSettings() {
                   variant="outline"
                   onClick={() => resendVerificationMutation.mutate()}
                   disabled={resendVerificationMutation.isPending}
-                  className="w-full border-white/20 text-white sm:w-auto"
+                  className="w-full border-white/15 text-white sm:w-auto"
                   data-testid="button-verify-email"
                 >
                   {resendVerificationMutation.isPending ? "Sending..." : "Verify Email"}
@@ -1171,7 +1171,7 @@ export default function ViewerSettings() {
         </Card>
 
         {/* Password reset */}
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <Key className="h-5 w-5 mr-2 text-cyan-400" />
@@ -1192,7 +1192,7 @@ export default function ViewerSettings() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <Shield className="h-5 w-5 mr-2 text-purple-400" />
@@ -1224,7 +1224,7 @@ export default function ViewerSettings() {
           }
         }}
       >
-        <DialogContent className="bg-slate-900 border-white/20 text-white">
+        <DialogContent className="bg-slate-900 border-white/15 text-white">
           <DialogHeader>
             <DialogTitle>Confirm {twoFactorTarget ? "enabling" : "disabling"} two-factor authentication</DialogTitle>
             <DialogDescription className="text-white/70">
@@ -1240,7 +1240,7 @@ export default function ViewerSettings() {
                 setTwoFactorTarget(null);
               }}
               disabled={isRequestingTwoFactorCode}
-              className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+              className="border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
             >
               Cancel
             </Button>
@@ -1266,7 +1266,7 @@ export default function ViewerSettings() {
           }
         }}
       >
-        <DialogContent className="bg-slate-900 border-white/20 text-white">
+        <DialogContent className="bg-slate-900 border-white/15 text-white">
           <DialogHeader>
             <DialogTitle>Confirm {twoFactorTarget ? "enabling" : "disabling"} two-factor authentication</DialogTitle>
             <DialogDescription className="text-white/70">
@@ -1285,7 +1285,7 @@ export default function ViewerSettings() {
                 inputMode="numeric"
                 maxLength={6}
                 autoFocus
-                className="mt-2 bg-white/10 border-white/20 text-center text-2xl tracking-widest"
+                className="mt-2 bg-slate-900 border-white/15 text-center text-2xl tracking-widest"
               />
             </div>
             <Button type="submit" disabled={isVerifyingTwoFactor || twoFactorCode.length !== 6} className="w-full">
@@ -1376,7 +1376,7 @@ export default function ViewerSettings() {
           .viewer-settings-page input, .viewer-settings-page select, .viewer-settings-page textarea { font-size: 0.875rem !important; }
           .viewer-settings-page .h-12 { height: 2.5rem !important; }
           .viewer-settings-page .w-12, .viewer-settings-page .h-12 { flex-shrink: 0; }
-          .viewer-settings-page .shadow-2xl { box-shadow: 0 8px 24px rgba(0,0,0,.18) !important; }
+          .viewer-settings-page .shadow-none { box-shadow: 0 8px 24px rgba(0,0,0,.18) !important; }
         }
       `}</style>
       {/* Main Animated Background Pattern */}
@@ -1392,7 +1392,7 @@ export default function ViewerSettings() {
       {/* Main Content Container */}
       <div className="relative z-10 min-h-screen">
       {/* Header */}
-      <header className="bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl relative">
+      <header className="bg-slate-950/40 border-b border-white/15 shadow-none relative">
         {/* Animated Background Pattern */}
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-0 left-0 w-full h-full">
@@ -1463,7 +1463,7 @@ export default function ViewerSettings() {
                   variant="ghost" 
                   size="sm" 
                   onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
-                  className="text-white hover:bg-white/20 p-2 bg-white/10 rounded-lg border border-white/20 ml-3"
+                  className="text-white hover:bg-white/20 p-2 bg-slate-950/40 rounded-lg border border-white/15 ml-3"
                   data-testid="button-hamburger-menu"
                 >
                   <Menu className="h-5 w-5" />
@@ -1478,8 +1478,8 @@ export default function ViewerSettings() {
 
       {/* Notification Dropdown */}
       {showNotifications && createPortal(
-        <div ref={notificationDropdownRef} className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/20 z-[999999]">
-          <div className="p-4 border-b border-white/20">
+        <div ref={notificationDropdownRef} className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/15 z-[999999]">
+          <div className="p-4 border-b border-white/15">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">Notifications</h3>
               <div className="flex items-center gap-2">
@@ -1511,7 +1511,7 @@ export default function ViewerSettings() {
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
-        <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999]">
+        <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/15 rounded-lg shadow-xl z-[999999]">
           <div className="py-1">
             <button
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
@@ -1571,7 +1571,7 @@ export default function ViewerSettings() {
 
       <div className="flex">
         {/* Left Sidebar - Desktop */}
-        <div className="hidden lg:block w-64 min-h-screen bg-white/10 backdrop-blur-lg border-r border-white/20 overflow-y-auto">
+        <div className="hidden lg:block w-64 min-h-screen bg-slate-950/40 border-r border-white/15 overflow-y-auto">
           <div className="p-4 space-y-6">
             {/* Account Section */}
             <div>
@@ -1580,7 +1580,7 @@ export default function ViewerSettings() {
                   onClick={() => setActiveTab("profile")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "profile"
-                      ? "bg-white/20 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                   data-testid="tab-profile"
@@ -1598,7 +1598,7 @@ export default function ViewerSettings() {
                   onClick={() => setActiveTab("unlock")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "unlock"
-                      ? "bg-white/20 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                   data-testid="tab-unlock"
@@ -1610,7 +1610,7 @@ export default function ViewerSettings() {
                   onClick={() => setActiveTab("payments")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "payments"
-                      ? "bg-white/20 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                   data-testid="tab-payments"
@@ -1628,7 +1628,7 @@ export default function ViewerSettings() {
                   onClick={() => setActiveTab("security")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "security"
-                      ? "bg-white/20 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                   data-testid="tab-security"
@@ -1644,7 +1644,7 @@ export default function ViewerSettings() {
               <nav className="space-y-1">
                 <button
                   onClick={() => setActiveTab("privacy")}
-                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${activeTab === "privacy" ? "bg-white/20 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
+                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${activeTab === "privacy" ? "bg-blue-600 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
                   data-testid="tab-privacy"
                 >
                   <Eye className="h-4 w-4 mr-2 flex-shrink-0" />
@@ -1652,7 +1652,7 @@ export default function ViewerSettings() {
                 </button>
                 <button
                   onClick={() => setActiveTab("delete-account")}
-                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${activeTab === "delete-account" ? "bg-white/20 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
+                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${activeTab === "delete-account" ? "bg-blue-600 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
                   data-testid="tab-delete-account"
                 >
                   <Trash2 className="h-4 w-4 mr-2 flex-shrink-0 text-red-300" />
@@ -1664,7 +1664,7 @@ export default function ViewerSettings() {
         </div>
 
         {/* Mobile Sidebar */}
-        <div className={`fixed top-0 left-0 h-full w-64 bg-white/10 backdrop-blur-lg border-r border-white/20 z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
+        <div className={`fixed top-0 left-0 h-full w-64 bg-slate-950/40 border-r border-white/15 z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
           showSidebar ? 'translate-x-0' : '-translate-x-full'
         }`}>
           <div className="p-4 pt-20 space-y-6">
@@ -1678,7 +1678,7 @@ export default function ViewerSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "profile"
-                      ? "bg-white/20 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                   data-testid="tab-profile-mobile"
@@ -1699,7 +1699,7 @@ export default function ViewerSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "unlock"
-                      ? "bg-white/20 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                   data-testid="tab-unlock-mobile"
@@ -1714,7 +1714,7 @@ export default function ViewerSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "payments"
-                      ? "bg-white/20 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                   data-testid="tab-payments-mobile"
@@ -1735,7 +1735,7 @@ export default function ViewerSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "security"
-                      ? "bg-white/20 text-white font-medium"
+                      ? "bg-blue-600 text-white font-medium"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                   data-testid="tab-security-mobile"
@@ -1754,7 +1754,7 @@ export default function ViewerSettings() {
                     setActiveTab("privacy");
                     setShowSidebar(false);
                   }}
-                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${activeTab === "privacy" ? "bg-white/20 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
+                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${activeTab === "privacy" ? "bg-blue-600 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
                   data-testid="tab-privacy-mobile"
                 >
                   <Eye className="h-5 w-5 mr-3 flex-shrink-0" />
@@ -1765,7 +1765,7 @@ export default function ViewerSettings() {
                     setActiveTab("delete-account");
                     setShowSidebar(false);
                   }}
-                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${activeTab === "delete-account" ? "bg-white/20 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
+                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${activeTab === "delete-account" ? "bg-blue-600 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
                   data-testid="tab-delete-account-mobile"
                 >
                   <Trash2 className="h-5 w-5 mr-3 flex-shrink-0 text-red-300" />
@@ -1813,7 +1813,7 @@ export default function ViewerSettings() {
                 Completed payment records may be retained where required for accounting, but they will be anonymized. School-owned yearbooks and shared school content will not be deleted.
               </div>
               <div className="flex justify-end gap-3">
-                <Button variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10" onClick={resetDeleteDialog} data-testid="button-cancel-delete-account">
+                <Button variant="outline" className="border-white/15 bg-white/5 text-white hover:bg-white/10" onClick={resetDeleteDialog} data-testid="button-cancel-delete-account">
                   Cancel
                 </Button>
                 <Button className="bg-red-600 text-white hover:bg-red-700" onClick={() => { setDeleteStep("confirm"); setDeleteAccountError(""); }} data-testid="button-continue-delete-account">
@@ -1832,7 +1832,7 @@ export default function ViewerSettings() {
                     value={deletePassword}
                     onChange={(event) => { setDeletePassword(event.target.value); setDeleteAccountError(""); }}
                     autoComplete="current-password"
-                    className="border-white/20 bg-white/10 pr-11 text-white placeholder:text-white/40"
+                    className="border-white/15 bg-slate-900 pr-11 text-white placeholder:text-white/40"
                     placeholder="Enter your current password"
                     aria-invalid={Boolean(deleteAccountError)}
                     data-testid="input-delete-account-password"
@@ -1859,7 +1859,7 @@ export default function ViewerSettings() {
               </label>
               {deleteAccountError && <p role="alert" className="text-sm text-red-300">{deleteAccountError}</p>}
               <div className="flex justify-end gap-3">
-                <Button variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10" onClick={resetDeleteDialog} disabled={isDeletingAccount} data-testid="button-cancel-final-delete">
+                <Button variant="outline" className="border-white/15 bg-white/5 text-white hover:bg-white/10" onClick={resetDeleteDialog} disabled={isDeletingAccount} data-testid="button-cancel-final-delete">
                   Cancel
                 </Button>
                 <Button
