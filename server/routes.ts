@@ -5746,7 +5746,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const match = findProfile((book.publishedContent as any).content || []);
       if (!match) return res.status(403).json({ message: "This account is not linked to a profile in this Graduating Set." });
       const profile = match.profile;
-      const allowedFields = new Map((Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []).map((field: any) => [field.id, field]));
+      const memberFields = Array.isArray(match.profile.profileFields) ? match.profile.profileFields : (Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []);
+      const allowedFields = new Map(memberFields.map((field: any) => [field.id, field]));
       const answers = req.body?.answers;
       if (!answers || typeof answers !== "object" || Array.isArray(answers)) return res.status(400).json({ message: "Profile answers are required." });
       const cleanAnswers: Record<string, string> = {};
@@ -5796,7 +5797,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       const match = findProfile(document.content || []);
       if (!match) return res.status(404).json({ message: "Member profile or Graduating Set not found." });
-      const allowedFields = new Map((Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []).map((field: any) => [field.id, field]));
+      const memberFields = Array.isArray(match.profile.profileFields) ? match.profile.profileFields : (Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []);
+      const allowedFields = new Map(memberFields.map((field: any) => [field.id, field]));
       const cleanAnswers: Record<string, string> = {};
       for (const [fieldId, value] of Object.entries(answers)) {
         const field: any = allowedFields.get(fieldId);
@@ -5836,7 +5838,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       const match = findProfile(document.content || []);
       if (!match) return res.status(404).json({ message: "Member profile or Graduating Set not found." });
-      const allowedFields = new Map((Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []).map((field: any) => [field.id, field]));
+      const memberFields = Array.isArray(match.profile.profileFields) ? match.profile.profileFields : (Array.isArray(match.graduatingSet.profileFields) ? match.graduatingSet.profileFields : []);
+      const allowedFields = new Map(memberFields.map((field: any) => [field.id, field]));
       const cleanAnswers: Record<string, string> = {};
       for (const [fieldId, value] of Object.entries(answers)) {
         const field: any = allowedFields.get(fieldId);
@@ -5961,7 +5964,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         for (const node of nodes || []) {
           const activeSet = node?.kind === "folder" && node?.folderType === "graduating-set" ? node : inheritedSet;
           if (activeSet && node?.kind === "user" && node?.id && allResponses[node.id]) {
-            const allowedIds = new Set((Array.isArray(activeSet.profileFields) ? activeSet.profileFields : []).map((field: any) => field.id));
+            const memberFields = Array.isArray(node.profileFields) ? node.profileFields : (Array.isArray(activeSet.profileFields) ? activeSet.profileFields : []);
+            const allowedIds = new Set(memberFields.map((field: any) => field.id));
             const visibleAnswers = Object.fromEntries(Object.entries(allResponses[node.id]).filter(([fieldId]) => allowedIds.has(fieldId)));
             if (Object.keys(visibleAnswers).length) visibleProfileResponses[node.id] = visibleAnswers;
           }
