@@ -365,7 +365,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               </div>
             </div>
             <p id="delete-yearbook-description" className="text-sm leading-relaxed text-white/70">
-              This permanently deletes the yearbook, all of its pages and table-of-contents entries, and its Cloudinary files. It will disappear from the organization’s Books list and public catalog. This action cannot be undone.
+              This will permanently delete this yearbook and all of its pages. This action cannot be undone.
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" onClick={() => setBookPendingDeletion(null)} disabled={!!deletingBookId} className="border-white/20 bg-white/5 text-white hover:bg-white/10">
