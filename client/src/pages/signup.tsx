@@ -150,7 +150,7 @@ export default function Signup() {
 
   if (!selectedAccountType) {
     return (
-      <div className="min-h-screen bg-[#07152f] flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="signup-page-enter min-h-screen bg-[#07152f] flex items-center justify-center p-4 relative overflow-hidden">
  
         
         <div className="w-full max-w-2xl space-y-8 relative z-10">
@@ -224,7 +224,7 @@ export default function Signup() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="signup-page-enter min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4 relative overflow-hidden">
       <Card className="w-full max-w-md relative z-10 bg-[#0b1d3a] border border-white/10 text-white shadow-2xl shadow-black/40">
         <CardHeader className="text-center">
           <Button
