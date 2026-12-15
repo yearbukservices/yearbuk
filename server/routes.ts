@@ -6063,7 +6063,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Permanently remove a traditional Yearbook and every asset/record owned by it.
+  // Permanently remove any organization publication and the assets/records it owns.
   app.delete("/api/schools/:schoolId/books/:bookId", requireAuth, async (req: any, res) => {
     try {
       const { schoolId, bookId } = req.params;
@@ -6076,43 +6076,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eq(organizationBooks.schoolId, schoolId),
       )).limit(1);
       if (!book) return res.status(404).json({ message: "Book not found" });
-      if (book.bookType !== "yearbook" || !book.yearbookId) {
-        return res.status(400).json({ message: "This delete action is only available for traditional Yearbooks" });
+
+      let linkedYearbook: typeof yearbooks.$inferSelect | null = null;
+      let pages: (typeof yearbookPages.$inferSelect)[] = [];
+      if (book.bookType === "yearbook" && book.yearbookId) {
+        const [yearbook] = await db.select().from(yearbooks).where(and(
+          eq(yearbooks.id, book.yearbookId),
+          eq(yearbooks.schoolId, schoolId),
+        )).limit(1);
+        if (!yearbook) return res.status(404).json({ message: "The linked Yearbook no longer exists" });
+        linkedYearbook = yearbook;
+        pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id));
       }
 
-      const [yearbook] = await db.select().from(yearbooks).where(and(
-        eq(yearbooks.id, book.yearbookId),
-        eq(yearbooks.schoolId, schoolId),
-      )).limit(1);
-      if (!yearbook) return res.status(404).json({ message: "The linked Yearbook no longer exists" });
+      const cloudinaryIds = new Set<string>();
+      const addPublicIds = (value: unknown) => {
+        if (!value || typeof value !== "object") return;
+        if (Array.isArray(value)) {
+          value.forEach(addPublicIds);
+          return;
+        }
+        for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+          if (typeof nested === "string" && ["publicId", "cloudinaryPublicId", "cloudinaryId", "filePublicId"].includes(key) && nested.trim()) {
+            cloudinaryIds.add(nested);
+          } else if (nested && typeof nested === "object") {
+            addPublicIds(nested);
+          }
+        }
+      };
 
-      const pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id));
-      const cloudinaryIds = Array.from(new Set([
-        ...pages.map((page) => page.cloudinaryPublicId),
-        yearbook.draftFrontCoverCloudinaryId,
-        yearbook.draftBackCoverCloudinaryId,
-      ].filter((id): id is string => typeof id === "string" && id.length > 0)));
+      if (book.filePublicId) cloudinaryIds.add(book.filePublicId);
+      addPublicIds(book.builderContent);
+      addPublicIds(book.publishedContent);
+      if (linkedYearbook) {
+        pages.forEach((page) => {
+          if (page.cloudinaryPublicId) cloudinaryIds.add(page.cloudinaryPublicId);
+        });
+        if (linkedYearbook.draftFrontCoverCloudinaryId) cloudinaryIds.add(linkedYearbook.draftFrontCoverCloudinaryId);
+        if (linkedYearbook.draftBackCoverCloudinaryId) cloudinaryIds.add(linkedYearbook.draftBackCoverCloudinaryId);
+      }
 
-      // Do not remove database references if Cloudinary reports a failed deletion.
+      // Keep database records intact if any stored asset cannot be removed.
       for (const publicId of cloudinaryIds) {
         const deleted = await deleteFromCloudinary(publicId);
-        if (!deleted) {
-          throw new Error(`Could not remove a stored Cloudinary asset (${publicId})`);
-        }
+        if (!deleted) throw new Error(`Could not remove a stored Cloudinary asset (${publicId})`);
       }
 
       await db.transaction(async (tx) => {
-        await tx.delete(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id));
-        await tx.delete(tableOfContents).where(eq(tableOfContents.yearbookId, yearbook.id));
-        await tx.delete(yearbookPriceHistory).where(eq(yearbookPriceHistory.yearbookId, yearbook.id));
+        if (linkedYearbook) {
+          await tx.delete(yearbookPages).where(eq(yearbookPages.yearbookId, linkedYearbook.id));
+          await tx.delete(tableOfContents).where(eq(tableOfContents.yearbookId, linkedYearbook.id));
+          await tx.delete(yearbookPriceHistory).where(eq(yearbookPriceHistory.yearbookId, linkedYearbook.id));
+          await tx.delete(yearbooks).where(eq(yearbooks.id, linkedYearbook.id));
+        }
         await tx.delete(organizationBooks).where(eq(organizationBooks.id, book.id));
-        await tx.delete(yearbooks).where(eq(yearbooks.id, yearbook.id));
       });
 
-      res.json({ success: true, deletedBookId: book.id, deletedYearbookId: yearbook.id });
+      res.json({ success: true, deletedBookId: book.id, deletedYearbookId: linkedYearbook?.id || null });
     } catch (error: any) {
-      console.error("Error permanently deleting organization Yearbook:", error);
-      res.status(500).json({ message: error?.message || "Could not permanently delete this Yearbook" });
+      console.error("Error permanently deleting organization publication:", error);
+      res.status(500).json({ message: error?.message || "Could not permanently delete this publication" });
     }
   });
 
