@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -24,8 +25,8 @@ export default function YearbookFinder() {
   const [showCartPopup, setShowCartPopup] = useState(false);
   const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number, educationLevel: "primary" | "secondary"} | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const [sortBy, setSortBy] = useState<'year-desc' | 'year-asc' | 'price-desc' | 'price-asc'>('year-desc');
   const { toast } = useToast();
   const { convertPrice, formatPrice } = useCurrency();
