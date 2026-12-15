@@ -1103,6 +1103,7 @@ export default function YearbookBuilder() {
                               bookId={bookId}
                               workspaceUser={workspaceUser}
                               initialAnswers={profileResponses[selectedNode.id] || EMPTY_PROFILE_ANSWERS}
+                              darkMode={previewDarkMode}
                               onSaved={handleProfileAnswersSaved}
                             />) : null}
                             
