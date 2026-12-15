@@ -757,7 +757,34 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   }
 }
 
-/* Lightweight route entrance: animate composited properties only. */
+/* Lightweight route transition: animate composited properties only. */
+html.signup-route-transition::view-transition-old(root) {
+  animation: signup-route-exit 140ms ease-in both;
+}
+
+html.signup-route-transition::view-transition-new(root) {
+  animation: signup-route-enter 220ms ease-out both;
+}
+
+@keyframes signup-route-exit {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes signup-route-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Fallback entrance for browsers without the View Transition API. */
 @keyframes signup-page-enter {
   from {
     opacity: 0;
@@ -774,7 +801,9 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .signup-page-enter {
+  .signup-page-enter,
+  html.signup-route-transition::view-transition-old(root),
+  html.signup-route-transition::view-transition-new(root) {
     animation: none;
   }
 }
