@@ -228,8 +228,8 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
 
           {/* Results */}
           {isExpanded && (
-            <Card className="relative isolate overflow-hidden border border-white/25 bg-[linear-gradient(145deg,rgba(255,255,255,0.19)_0%,rgba(255,255,255,0.075)_38%,rgba(95,155,255,0.10)_100%)] shadow-[0_18px_55px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.32),inset_0_-1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-150 before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(115deg,rgba(255,255,255,0.22)_0%,rgba(255,255,255,0.07)_18%,transparent_42%,transparent_72%,rgba(120,180,255,0.09)_100%)] before:opacity-90">
-              <CardContent className="relative z-10 p-0">
+            <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+              <CardContent className="p-0">
                 {searchTerm.trim().length === 0 && !!isAuthenticated && !organizationMode ? (
                   <div>
                     <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
