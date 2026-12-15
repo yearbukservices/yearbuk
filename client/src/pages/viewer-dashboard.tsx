@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -63,7 +64,7 @@ export default function ViewerDashboard() {
   const [selectedYear, setSelectedYear] = useState(CURRENT_YEAR.toString());
   const [user, setUser] = useState<UserType | null>(null);
   const [activeTab, setActiveTab] = useState("home");
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -114,7 +115,7 @@ export default function ViewerDashboard() {
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   
   // Hamburger menu state
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   
   // Memory Upload tab state
   const [uploadCode, setUploadCode] = useState("");
