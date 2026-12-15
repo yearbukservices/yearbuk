@@ -16,7 +16,7 @@ import HomePage from "@/pages/home";
 import LoginPage from "@/pages/login";
 import TwoFactorAuthPage from "@/pages/two-factor-auth";
 import SignupPage from "@/pages/signup";
-import SchoolSignupPage from "@/pages/school-signup";
+import OrganizationSignupPage from "@/pages/organization-signup";
 import ViewerSignupPage from "@/pages/viewer-signup";
 import VerifyEmailPage from "@/pages/verify-email";
 import EmailVerificationPage from "@/pages/email-verification";
@@ -147,9 +147,9 @@ function Router() {
           <SignupPage />
         </GuestOnlyRoute>
       </Route>
-      <Route path="/school-signup">
+      <Route path="/organization-signup">
         <GuestOnlyRoute>
-          <SchoolSignupPage />
+          <OrganizationSignupPage />
         </GuestOnlyRoute>
       </Route>
       <Route path="/viewer-signup">
