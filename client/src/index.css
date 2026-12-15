@@ -732,12 +732,13 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   transform: scale(1.04);
 }
 
-/* Keep mobile form controls at Safari's 16px zoom threshold. */
+/* Prevent iOS Safari from zooming the page when a form control receives focus.
+   !important keeps small Tailwind text utilities from overriding the 16px threshold. */
 @media (max-width: 767px) {
   input,
   select,
   textarea {
-    font-size: 16px;
+    font-size: 16px !important;
   }
 }
 
