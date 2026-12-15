@@ -501,7 +501,7 @@ export default function GuestUpload() {
               <Upload className="h-6 w-6 mr-2" />
               Enter Upload Code
             </CardTitle>
-            <p className="text-sm leading-relaxed text-blue-100/65">
+            <p className="text-sm leading-relaxed text-white/70/65">
               Please enter the upload code provided by your school to access the upload form.
             </p>
           </CardHeader>
@@ -571,11 +571,11 @@ export default function GuestUpload() {
   if (uploadSuccess) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="w-full max-w-md bg-[#0b1d3a] border border-white/10 shadow-2xl shadow-black/40">
           <CardContent className="text-center py-8">
             <CheckCircle className="h-12 w-12 text-green-400 mx-auto mb-4" />
             <h1 className="text-xl font-bold text-white mb-2">Upload Successful!</h1>
-            <p className="text-blue-100 mb-4">
+            <p className="text-white/70 mb-4">
               Your photo has been submitted and is pending approval by the school.
             </p>
             <Button
@@ -591,7 +591,7 @@ export default function GuestUpload() {
             >
               Upload Another
             </Button>
-            <p className="text-sm text-blue-200 mt-4">
+            <p className="text-sm text-white/65 mt-4">
               want to access your school memories and yearbooks?{" "}
               <Link href="/viewer-signup" data-testid="link-create-account">
                 <span className="text-blue-300 hover:text-white underline cursor-pointer transition-colors">
@@ -606,34 +606,30 @@ export default function GuestUpload() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+    <div className="min-h-screen bg-[#07152f] relative overflow-hidden">
       {/* Main Animated Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-20 animate-float-delayed"></div>
         </div>
       </div>
 
       <div className="relative z-10 min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-2xl">
           {/* Header Card */}
-          <Card className="mb-6 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="mb-6 bg-[#0b1d3a] border border-white/10 shadow-2xl shadow-black/40">
             <CardHeader className="text-center p-4 sm:p-5">
               <CardTitle className="flex items-center justify-center text-white text-lg sm:text-xl">
                 <Users className="h-5 w-5 mr-2" />
                 Upload to {linkInfo?.schoolName || 'Yearbook'}
               </CardTitle>
               <div className="space-y-1.5">
-                <p className="text-blue-100">
+                <p className="text-white/70">
                   Category: <span className="font-medium text-white">{linkInfo ? getCategoryDisplayName(linkInfo.category) : 'Loading...'}</span>
                 </p>
-                <p className="text-blue-100">
+                <p className="text-white/70">
                   Year: <span className="font-medium text-white">{linkInfo ? linkInfo.year : 'Loading...'}</span>
                 </p>
-                <p className="text-sm text-blue-200">
+                <p className="text-sm text-white/65">
                   Share your memories! Your uploads will be reviewed by the school before appearing in the yearbook.
                 </p>
               </div>
@@ -641,7 +637,7 @@ export default function GuestUpload() {
           </Card>
 
           {/* Upload Form */}
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="bg-[#0b1d3a] border border-white/10 shadow-2xl shadow-black/40">
             <CardHeader className="p-3 sm:p-4 pb-2">
               <CardTitle className="flex items-center text-white text-base sm:text-lg">
                 <Upload className="h-4 w-4 mr-2" />
@@ -650,17 +646,17 @@ export default function GuestUpload() {
             </CardHeader>
             <CardContent className="px-3 pb-3 pt-0 sm:px-4 sm:pb-4">
               <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-3">
-                <TabsList className="grid w-full grid-cols-2 bg-white/5 border border-white/20">
+                <TabsList className="grid w-full grid-cols-2 bg-white/[0.03] border border-white/10">
                   <TabsTrigger 
                     value="single" 
-                    className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70"
+                    className="data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white/70"
                     data-testid="tab-single-upload"
                   >
                     Single Upload
                   </TabsTrigger>
                   <TabsTrigger 
                     value="multiple" 
-                    className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70"
+                    className="data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white/70"
                     data-testid="tab-multiple-upload"
                   >
                     Multiple Upload
@@ -671,15 +667,15 @@ export default function GuestUpload() {
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                   {/* File Upload Section */}
-                  <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-3 sm:p-4">
+                  <div className="border border-dashed border-white/15 bg-white/[0.03] rounded-lg p-3 sm:p-4">
                     {!selectedFile ? (
                       <div className="text-center">
-                        <Upload className="h-8 w-8 text-blue-200 mx-auto mb-2" />
+                        <Upload className="h-8 w-8 text-blue-400 mx-auto mb-2" />
                         <div className="mb-3">
                           <label htmlFor="file-upload" className="cursor-pointer">
                             <span className="text-sm sm:text-base font-medium text-white">Choose photo</span>
                             <br />
-                            <span className="text-xs sm:text-sm text-blue-100">
+                            <span className="text-xs sm:text-sm text-white/60">
                               Click to select a file (Max 20MB)
                             </span>
                           </label>
@@ -692,7 +688,7 @@ export default function GuestUpload() {
                             data-testid="input-guest-file"
                           />
                         </div>
-                        <p className="text-[11px] text-blue-100">
+                        <p className="text-[11px] text-white/50">
                           Supported formats: JPG, PNG, MP4, MOV, etc.
                         </p>
                       </div>
@@ -703,7 +699,7 @@ export default function GuestUpload() {
                             <FileImage className="h-8 w-8 text-blue-600" />
                             <div>
                               <p className="font-medium text-white">{selectedFile.name}</p>
-                              <p className="text-xs sm:text-sm text-blue-100">
+                              <p className="text-xs sm:text-sm text-white/60">
                                 {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
                               </p>
                             </div>
@@ -749,7 +745,7 @@ export default function GuestUpload() {
                         <FormControl>
                           <Input 
                             placeholder="" 
-                            className="bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0"
+                            className="border border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 focus-visible:ring-offset-0"
                             {...field} 
                             data-testid="input-uploaded-by"
                           />
@@ -770,7 +766,7 @@ export default function GuestUpload() {
                         <FormControl>
                           <Input 
                             placeholder="" 
-                            className="bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0"
+                            className="border border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 focus-visible:ring-offset-0"
                             {...field} 
                             data-testid="input-guest-title"
                           />
@@ -790,7 +786,7 @@ export default function GuestUpload() {
                         <FormControl>
                           <Textarea 
                             placeholder="" 
-                            className="resize-none bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0" 
+                            className="resize-none border border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 focus-visible:ring-offset-0" 
                             rows={3} 
                             {...field} 
                             data-testid="textarea-guest-description"
@@ -806,7 +802,7 @@ export default function GuestUpload() {
                     <Button 
                       type="submit"
                       disabled={uploadMutation.isPending || isSubmitting || !codeVerified || !verifiedCode || !selectedFile}
-                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 backdrop-blur-lg border border-blue-200 shadow-2xl transition-all hover:bg-white/15 hover:scale-105 hover:shadow-blue-500/50 hover:shadow-lg duration-200 px-8 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="bg-blue-600 text-white hover:bg-blue-500 transition-colors px-8 disabled:opacity-50 disabled:cursor-not-allowed"
                       data-testid="button-submit-guest-upload"
                     >
                       {(uploadMutation.isPending || isSubmitting) ? "⏳ Uploading... Please wait" : 
@@ -826,20 +822,20 @@ export default function GuestUpload() {
                         placeholder="" 
                         value={uploaderName}
                         onChange={(e) => setUploaderName(e.target.value)}
-                        className="mt-1.5 h-9 bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0"
+                        className="mt-1.5 h-9 border border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 focus-visible:ring-offset-0"
                         data-testid="input-multiple-uploader-name"
                       />
                     </div>
 
                     {/* File Selection Area */}
-                    <div className="border-2 border-dashed border-white/30 bg-white/5 backdrop-blur-lg rounded-lg p-3 sm:p-4">
+                    <div className="border border-dashed border-white/15 bg-white/[0.03] rounded-lg p-3 sm:p-4">
                       <div className="text-center">
-                        <Upload className="h-8 w-8 text-blue-200 mx-auto mb-2" />
+                        <Upload className="h-8 w-8 text-blue-400 mx-auto mb-2" />
                         <div className="mb-3">
                           <label htmlFor="multiple-file-upload" className="cursor-pointer">
                             <span className="text-sm sm:text-base font-medium text-white">Add photos</span>
                             <br />
-                            <span className="text-xs sm:text-sm text-blue-100">
+                            <span className="text-xs sm:text-sm text-white/60">
                               Click to select multiple files (Total max 10MB)
                             </span>
                           </label>
@@ -853,7 +849,7 @@ export default function GuestUpload() {
                             data-testid="input-multiple-files"
                           />
                         </div>
-                        <p className="text-[11px] text-blue-100">
+                        <p className="text-[11px] text-white/50">
                           Total size: {formatSize(getTotalSize())} MB / 10 MB
                         </p>
                       </div>
@@ -864,7 +860,7 @@ export default function GuestUpload() {
                       <div className="space-y-3">
                         <h3 className="text-white font-medium">Selected Files ({multipleFiles.length})</h3>
                         {multipleFiles.map((fileItem) => (
-                          <Card key={fileItem.id} className="bg-white/5 border-white/10">
+                          <Card key={fileItem.id} className="bg-white/[0.04] border-white/10">
                             <CardContent className="p-3">
                               <div className="flex items-start space-x-4">
                                 <div className="flex-shrink-0">
@@ -872,9 +868,9 @@ export default function GuestUpload() {
                                     <img 
                                       src={URL.createObjectURL(fileItem.file)} 
                                       alt="Preview" 
-                                      className="w-16 h-16 object-cover rounded-lg border border-white/20" 
+                                      className="w-16 h-16 object-cover rounded-lg border border-white/10" 
                                     />
-                                    <FileImage className="absolute -bottom-1 -right-1 h-4 w-4 text-blue-600 bg-white rounded-full p-0.5" />
+                                    <FileImage className="absolute -bottom-1 -right-1 h-4 w-4 text-blue-400 bg-[#0b1d3a] rounded-full p-0.5" />
                                   </div>
                                 </div>
                                 
@@ -882,7 +878,7 @@ export default function GuestUpload() {
                                   <div className="flex items-center justify-between">
                                     <div>
                                       <p className="font-medium text-white">{fileItem.file.name}</p>
-                                      <p className="text-xs sm:text-sm text-blue-100">
+                                      <p className="text-xs sm:text-sm text-white/60">
                                         {formatSize(fileItem.file.size)} MB
                                       </p>
                                     </div>
@@ -904,7 +900,7 @@ export default function GuestUpload() {
                                         placeholder="Enter title" 
                                         value={fileItem.title}
                                         onChange={(e) => updateMultipleFileDetails(fileItem.id, 'title', e.target.value)}
-                                        className="mt-1 bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0"
+                                        className="mt-1 border border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 focus-visible:ring-offset-0"
                                         data-testid={`input-title-${fileItem.id}`}
                                       />
                                     </div>
@@ -914,7 +910,7 @@ export default function GuestUpload() {
                                         placeholder="" 
                                         value={fileItem.description}
                                         onChange={(e) => updateMultipleFileDetails(fileItem.id, 'description', e.target.value)}
-                                        className="mt-1 bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0"
+                                        className="mt-1 border border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 focus-visible:ring-offset-0"
                                         data-testid={`input-description-${fileItem.id}`}
                                       />
                                     </div>
@@ -943,7 +939,7 @@ export default function GuestUpload() {
                           multipleFiles.some(item => !item.title.trim()) ||
                           getTotalSize() > 10 * 1024 * 1024
                         }
-                        className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 backdrop-blur-lg border border-blue-200 shadow-2xl transition-all hover:bg-white/15 hover:scale-105 hover:shadow-blue-500/50 hover:shadow-lg duration-200 px-8"
+                        className="bg-blue-600 text-white hover:bg-blue-500 transition-colors px-8"
                         data-testid="button-submit-multiple-upload"
                       >
                         {(multipleUploadMutation.isPending || isMultipleSubmitting) ? "Uploading..." : 
@@ -973,16 +969,16 @@ export default function GuestUpload() {
           />
 
           {/* Info Card */}
-          <Card className="mt-5 bg-white/5 backdrop-blur-lg border border-white/10 shadow-xl">
+          <Card className="mt-5 bg-[#0b1d3a] border border-white/10">
             <CardContent className="p-4 sm:p-5">
               <div className="text-center space-y-2">
-                <p className="text-sm text-blue-200">
+                <p className="text-sm text-white/65">
                   Your upload will be reviewed by the school administration
                 </p>
-                <p className="text-sm text-blue-200">
+                <p className="text-sm text-white/65">
                   Only approved photos will appear in the memories section
                 </p>
-                <p className="text-sm text-blue-200">
+                <p className="text-sm text-white/65">
                   Thank you for contributing to the school's memories!
                 </p>
               </div>
@@ -995,7 +991,7 @@ export default function GuestUpload() {
               Already have an account?{" "}
               <Link
                 href="/login"
-                className="text-blue-300 hover:text-blue-200 font-semibold underline transition-colors"
+                className="text-blue-400 hover:text-blue-300 font-semibold underline transition-colors"
                 data-testid="link-login"
               >
                 Login here
