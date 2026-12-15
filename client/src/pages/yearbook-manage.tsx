@@ -2878,7 +2878,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
   const hasOrganizationContext = Boolean(localStorage.getItem("activeOrganizationId"));
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+      <div className="min-h-screen bg-[#07152f] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-white">
           <div className="h-8 w-8 rounded-full border-4 border-white/30 border-t-white animate-spin" />
           <p className="text-sm text-white/80">Loading yearbook manager...</p>
@@ -2900,7 +2900,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
   if (yearbookError) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#07152f] flex items-center justify-center p-4">
         <Card className="max-w-md w-full bg-white/10 backdrop-blur-lg border border-white/20">
           <CardHeader>
             <CardTitle className="text-xl text-white flex items-center gap-2">
@@ -2929,30 +2929,9 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
     );
   }
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
-      {/* Main Animated Background Pattern */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-        </div>
-      </div>
-      
-      {/* Main Content Container */}
-      <div className="relative z-10 min-h-screen bg-white/5 backdrop-blur-sm">
-      {/* Header with Liquid Glass Theme */}
-      <header className="bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl relative overflow-hidden">
-        {/* Animated Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-full h-full">
-            <div className="absolute top-2 left-10 w-8 h-8 bg-white rounded-full opacity-5 animate-float"></div>
-            <div className="absolute top-3 right-20 w-6 h-6 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-            <div className="absolute bottom-2 left-20 w-5 h-5 bg-white rounded-full opacity-5 animate-float"></div>
-            <div className="absolute bottom-1 right-10 w-4 h-4 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#07152f] text-white">
+      <div className="min-h-screen">
+      <header className="bg-[#0b1d3a] border-b border-white/10 relative">
         <div className="mx-auto px-2 sm:px-4 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
           <div className="flex flex-row justify-between items-center py-2 sm:py-0 h-14 sm:h-16 gap-2">
             <div className="flex items-center min-w-0 flex-1 sm:flex-initial">
@@ -2960,7 +2939,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 <Button
                   variant="ghost"
                   onClick={handleBackNavigation}
-                   className="mr-2 text-white hover:bg-white/20"
+                   className="mr-2 text-white/80 hover:text-white hover:bg-white/10"
                   data-testid="button-back"
                 >
                   <ArrowLeft className="h-4 w-4 mr-2" />
@@ -2973,15 +2952,15 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 variant="ghost"
                 onClick={handleBackNavigation}
 
-                className="sm:hidden mr-2 text-white hover:bg-white/20"
+                className="sm:hidden mr-2 text-white/80 hover:text-white hover:bg-white/10"
                 size="sm"
                 data-testid="button-mobile-back"
               >
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               
-              <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
-                <BookOpen className="text-white text-sm" />
+              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+                <BookOpen className="text-white h-4 w-4" />
               </div>
               <div className="ml-3">
                 <h1 className="text-sm sm:text-xl font-semibold text-white whitespace-nowrap">
@@ -3005,7 +2984,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   variant="ghost" 
                   size="sm" 
                   onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
-                  className="relative text-white hover:bg-white/20"
+                  className="relative text-white/80 hover:text-white hover:bg-white/10"
                   data-testid="button-notifications"
                 >
                   <Bell className="h-5 w-5" />
@@ -3023,7 +3002,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   variant="ghost" 
                   size="sm" 
                   onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
-                  className="text-white hover:bg-white/20 p-2 bg-white/10 rounded-lg border border-white/20"
+                  className="text-white/80 hover:text-white hover:bg-white/10 p-2 rounded-lg border border-white/10"
                   data-testid="button-hamburger-menu"
                 >
                   <Menu className="h-5 w-5" />
@@ -3037,7 +3016,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
       {/* Notification Dropdown */}
       {showNotifications && (
-        <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]">
+        <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-[#0b1d3a] rounded-lg shadow-xl border border-white/10 z-[999999]">
           <div className="p-4 border-b border-white/20">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">Notifications</h3>
@@ -3108,7 +3087,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
-        <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999]">
+        <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#0b1d3a] border border-white/10 rounded-lg shadow-xl z-[999999]">
           <div className="py-1">
             <button
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
