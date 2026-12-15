@@ -31,6 +31,7 @@ type ProfileInlineEditorProps = {
   bookId: string;
   workspaceUser: any;
   initialAnswers: Record<string, string>;
+  darkMode: boolean;
   onSaved: (answers: Record<string, string>) => void;
 };
 
@@ -47,7 +48,7 @@ function formatProfileDate(value: string): string {
 }
 
 const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
-  fields, profileNodeId, schoolId, bookId, workspaceUser, initialAnswers, onSaved,
+  fields, profileNodeId, schoolId, bookId, workspaceUser, initialAnswers, darkMode, onSaved,
 }: ProfileInlineEditorProps) {
   const answerInputs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
   const [saving, setSaving] = useState(false);
@@ -104,11 +105,11 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
             {field.required ? <span className="rounded-full border border-red-400/25 bg-red-400/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-red-300">Required</span> : null}
           </span>
           {field.type === "long-text" ? (
-            <textarea ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} className="w-full resize-y rounded-lg border border-blue-300/20 bg-white/[0.04] px-3 py-2.5 text-sm leading-relaxed text-inherit outline-none placeholder:text-slate-400/70 focus:border-blue-400/60 focus:bg-white/[0.06]" />
+            <textarea ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} className={"w-full resize-y rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:bg-slate-50")} />
           ) : field.type === "date" ? (
-            <input type="date" ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} className="w-full rounded-lg border border-blue-300/20 bg-white/[0.04] px-3 py-2.5 text-sm leading-relaxed text-inherit outline-none focus:border-blue-400/60 focus:bg-white/[0.06]" />
+            <input type="date" ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white focus:bg-white/[0.06]" : "border-slate-300 bg-white text-slate-900 focus:bg-slate-50")} />
           ) : (
-            <input ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} className="w-full rounded-lg border border-blue-300/20 bg-white/[0.04] px-3 py-2.5 text-sm leading-relaxed text-inherit outline-none placeholder:text-slate-400/70 focus:border-blue-400/60 focus:bg-white/[0.06]" />
+            <input ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:bg-slate-50")} />
           )}
         </label>
       ))}
