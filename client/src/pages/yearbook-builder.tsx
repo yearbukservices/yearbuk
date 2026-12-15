@@ -1231,6 +1231,7 @@ export default function YearbookBuilder() {
         </button>;
       })}
     </div>}
+    {selectedNode.children.some((item) => item.kind === "image") && <div className="flex w-full flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-6">{selectedNode.children.filter((item) => item.kind === "image").map((item) => <button key={item.id} type="button" onClick={() => item.imageUrl && openImageLightbox(item.imageUrl)} aria-label="View full image" className="w-full max-w-[520px] overflow-hidden bg-slate-100">{item.imageUrl && <img src={item.imageUrl} alt="Yearbook image" className="aspect-video w-full object-cover" />}</button>)}</div>}
     {selectedNode.children.some((item) => item.kind === "memory") && <div className="flex w-full flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-6">
       {[...selectedNode.children].filter((item) => item.kind === "memory").sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((item) => {
         const graduatingMemory = selectedNode.folderType === "graduating-set";
