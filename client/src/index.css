@@ -777,3 +777,42 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   }
 }
 
+
+/* Quick, subtle motion for dashboard header dropdowns. */
+@keyframes dashboard-dropdown-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes dashboard-dropdown-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -3px, 0) scale(0.99);
+  }
+}
+
+.dropdown-enter {
+  animation: dashboard-dropdown-enter 150ms ease-out both;
+}
+
+.dropdown-exit {
+  pointer-events: none;
+  animation: dashboard-dropdown-exit 110ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-enter,
+  .dropdown-exit {
+    animation-duration: 1ms;
+  }
+}
