@@ -810,9 +810,25 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   animation: dashboard-dropdown-exit 110ms ease-in both;
 }
 
+/* Apply the same quick motion to standalone notification and hamburger menus. */
+.notification-dropdown,
+.hamburger-dropdown {
+  animation: dashboard-dropdown-enter 150ms ease-out both;
+}
+
+[data-notification-dropdown-closing="true"] .notification-dropdown,
+[data-hamburger-dropdown-closing="true"] .hamburger-dropdown {
+  pointer-events: none;
+  animation: dashboard-dropdown-exit 110ms ease-in both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dropdown-enter,
-  .dropdown-exit {
+  .dropdown-exit,
+  .notification-dropdown,
+  .hamburger-dropdown,
+  [data-notification-dropdown-closing="true"] .notification-dropdown,
+  [data-hamburger-dropdown-closing="true"] .hamburger-dropdown {
     animation-duration: 1ms;
   }
 }
