@@ -1179,26 +1179,30 @@ export default function YearbookBuilder() {
                   {selectedNode.kind === "folder" ? (
                     <div className="flex w-full flex-col items-center gap-6">
   {selectedNode.children.length ? <>
-    <div className="flex w-full flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-6">
-      {[...selectedNode.children].filter((item) => item.kind !== "memory").sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((item) => {
+    {selectedNode.children.some((item) => item.kind === "user") && <div className="flex w-full flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-6">
+      {[...selectedNode.children].filter((item) => item.kind === "user").sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((item) => {
         const Icon = kindIcon(item.kind);
-        const isClassCard = item.kind === "folder";
-        const isGraduatingSetCard = isClassCard && item.folderType === "graduating-set";
-        return <button key={item.id} type="button" onClick={() => setSelectedNodeId(item.id)} aria-label={"Open " + item.name} className={isClassCard
-          ? "flex w-[260px] max-w-full flex-[1_1_240px] flex-row items-center gap-3 rounded-xl border bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md " + (isGraduatingSetCard ? "border-[#c9a34a] shadow-[0_0_0_1px_rgba(201,163,74,0.18)]" : "border-slate-200 hover:border-blue-300")
-          : "flex min-w-[96px] max-w-[120px] flex-[1_1_96px] flex-col items-center gap-2 text-center"}>
-          <div className={isClassCard
-            ? "flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-50 text-blue-700"
-            : "flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-blue-50 text-blue-700 sm:h-24 sm:w-24 " + (selectedNode.folderType === "graduating-set" ? "border-2 border-[#c9a34a] shadow-[0_0_0_2px_rgba(201,163,74,0.18)]" : "")}>
-            {item.imageUrl
-              ? <img src={item.imageUrl} alt={isClassCard ? item.name + " logo" : ""} className={isClassCard ? "h-full w-full object-contain p-2" : "h-full w-full rounded-full object-cover"} />
-              : <Icon className={isClassCard ? "h-8 w-8" : "h-7 w-7"} />}
+        return <button key={item.id} type="button" onClick={() => setSelectedNodeId(item.id)} aria-label={"Open " + item.name} className="flex min-w-[96px] max-w-[120px] flex-[1_1_96px] flex-col items-center gap-2 text-center">
+          <div className={"flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-blue-50 text-blue-700 sm:h-24 sm:w-24 " + (selectedNode.folderType === "graduating-set" ? "border-2 border-[#c9a34a] shadow-[0_0_0_2px_rgba(201,163,74,0.18)]" : "")}>
+            {item.imageUrl ? <img src={item.imageUrl} alt="" className="h-full w-full rounded-full object-cover" /> : <Icon className="h-7 w-7" />}
           </div>
-          <span className={isClassCard ? "min-w-0 flex-1 break-words text-left text-xs font-semibold leading-snug text-slate-800 sm:text-sm" : "w-full break-words text-xs font-semibold leading-snug text-slate-800 sm:text-sm"}>{item.name}</span>
-          {item.kind === "user" && item.subtitle && !["Member", "Student"].includes(item.subtitle) && <span className="-mt-1 w-full break-words text-[10px] leading-snug text-slate-500 sm:text-xs">{item.subtitle}</span>}
+          <span className="w-full break-words text-xs font-semibold leading-snug text-slate-800 sm:text-sm">{item.name}</span>
+          {item.subtitle && !["Member", "Student"].includes(item.subtitle) && <span className="-mt-1 w-full break-words text-[10px] leading-snug text-slate-500 sm:text-xs">{item.subtitle}</span>}
         </button>;
       })}
-    </div>
+    </div>}
+    {selectedNode.children.some((item) => item.kind === "folder") && <div className="flex w-full flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-6">
+      {[...selectedNode.children].filter((item) => item.kind === "folder").sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((item) => {
+        const Icon = kindIcon(item.kind);
+        const isGraduatingSetCard = item.folderType === "graduating-set";
+        return <button key={item.id} type="button" onClick={() => setSelectedNodeId(item.id)} aria-label={"Open " + item.name} className={"flex w-[260px] max-w-full flex-[1_1_240px] flex-row items-center gap-3 rounded-xl border bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md " + (isGraduatingSetCard ? "border-[#c9a34a] shadow-[0_0_0_1px_rgba(201,163,74,0.18)]" : "border-slate-200 hover:border-blue-300")}>
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-50 text-blue-700">
+            {item.imageUrl ? <img src={item.imageUrl} alt={item.name + " logo"} className="h-full w-full object-contain p-2" /> : <Icon className="h-8 w-8" />}
+          </div>
+          <span className="min-w-0 flex-1 break-words text-left text-xs font-semibold leading-snug text-slate-800 sm:text-sm">{item.name}</span>
+        </button>;
+      })}
+    </div>}
     {selectedNode.children.some((item) => item.kind === "memory") && <div className="flex w-full flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-6">
       {[...selectedNode.children].filter((item) => item.kind === "memory").sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((item) => {
         const graduatingMemory = selectedNode.folderType === "graduating-set";
