@@ -58,24 +58,24 @@ const sections: { title: string; body: string }[] = [
 export function PrivacyPolicyDialog({ open, onOpenChange }: PrivacyPolicyDialogProps) {
   return (
     <Dialog open={open ?? false} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-hidden border-white/20 bg-gradient-to-br from-slate-900/95 via-blue-900/95 to-indigo-900/95 text-white shadow-2xl backdrop-blur-xl">
+      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-hidden border border-white/10 bg-[#0b1d3a] text-white shadow-2xl shadow-black/40 backdrop-blur-xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-white">
+          <DialogTitle className="text-2xl font-semibold tracking-tight text-white">
             Privacy Policy
           </DialogTitle>
-          <DialogDescription className="text-blue-100/80">
+          <DialogDescription className="text-sm text-blue-100/65">
             How Yearbuk collects, uses, and protects your information.
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[65vh] pr-3 text-white">
-          <div className="space-y-3 text-sm leading-relaxed text-white/80">
-            <p className="text-xs font-medium text-blue-200/70">Last updated: October 2026</p>
+          <div className="space-y-4 text-sm leading-relaxed text-white/75">
+            <p className="text-xs font-medium text-white/40">Last updated: October 2026</p>
             {sections.map((section) => (
-              <div key={section.title} className="space-y-2">
-                <h3 className="border-t border-white/10 pt-3 font-semibold text-white first:border-0">
+              <div key={section.title} className="space-y-2 border-t border-white/[0.08] pt-3 first:border-0 first:pt-0">
+                <h3 className="font-semibold text-white">
                   {section.title}
                 </h3>
-                <p className="whitespace-pre-line text-white/80">{section.body}</p>
+                <p className="whitespace-pre-line text-white/70">{section.body}</p>
               </div>
             ))}
           </div>
