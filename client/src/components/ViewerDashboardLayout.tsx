@@ -107,7 +107,7 @@ export function ViewerDashboardLayout({ children, user }: ViewerDashboardLayoutP
   const handleLogout = () => {
     localStorage.removeItem("user");
     window.dispatchEvent(new Event('userChanged'));
-    setLocation("/home");
+    setLocation("/login");
   };
 
   useEffect(() => {
