@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
+import { ViewerDashboardLayout } from "@/components/ViewerDashboardLayout";
 import { useLocation, useRoute } from "wouter";
 import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, ArrowLeft, Menu, GripVertical, Instagram, MessageCircle, Music2, Ghost, Facebook, Mail } from "lucide-react";
 
@@ -1115,7 +1116,17 @@ export default function YearbookBuilder() {
   });
 
   return (
-    <div className={isPublicRoute ? "min-h-screen bg-[#f7f8fb] text-slate-900" : "min-h-screen bg-[#07152f] text-white"}>
+    <ViewerDashboardLayout
+      enabled={isPublicRoute}
+      user={workspaceUser}
+      headerTitle={organizationName}
+      headerLogo={organizationLogo}
+      onBack={() => {
+        if (window.history.length > 1) window.history.back();
+        else setLocation("/");
+      }}
+    >
+    <div className={isPublicRoute ? "min-h-[calc(100dvh-5rem)] bg-[#f7f8fb] text-slate-900" : "min-h-screen bg-[#07152f] text-white"}>
       {!isPublicRoute && <div className="sticky top-0 z-20 border-b border-white/10 bg-[#07152f]/95 py-3 backdrop-blur-xl">
         <div className="flex w-full flex-wrap items-center justify-between gap-3 px-3 sm:px-5">
           <div className="min-w-0"><div className="flex items-center gap-2 text-xs text-blue-200/70"><button type="button" onClick={() => setLocation("/yearbooks")} className="hover:text-white">Books</button><ChevronRight className="h-3 w-3" /><span>Yearbuk builder</span></div><h1 className="mt-1 truncate text-lg font-semibold sm:text-xl">{bookTitle}</h1><p className="text-xs text-white/50">{builderSaveState === "saving" ? "Saving draft changes…" : builderSaveState === "error" ? "Save failed" : published ? hasUnpublishedChanges ? "Published version unchanged · draft has unpublished changes" : "Published · public version is up to date" : builderSaveState === "saved" ? "All changes saved · Draft" : "Draft · changes save automatically"}</p></div>
@@ -1147,7 +1158,7 @@ export default function YearbookBuilder() {
 
         <main className={isPublicRoute ? "min-w-0 overflow-hidden bg-[#f7f8fb]" : "min-w-0 overflow-hidden rounded-none border-y border-white/10 bg-[#0b1d3c]"}>
           {!isPublicRoute && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p></div><div className="hidden items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1 lg:flex">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "mobile", icon: Smartphone, label: "Phone" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>}
-          <div className={isPublicRoute ? (previewDarkMode ? "min-h-screen overflow-x-hidden bg-[#0b1220] p-0" : "min-h-screen overflow-x-hidden bg-[#f7f8fb] p-0") : previewMode === "mobile" ? "overflow-x-auto bg-[#08162e] p-0" : "overflow-x-auto bg-[#08162e] p-3 sm:p-5"}><div className={`yearbook-preview-shell mx-auto flex ${isPublicRoute || previewMode === "desktop" ? "min-h-[100dvh]" : "min-h-[680px]"} flex-col overflow-hidden text-slate-900 transition-all duration-300 ${previewDarkMode ? "yearbook-preview-dark bg-[#0b1220]" : "bg-[#f7f8fb]"} ${isPublicRoute ? "w-full max-w-none rounded-none border-0 shadow-none" : previewMode === "desktop" ? "w-full max-w-none rounded-xl border border-white/10 shadow-2xl" : "w-full max-w-[390px] rounded-none border-0 shadow-none"}`}>
+          <div className={isPublicRoute ? (previewDarkMode ? "min-h-screen overflow-x-hidden bg-[#0b1220] p-0" : "min-h-screen overflow-x-hidden bg-[#f7f8fb] p-0") : previewMode === "mobile" ? "overflow-x-auto bg-[#08162e] p-0" : "overflow-x-auto bg-[#08162e] p-3 sm:p-5"}><div className={`yearbook-preview-shell mx-auto flex ${isPublicRoute ? "min-h-[calc(100dvh-5rem)]" : previewMode === "desktop" ? "min-h-[100dvh]" : "min-h-[680px]"} flex-col overflow-hidden text-slate-900 transition-all duration-300 ${previewDarkMode ? "yearbook-preview-dark bg-[#0b1220]" : "bg-[#f7f8fb]"} ${isPublicRoute ? "w-full max-w-none rounded-none border-0 shadow-none" : previewMode === "desktop" ? "w-full max-w-none rounded-xl border border-white/10 shadow-2xl" : "w-full max-w-[390px] rounded-none border-0 shadow-none"}`}>
             <style>{`@keyframes yearbuk-preview-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } } .yearbuk-preview-page-enter { animation: yearbuk-preview-enter 140ms ease-out both; } @media (prefers-reduced-motion: reduce) { .yearbuk-preview-page-enter { animation: none; } } .yearbook-preview-dark { color-scheme: dark; color: #e2e8f0; } .yearbook-preview-dark .bg-white { background-color: #172338 !important; } .yearbook-preview-dark .bg-\\[\\#f7f8fb\\] { background-color: #0b1220 !important; } .yearbook-preview-dark .text-slate-900, .yearbook-preview-dark .text-slate-800, .yearbook-preview-dark .text-slate-700 { color: #e2e8f0 !important; } .yearbook-preview-dark .text-slate-600, .yearbook-preview-dark .text-slate-500, .yearbook-preview-dark .text-slate-400 { color: #a8b5c8 !important; } .yearbook-preview-dark .border-slate-200, .yearbook-preview-dark .border-slate-300 { border-color: #334155 !important; } .yearbook-preview-dark .bg-blue-50 { background-color: #1e3a5f !important; } .yearbook-preview-dark .text-blue-700 { color: #93c5fd !important; } .yearbook-preview-dark .hover\\:border-blue-300:hover { border-color: #60a5fa !important; } .yearbook-preview-dark .ring-offset-white { --tw-ring-offset-color: #0b1220 !important; } .yearbook-preview-dark input, .yearbook-preview-dark textarea, .yearbook-preview-dark select { color-scheme: dark; }`}</style>
             <div className={`flex items-center justify-between border-b px-5 py-3 ${previewDarkMode ? "border-slate-700 bg-[#172338]" : "border-slate-200 bg-white"}`}><div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-xs font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-base font-semibold tracking-tight">{organizationName}</span></div></div>
             <div className="flex-1 p-4 sm:p-6 lg:p-8 xl:p-10">
@@ -1527,5 +1538,6 @@ export default function YearbookBuilder() {
       {builderError && builderLoaded && <div className="w-full px-3 pb-3 text-xs text-red-200 sm:px-5">{builderError}</div>}
       </>}
     </div>
+    </ViewerDashboardLayout>
   );
 }
