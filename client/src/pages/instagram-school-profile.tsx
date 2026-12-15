@@ -506,7 +506,7 @@ export default function InstagramSchoolProfile({
           <Button
             variant="secondary"
             size="sm"
-            className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-green-700/50 backdrop-blur-lg border border-green-500/50 shadow-2xl hover:bg-green-700/60"
+            className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-[#0b1d3a] border border-white/15 text-white hover:bg-blue-600"
             onClick={() => setLocation("/orgsettings?tab=profile")}
             data-testid="button-edit-banner"
           >
@@ -520,7 +520,7 @@ export default function InstagramSchoolProfile({
         <div className="flex flex-col md:flex-row gap-4 md:gap-6">
           {/* School Logo */}
           <div className="relative group">
-            <Avatar className="h-32 w-32 md:h-40 md:w-40 relative z-10">
+            <Avatar className="h-32 w-32 md:h-40 md:w-40 relative z-10 ring-4 ring-[#07152f] border border-white/15">
               <AvatarImage src={school.logo || undefined} alt={school.name} />
               <AvatarFallback className="text-3xl md:text-4xl">
                 {school.name.charAt(0).toUpperCase()}
@@ -530,7 +530,7 @@ export default function InstagramSchoolProfile({
               <Button
                 variant="secondary"
                 size="sm"
-                className="absolute bottom-0 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-green-700/50 backdrop-blur-lg border border-green-500/50 shadow-2xl hover:bg-green-700/60"
+                className="absolute bottom-0 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#0b1d3a] border border-white/15 text-white hover:bg-blue-600"
                 onClick={() => setLocation("/orgsettings?tab=profile")}
                 data-testid="button-edit-logo"
               >
@@ -541,7 +541,7 @@ export default function InstagramSchoolProfile({
           </div>
 
           {/* School Info & Stats */}
-          <div className="flex-1 rounded-lg p-4 md:p-6 space-y-4 relative z-10 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <div className="flex-1 rounded-xl p-4 md:p-6 space-y-5 relative z-10 bg-[#0b1d3a] border border-white/10">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <h1 className="text-2xl md:text-3xl font-bold text-white" data-testid="text-school-name">
@@ -555,7 +555,7 @@ export default function InstagramSchoolProfile({
                 <Button 
                   onClick={handleJoinSchool}
                   data-testid="button-join-school"
-                  className="shrink-0 bg-blue-700/50 backdrop-blur-lg border border-blue-500/50 shadow-2xl hover:bg-blue-700/60"
+                  className="shrink-0 bg-blue-600 text-white hover:bg-blue-500"
                 >
                   Join School
                 </Button>
@@ -565,7 +565,7 @@ export default function InstagramSchoolProfile({
                 <Button 
                   onClick={() => setLocation("/orgsettings?tab=profile")}
                   data-testid="button-edit-school-info"
-                  className="shrink-0 bg-green-700/50 backdrop-blur-lg border border-green-500/50 shadow-2xl hover:bg-green-700/60"
+                  className="shrink-0 bg-white/5 border border-white/15 text-white hover:bg-white/10"
                   variant="secondary"
                 >
                   <Settings className="h-4 w-4 mr-2" />
@@ -575,19 +575,19 @@ export default function InstagramSchoolProfile({
             </div>
 
             {/* Stats Row */}
-            <div className="flex gap-6">
+            <div className="flex flex-wrap gap-8">
               <div className="text-center" data-testid="stat-memories">
-                <div className="text-xl md:text-2xl font-bold text-white">{stats?.memoriesCount || 0}</div>
+                <div className="text-xl md:text-2xl font-semibold text-white tabular-nums">{stats?.memoriesCount || 0}</div>
                 <div className="text-sm text-[#ffffff]">Memories</div>
               </div>
               <div className="text-center" data-testid="stat-yearbooks">
-                <div className="text-xl md:text-2xl font-bold text-white">{stats?.yearbooksCount || 0}</div>
+                <div className="text-xl md:text-2xl font-semibold text-white tabular-nums">{stats?.yearbooksCount || 0}</div>
                 <div className="text-sm text-[#ffffff]">Yearbooks</div>
               </div>
             </div>
 
             {/* School Details */}
-            <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-white/70">
               {school.city && school.country && (
                 <div className="flex items-center gap-1">
                   <MapPin className="h-4 w-4 text-white" />
@@ -598,12 +598,12 @@ export default function InstagramSchoolProfile({
               )}
               <div className="flex items-center gap-1">
                 <Calendar className="h-4 w-4 text-white" />
-                <span className="text-white">Founded {school.yearFounded}</span>
+                <span className="text-white/80">Founded {school.yearFounded}</span>
               </div>
             </div>
 
             {school.aboutDescription && (
-              <p className="text-sm">{school.aboutDescription}</p>
+              <p className="text-sm leading-relaxed text-white/70">{school.aboutDescription}</p>
             )}
           </div>
         </div>
