@@ -360,7 +360,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 id="delete-yearbook-title" className="text-lg font-semibold text-white">Permanently delete this yearbook?</h3>
+                <h3 id="delete-yearbook-title" className="text-lg font-semibold text-white">Confirm permanent deletion?</h3>
                 <p className="mt-1 text-sm text-white/75">{bookPendingDeletion.title}</p>
               </div>
             </div>
