@@ -77,13 +77,11 @@ export default function HomePage() {
         <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(360px,0.95fr)] lg:gap-16">
           <section className="mx-auto w-full max-w-2xl text-center lg:mx-0 lg:text-left">
             <div className="mb-7 flex justify-center lg:justify-start">
-              <div className="relative rounded-[2rem] border border-white/10 bg-white/[0.045] p-2 shadow-2xl shadow-black/20 backdrop-blur-sm">
-                <img
-                  src={logoImage}
-                  alt="Yearbuk"
-                  className="h-24 w-24 rounded-[1.5rem] object-cover sm:h-28 sm:w-28"
-                />
-              </div>
+              <img
+                src={logoImage}
+                alt="Yearbuk"
+                className="h-32 w-32 rounded-[1.5rem] object-cover sm:h-36 sm:w-36"
+              />
             </div>
 
             <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-blue-200/70">
