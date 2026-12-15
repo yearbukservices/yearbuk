@@ -404,7 +404,9 @@ export default function YearbookBuilder() {
           introHeading: typeof saved.introHeading === "string" ? saved.introHeading : "Our people. Our stories.",
         };
         savedSnapshotRef.current = JSON.stringify(loadedDocument);
-        publishedSnapshotRef.current = payload.publishedContent ? JSON.stringify(payload.publishedContent) : "";
+        const publishedDocument = payload.publishedContent && typeof payload.publishedContent === "object" ? { ...payload.publishedContent } : null;
+        if (publishedDocument) delete (publishedDocument as any).profileResponses;
+        publishedSnapshotRef.current = publishedDocument ? JSON.stringify(publishedDocument) : "";
         setBookTitle(payload.book.title || "Yearbuk");
         setPublished(payload.book.status === "published");
         setOrganizationName(payload.organization?.name || "Organization");
