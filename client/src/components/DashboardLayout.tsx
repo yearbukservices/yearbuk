@@ -148,8 +148,8 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     const userData = localStorage.getItem("user");
     console.log('DashboardLayout - Raw localStorage user data:', userData);
     if (!userData) {
-      console.log('DashboardLayout - No user data in localStorage, redirecting to /home');
-      setLocation("/home");
+      console.log('DashboardLayout - No user data in localStorage, redirecting to /login');
+      setLocation("/login");
       return;
     }
     
@@ -160,7 +160,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     } catch (error) {
       console.error('DashboardLayout - Failed to parse user data:', error);
       setUser(null);
-      setLocation("/home");
+      setLocation("/login");
     }
   }, [setLocation, userOverride?.id, userOverride?.schoolId, userOverride?.userType, (userOverride as any)?.activeOrganizationId]);
 
@@ -214,7 +214,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
     // Prevent account-scoped queries from leaking into the next session.
     queryClient.clear();
     window.dispatchEvent(new Event('userChanged'));
-    setLocation("/home");
+    setLocation("/login");
   };
 
   const markNotificationReadMutation = useMutation({
