@@ -5698,7 +5698,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           throw new Error("Each template needs a name and no more than 30 fields.");
         }
         const fields = template.fields.map((field: any) => {
-          if (!field || typeof field.id !== "string" || !field.id || typeof field.label !== "string" || !field.label.trim() || field.label.length > 80 || !["short-text", "long-text"].includes(field.type)) {
+          if (!field || typeof field.id !== "string" || !field.id || typeof field.label !== "string" || !field.label.trim() || field.label.length > 80 || !["short-text", "long-text", "date"].includes(field.type)) {
             throw new Error("Each field needs a label and a supported field type.");
           }
           return { id: field.id, label: field.label.trim(), type: field.type, required: field.required === true };
