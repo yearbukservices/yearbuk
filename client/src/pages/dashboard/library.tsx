@@ -66,7 +66,7 @@ export default function LibraryPage() {
   return (
     <div className="space-y-8">
       {/* Library Header */}
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl">
         <CardContent className="p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
@@ -84,7 +84,7 @@ export default function LibraryPage() {
 
       {/* School Folders */}
       {schoolFolders.length === 0 ? (
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl">
           <CardContent className="p-8 text-center">
             <Library className="h-16 w-16 text-gray-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-white mb-2">No Yearbooks Yet</h3>
@@ -109,11 +109,11 @@ export default function LibraryPage() {
             const isExpanded = expandedSchools.has(schoolName);
             
             return (
-              <div key={schoolName} className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4 md:p-6">
+              <div key={schoolName} className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl rounded-lg p-4 md:p-6">
                 {/* Folder Header - Clickable */}
                 <button
                   onClick={() => toggleSchool(schoolName)}
-                  className="w-full flex flex-col items-center md:flex-row md:items-start md:space-x-4 p-4 rounded-lg hover:bg-white/10 transition-colors"
+                  className="w-full flex flex-col items-center md:flex-row md:items-start md:space-x-4 p-4 rounded-xl text-white transition-colors hover:bg-white/10"
                   data-testid={`button-toggle-school-${schoolName.replace(/\s+/g, '-').toLowerCase()}`}
                 >
                   <div className="flex flex-col items-center md:items-start flex-1">
@@ -159,7 +159,7 @@ export default function LibraryPage() {
                           onClick={() => {
                             setLocation(`/yearbook/${schoolInfo?.id}/${yearbook.year}`);
                           }}
-                          className="w-full flex items-center justify-between p-3 bg-white/5 hover:bg-white/15 rounded-md transition-colors border border-white/10 hover:border-white/20"
+                          className="w-full flex items-center justify-between p-3 rounded-xl border border-white/15 bg-slate-950/40 text-white transition-colors hover:bg-white/10"
                           data-testid={`button-library-year-${yearbook.year}`}
                         >
                           <div className="flex items-center space-x-3">
