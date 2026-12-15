@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -109,9 +110,9 @@ export default function SchoolSettings() {
   const [user, setUser] = useState<UserType | null>(null);
   const [activeTab, setActiveTab] = useState("profile");
   const [billingTab, setBillingTab] = useState<"revenue" | "payments" | "currency">("revenue");
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   const [showSidebar, setShowSidebar] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
   const [showDeleteSchoolDialog, setShowDeleteSchoolDialog] = useState(false);
   const [deleteSchoolUsername, setDeleteSchoolUsername] = useState("");
