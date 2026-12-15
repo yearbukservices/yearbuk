@@ -1140,6 +1140,7 @@ export default function YearbookBuilder() {
             <Icon className={`h-4 w-4 shrink-0 ${node.kind === "folder" ? "text-blue-200" : "text-blue-200/80"}`} />
             <span className={`truncate ${active ? "text-white" : "text-white/70"}`}>{node.name}</span>
           </button>
+          {node.kind === "image" && <button type="button" title="Delete image" aria-label={"Delete " + node.name} onClick={(event) => { event.stopPropagation(); setContent((current) => removeFromTree(current, node.id)); if (selectedNodeId === node.id) setSelectedNodeId(null); }} className="rounded p-1 text-white/35 hover:bg-red-500/15 hover:text-red-300"><Trash2 className="h-3.5 w-3.5" /></button>}
           {node.kind === "folder" && <button type="button" title="Add inside this folder" onClick={() => { setSelectedNodeId(node.id); setSelected("groups"); setAdding(true); setNewKind("folder"); setAddParentId(node.id); }} className="rounded p-1 text-white/25 opacity-0 hover:bg-white/10 hover:text-white group-hover:opacity-100"><Plus className="h-3.5 w-3.5" /></button>}
         </div>
         {node.kind === "folder" && expanded && node.children.length > 0 && <div>{renderTree(node.children, depth + 1)}</div>}
