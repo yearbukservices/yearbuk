@@ -5923,8 +5923,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (serialized.includes("data:image/")) {
         return res.status(400).json({ message: "Image data must be uploaded before saving. Choose the image again to upload it." });
       }
+      const profileResponses = req.body?.profileResponses;
+      if (profileResponses !== undefined && (!profileResponses || typeof profileResponses !== "object" || Array.isArray(profileResponses))) {
+        return res.status(400).json({ message: "Profile responses must be a valid object." });
+      }
       const [updated] = await db.update(organizationBooks).set({
         builderContent,
+        ...(profileResponses !== undefined ? { profileResponses } : {}),
         updatedAt: new Date(),
       }).where(and(
         eq(organizationBooks.id, bookId),
