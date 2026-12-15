@@ -39,17 +39,24 @@ const EMPTY_PROFILE_ANSWERS: Record<string, string> = {};
 const ProfileAnswerEditor = React.memo(function ProfileAnswerEditor({
   fields, profileNodeId, schoolId, bookId, workspaceUser, initialAnswers, onSaved,
 }: ProfileAnswerEditorProps) {
-  const [draft, setDraft] = useState<Record<string, string>>(initialAnswers);
+  const answerInputs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    setDraft(initialAnswers);
+    for (const field of fields) {
+      const input = answerInputs.current[field.id];
+      if (input) input.value = initialAnswers[field.id] ?? "";
+    }
     setMessage("");
-  }, [profileNodeId, initialAnswers]);
+  }, [profileNodeId, initialAnswers, fields]);
 
   const save = async () => {
     if (saving || !workspaceUser?.id) return;
+    const answers = Object.fromEntries(fields.map((field) => [
+      field.id,
+      answerInputs.current[field.id]?.value ?? "",
+    ]));
     setSaving(true);
     setMessage("");
     try {
@@ -60,12 +67,15 @@ const ProfileAnswerEditor = React.memo(function ProfileAnswerEditor({
           Authorization: "Bearer " + workspaceUser.id,
           ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
         },
-        body: JSON.stringify({ profileNodeId, answers: draft }),
+        body: JSON.stringify({ profileNodeId, answers }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not save this member's profile.");
-      const savedAnswers = payload.answers || draft;
-      setDraft(savedAnswers);
+      const savedAnswers = payload.answers || answers;
+      for (const field of fields) {
+        const input = answerInputs.current[field.id];
+        if (input) input.value = savedAnswers[field.id] ?? "";
+      }
       onSaved(savedAnswers);
       setMessage("Member profile saved.");
     } catch (error) {
@@ -82,9 +92,9 @@ const ProfileAnswerEditor = React.memo(function ProfileAnswerEditor({
         <label key={field.id} className="block space-y-1.5">
           <span className="text-[11px] font-medium text-white/65">{field.label}{field.required ? <span className="ml-1 text-red-400">*</span> : ""}</span>
           {field.type === "long-text" ? (
-            <textarea rows={3} maxLength={5000} value={draft[field.id] ?? ""} onChange={(event) => setDraft((current) => ({ ...current, [field.id]: event.target.value }))} placeholder={"Enter " + field.label.toLowerCase()} className="w-full resize-y rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" />
+            <textarea ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} className="w-full resize-y rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" />
           ) : (
-            <input maxLength={240} value={draft[field.id] ?? ""} onChange={(event) => setDraft((current) => ({ ...current, [field.id]: event.target.value }))} placeholder={"Enter " + field.label.toLowerCase()} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" />
+            <input ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none focus:border-blue-300/50" />
           )}
         </label>
       ))}
