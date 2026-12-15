@@ -27,7 +27,6 @@ import {
   communityGroups,
   communityGroupMemberships,
   organizationBooks,
-  viewerYearPurchases,
   yearbooks,
   yearbookPages,
   yearbookPriceHistory,
