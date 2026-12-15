@@ -100,8 +100,12 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
     <div className="space-y-4">
       {fields.map((field) => (
         <label key={field.id} className="block space-y-2">
-          <span className={"flex items-center gap-2.5 border-b pb-2 " + (darkMode ? "border-blue-300/15" : "border-slate-200")}>
+          <span className="block">
             <span className={"font-serif text-sm font-semibold uppercase tracking-wider " + (darkMode ? "text-white" : "text-slate-800")}>{field.label}</span>
+            <span aria-hidden="true" className="mt-2 block space-y-1">
+              <span className={"block h-px w-full bg-gradient-to-r " + (darkMode ? "from-blue-300/55 via-blue-300/15 to-transparent" : "from-blue-700/45 via-slate-300/70 to-transparent")} />
+              <span className={"block h-px w-9 " + (darkMode ? "bg-blue-300/55" : "bg-blue-700/45")} />
+            </span>
           </span>
           {field.type === "long-text" ? (
             <textarea ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full resize-y rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
@@ -1087,7 +1091,13 @@ export default function YearbookBuilder() {
                             {selectedGraduatingSet?.profileFields?.length ? (isPublicRoute ? <div className="space-y-4">{selectedGraduatingSet.profileFields.map((field) => {
                               const answer = profileResponses[selectedNode.id]?.[field.id] || "";
                               return <div key={field.id} className="space-y-1.5">
-                                <p className={"font-serif text-xs font-semibold uppercase tracking-wider " + (previewDarkMode ? "text-white" : "text-slate-800")}>{field.label}</p>
+                                <div>
+                                  <p className={"font-serif text-xs font-semibold uppercase tracking-wider " + (previewDarkMode ? "text-white" : "text-slate-800")}>{field.label}</p>
+                                  <div aria-hidden="true" className="mt-2 space-y-1">
+                                    <div className={"h-px w-full bg-gradient-to-r " + (previewDarkMode ? "from-blue-300/55 via-blue-300/15 to-transparent" : "from-blue-700/45 via-slate-300/70 to-transparent")} />
+                                    <div className={"h-px w-9 " + (previewDarkMode ? "bg-blue-300/55" : "bg-blue-700/45")} />
+                                  </div>
+                                </div>
                                 <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer ? (field.type === "date" ? formatProfileDate(answer) : answer) : "-"}</p>
                               </div>;
                             })}</div> : <ProfileInlineEditor
