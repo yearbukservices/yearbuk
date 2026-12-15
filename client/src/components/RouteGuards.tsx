@@ -13,7 +13,7 @@ export function RootRedirect({ children }: RootRedirectProps) {
 
   useEffect(() => {
     if (!isLoading && !user) {
-      setLocation("/home");
+      setLocation("/login");
     }
   }, [user, isLoading, setLocation]);
 
