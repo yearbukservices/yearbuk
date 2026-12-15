@@ -427,7 +427,7 @@ export default function YearbookBuilder() {
         const saved = payload.builderContent || {};
         const loadedDocument = {
           content: Array.isArray(saved.content) ? saved.content : [],
-          featuredSlides: Array.isArray(saved.featuredSlides) ? saved.featuredSlides.filter((slide: any) => slide && typeof slide.imageUrl === "string").slice(0, 5) as FeaturedSlide[] : (typeof saved.featuredImage === "string" && saved.featuredImage ? [{ id: "legacy-featured-upload", imageUrl: saved.featuredImage, title: "Featured image" }] : saved.selectedMemory?.imageUrl ? [{ id: "legacy-featured-memory", imageUrl: saved.selectedMemory.imageUrl, title: saved.selectedMemory.title || "Featured memory", memory: saved.selectedMemory as FeaturedMemory }] : []),
+          featuredSlides: Array.isArray(saved.featuredSlides) ? saved.featuredSlides.filter((slide: any) => slide && typeof slide.imageUrl === "string").slice(0, 10) as FeaturedSlide[] : (typeof saved.featuredImage === "string" && saved.featuredImage ? [{ id: "legacy-featured-upload", imageUrl: saved.featuredImage, title: "Featured image" }] : saved.selectedMemory?.imageUrl ? [{ id: "legacy-featured-memory", imageUrl: saved.selectedMemory.imageUrl, title: saved.selectedMemory.title || "Featured memory", memory: saved.selectedMemory as FeaturedMemory }] : []),
           featuredTitle: typeof saved.featuredTitle === "string" ? saved.featuredTitle : payload.book.title || "A year worth remembering",
           featuredTitleFont: typeof saved.featuredTitleFont === "string" ? saved.featuredTitleFont : "Georgia, serif",
           featuredTitleColor: typeof saved.featuredTitleColor === "string" ? saved.featuredTitleColor : "#ffffff",
@@ -948,13 +948,13 @@ export default function YearbookBuilder() {
       setBuilderSaveState("ready");
       const file = new File([blob], `featured-image-${Date.now()}.png`, { type: "image/png" });
       const imageUrl = await uploadBuilderImage(file);
-      setFeaturedSlides(current => current.length >= 5 ? current : [...current, { id: `featured-${Date.now()}`, imageUrl, title: "Featured image" }]);
+      setFeaturedSlides(current => current.length >= 10 ? current : [...current, { id: `featured-${Date.now()}`, imageUrl, title: "Featured image" }]);
       setFeaturedCropFile(null);
     } catch (error) { setBuilderError(error instanceof Error ? error.message : "Image upload failed."); }
   };
   const addFeaturedMemory = (memory: FeaturedMemory) => {
-    if (featuredSlides.length >= 5 || !memory.imageUrl) return;
-    setFeaturedSlides(current => current.length >= 5 ? current : [...current, { id: `featured-memory-${memory.id}-${Date.now()}`, imageUrl: memory.imageUrl!, title: memory.title, memory }]);
+    if (featuredSlides.length >= 10 || !memory.imageUrl) return;
+    setFeaturedSlides(current => current.length >= 10 ? current : [...current, { id: `featured-memory-${memory.id}-${Date.now()}`, imageUrl: memory.imageUrl!, title: memory.title, memory }]);
     setFeaturedMemoryDialogOpen(false);
   };
   const removeFeaturedSlide = (id: string) => {
@@ -1424,16 +1424,16 @@ export default function YearbookBuilder() {
                 </div>
                 <div className="space-y-2"><label className="text-[11px] font-medium text-white/55" htmlFor="featured-description">Description</label><textarea id="featured-description" value={featuredDescription} onChange={(event) => setFeaturedDescription(event.target.value)} rows={3} className="w-full resize-y rounded-lg border border-white/10 bg-black/15 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" placeholder="Add a short description" /></div>
                 <div className="space-y-3">
-                  <div><p className="text-[11px] font-medium text-white/55">Featured image source</p><p className="mt-1 text-[10px] text-white/35">Add up to five images to create your featured slideshow.</p></div>
+                  <div><p className="text-[11px] font-medium text-white/55">Featured image source</p><p className="mt-1 text-[10px] text-white/35">Add up to ten images to create your featured slideshow.</p></div>
                   <div className="grid grid-cols-3 gap-2">
                     {featuredSlides.map((slide, index) => <div key={slide.id} className="group relative aspect-square overflow-hidden rounded-lg border border-white/15 bg-black/20">
                       <img src={slide.imageUrl} alt={slide.title} className="h-full w-full object-cover" />
                       <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1.5 py-0.5 text-[9px] text-white">{index + 1}</span>
                       <button type="button" onClick={() => removeFeaturedSlide(slide.id)} aria-label={`Remove featured image ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white/80 hover:bg-red-600"><X className="h-3 w-3" /></button>
                     </div>)}
-                    {featuredSlides.length < 5 && <button type="button" onClick={() => setFeaturedAddDialogOpen(true)} aria-label="Add featured image" className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-blue-300/40 bg-blue-500/[0.06] text-blue-200/80 hover:bg-blue-500/15"><Plus className="h-7 w-7" /></button>}
+                    {featuredSlides.length < 10 && <button type="button" onClick={() => setFeaturedAddDialogOpen(true)} aria-label="Add featured image" className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-blue-300/40 bg-blue-500/[0.06] text-blue-200/80 hover:bg-blue-500/15"><Plus className="h-7 w-7" /></button>}
                   </div>
-                  <p className="text-[10px] text-white/35">{featuredSlides.length} of 5 images added{featuredSlides.length === 5 ? " · Slideshow is full" : ""}</p>
+                  <p className="text-[10px] text-white/35">{featuredSlides.length} of 10 images added{featuredSlides.length === 10 ? " · Slideshow is full" : ""}</p>
                 </div>
               </>
             ) : <div><p className="text-xs font-semibold text-blue-100">{selectedSection.label}</p><p className="mt-2 text-xs leading-relaxed text-white/45">Select an item in the content tree to edit its name and structure.</p></div>}
