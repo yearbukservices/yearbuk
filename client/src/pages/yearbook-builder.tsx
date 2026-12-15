@@ -374,7 +374,6 @@ export default function YearbookBuilder() {
   const [memoryTitle, setMemoryTitle] = useState("");
   const [memoryDescription, setMemoryDescription] = useState("");
   const [memoryDate, setMemoryDate] = useState(new Date().toISOString().slice(0, 10));
-  const [memoryYear, setMemoryYear] = useState(String(new Date().getFullYear()));
   const [memoryCategory, setMemoryCategory] = useState("others");
   const [memoryImageFile, setMemoryImageFile] = useState<File | null>(null);
   const [memoryImagePreview, setMemoryImagePreview] = useState("");
@@ -1004,8 +1003,8 @@ export default function YearbookBuilder() {
   const uploadMemory = async () => {
     const schoolId = workspaceUser?.schoolId || workspaceUser?.id;
     if (!schoolId || !workspaceUser?.id) { setDialogError("Your organization account could not be identified. Please sign in again."); return; }
-    if (!memoryTitle.trim() || !memoryImageFile || !memoryDate || !memoryYear.trim()) {
-      setDialogError("Add a title, image, event date, and year.");
+    if (!memoryTitle.trim() || !memoryImageFile || !memoryDate) {
+      setDialogError("Add a title, image, and event date.");
       return;
     }
     setDialogBusy(true);
@@ -1016,7 +1015,7 @@ export default function YearbookBuilder() {
       form.append("title", memoryTitle.trim());
       form.append("description", memoryDescription.trim());
       form.append("eventDate", memoryDate);
-      form.append("year", memoryYear);
+      form.append("year", memoryDate.slice(0, 4));
       form.append("category", memoryCategory);
       form.append("schoolId", schoolId);
       const response = await fetch("/api/memories", { method: "POST", headers: { Authorization: `Bearer ${workspaceUser.id}` }, body: form });
@@ -1033,7 +1032,7 @@ export default function YearbookBuilder() {
         id: `memory-${result.id}`, name: result.title || memoryTitle.trim(), kind: "memory", children: [],
         imageUrl: result.imageUrl,
         description: result.description || memoryDescription.trim(), sourceId: result.id, source: "uploaded",
-        subtitle: result.year ? String(result.year) : memoryYear,
+        subtitle: result.year ? String(result.year) : memoryDate.slice(0, 4),
       });
     } catch (error) {
       setDialogError(error instanceof Error ? error.message : "Memory upload failed.");
@@ -1536,7 +1535,7 @@ export default function YearbookBuilder() {
                   <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 bg-black/10 p-4"><div className="flex h-32 w-full items-center justify-center overflow-hidden rounded-lg bg-white/5">{memoryImagePreview ? <img src={memoryImagePreview} alt="Memory preview" className="h-full w-full object-cover" /> : <Images className="h-8 w-8 text-white/30" />}</div><label className="cursor-pointer rounded-lg border border-white/15 px-3 py-2 text-xs text-white/75 hover:bg-white/5">Choose memory image<input type="file" accept="image/*" className="sr-only" onChange={(event) => handleMemoryImage(event.target.files?.[0])} /></label></div>
                   <label className="block space-y-1.5"><span className="text-xs text-white/60">Memory title</span><input value={memoryTitle} onChange={(event) => setMemoryTitle(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-300/50" placeholder="e.g. Graduation Day" /></label>
                   <label className="block space-y-1.5"><span className="text-xs text-white/60">Description (optional)</span><textarea value={memoryDescription} onChange={(event) => setMemoryDescription(event.target.value)} rows={2} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-300/50" /></label>
-                  <div className="grid grid-cols-2 gap-3"><label className="block space-y-1.5"><span className="text-xs text-white/60">Event date</span><input type="date" value={memoryDate} onChange={(event) => { setMemoryDate(event.target.value); if (event.target.value) setMemoryYear(event.target.value.slice(0,4)); }} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white" /></label><label className="block space-y-1.5"><span className="text-xs text-white/60">Year</span><input type="number" min="1900" max="2200" value={memoryYear} onChange={(event) => setMemoryYear(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white" /></label></div>
+                  <label className="block space-y-1.5"><span className="text-xs text-white/60">Event date</span><input type="date" value={memoryDate} onChange={(event) => setMemoryDate(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white" /></label>
                   <label className="block space-y-1.5"><span className="text-xs text-white/60">Category</span><select value={memoryCategory} onChange={(event) => setMemoryCategory(event.target.value)} className="w-full rounded-lg border border-white/10 bg-[#10264a] px-3 py-2.5 text-sm text-white"><option value="graduation">Graduation</option><option value="sports">Sports</option><option value="arts">Arts</option><option value="field_trips">Field trips</option><option value="academic">Academic</option><option value="others">Others</option></select></label>
                   <button type="button" onClick={() => void uploadMemory()} disabled={dialogBusy || !memoryTitle.trim() || !memoryImageFile} className="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40">{dialogBusy ? "Uploading memory..." : "Upload memory to organization library"}</button>
                 </div>
