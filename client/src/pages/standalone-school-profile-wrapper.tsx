@@ -26,7 +26,7 @@ export default function StandaloneSchoolProfileWrapper({
       <div className="sticky top-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-b border-white/20 z-30">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <button 
-            onClick={() => setLocation("/home")}
+            onClick={() => setLocation("/login")}
             className="flex items-center space-x-2 hover-elevate active-elevate-2"
             data-testid="link-logo-public"
           >
