@@ -43,8 +43,18 @@ function formatProfileDate(value: string): string {
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return value;
-  const suffix = day % 100 >= 11 && day % 100 <= 13 ? "th" : day % 10 === 1 ? "st" : day % 10 === 2 ? "nd" : day % 10 === 3 ? "rd" : "th";
-  return day + suffix + " of " + date.toLocaleString("en", { month: "long" }) + ", " + year;
+  return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
+function parseProfileDate(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(trimmed)) return formatProfileDate(trimmed) === trimmed ? null : trimmed;
+  const match = /^([A-Za-z]+)\\s+(\\d{1,2}),\\s*(\\d{4})$/.exec(trimmed);
+  if (!match) return null;
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime()) || date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) !== trimmed) return null;
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
 
 const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
@@ -57,17 +67,24 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
   useEffect(() => {
     for (const field of fields) {
       const input = answerInputs.current[field.id];
-      if (input) input.value = initialAnswers[field.id] ?? "";
+      if (input) input.value = field.type === "date" && initialAnswers[field.id] ? formatProfileDate(initialAnswers[field.id]) : initialAnswers[field.id] ?? "";
     }
     setMessage("");
   }, [profileNodeId, initialAnswers, fields]);
 
   const save = async () => {
     if (saving || !workspaceUser?.id) return;
-    const answers = Object.fromEntries(fields.map((field) => [
-      field.id,
-      answerInputs.current[field.id]?.value ?? "",
-    ]));
+    const answers = Object.fromEntries(fields.map((field) => {
+      const value = answerInputs.current[field.id]?.value ?? "";
+      if (field.type !== "date" || !value.trim()) return [field.id, value];
+      const parsed = parseProfileDate(value);
+      return [field.id, parsed ?? value];
+    }));
+    const invalidDate = fields.find((field) => field.type === "date" && (answerInputs.current[field.id]?.value ?? "").trim() && parseProfileDate(answerInputs.current[field.id]?.value ?? "") === null);
+    if (invalidDate) {
+      setMessage("Enter " + invalidDate.label + " as May 18, 2021.");
+      return;
+    }
     setSaving(true);
     setMessage("");
     try {
@@ -85,7 +102,7 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
       const savedAnswers = payload.answers || answers;
       for (const field of fields) {
         const input = answerInputs.current[field.id];
-        if (input) input.value = savedAnswers[field.id] ?? "";
+        if (input) input.value = field.type === "date" && savedAnswers[field.id] ? formatProfileDate(savedAnswers[field.id]) : savedAnswers[field.id] ?? "";
       }
       onSaved(savedAnswers);
       setMessage("Saved.");
@@ -110,7 +127,7 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
           {field.type === "long-text" ? (
             <textarea ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full resize-y rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
           ) : field.type === "date" ? (
-            <input type="date" ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 focus:!bg-slate-50")} />
+            <input type="text" inputMode="text" autoComplete="off" ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ? formatProfileDate(initialAnswers[field.id]) : ""} placeholder="May 18, 2021" aria-label={field.label + " date, for example May 18, 2021"} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
           ) : (
             <input ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
           )}
