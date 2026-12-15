@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Newspaper, Trash2, AlertTriangle, Layers3 } from "lucide-react";
+import { BookOpen, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Newspaper, Trash2, AlertTriangle, Layers3, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
