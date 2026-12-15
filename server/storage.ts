@@ -2411,7 +2411,7 @@ export class DatabaseStorage implements IStorage {
         bookTitle: book.title,
         organizationBookId: book.id,
       })),
-    ];
+    ] as ViewerYearPurchase[];
   }
 
   async createViewerYearPurchase(purchase: InsertViewerYearPurchase): Promise<ViewerYearPurchase> {
