@@ -382,6 +382,7 @@ export const viewerYearPurchases = pgTable("viewer_year_purchases", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id),
   year: integer("year").notNull(),
   educationLevel: text("education_level").notNull().default("secondary"),
   purchased: boolean("purchased").default(false),
