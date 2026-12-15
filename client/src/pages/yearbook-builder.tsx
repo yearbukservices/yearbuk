@@ -100,8 +100,8 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
     <div className="space-y-4">
       {fields.map((field) => (
         <label key={field.id} className="block space-y-2">
-          <span className="flex items-center gap-2.5 border-b border-blue-300/15 pb-2">
-            <span className="text-sm font-semibold tracking-wide text-white">{field.label}</span>
+          <span className={"flex items-center gap-2.5 border-b pb-2 " + (darkMode ? "border-blue-300/15" : "border-slate-200")}>
+            <span className={"text-sm font-semibold tracking-wide " + (darkMode ? "text-white" : "text-slate-800")}>{field.label}</span>
             {field.required ? <span className="rounded-full border border-red-400/25 bg-red-400/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-red-300">Required</span> : null}
           </span>
           {field.type === "long-text" ? (
