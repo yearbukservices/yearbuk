@@ -456,7 +456,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
             </TabsTrigger>
             <TabsTrigger value="yearbooks" data-testid="tab-yearbooks">
               <BookOpen className="w-4 h-4 mr-2" />
-              Books and Galleries
+              Yearbooks
             </TabsTrigger>
             <TabsTrigger value="logs" data-testid="tab-logs">
               <Activity className="w-4 h-4 mr-2" />
