@@ -4,7 +4,7 @@ Allow: /
 # Private account and dashboard routes
 Disallow: /login
 Disallow: /signup
-Disallow: /school-signup
+Disallow: /organization-signup
 Disallow: /viewer-signup
 Disallow: /two-factor-auth
 Disallow: /verify-email/
