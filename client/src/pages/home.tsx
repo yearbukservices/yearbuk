@@ -84,9 +84,6 @@ export default function HomePage() {
               />
             </div>
 
-            <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-blue-200/70">
-              Your memories. Your people. Your story.
-            </p>
             <h1 className="text-4xl font-semibold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl">
               Where school memories
               <span className="mt-1 block text-blue-200">live forever.</span>
