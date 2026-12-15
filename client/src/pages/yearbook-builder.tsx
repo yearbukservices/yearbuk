@@ -43,7 +43,9 @@ function formatProfileDate(value: string): string {
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return value;
-  return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const ordinal = day % 100 >= 11 && day % 100 <= 13 ? "th" : day % 10 === 1 ? "st" : day % 10 === 2 ? "nd" : day % 10 === 3 ? "rd" : "th";
+  const monthName = date.toLocaleDateString("en-US", { month: "long" });
+  return day + ordinal + " of " + monthName + ", " + year;
 }
 
 function parseProfileDate(value: string): string | null {
