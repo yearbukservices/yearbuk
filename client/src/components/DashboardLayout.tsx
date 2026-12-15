@@ -620,7 +620,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => setLocation("/memory-upload")}
-                className="px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 bg-white/10 text-blue-100 hover:bg-white/20 hover:text-white"
+                className="px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 bg-blue-600 text-white hover:bg-blue-500"
                 aria-label="Add a memory"
                 title="Add a memory"
                 data-testid="button-memory-upload-desktop"
