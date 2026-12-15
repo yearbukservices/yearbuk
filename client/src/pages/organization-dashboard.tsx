@@ -1163,14 +1163,14 @@ const mockMemories = [
         {activeTab === "profile" && (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-white">School Profile</h2>
+              <h2 className="text-2xl font-bold text-white">Organization Profile</h2>
             </div>
 
-            {/* School Header with Name and Logo - Default Liquid Glass */}
-            <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-xl">
+            {/* Organization header */}
+            <Card className="bg-[#0b1d3a] border border-white/10">
               <CardContent className="p-6">
                 <div className="flex items-center space-x-6">
-                  {/* School Logo */}
+                  {/* Organization logo */}
                   <div className="w-24 h-24 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                     {school?.logo ? (
                       <img 
@@ -1185,10 +1185,10 @@ const mockMemories = [
                     )}
                   </div>
                   
-                  {/* School Name */}
+                  {/* Organization name */}
                   <div className="flex-1">
                     <h1 className="text-3xl font-bold text-white mb-2" data-testid="text-school-name">
-                      {school?.name || "School Name"}
+                      {school?.name || "Organization name"}
                     </h1>
                     <p className="text-white" data-testid="text-school-subtitle">
                       {school?.address || "Address not available"}
@@ -1198,18 +1198,18 @@ const mockMemories = [
               </CardContent>
             </Card>
 
-            {/* School Information Grid */}
+            {/* Organization information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Founding Year - Blue Stained Glass */}
-              <Card className="bg-blue-500/10 backdrop-blur-lg border border-blue-300/20 shadow-xl">
+              {/* Founding year */}
+              <Card className="bg-[#0b1d3a] border border-white/10">
                 <CardContent className="p-6">
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <Calendar className="w-6 h-6 text-blue-600" />
+                    <div className="w-12 h-12 bg-white/5 rounded-lg flex items-center justify-center">
+                      <Calendar className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-blue-50">Founded</h3>
-                      <p className="text-2xl font-bold text-blue-600" data-testid="text-founding-year">
+                      <h3 className="font-semibold text-white">Founded</h3>
+                      <p className="text-2xl font-bold text-white" data-testid="text-founding-year">
                         {school?.yearFounded || "N/A"}
                       </p>
                     </div>
@@ -1221,42 +1221,42 @@ const mockMemories = [
 
             {/* Location and Website */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* School Location - Orange Stained Glass */}
-              <Card className="bg-orange-500/10 backdrop-blur-lg border border-orange-300/20 shadow-xl">
+              {/* Organization location */}
+              <Card className="bg-[#0b1d3a] border border-white/10">
                 <CardHeader>
                   <CardTitle className="flex items-center space-x-2">
-                    <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                      <svg className="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-8 h-8 bg-white/5 rounded-lg flex items-center justify-center">
+                      <svg className="w-4 h-4 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
                     </div>
-                    <span className="font-semibold text-orange-50">Location</span>
+                    <span className="font-semibold text-white">Location</span>
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2" data-testid="section-location">
-                    <p className="text-lg font-medium text-orange-600">
+                    <p className="text-lg font-medium text-white/70">
                       {school?.city || "City"}{school?.state ? `, ${school.state}` : ""}
                     </p>
-                    <p className="text-orange-600">
+                    <p className="text-white/70">
                       {school?.country || "Country"}
                     </p>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* School Website - Purple Stained Glass */}
-              <Card className="bg-purple-500/10 backdrop-blur-lg border border-purple-300/20 shadow-xl">
+              {/* Organization website */}
+              <Card className="bg-[#0b1d3a] border border-white/10">
                 <CardHeader>
                   <CardTitle className="flex items-center space-x-2">
-                    <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                      <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-8 h-8 bg-white/5 rounded-lg flex items-center justify-center">
+                      <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9v-9m0-9v9m0 9c4.97 0 9-4.03 9-9s-4.03-9-9-9" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 21a9 9 0 009-9H3a9 9 0 009 9z" />
                       </svg>
                     </div>
-                    <span className="text-purple-50">Website</span>
+                    <span className="text-white">Website</span>
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -1266,21 +1266,21 @@ const mockMemories = [
                         href={school.website.startsWith('http') ? school.website : `https://${school.website}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
+                        className="text-white hover:text-blue-800 hover:underline font-medium"
                         data-testid="link-school-website"
                       >
                         {school.website}
                       </a>
                     </div>
                   ) : (
-                    <div className="text-gray-500" data-testid="no-website">
-                      <p className="mb-3 text-purple-50">No website provided</p>
+                    <div className="text-white/50" data-testid="no-website">
+                      <p className="mb-3 text-white">No website provided</p>
                       <Button 
                         size="sm" 
                         variant="outline"
                         onClick={() => setLocation("/orgsettings?tab=profile")}
                         data-testid="button-add-website"
-                        className="text-purple-50 border-purple-200 bg-purple-5 hover:bg-purple-50 hover:text-purple-600"
+                        className="text-white border-purple-200 bg-purple-5 hover:bg-purple-50 hover:text-white"
                       >
                         Add Website
                       </Button>
