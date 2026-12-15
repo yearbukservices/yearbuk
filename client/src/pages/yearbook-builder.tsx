@@ -5,7 +5,7 @@ import { useLocation, useRoute } from "wouter";
 import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, Moon, Sun, ArrowLeft, Menu, GripVertical, Instagram, MessageCircle, Music2, Ghost, Facebook, Mail } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
-type ContentKind = "folder" | "user" | "memory" | "text";
+type ContentKind = "folder" | "user" | "memory" | "image" | "text";
 type ProfileField = { id: string; label: string; type: "short-text" | "long-text" | "date"; templateFieldId?: string };
 type ProfileTemplate = { id: string; name: string; fields: ProfileField[] };
 type ContentNode = { id: string; name: string; kind: ContentKind; folderType?: "class" | "graduating-set"; children: ContentNode[]; description?: string; imageUrl?: string | null; graduatingSetLabel?: string; graduatingSetDescription?: string; graduatingSetFooter?: string; sourceId?: string; subtitle?: string; source?: "uploaded" | "connected"; instagram?: string; whatsapp?: string; tiktok?: string; snapchat?: string; facebook?: string; email?: string; autobiography?: string; graduationImageUrl?: string | null; profileFields?: ProfileField[] };
@@ -205,11 +205,11 @@ function addToFolder(nodes: ContentNode[], parentId: string | null, child: Conte
 }
 
 function kindLabel(kind: ContentKind, folderType?: ContentNode["folderType"]) {
-  return kind === "folder" ? (folderType === "graduating-set" ? "Graduating Set" : "Group") : kind === "user" ? "" : kind === "memory" ? "Memory" : "Text content";
+  return kind === "folder" ? (folderType === "graduating-set" ? "Graduating Set" : "Group") : kind === "user" ? "" : kind === "memory" ? "Memory" : kind === "image" ? "Image" : "Text content";
 }
 
 function kindIcon(kind: ContentKind) {
-  return kind === "folder" ? GraduationCap : kind === "user" ? UserRound : kind === "memory" ? Images : FileText;
+  return kind === "folder" ? GraduationCap : kind === "user" ? UserRound : kind === "memory" || kind === "image" ? Images : FileText;
 }
 
 export default function YearbookBuilder() {
@@ -352,7 +352,7 @@ export default function YearbookBuilder() {
   const [newName, setNewName] = useState("");
   const [graduatingSetCropFile, setGraduatingSetCropFile] = useState<File | null>(null);
   const [studentGraduationCropFile, setStudentGraduationCropFile] = useState<File | null>(null);
-  const [contentDialogKind, setContentDialogKind] = useState<"user" | "memory" | null>(null);
+  const [contentDialogKind, setContentDialogKind] = useState<"user" | "memory" | "image" | null>(null);
   const [contentDialogMode, setContentDialogMode] = useState<"upload" | "connect">("upload");
   const [addParentId, setAddParentId] = useState<string | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
@@ -378,6 +378,8 @@ export default function YearbookBuilder() {
   const [memoryCategory, setMemoryCategory] = useState("others");
   const [memoryImageFile, setMemoryImageFile] = useState<File | null>(null);
   const [memoryImagePreview, setMemoryImagePreview] = useState("");
+  const [imageItemPreview, setImageItemPreview] = useState("");
+  const [imageItemCropFile, setImageItemCropFile] = useState<File | null>(null);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState("");
@@ -789,7 +791,7 @@ export default function YearbookBuilder() {
     }
   };
 
-  const openContentDialog = async (kind: "user" | "memory", parentId: string | null) => {
+  const openContentDialog = async (kind: "user" | "memory" | "image", parentId: string | null) => {
     setContentDialogKind(kind);
     setContentDialogMode("upload");
     setAddParentId(parentId);
@@ -810,7 +812,7 @@ export default function YearbookBuilder() {
     setMemoryDescription("");
     setMemoryImageFile(null);
     setMemoryImagePreview("");
-    if (kind === "memory") {
+    if (kind === "memory" || kind === "image") {
       const schoolId = workspaceUser?.schoolId || workspaceUser?.id;
       if (!schoolId) {
         setDialogError("Your organization workspace could not be identified. Please sign in again.");
@@ -1043,6 +1045,12 @@ export default function YearbookBuilder() {
 
   const connectExistingMemory = () => {
     if (!chosenMemory) return;
+    if (contentDialogKind === "image") {
+      if (!chosenMemory.imageUrl) { setDialogError("This memory does not have an image."); return; }
+      setImageItemPreview(chosenMemory.imageUrl);
+      setContentDialogKind(null);
+      return;
+    }
     addContentNode({
       id: `memory-${chosenMemory.id}-${Date.now()}`, name: chosenMemory.title, kind: "memory", children: [],
       imageUrl: chosenMemory.imageUrl || null, description: chosenMemory.description || "",
@@ -1051,6 +1059,18 @@ export default function YearbookBuilder() {
   };
 
   const addItem = () => {
+    if (newKind === "image") {
+      if (!imageItemPreview) return;
+      const parentId = targetFolderId;
+      const node: ContentNode = { id: `image-${Date.now()}`, name: "Image", kind: "image", imageUrl: imageItemPreview, children: [] };
+      setContent((current) => addToFolder(current, parentId, node));
+      if (parentId) setExpandedIds((current) => current.includes(parentId) ? current : [...current, parentId]);
+      setSelectedNodeId(node.id);
+      setSelected("groups");
+      setImageItemPreview("");
+      setAdding(false);
+      return;
+    }
     if (newKind === "user" || newKind === "memory") {
       void openContentDialog(newKind, targetFolderId);
       return;
@@ -1137,9 +1157,11 @@ export default function YearbookBuilder() {
             {adding && (
               <div className="mt-3 space-y-2 rounded-xl border border-blue-300/20 bg-blue-500/10 p-3">
                 <div className="flex items-center justify-between"><p className="text-xs font-semibold text-white">{targetFolderId ? `Add inside ${selectedNode?.name}` : "Add to experience"}</p><button type="button" onClick={() => setAdding(false)} className="text-white/45 hover:text-white"><X className="h-3.5 w-3.5" /></button></div>
-                <select value={newKind === "user" ? "user" : newFolderType === "graduating-set" ? "graduating-set" : "folder"} onChange={(event) => { if (event.target.value === "user") { setNewKind("user"); } else { setNewKind("folder"); setNewFolderType(event.target.value === "graduating-set" ? "graduating-set" : "class"); } }} className="w-full rounded-lg border border-white/10 bg-[#10264a] px-2.5 py-2 text-xs text-white"><option value="folder">Group</option><option value="graduating-set">Graduating Set</option><option value="user">Student</option></select>
-                {newKind !== "user" && newKind !== "memory" && <input autoFocus value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addItem(); }} placeholder={newKind === "folder" ? "e.g. Senior Secondary School" : newKind === "user" ? "e.g. Student profiles" : newKind === "memory" ? "e.g. Graduation Day" : "e.g. Welcome message"} className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" />}
-                <div className="flex gap-2"><button type="button" onClick={addItem} disabled={newKind !== "user" && newKind !== "memory" && !newName.trim()} className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{newKind === "user" || newKind === "memory" ? "Continue" : "Add item"}</button><button type="button" onClick={() => setAdding(false)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/60">Cancel</button></div>
+                <select value={newKind === "user" ? "user" : newFolderType === "graduating-set" ? "graduating-set" : "folder"} onChange={(event) => { if (event.target.value === "user" || event.target.value === "image") { setNewKind(event.target.value as ContentKind); setImageItemPreview(""); } else { setNewKind("folder"); setNewFolderType(event.target.value === "graduating-set" ? "graduating-set" : "class"); } }} className="w-full rounded-lg border border-white/10 bg-[#10264a] px-2.5 py-2 text-xs text-white"><option value="folder">Group</option><option value="graduating-set">Graduating Set</option><option value="user">Student</option><option value="image">Image</option></select>
+                {newKind === "image" ? (
+                  imageItemPreview ? <div className="relative aspect-video overflow-hidden"><img src={imageItemPreview} alt="Selected image" className="h-full w-full object-cover" /><button type="button" onClick={() => setImageItemPreview("")} className="absolute right-2 top-2 rounded-md bg-black/70 px-2 py-1 text-[10px] text-white hover:bg-red-600">Remove image</button></div> : <div className="grid grid-cols-2 gap-2"><label className="flex cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-3 py-3 text-xs font-medium text-white/85 hover:bg-white/10">Upload<input type="file" accept="image/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file && file.type.startsWith("image/") && file.size <= 10 * 1024 * 1024) setImageItemCropFile(file); else if (file) setDialogError("Choose an image smaller than 10MB."); event.currentTarget.value = ""; }} /></label><button type="button" onClick={() => void openContentDialog("image", targetFolderId)} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-3 text-xs font-medium text-white/85 hover:bg-white/10">Use memory</button></div>
+                ) : newKind !== "user" && newKind !== "memory" && <input autoFocus value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addItem(); }} placeholder={newKind === "folder" ? "e.g. Senior Secondary School" : "e.g. Welcome message"} className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white outline-none placeholder:text-white/30 focus:border-blue-300/50" />}
+                <div className="flex gap-2"><button type="button" onClick={addItem} disabled={newKind === "image" ? !imageItemPreview : newKind !== "user" && newKind !== "memory" && !newName.trim()} className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{newKind === "image" ? "Add item" : newKind === "user" || newKind === "memory" ? "Continue" : "Add item"}</button><button type="button" onClick={() => { setAdding(false); setImageItemPreview(""); }} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/60">Cancel</button></div>
               </div>
             )}
           </div>
@@ -1446,6 +1468,7 @@ export default function YearbookBuilder() {
         <button type="button" onClick={(event) => { event.stopPropagation(); closeImageLightbox(); }} aria-label="Close full-size image" className={"absolute right-4 top-4 z-10 rounded-full bg-white/10 p-2.5 text-white backdrop-blur-sm transition-all duration-150 hover:rotate-90 hover:bg-white/20 motion-reduce:transition-none " + (imageLightboxVisible ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-90 opacity-0")}><X className="h-5 w-5" /></button>
         <img src={imageLightboxUrl} alt="Full-size preview" onClick={(event) => event.stopPropagation()} className={"max-h-full max-w-full rounded-sm object-contain shadow-[0_18px_80px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none " + (imageLightboxVisible ? "scale-100 opacity-100" : "scale-[0.94] opacity-0")} style={{ willChange: "transform, opacity" }} />
       </div>}
+      {imageItemCropFile && <ImageCropDialog isOpen={!!imageItemCropFile} onClose={() => setImageItemCropFile(null)} imageFile={imageItemCropFile} onSave={async (blob) => { try { const file = new File([blob], `yearbuk-image-${Date.now()}.jpg`, { type: "image/jpeg" }); const url = await uploadBuilderImage(file); setImageItemPreview(url); setImageItemCropFile(null); } catch (error) { setDialogError(error instanceof Error ? error.message : "Could not upload image."); } }} aspectRatio={16 / 9} minWidth={1200} minHeight={675} cropLabel="Image" saveButtonText="Use this image" />}
       {featuredCropFile && <ImageCropDialog isOpen={!!featuredCropFile} onClose={() => setFeaturedCropFile(null)} imageFile={featuredCropFile} onSave={saveFeaturedCrop} aspectRatio={1} minWidth={1200} minHeight={1200} cropLabel="Featured Image" saveButtonText="Use this image" />}
       {graduatingSetCropFile && <ImageCropDialog isOpen={!!graduatingSetCropFile} onClose={() => setGraduatingSetCropFile(null)} imageFile={graduatingSetCropFile} onSave={saveGraduatingSetCrop} aspectRatio={16 / 9} minWidth={1600} minHeight={900} cropLabel="Group Photograph" saveButtonText="Ok" />}
       {studentGraduationCropFile && <ImageCropDialog isOpen={!!studentGraduationCropFile} onClose={() => setStudentGraduationCropFile(null)} imageFile={studentGraduationCropFile} onSave={saveStudentGraduationCrop} aspectRatio={4 / 3} minWidth={1200} minHeight={900} cropLabel="Graduation Photograph" saveButtonText="Ok" />}
@@ -1488,7 +1511,7 @@ export default function YearbookBuilder() {
       {contentDialogKind && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="content-dialog-title">
           <div className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3c] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><h2 id="content-dialog-title" className="text-base font-semibold text-white">{contentDialogKind === "user" ? "Add Person" : "Add memory"}</h2></div><button type="button" onClick={() => setContentDialogKind(null)} className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button></div>
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><h2 id="content-dialog-title" className="text-base font-semibold text-white">{contentDialogKind === "user" ? "Add Person" : contentDialogKind === "image" ? "Use memory" : "Add memory"}</h2></div><button type="button" onClick={() => setContentDialogKind(null)} className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button></div>
             <div className="space-y-4 p-5">
               <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/15 p-1"><button type="button" onClick={() => { setContentDialogMode("upload"); setDialogError(""); }} className={`rounded-lg px-3 py-2.5 text-xs font-medium ${contentDialogMode === "upload" ? "bg-white/15 text-white" : "text-white/45 hover:text-white"}`}>Upload new</button><button type="button" onClick={() => { setContentDialogMode("connect"); setDialogError(""); }} className={`rounded-lg px-3 py-2.5 text-xs font-medium ${contentDialogMode === "connect" ? "bg-white/15 text-white" : "text-white/45 hover:text-white"}`}>Connect existing</button></div>
               {contentDialogKind === "user" && contentDialogMode === "upload" ? (
@@ -1502,6 +1525,8 @@ export default function YearbookBuilder() {
                 </div>
               ) : contentDialogKind === "user" ? (
                 <div className="space-y-3"><label className="block space-y-1.5"><span className="text-xs text-white/60">Search Yearbuk users</span><input value={userSearch} onChange={(event) => void searchExistingUsers(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-300/50" placeholder="Search by name or username" /></label><div className="max-h-64 space-y-2 overflow-y-auto">{userResults.map((person) => <button key={person.id} type="button" onClick={() => setChosenUser(person)} className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left ${chosenUser?.id === person.id ? "border-blue-300/50 bg-blue-500/10" : "border-white/10 bg-black/10 hover:bg-white/5"}`}>{person.profileImage ? <img src={person.profileImage} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><UserRound className="h-5 w-5 text-white/50" /></div>}<span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-white">{person.fullName}</span><span className="block text-xs text-white/40">@{person.username}</span></span>{chosenUser?.id === person.id && <Check className="h-4 w-4 text-blue-200" />}</button>)}{userSearch.trim().length >= 2 && userResults.length === 0 && <p className="py-5 text-center text-xs text-white/40">No matching users found.</p>} </div><label className="block space-y-1.5"><span className="text-xs text-white/60">Role (optional)</span><input value={personRole} onChange={(event) => setPersonRole(event.target.value)} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-300/50" placeholder="" /></label><label className="block space-y-1.5"><span className="text-xs text-white/60">Description (optional)</span><textarea value={personDescription} onChange={(event) => setPersonDescription(event.target.value)} rows={3} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-blue-300/50" placeholder="Add a short introduction" /></label><button type="button" onClick={connectExistingUser} disabled={!chosenUser} className="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40">Connect selected user</button></div>
+               ) : contentDialogKind === "image" && contentDialogMode === "upload" ? (
+                <div className="space-y-3"><p className="text-xs text-white/45">Upload a new memory image to use in this Image item.</p><div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 bg-black/10 p-4"><div className="flex h-32 w-full items-center justify-center overflow-hidden rounded-lg bg-white/5">{memoryImagePreview ? <img src={memoryImagePreview} alt="Memory image preview" className="h-full w-full object-cover" /> : <Images className="h-8 w-8 text-white/30" />}</div><label className="cursor-pointer rounded-lg border border-white/15 px-3 py-2 text-xs text-white/75 hover:bg-white/5">Choose image<input type="file" accept="image/*" className="sr-only" onChange={(event) => handleMemoryImage(event.target.files?.[0])} /></label></div><button type="button" onClick={async () => { if (!memoryImageFile) return; setDialogBusy(true); try { const url = await uploadBuilderImage(memoryImageFile); setImageItemPreview(url); setContentDialogKind(null); } catch (error) { setDialogError(error instanceof Error ? error.message : "Could not upload image."); } finally { setDialogBusy(false); } }} disabled={dialogBusy || !memoryImageFile} className="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40">{dialogBusy ? "Uploading image..." : "Use this image"}</button></div>
               ) : contentDialogMode === "upload" ? (
                 <div className="space-y-3">
                   <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 bg-black/10 p-4"><div className="flex h-32 w-full items-center justify-center overflow-hidden rounded-lg bg-white/5">{memoryImagePreview ? <img src={memoryImagePreview} alt="Memory preview" className="h-full w-full object-cover" /> : <Images className="h-8 w-8 text-white/30" />}</div><label className="cursor-pointer rounded-lg border border-white/15 px-3 py-2 text-xs text-white/75 hover:bg-white/5">Choose memory image<input type="file" accept="image/*" className="sr-only" onChange={(event) => handleMemoryImage(event.target.files?.[0])} /></label></div>
