@@ -90,10 +90,6 @@ export default function HomePage() {
               Where school memories
               <span className="mt-1 block text-blue-200">live forever.</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-blue-100/65 sm:text-lg sm:leading-8 lg:mx-0">
-              Revisit the moments that made your school years unforgettable.
-              Explore digital yearbooks, share memories, and reconnect with the people who were there.
-            </p>
 
             <div className="mx-auto mt-8 flex w-full max-w-md flex-row gap-3 lg:mx-0">
               <Button
