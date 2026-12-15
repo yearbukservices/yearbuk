@@ -165,7 +165,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
 
   const renderSearchResults = () => (
     <div className="space-y-8 transition-opacity duration-300 ease-in-out">
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
         <CardContent className="p-8">
           <div className="space-y-6">
             <div>
