@@ -165,7 +165,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
     <div className="fixed top-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl z-30">
       <div className="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
         <button
-          onClick={() => setLocation("/home")}
+          onClick={() => setLocation("/login")}
           className="flex items-center space-x-3 hover:opacity-80 transition-opacity"
           data-testid="link-logo-home"
         >
