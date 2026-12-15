@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Bell, Menu, ShoppingCart, Settings, Home, LogOut, X, Trash2 } from "lucide-react";
+import { Bell, Menu, ShoppingCart, Settings, Home, LogOut, X, Trash2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/tab_logo_good.png";
 import type { Notification, User } from "@shared/schema";
@@ -46,9 +46,13 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: React.Rea
 interface ViewerDashboardLayoutProps {
   children: React.ReactNode;
   user: User | null;
+  enabled?: boolean;
+  headerTitle?: string;
+  headerLogo?: string;
+  onBack?: () => void;
 }
 
-export function ViewerDashboardLayout({ children, user }: ViewerDashboardLayoutProps) {
+export function ViewerDashboardLayout({ children, user, enabled = true, headerTitle, headerLogo, onBack }: ViewerDashboardLayoutProps) {
   const [, setLocation] = useLocation();
   const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
@@ -125,19 +129,47 @@ export function ViewerDashboardLayout({ children, user }: ViewerDashboardLayoutP
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showHamburgerMenu]);
 
+  if (!enabled) return <>{children}</>;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative">
       {/* Header */}
       <div className="fixed top-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl z-30">
         <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 h-20 flex items-center justify-between">
-          <button 
-            onClick={() => setLocation("/")}
-            className="flex items-center space-x-3 hover:opacity-80 transition-opacity"
-            data-testid="link-logo"
-          >
-            <img src={logoImage} alt="Yearbuk Logo" className="h-12 w-auto" />
-            <span className="text-2xl font-bold text-white">Yearbuk</span>
-          </button>
+          <div className="flex min-w-0 items-center gap-3">
+            {onBack && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onBack}
+                aria-label="Go back"
+                className="shrink-0 text-white/80 hover:bg-white/10 hover:text-white"
+                data-testid="button-viewer-back"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            )}
+            {headerTitle ? (
+              <div className="flex min-w-0 items-center gap-2">
+                {headerLogo ? (
+                  <img src={headerLogo} alt={headerTitle + " logo"} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-sm font-bold uppercase text-white">{headerTitle.trim().charAt(0) || "O"}</div>
+                )}
+                <span className="truncate text-base font-semibold tracking-tight text-white">{headerTitle}</span>
+              </div>
+            ) : (
+              <button
+                onClick={() => setLocation("/")}
+                className="flex items-center space-x-3 hover:opacity-80 transition-opacity"
+                data-testid="link-logo"
+              >
+                <img src={logoImage} alt="Yearbuk Logo" className="h-12 w-auto" />
+                <span className="text-2xl font-bold text-white">Yearbuk</span>
+              </button>
+            )}
+          </div>
           
           <div className="flex items-center space-x-4">
             <Button 
