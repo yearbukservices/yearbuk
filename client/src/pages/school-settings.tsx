@@ -99,7 +99,7 @@ function SwipeToDeleteNotification({ children, onDelete }: { children: React.Rea
   };
   const cancelSwipe = () => { startX.current = null; startY.current = null; horizontalSwipe.current = false; currentOffset.current = 0; applyOffset(0, true); };
   return (
-    <div className="relative overflow-hidden border-b border-white/20" style={{ touchAction: "pan-y" }} onPointerDown={(event) => beginSwipe(event.clientX, event.clientY)} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); } }}>
+    <div className="relative overflow-hidden border-b border-white/10" style={{ touchAction: "pan-y" }} onPointerDown={(event) => beginSwipe(event.clientX, event.clientY)} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); } }}>
       <div className="absolute inset-0 flex items-center justify-between bg-red-600 px-5 text-white"><Trash2 className="h-5 w-5" /><Trash2 className="h-5 w-5" /></div>
       <div ref={contentRef} className="relative z-10" style={{ transform: "translate3d(0, 0, 0)", touchAction: "pan-y", backfaceVisibility: "hidden" }}>{children}</div>
     </div>
@@ -248,7 +248,7 @@ export default function SchoolSettings() {
         // Refresh school data
         queryClient.invalidateQueries({ queryKey: ["/api/schools", user.id] });
         toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-blue-600  border border-white/10 shadow-none text-white",
           title: "Logo updated successfully",
           description: "Your organization logo has been saved."
         });
@@ -258,7 +258,7 @@ export default function SchoolSettings() {
     } catch (error) {
       console.error('Logo upload failed:', error);
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Upload failed",
         description: "Failed to save organization logo. Please try again.",
         variant: "destructive"
@@ -288,7 +288,7 @@ export default function SchoolSettings() {
         // Refresh school data
         queryClient.invalidateQueries({ queryKey: ["/api/schools", user.schoolId] });
         toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-blue-600  border border-white/10 shadow-none text-white",
           title: "Banner updated successfully",
           description: "Your organization banner has been saved."
         });
@@ -298,7 +298,7 @@ export default function SchoolSettings() {
     } catch (error) {
       console.error('Banner upload failed:', error);
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Upload failed",
         description: "Failed to save banner. Please try again.",
         variant: "destructive"
@@ -495,7 +495,7 @@ export default function SchoolSettings() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications", user?.id] });
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-blue-600  border border-white/10 shadow-none text-white",
         title: "All notifications cleared",
         description: "Your notification history has been cleared.",
       });
@@ -516,7 +516,7 @@ export default function SchoolSettings() {
       window.dispatchEvent(new Event("userChanged"));
       setShowDeleteSchoolDialog(false);
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-blue-600  border border-white/10 shadow-none text-white",
         title: "School account deleted",
         description: "Your organization account has been deleted and your session has been signed out.",
       });
@@ -524,7 +524,7 @@ export default function SchoolSettings() {
     },
     onError: (error: any) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Deletion failed",
         description: error?.message || "The organization account was not deleted. Please verify your details and try again.",
         variant: "destructive",
@@ -651,13 +651,13 @@ export default function SchoolSettings() {
       setUsernameAvailable(null);
       setUsernameMessage("");
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-blue-600  border border-white/10 shadow-none text-white",
         title: "Profile updated",
         description: "Your organization information has been saved.",
       });
     } catch (error: any) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Update failed",
         description: error?.message || "Could not save your organization information. Please try again.",
         variant: "destructive",
@@ -733,7 +733,7 @@ export default function SchoolSettings() {
                 onClick={() => handleConfirmSave(field)}
                 disabled={isUpdatingProfile}
                 data-testid={"button-save-" + field}
-                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 hover:border-white/20"
+                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-[#0b1d3a] hover:border-white/10"
               >
                 <Check className="h-4 w-4" />
               </Button>
@@ -743,7 +743,7 @@ export default function SchoolSettings() {
                 onClick={() => handleCancelEdit(field)}
                 disabled={isUpdatingProfile}
                 data-testid={"button-cancel-" + field}
-                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 hover:border-white/20"
+                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-[#0b1d3a] hover:border-white/10"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -755,7 +755,7 @@ export default function SchoolSettings() {
                 id={field}
                 value={profileForm[field] || ""}
                 readOnly
-                className="flex-1 h-10 sm:h-11 bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 hover:border-white/20 placeholder:text-white/50"
+                className="flex-1 h-10 sm:h-11 bg-white/[0.05] border border-white/10 text-white hover:bg-[#0b1d3a] hover:border-white/10 placeholder:text-white/50"
                 data-testid={"input-" + field}
               />
               <Button
@@ -763,7 +763,7 @@ export default function SchoolSettings() {
                 variant="ghost"
                 onClick={() => startEditing(field)}
                 data-testid={"button-edit-" + field}
-                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 hover:border-white/20"
+                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-[#0b1d3a] hover:border-white/10"
               >
                 <Edit className="h-4 w-4" />
               </Button>
@@ -823,7 +823,7 @@ export default function SchoolSettings() {
     onSuccess: (data) => {
       if (data.status) {
         toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-blue-600  border border-white/10 shadow-none text-white",
           title: "Revenue sharing setup successful!",
           description: "Your revenue sharing account has been set up successfully.",
         });
@@ -834,7 +834,7 @@ export default function SchoolSettings() {
         setVerificationError("");
       } else {
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600  border border-white/10 shadow-none text-white",
           title: "Setup failed",
           description: data.message || "Failed to set up revenue sharing. Please try again.",
           variant: "destructive"
@@ -843,7 +843,7 @@ export default function SchoolSettings() {
     },
     onError: (error: any) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Error",
         description: error.message || "An error occurred while setting up revenue sharing.",
         variant: "destructive"
@@ -860,7 +860,7 @@ export default function SchoolSettings() {
     onSuccess: (data) => {
       if (data.status) {
         toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-blue-600  border border-white/10 shadow-none text-white",
           title: "Bank account updated successfully!",
           description: `Your new account (${data.data.account_holder_name}) is now set up to receive payments.`,
         });
@@ -874,7 +874,7 @@ export default function SchoolSettings() {
         setTwoFactorCode("");
       } else {
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600  border border-white/10 shadow-none text-white",
           title: "Update failed",
           description: data.message || "Failed to update bank account. Please try again.",
           variant: "destructive"
@@ -883,7 +883,7 @@ export default function SchoolSettings() {
     },
     onError: (error: any) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Error",
         description: error.message || "An error occurred while updating bank account.",
         variant: "destructive"
@@ -954,7 +954,7 @@ export default function SchoolSettings() {
 
       if (result.status) {
         toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-blue-600  border border-white/10 shadow-none text-white",
           title: "Code sent",
           description: result.message || "Verification code sent to your email"
         });
@@ -963,7 +963,7 @@ export default function SchoolSettings() {
         setResendCooldown(60);
       } else {
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600  border border-white/10 shadow-none text-white",
           title: "Failed to send code",
           description: result.message || "Could not send verification code",
           variant: "destructive"
@@ -971,7 +971,7 @@ export default function SchoolSettings() {
       }
     } catch (error: any) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Error",
         description: error.message || "Failed to send verification code",
         variant: "destructive"
@@ -997,13 +997,13 @@ export default function SchoolSettings() {
         setIs2FAVerified(true);
         setShow2FADialog(false);
         toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-blue-600  border border-white/10 shadow-none text-white",
           title: "Verified",
           description: "You can now update your bank account"
         });
       } else {
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600  border border-white/10 shadow-none text-white",
           title: "Invalid code",
           description: result.message || "The verification code is incorrect",
           variant: "destructive"
@@ -1011,7 +1011,7 @@ export default function SchoolSettings() {
       }
     } catch (error: any) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Error",
         description: error.message || "Failed to verify code",
         variant: "destructive"
@@ -1038,7 +1038,7 @@ export default function SchoolSettings() {
     
     if (!bankAccountNumber || !selectedBankCode) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Missing information",
         description: "Please provide both bank account number and select a bank.",
         variant: "destructive"
@@ -1048,7 +1048,7 @@ export default function SchoolSettings() {
 
     if (!accountHolderName) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Account verification required",
         description: "Please wait for account verification to complete.",
         variant: "destructive"
@@ -1060,7 +1060,7 @@ export default function SchoolSettings() {
       // For changing account, require 2FA
       if (!is2FAVerified) {
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600  border border-white/10 shadow-none text-white",
           title: "2FA required",
           description: "Please complete 2FA verification first",
           variant: "destructive"
@@ -1091,7 +1091,7 @@ export default function SchoolSettings() {
       if (daysSinceLastChange < 30) {
         const daysRemaining = Math.ceil(30 - daysSinceLastChange);
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600  border border-white/10 shadow-none text-white",
           title: "Change restricted",
           description: `You can only change your bank account once every 30 days. Please wait ${daysRemaining} more day${daysRemaining === 1 ? '' : 's'}.`,
           variant: "destructive"
@@ -1116,7 +1116,7 @@ export default function SchoolSettings() {
   const renderDisplayTab = () => {
     return (
       <div className="space-y-4 sm:space-y-6 max-w-4xl">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl text-white">Currency</CardTitle>
           </CardHeader>
@@ -1128,14 +1128,14 @@ export default function SchoolSettings() {
               </Label>
               <div className="space-y-2">
                 <Select value={userCurrency} onValueChange={(value: Currency) => setUserCurrency(value)} data-testid="select-currency">
-                  <SelectTrigger className="w-full bg-white/10 backdrop-blur-lg border border-white/20 text-white">
+                  <SelectTrigger className="w-full bg-[#0b1d3a]  border border-white/10 text-white">
                     <SelectValue placeholder="Select currency" />
                   </SelectTrigger>
-                  <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20 text-white">
-                    <SelectItem value="USD" className="text-white hover:bg-white/20" data-testid="option-usd">
+                  <SelectContent className="bg-blue-600  border border-white/10 text-white">
+                    <SelectItem value="USD" className="text-white hover:bg-blue-600/15" data-testid="option-usd">
                       USD ($) - US Dollar
                     </SelectItem>
-                    <SelectItem value="NGN" className="text-white hover:bg-white/20" data-testid="option-ngn">
+                    <SelectItem value="NGN" className="text-white hover:bg-blue-600/15" data-testid="option-ngn">
                       NGN (₦) - Nigerian Naira
                     </SelectItem>
                   </SelectContent>
@@ -1149,7 +1149,7 @@ export default function SchoolSettings() {
             {/* Currency Preview */}
             <div className="grid gap-2">
               <Label className="text-sm font-medium text-white">Price Preview</Label>
-              <div className="bg-white/5 backdrop-blur-lg border border-white/20 rounded-lg p-4 space-y-2">
+              <div className="bg-white/[0.05]  border border-white/10 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-white/80">Organization Year Access:</span>
                   <span className="font-medium text-white">{formatPrice(16.99)}</span>
@@ -1175,7 +1175,7 @@ export default function SchoolSettings() {
     return (
       <div className="space-y-4 sm:space-y-6 max-w-4xl">
         {isAlreadySetup && !isChangingAccount ? (
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="flex items-center text-green-400">
                 <CheckCircle className="h-5 w-5 mr-2" />
@@ -1184,7 +1184,7 @@ export default function SchoolSettings() {
             </CardHeader>
             <CardContent className="p-4 sm:p-6 pt-0">
               <div className="space-y-4">
-                <div className="bg-green-500/20 backdrop-blur-lg border border-green-400/30 rounded-lg p-4">
+                <div className="bg-green-500/20  border border-green-400/30 rounded-lg p-4">
                   <h3 className="font-medium text-green-100 mb-2">Your revenue sharing is successfully configured!</h3>
                   <div className="text-sm text-green-200 space-y-1">
                     <p><strong>Revenue Share:</strong> You receive {school?.revenueSharePercentage || 80}% of all yearbook sales</p>
@@ -1207,7 +1207,7 @@ export default function SchoolSettings() {
                   <Button 
                     onClick={handleChangeAccount}
                     variant="outline"
-                    className="w-full sm:w-auto text-black hover:bg-white/20 backdrop-blur-lg border border-white/20 hover:text-white"
+                    className="w-full sm:w-auto text-black hover:bg-blue-600/15  border border-white/10 hover:text-white"
                     data-testid="button-change-account"
                   >
                     <Edit className="h-4 w-4 mr-2" />
@@ -1222,7 +1222,7 @@ export default function SchoolSettings() {
           </Card>
         ) : (
           <Card
-            className={`bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl ${BETA_VERSION ? 'pointer-events-none opacity-50 select-none' : ''}`}
+            className={`bg-[#0b1d3a]  border border-white/10 shadow-none ${BETA_VERSION ? 'pointer-events-none opacity-50 select-none' : ''}`}
             aria-disabled={BETA_VERSION}
           >
             <CardHeader className="p-4 sm:p-6">
@@ -1252,7 +1252,7 @@ export default function SchoolSettings() {
             </CardHeader>
             <CardContent className="p-4 sm:p-6 pt-0">
               <div className="mb-6">
-                <div className="bg-blue-500/20 backdrop-blur-lg border border-blue-400/30 rounded-lg p-4">
+                <div className="bg-blue-500/20  border border-blue-400/30 rounded-lg p-4">
                   <div className="flex items-start space-x-3">
                     <AlertCircle className="h-5 w-5 text-blue-400 mt-0.5" />
                     <div className="text-sm text-blue-200">
@@ -1274,11 +1274,11 @@ export default function SchoolSettings() {
                     <Label className="text-sm font-medium text-white">Select Bank</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                     <div className="relative mt-1" ref={bankDropdownRef}>
                       <div
-                        className="flex items-center w-full px-3 py-2 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20 rounded-md cursor-pointer hover:border-white/40"
+                        className="flex items-center w-full px-3 py-2 bg-[#0b1d3a]  border border-white/10 text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20 rounded-md cursor-pointer hover:border-white/20"
                         onClick={() => setShowBankDropdown(!showBankDropdown)}
                         data-testid="select-bank"
                       >
-                        <Search className="w-4 h-4 text-gray-400 mr-2" />
+                        <Search className="w-4 h-4 text-white/50 mr-2" />
                         <input
                           type="text"
                           value={bankSearchQuery}
@@ -1290,7 +1290,7 @@ export default function SchoolSettings() {
                       </div>
                       
                       {showBankDropdown && (
-                        <div className="absolute z-10 w-full mt-1 bg-blue-700/100 backdrop-blur-lg border border-white/20 text-white max-h-60 overflow-auto">
+                        <div className="absolute z-10 w-full mt-1 bg-[#10264a]  border border-white/10 text-white max-h-60 overflow-auto">
                           {banksData?.data
                             ?.filter((bank) => 
                               bank.name.toLowerCase().includes(bankSearchQuery.toLowerCase())
@@ -1298,7 +1298,7 @@ export default function SchoolSettings() {
                             ?.map((bank) => (
                               <div
                                 key={bank.code}
-                                className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-white"
+                                className="px-3 py-2 hover:bg-white/10 cursor-pointer text-white"
                                 onMouseDown={(e) => {
                                   e.preventDefault();
                                   setSelectedBankCode(bank.code);
@@ -1325,7 +1325,7 @@ export default function SchoolSettings() {
                       onChange={(e) => setBankAccountNumber(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter your 10-digit account number"
                       maxLength={10}
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50"
+                      className="bg-[#0b1d3a]  border border-white/10 text-white placeholder:text-white/50"
                       data-testid="input-account-number"
                     />
                     
@@ -1333,17 +1333,17 @@ export default function SchoolSettings() {
                     {bankAccountNumber && selectedBankCode && (
                       <div className="mt-2">
                         {isVerifyingAccount ? (
-                          <div className="flex items-center space-x-2 text-sm text-blue-600">
+                          <div className="flex items-center space-x-2 text-sm text-blue-300">
                             <div className="animate-spin h-4 w-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>
                             <span>Verifying account...</span>
                           </div>
                         ) : accountHolderName ? (
-                          <div className="flex items-center space-x-2 text-sm text-green-200 bg-green-500/20 backdrop-blur-lg border border-green-400/30 rounded-md p-2">
+                          <div className="flex items-center space-x-2 text-sm text-green-200 bg-green-500/20  border border-green-400/30 rounded-md p-2">
                             <CheckCircle className="h-4 w-4" />
                             <span><strong>Account Holder:</strong> {accountHolderName}</span>
                           </div>
                         ) : verificationError ? (
-                          <div className="flex items-center space-x-2 text-sm text-red-200 bg-red-500/20 backdrop-blur-lg border border-red-400/30 rounded-md p-2">
+                          <div className="flex items-center space-x-2 text-sm text-red-200 bg-red-500/20  border border-red-400/30 rounded-md p-2">
                             <AlertCircle className="h-4 w-4" />
                             <span>{verificationError}</span>
                           </div>
@@ -1378,7 +1378,7 @@ export default function SchoolSettings() {
                 </Button>
               </form>
 
-              <div className="mt-6 text-xs text-gray-500">
+              <div className="mt-6 text-xs text-white/60">
                 <p>
                   By setting up revenue sharing, you agree to receive payments through Paystack.
                   Your bank details will be securely stored and used only for payment processing.
@@ -1390,7 +1390,7 @@ export default function SchoolSettings() {
         
         {/* 2FA Verification Dialog */}
         <AlertDialog open={show2FADialog} onOpenChange={setShow2FADialog}>
-          <AlertDialogContent className="!bg-slate-950/90 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/40">
+          <AlertDialogContent className="!bg-[#0b1d3a]  border border-white/15 shadow-none">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center text-white">
                 <Shield className="h-5 w-5 mr-2 text-blue-400" />
@@ -1411,7 +1411,7 @@ export default function SchoolSettings() {
                   onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="Enter 6-digit code"
                   maxLength={6}
-                  className="mt-1 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50"
+                  className="mt-1 bg-[#0b1d3a]  border border-white/10 text-white placeholder:text-white/50"
                   data-testid="input-2fa-code"
                 />
                 <p className="text-xs text-white/60 mt-1">
@@ -1433,7 +1433,7 @@ export default function SchoolSettings() {
                   variant="outline"
                   onClick={send2FACode}
                   disabled={isSending2FA}
-                  className="text-white border-white/20 hover:bg-white/10"
+                  className="text-white border-white/10 hover:bg-[#0b1d3a]"
                   data-testid="button-resend-2fa"
                 >
                   <RefreshCw className={`h-4 w-4 mr-2 ${isSending2FA ? 'animate-spin' : ''}`} />
@@ -1441,7 +1441,7 @@ export default function SchoolSettings() {
                 </Button>
               )}
               <AlertDialogCancel 
-                className="text-white border-white/20 hover:bg-white/10"
+                className="text-white border-white/10 hover:bg-[#0b1d3a]"
                 data-testid="button-cancel-2fa"
               >
                 Cancel
@@ -1479,7 +1479,7 @@ export default function SchoolSettings() {
                     id="schoolName"
                     value={tempValues.schoolName}
                     onChange={(e) => setTempValues(prev => ({ ...prev, schoolName: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-school-name-edit"
                   />
                   <Button
@@ -1488,7 +1488,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("schoolName")}
                     disabled={isUpdatingProfile || tempValues.schoolName === profileForm.schoolName || !tempValues.schoolName.trim()}
                     data-testid="button-save-school-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1498,7 +1498,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("schoolName")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-school-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1509,7 +1509,7 @@ export default function SchoolSettings() {
                     id="schoolName"
                     value={profileForm.schoolName}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-school-name"
                   />
                   <Button
@@ -1517,7 +1517,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("schoolName")}
                     data-testid="button-edit-school-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1553,7 +1553,7 @@ export default function SchoolSettings() {
                       id="username"
                       value={tempValues.username}
                       onChange={(e) => setTempValues(prev => ({ ...prev, username: e.target.value }))}
-                      className="h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                      className="h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                       data-testid="input-username-edit"
                     />
                     {/* Real-time Username Availability Status */}
@@ -1565,12 +1565,12 @@ export default function SchoolSettings() {
                             <span>Checking availability...</span>
                           </div>
                         ) : usernameAvailable === true ? (
-                          <div className="flex items-center space-x-2 text-sm text-green-200 bg-green-500/20 backdrop-blur-lg border border-green-400/30 rounded-md p-2">
+                          <div className="flex items-center space-x-2 text-sm text-green-200 bg-green-500/20  border border-green-400/30 rounded-md p-2">
                             <CheckCircle className="h-4 w-4" />
                             <span>{usernameMessage}</span>
                           </div>
                         ) : usernameAvailable === false ? (
-                          <div className="flex items-center space-x-2 text-sm text-red-200 bg-red-500/20 backdrop-blur-lg border border-red-400/30 rounded-md p-2">
+                          <div className="flex items-center space-x-2 text-sm text-red-200 bg-red-500/20  border border-red-400/30 rounded-md p-2">
                             <AlertCircle className="h-4 w-4" />
                             <span>{usernameMessage}</span>
                           </div>
@@ -1584,7 +1584,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("username")}
                     disabled={isUpdatingProfile || !usernameAvailable || isCheckingUsername || tempValues.username === profileForm.username}
                     data-testid="button-save-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1594,7 +1594,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("username")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1605,7 +1605,7 @@ export default function SchoolSettings() {
                     id="username"
                     value={profileForm.username}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-username"
                   />
                   <Button
@@ -1613,7 +1613,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("username")}
                     data-testid="button-edit-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1627,7 +1627,7 @@ export default function SchoolSettings() {
                <Label className="text-sm font-medium text-white/85">Public Profile URL</Label>
                <div className="flex items-center gap-2 mt-2">
                  <a href={`/${school.username}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm text-blue-300 hover:text-blue-200">{window.location.origin}/{school.username}</a>
-                 <Button size="icon" variant="ghost" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/${school.username}`); toast({ title: "Profile URL copied" }); }} className="h-9 w-9 flex-shrink-0 border border-white/20 text-white" data-testid="button-copy-profile-url"><Copy className="h-4 w-4" /></Button>
+                 <Button size="icon" variant="ghost" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/${school.username}`); toast({ title: "Profile URL copied" }); }} className="h-9 w-9 flex-shrink-0 border border-white/10 text-white" data-testid="button-copy-profile-url"><Copy className="h-4 w-4" /></Button>
                </div>
              </div>
            )}
@@ -1664,7 +1664,7 @@ export default function SchoolSettings() {
                       e.target.value = '';
                     }
                   }}
-                  className="w-full text-sm text-white/65 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/10 file:text-sm file:font-medium file:bg-white/[0.06] file:text-white hover:file:bg-white/10 cursor-pointer"
+                  className="w-full text-sm text-white/65 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/10 file:text-sm file:font-medium file:bg-white/[0.06] file:text-white hover:file:bg-[#0b1d3a] cursor-pointer"
                   data-testid="input-logo-upload"
                 />
                 <p className="text-xs text-white/45 mt-1">
@@ -1709,7 +1709,7 @@ export default function SchoolSettings() {
                       e.target.value = '';
                     }
                   }}
-                  className="w-full text-sm text-white/65 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/10 file:text-sm file:font-medium file:bg-white/[0.06] file:text-white hover:file:bg-white/10 cursor-pointer"
+                  className="w-full text-sm text-white/65 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/10 file:text-sm file:font-medium file:bg-white/[0.06] file:text-white hover:file:bg-[#0b1d3a] cursor-pointer"
                   data-testid="input-banner-upload"
                 />
                 <p className="text-xs text-white/45 mt-1">
@@ -1756,7 +1756,7 @@ export default function SchoolSettings() {
                     type="url"
                     value={tempValues.website || ""}
                     onChange={(e) => setTempValues(prev => ({ ...prev, website: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     placeholder="https://www.yourschool.com"
                     data-testid="input-website-edit"
                   />
@@ -1766,7 +1766,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("website")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-website"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1776,7 +1776,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("website")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-website"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1787,7 +1787,7 @@ export default function SchoolSettings() {
                     id="website"
                     value={school?.website || "Not provided"}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-website"
                   />
                   <Button
@@ -1795,7 +1795,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("website")}
                     data-testid="button-edit-website"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1813,7 +1813,7 @@ export default function SchoolSettings() {
                     id="address"
                     value={tempValues.address || ""}
                     onChange={(e) => setTempValues(prev => ({ ...prev, address: e.target.value }))}
-                    className="flex-1 min-h-[80px] p-2 border rounded-md text-sm resize-none bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 min-h-[80px] p-2 border rounded-md text-sm resize-none bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     placeholder="Enter school address"
                     data-testid="textarea-address-edit"
                   />
@@ -1823,7 +1823,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("address")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-address"
-                    className="h-10 w-10 flex-shrink-0 mt-1 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 flex-shrink-0 mt-1 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1833,7 +1833,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("address")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-address"
-                    className="h-10 w-10 flex-shrink-0 mt-1 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 flex-shrink-0 mt-1 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1844,7 +1844,7 @@ export default function SchoolSettings() {
                     id="address"
                     value={school?.address || "Not provided"}
                     readOnly
-                    className="flex-1 min-h-[80px] p-2 rounded-md text-sm resize-none bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 min-h-[80px] p-2 rounded-md text-sm resize-none bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="textarea-address"
                   />
                   <Button
@@ -1852,7 +1852,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("address")}
                     data-testid="button-edit-address"
-                    className="h-10 w-10 flex-shrink-0 mt-1 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 flex-shrink-0 mt-1 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1870,7 +1870,7 @@ export default function SchoolSettings() {
                     id="state"
                     value={tempValues.state || ""}
                     onChange={(e) => setTempValues(prev => ({ ...prev, state: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     placeholder="Enter state or province"
                     data-testid="input-state-edit"
                   />
@@ -1880,7 +1880,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("state")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-state"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1890,7 +1890,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("state")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-state"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1901,7 +1901,7 @@ export default function SchoolSettings() {
                     id="state"
                     value={school?.state || "Not provided"}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                     data-testid="input-state"
                   />
                   <Button
@@ -1909,7 +1909,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("state")}
                     data-testid="button-edit-state"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/20 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1940,7 +1940,7 @@ export default function SchoolSettings() {
       if (data.codes) {
         setGeneratedCodes(data.codes);
         toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-blue-600  border border-white/10 shadow-none text-white",
           title: "Codes Generated!",
           description: `Successfully generated ${codeCount} ${selectedCodeEducationLevel} yearbook codes for ${selectedYear}`,
         });
@@ -1951,7 +1951,7 @@ export default function SchoolSettings() {
       }
     } catch (error: any) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Generation Failed",
         description: error.message || "Failed to generate codes",
         variant: "destructive"
@@ -1966,13 +1966,13 @@ export default function SchoolSettings() {
     try {
       await navigator.clipboard.writeText(code);
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-blue-600  border border-white/10 shadow-none text-white",
         title: "Copied!",
         description: `Code ${code} copied to clipboard`,
       });
     } catch (err) {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600  border border-white/10 shadow-none text-white",
         title: "Copy Failed",
         description: "Could not copy code to clipboard",
         variant: "destructive"
@@ -2083,7 +2083,7 @@ export default function SchoolSettings() {
       >
         {/* Summary Cards */}
         <div className="grid gap-4 md:grid-cols-2">
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-lg flex items-center text-white">
                 <DollarSign className="h-5 w-5 mr-2 text-red-400" />
@@ -2100,7 +2100,7 @@ export default function SchoolSettings() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-lg flex items-center text-white">
                 <DollarSign className="h-5 w-5 mr-2 text-green-400" />
@@ -2123,7 +2123,7 @@ export default function SchoolSettings() {
         </div>
 
         {/* Payment History */}
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <Receipt className="h-5 w-5 mr-2 text-red-400" />
@@ -2141,7 +2141,7 @@ export default function SchoolSettings() {
             ) : purchaseHistory.length > 0 ? (
               <div className="space-y-3">
                 {purchaseHistory.map((payment: any) => (
-                  <div key={payment.id} className="bg-white/5 backdrop-blur-lg border border-white/20 rounded-lg p-4">
+                  <div key={payment.id} className="bg-white/[0.05]  border border-white/10 rounded-lg p-4">
                     <div className="flex justify-between items-start">
                       <div>
                         <div className="font-medium text-white">{payment.description}</div>
@@ -2173,7 +2173,7 @@ export default function SchoolSettings() {
         </Card>
 
         {/* Sales History */}
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <DollarSign className="h-5 w-5 mr-2 text-green-400" />
@@ -2191,7 +2191,7 @@ export default function SchoolSettings() {
             ) : revenueHistory.length > 0 ? (
               <div className="space-y-3">
                 {revenueHistory.map((sale: any) => (
-                  <div key={sale.id} className="bg-white/5 backdrop-blur-lg border border-white/20 rounded-lg p-4">
+                  <div key={sale.id} className="bg-white/[0.05]  border border-white/10 rounded-lg p-4">
                     <div className="flex justify-between items-start">
                       <div>
                         <div className="font-medium text-white">{sale.description}</div>
@@ -2248,7 +2248,7 @@ export default function SchoolSettings() {
         className={`space-y-4 sm:space-y-6 max-w-4xl ${BETA_VERSION ? 'pointer-events-none opacity-50 select-none' : ''}`}
         aria-disabled={BETA_VERSION}
       >
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <Key className="h-5 w-5 mr-2" />
@@ -2266,10 +2266,10 @@ export default function SchoolSettings() {
                   Yearbook Year
                 </Label>
                 <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(parseInt(value))}>
-                  <SelectTrigger className="bg-white/10 backdrop-blur-lg border border-white/20 text-white" data-testid="select-yearbook-year">
+                  <SelectTrigger className="bg-[#0b1d3a]  border border-white/10 text-white" data-testid="select-yearbook-year">
                     <SelectValue placeholder="Select year" />
                   </SelectTrigger>
-                  <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20">
+                  <SelectContent className="bg-blue-600  border border-white/10">
                     
                     <div className="max-h-60 overflow-y-auto">
                       {(() => {
@@ -2285,7 +2285,7 @@ export default function SchoolSettings() {
                         
                         return filteredYears.length > 0 ? (
                           filteredYears.map(year => (
-                            <SelectItem key={year} value={year.toString()} className="text-white hover:bg-white/20">
+                            <SelectItem key={year} value={year.toString()} className="text-white hover:bg-blue-600/15">
                               {year}
                             </SelectItem>
                           ))
@@ -2304,12 +2304,12 @@ export default function SchoolSettings() {
                 <div className="space-y-2">
                   <Label htmlFor="code-education-level" className="text-sm font-medium text-white">Education Section</Label>
                   <Select value={selectedCodeEducationLevel} onValueChange={(value) => { setSelectedCodeEducationLevel(value as "primary" | "secondary"); setGeneratedCodes([]); }}>
-                    <SelectTrigger id="code-education-level" className="bg-white/10 backdrop-blur-lg border border-white/20 text-white" data-testid="select-code-education-level">
+                    <SelectTrigger id="code-education-level" className="bg-[#0b1d3a]  border border-white/10 text-white" data-testid="select-code-education-level">
                       <SelectValue placeholder="Select section" />
                     </SelectTrigger>
-                    <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20">
+                    <SelectContent className="bg-blue-600  border border-white/10">
                       {codeEducationLevels.map((level) => (
-                        <SelectItem key={level} value={level} className="text-white hover:bg-white/20">
+                        <SelectItem key={level} value={level} className="text-white hover:bg-blue-600/15">
                           {level === "primary" ? "Primary" : "Secondary"}
                         </SelectItem>
                       ))}
@@ -2335,16 +2335,16 @@ export default function SchoolSettings() {
                     }
                   }}
                 >
-                  <SelectTrigger className="bg-white/10 backdrop-blur-lg border border-white/20 text-white" data-testid="select-code-count">
+                  <SelectTrigger className="bg-[#0b1d3a]  border border-white/10 text-white" data-testid="select-code-count">
                     <SelectValue placeholder="Select count" />
                   </SelectTrigger>
-                  <SelectContent className="bg-blue-600/60 backdrop-blur-lg border border-white/20">
+                  <SelectContent className="bg-blue-600  border border-white/10">
                     {[5, 10, 25, 50, 100].map(count => (
-                      <SelectItem key={count} value={count.toString()} className="text-white hover:bg-white/20">
+                      <SelectItem key={count} value={count.toString()} className="text-white hover:bg-blue-600/15">
                         {count} codes
                       </SelectItem>
                     ))}
-                    <SelectItem value="custom" className="text-white hover:bg-white/20">
+                    <SelectItem value="custom" className="text-white hover:bg-blue-600/15">
                       Custom amount
                     </SelectItem>
                   </SelectContent>
@@ -2371,7 +2371,7 @@ export default function SchoolSettings() {
                         }
                       }}
                       placeholder="Enter number (1-100)"
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50"
+                      className="bg-[#0b1d3a]  border border-white/10 text-white placeholder:text-white/50"
                       data-testid="input-custom-code-count"
                     />
                   </div>
@@ -2382,7 +2382,7 @@ export default function SchoolSettings() {
             <Button
               onClick={generateCodes}
               disabled={isGeneratingCodes}
-              className="w-full sm:w-auto text-white hover:bg-white/20 backdrop-blur-lg border border-white/20 hover:text-white bg-green-500/60"
+              className="w-full sm:w-auto text-white hover:bg-blue-600/15  border border-white/10 hover:text-white bg-green-500/60"
               data-testid="button-generate-codes"
             >
               {isGeneratingCodes ? (
@@ -2399,7 +2399,7 @@ export default function SchoolSettings() {
                 <div className="flex items-center justify-between">
                   <h3 className="font-medium text-white">Generated Codes ({generatedCodes.length})</h3>
                   <Button
-                    className="text-black hover:bg-white/20 backdrop-blur-lg border border-white/20 hover:text-white"
+                    className="text-black hover:bg-blue-600/15  border border-white/10 hover:text-white"
                     variant="outline"
                     size="sm"
                     onClick={() => {
@@ -2413,7 +2413,7 @@ export default function SchoolSettings() {
                 </div>
                 <div className="grid gap-3 max-h-96 overflow-y-auto">
                   {generatedCodes.map((codeData) => (
-                    <div key={codeData.id || codeData.code} className="flex items-center justify-between bg-white/5 backdrop-blur-lg border border-white/20 rounded-lg p-4">
+                    <div key={codeData.id || codeData.code} className="flex items-center justify-between bg-white/[0.05]  border border-white/10 rounded-lg p-4">
                       <code className="font-mono text-base font-bold text-blue-300" data-testid={`code-${codeData.id || codeData.code}`}>
                         {codeData.code}
                       </code>
@@ -2434,7 +2434,7 @@ export default function SchoolSettings() {
         </Card>
 
         {/* Existing Codes */}
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl text-white">Previously Generated Codes</CardTitle>
             <p className="text-sm text-white/70">
@@ -2460,7 +2460,7 @@ export default function SchoolSettings() {
                 ).map(([groupKey, codes]: [string, YearbookCode[]]) => {
                   const [year, educationLevel] = groupKey.split(":");
                   return (
-                  <div key={groupKey} className="bg-white/5 backdrop-blur-lg border border-white/20 rounded-lg p-4">
+                  <div key={groupKey} className="bg-white/[0.05]  border border-white/10 rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="font-medium text-white">Year {year} · {educationLevel === "primary" ? "Primary" : "Secondary"}</h4>
                       <div className="flex items-center gap-3">
@@ -2484,8 +2484,8 @@ export default function SchoolSettings() {
                           key={code.id}
                           className={`flex items-center justify-between p-4 rounded-lg ${
                             code.isUsed 
-                              ? 'bg-red-500/20 backdrop-blur-lg border border-red-400/30' 
-                              : 'bg-green-500/20 backdrop-blur-lg border border-green-400/30'
+                              ? 'bg-red-500/20  border border-red-400/30' 
+                              : 'bg-green-500/20  border border-green-400/30'
                           }`}
                         >
                           <div className="flex items-center space-x-3">
@@ -2625,7 +2625,7 @@ export default function SchoolSettings() {
     const emailVerified = Boolean(account?.isEmailVerified);
     return (
       <div className="space-y-4 sm:space-y-6 max-w-4xl">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6"><CardTitle className="text-lg sm:text-xl text-white">Password</CardTitle></CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
             <p className="text-sm text-white/70 mb-3">Use the existing secure password reset flow to change your password.</p>
@@ -2633,12 +2633,12 @@ export default function SchoolSettings() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6"><CardTitle className="text-lg sm:text-xl flex items-center text-white"><Shield className="h-5 w-5 mr-2 text-purple-400" />Two-Factor Authentication</CardTitle></CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0 space-y-3">
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div><p className="text-white font-medium">{twoFactorEnabled ? "Enabled" : "Disabled"}</p><p className="text-sm text-white/60">{twoFactorEnabled ? "A verification code is required at login." : "Add an extra layer of security with email-based authentication at login."}</p></div>
-              <Button onClick={() => openTwoFactorToggleDialog(!twoFactorEnabled)} disabled={isRequestingTwoFactor} className="bg-blue-600/60 border border-white/20 text-white" data-testid="button-toggle-account-2fa">{isRequestingTwoFactor ? "Sending..." : twoFactorEnabled ? "Disable 2FA" : "Enable 2FA"}</Button>
+              <Button onClick={() => openTwoFactorToggleDialog(!twoFactorEnabled)} disabled={isRequestingTwoFactor} className="bg-blue-600 border border-white/10 text-white" data-testid="button-toggle-account-2fa">{isRequestingTwoFactor ? "Sending..." : twoFactorEnabled ? "Disable 2FA" : "Enable 2FA"}</Button>
             </div>
           </CardContent>
         </Card>
@@ -2655,7 +2655,7 @@ export default function SchoolSettings() {
           <p className="text-white/70 mt-1">Permanent account actions are separated from normal organization settings.</p>
         </div>
 
-        <Card className="bg-white/5 border-amber-400/30">
+        <Card className="bg-white/[0.05] border-amber-400/30">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl text-white">Deactivate organization account</CardTitle>
           </CardHeader>
@@ -2698,7 +2698,7 @@ export default function SchoolSettings() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-lg sm:text-xl flex items-center text-white">
                 <LifeBuoy className="h-5 w-5 mr-2 text-emerald-300" />
@@ -2719,7 +2719,7 @@ export default function SchoolSettings() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-lg sm:text-xl flex items-center text-white">
                 <AlertCircle className="h-5 w-5 mr-2 text-amber-300" />
@@ -2730,7 +2730,7 @@ export default function SchoolSettings() {
               <p className="text-sm text-white/70 mb-4">Report a technical issue, account problem, or other concern.</p>
               <a
                 href={reportHref}
-                className="inline-flex items-center justify-center gap-2 min-h-11 rounded-md border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40"
+                className="inline-flex items-center justify-center gap-2 min-h-11 rounded-md border border-white/10 bg-[#0b1d3a] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-600/15 focus:outline-none focus:ring-2 focus:ring-white/40"
                 data-testid="button-report-problem"
               >
                 <Mail className="h-4 w-4" />
@@ -2740,7 +2740,7 @@ export default function SchoolSettings() {
           </Card>
         </div>
 
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <Shield className="h-5 w-5 mr-2 text-blue-300" />
@@ -2748,15 +2748,15 @@ export default function SchoolSettings() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0 space-y-3">
-            <div className="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-white/5 p-4">
+            <div className="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-white/[0.05] p-4">
               <div>
                 <p className="text-white font-medium">Terms of Service</p>
                 <p className="text-sm text-white/60">Canonical link coming soon.</p>
               </div>
-              <span className="shrink-0 rounded-full border border-white/20 px-3 py-1 text-xs text-white/60">Coming soon</span>
+              <span className="shrink-0 rounded-full border border-white/10 px-3 py-1 text-xs text-white/60">Coming soon</span>
             </div>
             <Dialog>
-              <div className="flex flex-col items-start gap-3 rounded-md border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="flex flex-col items-start gap-3 rounded-md border border-white/10 bg-white/[0.05] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div>
                   <p className="text-white font-medium">Organization Account Privacy Policy</p>
                   <p className="text-sm text-white/60">Read how Yearbuk handles information related to organization accounts.</p>
@@ -2765,21 +2765,21 @@ export default function SchoolSettings() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="shrink-0 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                    className="shrink-0 border-white/10 bg-[#0b1d3a] text-white hover:bg-blue-600/15"
                     data-testid="button-read-school-privacy-policy"
                   >
                     View privacy policy
                   </Button>
                 </DialogTrigger>
               </div>
-              <DialogContent className="flex h-[min(85vh,56rem)] max-h-[85vh] w-[calc(100%-2rem)] max-w-3xl flex-col gap-4 overflow-hidden border-white/20 bg-slate-950 p-4 text-white sm:p-6">
+              <DialogContent className="flex h-[min(85vh,56rem)] max-h-[85vh] w-[calc(100%-2rem)] max-w-3xl flex-col gap-4 overflow-hidden border-white/10 bg-[#0b1d3a] p-4 text-white sm:p-6">
                 <DialogHeader className="pr-8 text-left">
                   <DialogTitle className="text-white">Organization Account Privacy Policy</DialogTitle>
                   <DialogDescription className="text-white/70">
                     The complete policy for Yearbuk organization accounts.
                   </DialogDescription>
                 </DialogHeader>
-                <div className="min-h-0 flex-1 overflow-y-auto rounded-md border border-white/10 bg-white/5 p-4 sm:p-5">
+                <div className="min-h-0 flex-1 overflow-y-auto rounded-md border border-white/10 bg-white/[0.05] p-4 sm:p-5">
                   <pre className="m-0 whitespace-pre-wrap break-words font-sans text-sm leading-6 text-white/80">
                     {schoolAccountPrivacyPolicy}
                   </pre>
@@ -2819,7 +2819,7 @@ export default function SchoolSettings() {
     !organizationContextError
   )) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+      <div className="min-h-screen bg-[#07152f] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-white">
           <div className="h-8 w-8 rounded-full border-4 border-white/30 border-t-white animate-spin" />
           <p className="text-sm text-white/80">Loading organization settings...</p>
@@ -2829,7 +2829,7 @@ export default function SchoolSettings() {
   }
 
   return (
-    <div className="school-settings-page min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+    <div className="school-settings-page min-h-screen bg-[#07152f] relative overflow-hidden">
       <style>{`
         @media (max-width: 640px) {
           .school-settings-page {
@@ -2889,21 +2889,21 @@ export default function SchoolSettings() {
       {/* Animated Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-20 animate-float-delayed"></div>
+          <div className="absolute top-20 left-20 w-32 h-32 bg-[#0b1d3a] rounded-full opacity-20 animate-float"></div>
+          <div className="absolute top-60 right-40 w-24 h-24 bg-[#0b1d3a] rounded-full opacity-20 animate-float-delayed"></div>
+          <div className="absolute bottom-40 left-40 w-20 h-20 bg-[#0b1d3a] rounded-full opacity-20 animate-float"></div>
+          <div className="absolute bottom-20 right-20 w-16 h-16 bg-[#0b1d3a] rounded-full opacity-20 animate-float-delayed"></div>
         </div>
       </div>
       {/* Header */}
-      <div className="sticky top-0 z-50 bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl relative">
+      <div className="sticky top-0 z-50 bg-[#0b1d3a]  border-b border-white/10 shadow-none relative">
         <div className="flex items-center justify-between p-3 sm:p-4 relative z-10">
           <div className="flex items-center space-x-2 sm:space-x-4 min-w-0 flex-1">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => navigateBack(setLocation, "/school-dashboard")}
-              className="text-white hover:bg-white/20 flex-shrink-0"
+              className="text-white hover:bg-blue-600/15 flex-shrink-0"
               data-testid="button-back"
             >
               <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -2914,13 +2914,13 @@ export default function SchoolSettings() {
               variant="ghost"
               size="icon"
               onClick={() => setShowSidebar(!showSidebar)}
-              className="text-white hover:bg-white/20 lg:hidden flex-shrink-0"
+              className="text-white hover:bg-blue-600/15 lg:hidden flex-shrink-0"
               data-testid="button-sidebar-toggle"
             >
               <MenuIcon className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
             
-            <div className="w-6 h-6 sm:w-8 sm:h-8 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+            <div className="w-6 h-6 sm:w-8 sm:h-8 bg-blue-600/15 rounded-full flex items-center justify-center flex-shrink-0">
               <Settings className="text-white text-xs sm:text-sm" />
             </div>
             <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Settings</h1>
@@ -2934,7 +2934,7 @@ export default function SchoolSettings() {
                 variant="ghost" 
                 size="sm" 
                 onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
-                className="relative text-white hover:bg-white/20"
+                className="relative text-white hover:bg-blue-600/15"
                 data-testid="button-notifications"
               >
                 <Bell className="h-5 w-5" />
@@ -2952,17 +2952,17 @@ export default function SchoolSettings() {
                 variant="ghost"
                 size="icon"
                 onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
-                className="text-white hover:bg-white/20 w-8 h-8 sm:w-10 sm:h-10"
+                className="text-white hover:bg-blue-600/15 w-8 h-8 sm:w-10 sm:h-10"
                 data-testid="button-hamburger-menu"
               >
                 <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
 
               {showHamburgerMenu && (
-                <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999]">
+                <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/10 rounded-lg shadow-none z-[999999]">
                   <div className="py-1">
                     <button
-                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-[#0b1d3a] transition-colors"
                       onClick={() => {
                         setShowHamburgerMenu(false);
                         setLocation("/search");
@@ -2973,7 +2973,7 @@ export default function SchoolSettings() {
                       Search
                     </button>
                     <button
-                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-[#0b1d3a] transition-colors"
                       onClick={() => {
                         setShowHamburgerMenu(false);
                         setLocation("/orgsettings");
@@ -2984,7 +2984,7 @@ export default function SchoolSettings() {
                       Settings
                     </button>
                     <button
-                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-[#0b1d3a] transition-colors"
                       onClick={() => {
                         setShowHamburgerMenu(false);
                         navigateWithTracking(setLocation, "/cart");
@@ -3016,8 +3016,8 @@ export default function SchoolSettings() {
 
       {/* Notification Dropdown */}
       {showNotifications && createPortal(
-        <div ref={notificationDropdownRef} className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/20 z-[999999]">
-          <div className="p-4 border-b border-white/20">
+        <div ref={notificationDropdownRef} className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-none border border-white/10 z-[999999]">
+          <div className="p-4 border-b border-white/10">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">Notifications</h3>
               <div className="flex items-center gap-2">
@@ -3060,7 +3060,7 @@ export default function SchoolSettings() {
 
       <div className="flex">
         {/* Left Sidebar - Desktop */}
-        <div className="hidden lg:block w-64 min-h-screen bg-white/10 backdrop-blur-lg border-r border-white/20 shadow-xl overflow-y-auto">
+        <div className="hidden lg:block w-64 min-h-screen bg-[#0b1d3a]  border-r border-white/10 shadow-none overflow-y-auto">
           <div className="p-4 space-y-6">
             {/* Account Section */}
             <div>
@@ -3070,8 +3070,8 @@ export default function SchoolSettings() {
                   onClick={() => setActiveTab("profile")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "profile"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-profile"
                 >
@@ -3096,8 +3096,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "revenue" && billingTab === "revenue"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-revenue"
                 >
@@ -3113,8 +3113,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "revenue" && billingTab === "payments"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-payments"
                 >
@@ -3130,8 +3130,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "revenue" && billingTab === "currency"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-currency"
                 >
@@ -3148,8 +3148,8 @@ export default function SchoolSettings() {
                   onClick={() => setActiveTab("codes")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "codes"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-codes"
                 >
@@ -3167,8 +3167,8 @@ export default function SchoolSettings() {
                   onClick={() => setActiveTab("security")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "security"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-security"
                 >
@@ -3179,8 +3179,8 @@ export default function SchoolSettings() {
                   onClick={() => setActiveTab("support-legal")}
                   className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
                     activeTab === "support-legal"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-support-legal"
                 >
@@ -3205,7 +3205,7 @@ export default function SchoolSettings() {
         </div>
 
         {/* Mobile Sidebar */}
-        <div className={`fixed top-0 left-0 h-full w-64 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
+        <div className={`fixed top-0 left-0 h-full w-64 bg-[#0b1d3a]  border border-white/10 shadow-none z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
           showSidebar ? 'translate-x-0' : '-translate-x-full'
         }`}>
           <div className="p-4 pt-20 space-y-6">
@@ -3220,8 +3220,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "profile"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-profile-mobile"
                 >
@@ -3247,8 +3247,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "revenue" && billingTab === "revenue"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-revenue-mobile"
                 >
@@ -3265,8 +3265,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "revenue" && billingTab === "payments"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-payments-mobile"
                 >
@@ -3283,8 +3283,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "revenue" && billingTab === "currency"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="billing-tab-currency-mobile"
                 >
@@ -3304,8 +3304,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "codes"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-codes-mobile"
                 >
@@ -3326,8 +3326,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "security"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-security-mobile"
                 >
@@ -3341,8 +3341,8 @@ export default function SchoolSettings() {
                   }}
                   className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
                     activeTab === "support-legal"
-                      ? "bg-white/20 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-blue-600/15 text-white font-medium"
+                      : "text-white/70 hover:text-white hover:bg-[#0b1d3a]"
                   }`}
                   data-testid="tab-support-legal-mobile"
                 >
@@ -3413,7 +3413,7 @@ export default function SchoolSettings() {
           }
         }}
       >
-        <AlertDialogContent className="bg-slate-900 border-red-500/50 max-w-lg">
+        <AlertDialogContent className="bg-[#0b1d3a] border-red-500/50 max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-red-100">Delete organization account?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/75 space-y-3">
@@ -3429,7 +3429,7 @@ export default function SchoolSettings() {
                 value={deleteSchoolUsername}
                 onChange={(event) => setDeleteSchoolUsername(event.target.value)}
                 placeholder={school?.username || user?.username || "organization username"}
-                className="bg-white/10 border-white/20 text-white"
+                className="bg-[#0b1d3a] border-white/10 text-white"
                 autoComplete="off"
                 data-testid="input-delete-school-username"
               />
@@ -3441,7 +3441,7 @@ export default function SchoolSettings() {
                 type="password"
                 value={deleteSchoolPassword}
                 onChange={(event) => setDeleteSchoolPassword(event.target.value)}
-                className="bg-white/10 border-white/20 text-white"
+                className="bg-[#0b1d3a] border-white/10 text-white"
                 autoComplete="current-password"
                 data-testid="input-delete-school-password"
               />
@@ -3449,7 +3449,7 @@ export default function SchoolSettings() {
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel
-              className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+              className="bg-[#0b1d3a] text-white border-white/10 hover:bg-blue-600/15"
               disabled={deleteSchoolAccountMutation.isPending}
             >
               Cancel
@@ -3459,7 +3459,7 @@ export default function SchoolSettings() {
                 if (!isDeleteConfirmationValid) {
                   event.preventDefault();
                   toast({
-                    className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+                    className: "bg-red-600  border border-white/10 shadow-none text-white",
                     title: "Confirmation required",
                     description: "Type your exact organization username and enter your current password.",
                     variant: "destructive",
@@ -3480,7 +3480,7 @@ export default function SchoolSettings() {
 
       {/* Delete Single Code Confirmation Dialog */}
       <AlertDialog open={!!codeToDelete} onOpenChange={(open) => !open && setCodeToDelete(null)}>
-        <AlertDialogContent className="bg-slate-900 border-white/20">
+        <AlertDialogContent className="bg-[#0b1d3a] border-white/10">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Are you sure you want to delete this access code?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/70">
@@ -3489,7 +3489,7 @@ export default function SchoolSettings() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel 
-              className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+              className="bg-[#0b1d3a] text-white border-white/10 hover:bg-blue-600/15"
               disabled={isDeletingCode}
             >
               Cancel
@@ -3507,7 +3507,7 @@ export default function SchoolSettings() {
 
       {/* Delete All Codes Confirmation Dialog */}
       <AlertDialog open={!!yearToDeleteAll} onOpenChange={(open) => !open && setYearToDeleteAll(null)}>
-        <AlertDialogContent className="bg-slate-900 border-white/20">
+        <AlertDialogContent className="bg-[#0b1d3a] border-white/10">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Are you sure you want to delete all access codes?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/70">
@@ -3516,7 +3516,7 @@ export default function SchoolSettings() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel 
-              className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+              className="bg-[#0b1d3a] text-white border-white/10 hover:bg-blue-600/15"
               disabled={isDeletingCode}
             >
               Cancel
@@ -3534,7 +3534,7 @@ export default function SchoolSettings() {
 
       {/* Username Change Confirmation Dialog */}
       <AlertDialog open={showUsernameConfirm} onOpenChange={() => {}}>
-        <AlertDialogContent className="bg-gradient-to-br from-blue-900/95 to-purple-900/95 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <AlertDialogContent className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Confirm Username Change</AlertDialogTitle>
             <AlertDialogDescription className="text-white/80">
@@ -3553,7 +3553,7 @@ export default function SchoolSettings() {
                 handleCancelEdit("username");
               }}
               disabled={isUpdatingProfile}
-              className="bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white hover:bg-red-700 hover:border-white/40 hover:text-white transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out"
+              className="bg-red-600  border border-white/10 shadow-none text-white hover:bg-red-700 hover:border-white/20 hover:text-white transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out"
               data-testid="button-cancel-username-confirm"
             >
               Cancel
@@ -3561,7 +3561,7 @@ export default function SchoolSettings() {
             <Button
               onClick={() => performSave("username")}
               disabled={isUpdatingProfile}
-              className="bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white hover:bg-blue-700 hover:border-white/40 hover:text-white transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out"
+              className="bg-blue-600  border border-white/10 shadow-none text-white hover:bg-blue-700 hover:border-white/20 hover:text-white transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out"
               data-testid="button-confirm-username-change"
             >
               {isUpdatingProfile ? "Saving..." : "Confirm Change"}
@@ -3572,7 +3572,7 @@ export default function SchoolSettings() {
 
       {/* Organization Name Change Confirmation Dialog */}
       <AlertDialog open={showSchoolNameConfirm} onOpenChange={() => {}}>
-        <AlertDialogContent className="bg-gradient-to-br from-blue-900/95 to-purple-900/95 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <AlertDialogContent className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Confirm Organization Name Change</AlertDialogTitle>
             <AlertDialogDescription className="text-white/80">
@@ -3591,7 +3591,7 @@ export default function SchoolSettings() {
                 handleCancelEdit("schoolName");
               }}
               disabled={isUpdatingProfile}
-              className="bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white hover:bg-red-700 hover:border-white/40 hover:text-white transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out"
+              className="bg-red-600  border border-white/10 shadow-none text-white hover:bg-red-700 hover:border-white/20 hover:text-white transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out"
               data-testid="button-cancel-school-name-confirm"
             >
               Cancel
@@ -3599,7 +3599,7 @@ export default function SchoolSettings() {
             <Button
               onClick={() => performSave("schoolName")}
               disabled={isUpdatingProfile}
-              className="bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white hover:bg-blue-700 hover:border-white/40 hover:text-white transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out hover:shadow-lg transition-all duration-200 ease-in-out"
+              className="bg-blue-600  border border-white/10 shadow-none text-white hover:bg-blue-700 hover:border-white/20 hover:text-white transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out hover:shadow-none transition-all duration-200 ease-in-out"
               data-testid="button-confirm-school-name-change"
             >
               {isUpdatingProfile ? "Saving..." : "Confirm Change"}
@@ -3610,7 +3610,7 @@ export default function SchoolSettings() {
 
       {/* 2FA confirmation dialog */}
       <AlertDialog open={showSecurityTwoFactorConfirmDialog} onOpenChange={(open) => { if (!open && !isRequestingTwoFactor) setShowSecurityTwoFactorConfirmDialog(false); }}>
-        <AlertDialogContent className="!bg-slate-950/90 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/40">
+        <AlertDialogContent className="!bg-[#0b1d3a]  border border-white/15 shadow-none">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Confirm {pendingTwoFactorEnabled ? "Enable" : "Disable"} 2FA</AlertDialogTitle>
             <AlertDialogDescription className="text-white/80">
@@ -3618,7 +3618,7 @@ export default function SchoolSettings() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isRequestingTwoFactor} className="bg-white/10 border-white/20 text-white hover:bg-white/20">Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isRequestingTwoFactor} className="bg-[#0b1d3a] border-white/10 text-white hover:bg-blue-600/15">Cancel</AlertDialogCancel>
             <Button onClick={requestTwoFactorToggle} disabled={isRequestingTwoFactor} className="!bg-[#2563eb] !text-white !border-0 hover:!bg-[#1d4ed8] active:!bg-[#1e40af] disabled:!bg-[#2563eb] disabled:!text-white disabled:!opacity-100 focus-visible:!ring-2 focus-visible:!ring-blue-300" data-testid="button-send-2fa-code">
               {isRequestingTwoFactor ? "Sending..." : "Send code"}
             </Button>
@@ -3628,7 +3628,7 @@ export default function SchoolSettings() {
 
       {/* 2FA verification dialog */}
       <AlertDialog open={showSecurityTwoFactorDialog} onOpenChange={(open) => { if (!open && !isVerifyingTwoFactor) { setShowSecurityTwoFactorDialog(false); setSecurityTwoFactorCode(""); } }}>
-        <AlertDialogContent className="bg-gradient-to-br from-slate-900/95 via-blue-900/95 to-indigo-900/95 text-white shadow-2xl backdrop-blur-xl border border-white/20">
+        <AlertDialogContent className="bg-[#0b1d3a] text-white shadow-none  border border-white/10">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Enter verification code</AlertDialogTitle>
             <AlertDialogDescription className="text-white/80">
@@ -3637,14 +3637,14 @@ export default function SchoolSettings() {
           </AlertDialogHeader>
           <div className="space-y-3 py-2">
             <Label htmlFor="security-two-factor-code" className="text-white">Verification code</Label>
-            <Input id="security-two-factor-code" value={securityTwoFactorCode} onChange={(e) => setSecurityTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" maxLength={6} placeholder="000000" className="h-12 text-center text-xl tracking-[0.5em] bg-white/10 border border-white/20 text-white" data-testid="input-security-2fa-code" autoFocus />
+            <Input id="security-two-factor-code" value={securityTwoFactorCode} onChange={(e) => setSecurityTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" maxLength={6} placeholder="000000" className="h-12 text-center text-xl tracking-[0.5em] bg-[#0b1d3a] border border-white/10 text-white" data-testid="input-security-2fa-code" autoFocus />
             <Button type="button" variant="ghost" onClick={resendTwoFactorToggleCode} disabled={isRequestingTwoFactor || isVerifyingTwoFactor} className="w-full text-blue-200 hover:text-white" data-testid="button-resend-security-2fa-code">
               {isRequestingTwoFactor ? "Sending..." : "Resend code"}
             </Button>
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isVerifyingTwoFactor} className="bg-white/10 border-white/20 text-white hover:bg-white/20">Cancel</AlertDialogCancel>
-            <Button onClick={verifyTwoFactorToggle} disabled={isVerifyingTwoFactor || securityTwoFactorCode.length !== 6} className="bg-blue-600/60 border border-white/20 text-white" data-testid="button-verify-security-2fa">
+            <AlertDialogCancel disabled={isVerifyingTwoFactor} className="bg-[#0b1d3a] border-white/10 text-white hover:bg-blue-600/15">Cancel</AlertDialogCancel>
+            <Button onClick={verifyTwoFactorToggle} disabled={isVerifyingTwoFactor || securityTwoFactorCode.length !== 6} className="bg-blue-600 border border-white/10 text-white" data-testid="button-verify-security-2fa">
               {isVerifyingTwoFactor ? "Verifying..." : "Verify and log out"}
             </Button>
           </AlertDialogFooter>
