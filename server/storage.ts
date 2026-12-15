@@ -46,6 +46,7 @@ import {
   notifications,
   yearPurchases,
   viewerYearPurchases,
+  organizationBooks,
   cartItems,
   alumniRequestBlocks,
   yearbooks,
@@ -66,7 +67,7 @@ import {
 import { randomUUID } from "crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { eq, and, or, sql, isNotNull, desc, inArray, ilike, count } from "drizzle-orm";
+import { eq, and, or, sql, isNotNull, isNull, desc, inArray, ilike, count } from "drizzle-orm";
 import { hashPassword, comparePassword, hashUploadCode, verifyUploadCode } from "./password-utils";
 
 // Database connection - using PostgreSQL with connection pooling
@@ -2358,8 +2359,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllViewerYearPurchases(userId: string): Promise<ViewerYearPurchase[]> {
-    // Only show purchases for yearbooks that are still published to viewers.
-    const purchases = await db.select({ purchase: viewerYearPurchases, school: schools })
+    const traditionalPurchases = await db.select({ purchase: viewerYearPurchases, school: schools })
       .from(viewerYearPurchases)
       .innerJoin(yearbooks, and(
         eq(yearbooks.schoolId, viewerYearPurchases.schoolId),
@@ -2368,36 +2368,50 @@ export class DatabaseStorage implements IStorage {
         eq(yearbooks.isPublished, true)
       ))
       .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
-      .where(
-        and(
-          eq(viewerYearPurchases.userId, userId),
-          eq(viewerYearPurchases.purchased, true)
-        )
-      );
+      .where(and(
+        eq(viewerYearPurchases.userId, userId),
+        eq(viewerYearPurchases.purchased, true),
+        isNull(viewerYearPurchases.organizationBookId)
+      ));
 
-    // A user should see one library entry per school/year. The join above can
-    // return multiple rows when historical purchase records or published
-    // yearbook rows overlap, so keep the latest purchase for each yearbook.
-    const uniquePurchases = new Map<string, (typeof purchases)[number]>();
-    for (const entry of purchases) {
+    const interactiveYearbuks = await db.select({
+      purchase: viewerYearPurchases,
+      school: schools,
+      book: organizationBooks,
+    })
+      .from(viewerYearPurchases)
+      .innerJoin(organizationBooks, eq(organizationBooks.id, viewerYearPurchases.organizationBookId))
+      .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
+      .where(and(
+        eq(viewerYearPurchases.userId, userId),
+        eq(viewerYearPurchases.purchased, true),
+        eq(organizationBooks.bookType, "yearbuk"),
+        eq(organizationBooks.status, "published")
+      ));
+
+    const uniqueTraditional = new Map<string, (typeof traditionalPurchases)[number]>();
+    for (const entry of traditionalPurchases) {
       const key = `${entry.purchase.schoolId}:${entry.purchase.year}:${entry.purchase.educationLevel || "secondary"}`;
-      const previous = uniquePurchases.get(key);
-      const previousTime = previous?.purchase.purchaseDate
-        ? new Date(previous.purchase.purchaseDate).getTime()
-        : 0;
-      const currentTime = entry.purchase.purchaseDate
-        ? new Date(entry.purchase.purchaseDate).getTime()
-        : 0;
-
-      if (!previous || currentTime >= previousTime) {
-        uniquePurchases.set(key, entry);
-      }
+      const previous = uniqueTraditional.get(key);
+      const previousTime = previous?.purchase.purchaseDate ? new Date(previous.purchase.purchaseDate).getTime() : 0;
+      const currentTime = entry.purchase.purchaseDate ? new Date(entry.purchase.purchaseDate).getTime() : 0;
+      if (!previous || currentTime >= previousTime) uniqueTraditional.set(key, entry);
     }
 
-    return Array.from(uniquePurchases.values()).map(({ purchase, school }) => ({
-      ...purchase,
-      school: school || null,
-    }));
+    return [
+      ...Array.from(uniqueTraditional.values()).map(({ purchase, school }) => ({
+        ...purchase,
+        school: school || null,
+        publicationType: "yearbook",
+      })),
+      ...interactiveYearbuks.map(({ purchase, school, book }) => ({
+        ...purchase,
+        school: school || null,
+        publicationType: "yearbuk",
+        bookTitle: book.title,
+        organizationBookId: book.id,
+      })),
+    ];
   }
 
   async createViewerYearPurchase(purchase: InsertViewerYearPurchase): Promise<ViewerYearPurchase> {
