@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,8 @@ export default function Cart() {
   const [, setLocation] = useLocation();
   const [user, setUser] = useState<any>(null);
   const isIndividualAccount = Boolean(user && user.userType !== "school" && user.userType !== "super_admin" && user.role !== "super_admin");
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const { toast } = useToast();
   const { convertPrice, formatPrice } = useCurrency();
 
