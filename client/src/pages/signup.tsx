@@ -150,16 +150,8 @@ export default function Signup() {
 
   if (!selectedAccountType) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4 relative overflow-hidden">
-        {/* Animated Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-full h-full">
-            <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-5 animate-float"></div>
-            <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-            <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-5 animate-float"></div>
-            <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-          </div>
-        </div>
+      <div className="min-h-screen bg-[#07152f] flex items-center justify-center p-4 relative overflow-hidden">
+ 
         
         <div className="w-full max-w-2xl space-y-8 relative z-10">
           {/* Header */}
@@ -167,13 +159,13 @@ export default function Signup() {
             <Button
               variant="ghost"
               onClick={() => setLocation("/")}
-              className="mb-6 text-blue-600 hover:text-blue-800"
+              className="mb-6 text-white/65 hover:text-white hover:bg-white/[0.06]"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Login
             </Button>
-            <h1 className="text-4xl font-bold text-white mb-2">Create Your Account</h1>
-            <p className="text-lg text-blue-100">Choose the type of account you'd like to create</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-white mb-2">Create Your Account</h1>
+            <p className="text-sm text-blue-100/65">Choose the type of account you'd like to create</p>
           </div>
 
           {/* Account Type Selection */}
@@ -181,20 +173,20 @@ export default function Signup() {
 
             {/* User Account */}
             <Card 
-              className="bg-green-500/20 backdrop-blur-lg border border-green-200 shadow-2xl cursor-pointer transition-all hover:bg-white/15 hover:scale-105 hover:border-green-400 hover:shadow-green-500/50 hover:shadow-lg hover:scale-105 transition-all duration-200"
+              className="bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-200 hover:bg-white/[0.07] hover:border-blue-300/35 hover:-translate-y-0.5"
               onClick={() => setLocation("/viewer-signup")}
             >
               <CardHeader className="text-center pb-4">
-                <div className="w-16 h-16 bg-green-500/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Eye className="w-8 h-8 text-green-500" />
+                <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <Eye className="w-7 h-7 text-blue-300" />
                 </div>
-                <CardTitle className="text-xl text-green-500">User/Alumni</CardTitle>
-                <CardDescription className="text-sm text-green-50">
+                <CardTitle className="text-xl font-semibold text-white">User/Alumni</CardTitle>
+                <CardDescription className="text-sm leading-relaxed text-white/65">
                   Explore yearbooks and memories as a parent, alumnus, or community member
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-0">
-                <ul className="text-sm text-green-50 space-y-2">
+                <ul className="text-sm text-white/65 space-y-2">
                   <li>• Explore multiple organizations</li>
                   <li>• View yearbook memories</li>
                   <li>• Access public galleries</li>
@@ -205,20 +197,20 @@ export default function Signup() {
 
             {/* Organization Registration */}
             <Card 
-              className="bg-orange-500/20 backdrop-blur-lg border border-orange-200 shadow-2xl cursor-pointer transition-all hover:bg-orange-310 hover:scale-105 hover:border-orange-400 hover:shadow-orange-500/50 hover:shadow-lg hover:scale-105 transition-all duration-200"
+              className="bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-200 hover:bg-white/[0.07] hover:border-blue-300/35 hover:-translate-y-0.5"
               onClick={() => setLocation("/school-signup")}
             >
               <CardHeader className="text-center pb-4">
-                <div className="w-16 h-16 bg-orange-100 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
-                  <School className="w-8 h-8 text-orange-500" />
+                <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <School className="w-7 h-7 text-blue-300" />
                 </div>
-                <CardTitle className="text-xl text-orange-500">Organization Administrator</CardTitle>
-                <CardDescription className="text-sm text-orange-50">
+                <CardTitle className="text-xl font-semibold text-white">Organization Administrator</CardTitle>
+                <CardDescription className="text-sm leading-relaxed text-white/65">
                   Register your organization and manage yearbooks and memories
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-0">
-                <ul className="text-sm text-orange-50 space-y-2">
+                <ul className="text-sm text-white/65 space-y-2">
                   <li>• Manage organization profile</li>
                   <li>• Approve alumni</li>
                   <li>• Upload school memories</li>
@@ -233,34 +225,24 @@ export default function Signup() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated Background Pattern */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-5 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-5 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-        </div>
-      </div>
-
-      <Card className="w-full max-w-md relative z-10 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="w-full max-w-md relative z-10 bg-[#0b1d3a] border border-white/10 text-white shadow-2xl shadow-black/40">
         <CardHeader className="text-center">
           <Button
             variant="ghost"
             onClick={() => setSelectedAccountType(null)}
-            className="mb-4 text-blue-200 hover:text-white hover:bg-white/20 self-start"
+            className="mb-4 text-white/65 hover:text-white hover:bg-white/[0.06] self-start"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Account Types
           </Button>
-          <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="w-12 h-12 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
             {selectedAccountType === "viewer" && <Eye className="text-white text-lg" />}
             {selectedAccountType === "school" && <School className="text-white text-lg" />}
           </div>
-          <CardTitle className="text-2xl font-bold text-white">
+          <CardTitle className="text-2xl font-semibold tracking-tight text-white">
             Create {selectedAccountType === "viewer" ? "User/Alumni" : "Organization Administrator"} Account
           </CardTitle>
-          <CardDescription className="text-blue-100">
+          <CardDescription className="text-sm text-blue-100/65">
             Fill in the details below to create your account
           </CardDescription>
         </CardHeader>
@@ -273,9 +255,9 @@ export default function Signup() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Username *</FormLabel>
+                    <FormLabel className="text-sm font-medium text-white/85">Username *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter username" {...field} data-testid="input-username" />
+                      <Input placeholder="Enter username" className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20" {...field} data-testid="input-username" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -290,7 +272,7 @@ export default function Signup() {
                   <FormItem>
                     <FormLabel>Password *</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="Enter password" {...field} data-testid="input-password" />
+                      <Input type="password" placeholder="Enter password" className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20" {...field} data-testid="input-password" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -306,7 +288,7 @@ export default function Signup() {
                     <FormItem>
                       <FormLabel>Confirm Password *</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Confirm password" {...field} data-testid="input-confirm-password" />
+                        <Input type="password" placeholder="Confirm password" className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20" {...field} data-testid="input-confirm-password" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -323,7 +305,7 @@ export default function Signup() {
                     <FormItem>
                       <FormLabel>First Name *</FormLabel>
                       <FormControl>
-                        <Input placeholder="First name" {...field} data-testid="input-first-name" />
+                        <Input placeholder="First name" className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20" {...field} data-testid="input-first-name" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -337,7 +319,7 @@ export default function Signup() {
                     <FormItem>
                       <FormLabel>Last Name *</FormLabel>
                       <FormControl>
-                        <Input placeholder="Last name" {...field} data-testid="input-last-name" />
+                        <Input placeholder="Last name" className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20" {...field} data-testid="input-last-name" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -353,7 +335,7 @@ export default function Signup() {
                   <FormItem>
                     <FormLabel>Middle Name (Optional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="Middle name" {...field} data-testid="input-middle-name" />
+                      <Input placeholder="Middle name" className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20" {...field} data-testid="input-middle-name" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -370,6 +352,7 @@ export default function Signup() {
                     <FormControl>
                       <Input 
                         type="date" 
+                        className="border-white/15 bg-white/[0.05] text-white hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                         {...field} 
                         max={new Date().toISOString().split('T')[0]}
                         data-testid="input-date-of-birth" 
@@ -388,7 +371,7 @@ export default function Signup() {
                   <FormItem>
                     <FormLabel>Email Address *</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="Enter email" {...field} data-testid="input-email" />
+                      <Input type="email" placeholder="Enter email" className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20" {...field} data-testid="input-email" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -397,7 +380,7 @@ export default function Signup() {
               
               {/* Phone Number with Country Code */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">
+                <Label className="text-sm font-medium text-white/85">
                   Phone Number {selectedAccountType === "viewer" ? "*" : "(Optional)"}
                 </Label>
                 <div className="flex space-x-2">
@@ -406,7 +389,7 @@ export default function Signup() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="w-full justify-between h-10 px-2 sm:px-3 text-xs sm:text-sm"
+                      className="w-full justify-between h-10 px-2 sm:px-3 text-xs sm:text-sm border-white/15 bg-white/[0.05] text-white hover:bg-white/10 hover:text-white"
                       onClick={() => setIsPhoneCountryOpen(!isPhoneCountryOpen)}
                       data-testid="button-country-code"
                     >
@@ -423,14 +406,14 @@ export default function Signup() {
                     </Button>
                     
                     {isPhoneCountryOpen && (
-                      <div className="absolute z-50 w-64 mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-hidden">
-                        <div className="p-2 border-b border-gray-200">
+                      <div className="absolute z-50 w-64 mt-1 bg-[#10264a] border border-white/15 rounded-lg shadow-2xl max-h-60 overflow-hidden">
+                        <div className="p-2 border-b border-white/10">
                           <Input
                             type="text"
                             placeholder="Search countries..."
                             value={phoneCountrySearch}
                             onChange={(e) => setPhoneCountrySearch(e.target.value)}
-                            className="w-full h-8"
+                            className="w-full h-8 border-white/15 bg-white/[0.05] text-white placeholder:text-white/35"
                             data-testid="input-country-search"
                           />
                         </div>
@@ -444,7 +427,7 @@ export default function Signup() {
                               <button
                                 key={country.code}
                                 type="button"
-                                className="w-full text-left px-3 py-2 hover:bg-gray-100 flex items-center space-x-2 text-xs"
+                                className="w-full text-left px-3 py-2 text-white/85 hover:bg-white/10 flex items-center space-x-2 text-xs"
                                 onClick={() => {
                                   setSelectedPhoneCountry(country);
                                   form.setValue("countryCode", country.dialCode?.replace(/^\+/, ""));
@@ -474,6 +457,7 @@ export default function Signup() {
                             placeholder="Phone number" 
                             maxLength={10}
                             type="tel"
+                            className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                             {...field} 
                             data-testid="input-phone-number"
                           />
@@ -487,7 +471,7 @@ export default function Signup() {
               
               <Button 
                 type="submit" 
-                className="w-full" 
+                className="w-full bg-blue-600 text-white font-semibold hover:bg-blue-500" 
                 disabled={signupMutation.isPending}
                 data-testid="button-create-account"
               >
