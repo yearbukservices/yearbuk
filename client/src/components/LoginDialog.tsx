@@ -98,10 +98,10 @@ export function LoginDialog({ children, open, onOpenChange, redirectContext }: L
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent className="sm:max-w-md bg-gradient-to-br from-slate-900/95 via-blue-900/95 to-indigo-900/95 border-white/20 text-white backdrop-blur-xl">
+      <DialogContent className="sm:max-w-md border border-white/10 bg-[#0b1d3a] text-white shadow-2xl shadow-black/40 backdrop-blur-xl">
         <DialogHeader>
-          <DialogTitle className="text-3xl font-bold text-center">Welcome Back</DialogTitle>
-          <DialogDescription className="text-blue-100/80 text-center">
+          <DialogTitle className="text-2xl font-semibold tracking-tight text-center">Welcome back</DialogTitle>
+          <DialogDescription className="text-sm text-blue-100/65 text-center">
             Sign in to access your portal
           </DialogDescription>
         </DialogHeader>
@@ -117,7 +117,7 @@ export function LoginDialog({ children, open, onOpenChange, redirectContext }: L
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              className="border-2 border-gray-200 hover:border-blue-300 focus:border-blue-500 bg-white/10 text-white"
+              className="border border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
               data-testid="input-username"
             />
           </div>
@@ -143,7 +143,7 @@ export function LoginDialog({ children, open, onOpenChange, redirectContext }: L
           <Button 
             type="submit" 
             disabled={isLoading} 
-            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold"
+            className="w-full bg-blue-600 text-white font-semibold hover:bg-blue-500"
             data-testid="button-sign-in"
           >
             {isLoading ? (
@@ -163,7 +163,7 @@ export function LoginDialog({ children, open, onOpenChange, redirectContext }: L
           )}
         </form>
 
-        <div className="mt-4 text-center space-y-3 border-t border-white/10 pt-4">
+        <div className="mt-5 border-t border-white/10 pt-4 text-center space-y-3">
           <p className="text-sm text-white">
             Don't have an account?{" "}
             <Button
@@ -184,7 +184,7 @@ export function LoginDialog({ children, open, onOpenChange, redirectContext }: L
             </p>
             <Button
               variant="outline"
-              className="bg-white/10 hover:bg-white/20 text-white border-white/30"
+              className="border-white/15 bg-white/[0.05] text-white hover:border-white/25 hover:bg-white/10"
               onClick={() => {
                 setLocation("/guest-upload");
                 onOpenChange?.(false);
