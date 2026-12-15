@@ -343,7 +343,7 @@ export default function Cart() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+      <div className="min-h-screen bg-[#07152f] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-white">
           <div className="h-8 w-8 rounded-full border-4 border-white/30 border-t-white animate-spin" />
           <p className="text-sm text-white/80">Loading your cart...</p>
@@ -353,11 +353,11 @@ export default function Cart() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+    <div className="min-h-screen bg-[#07152f] relative">
       {/* Main Content Container */}
       <div className="relative z-10 min-h-screen">
         {/* Header */}
-        <header className="bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl relative">
+        <header className="bg-[#0b1d3a] border-b border-white/10 relative">
           <div className="mx-auto px-2 sm:px-4 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
             <div className="flex justify-between items-center h-14 sm:h-16">
               <div className="flex items-center min-w-0 flex-1">
@@ -365,13 +365,13 @@ export default function Cart() {
                   variant="ghost"
                   size="icon"
                   onClick={handleBackToDashboard}
-                  className="text-white hover:bg-white/20 flex-shrink-0 mr-2"
+                  className="text-white/80 hover:text-white hover:bg-white/10 flex-shrink-0 mr-2"
                   data-testid="button-back"
                 >
                   <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
                 
-                <div className="w-6 h-6 sm:w-8 sm:h-8 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+                <div className="w-6 h-6 sm:w-8 sm:h-8 bg-blue-600/15 border border-blue-400/20 rounded-lg flex items-center justify-center flex-shrink-0">
                   <ShoppingCart className="text-white text-xs sm:text-sm" />
                 </div>
                 <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Shopping Cart</h1>
@@ -388,7 +388,7 @@ export default function Cart() {
                         variant="ghost" 
                         size="sm" 
                         onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
-                        className="relative text-white hover:bg-white/20"
+                        className="relative text-white/80 hover:text-white hover:bg-white/10"
                         data-testid="button-notifications"
                       >
                         <Bell className="h-5 w-5" />
@@ -416,7 +416,7 @@ export default function Cart() {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
-                    className="text-white hover:bg-white/20 p-2 bg-white/10 rounded-lg border border-white/20 ml-3"
+                    className="text-white/80 hover:text-white hover:bg-white/10 p-2 bg-white/5 rounded-lg border border-white/10 ml-3"
                     data-testid="button-hamburger-menu"
                   >
                     <Menu className="h-5 w-5" />
@@ -430,7 +430,7 @@ export default function Cart() {
 
         {/* Notification Dropdown */}
         {showNotifications && (
-          <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]">
+          <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-[#0b1d3a] rounded-lg shadow-xl border border-white/10 z-[999999]">
             <div className="p-4 border-b border-white/20">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-white">Notifications</h3>
@@ -567,22 +567,22 @@ export default function Cart() {
               <div>
                 <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Your shopping cart</h2>
               </div>
-              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-lg px-3 py-1.5 text-sm text-slate-200">
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-[#0b1d3a] px-3 py-1.5 text-sm text-slate-300">
                 <ShoppingCart className="h-4 w-4 text-blue-300" />{cartItems.length} {cartItems.length === 1 ? "item" : "items"}
               </div>
             </div>
           </div>
           {isLoading ? (
-            <div className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-lg p-12 text-center shadow-xl">
+            <div className="rounded-2xl border border-white/10 bg-[#0b1d3a] p-12 text-center">
               <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-slate-600 border-t-blue-400" />
               <p className="mt-4 text-sm text-slate-300">Loading your cart…</p>
             </div>
           ) : cartItems.length === 0 ? (
-            <div className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-lg px-6 py-16 text-center shadow-xl">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10"><ShoppingCart className="h-7 w-7 text-blue-300" /></div>
+            <div className="rounded-2xl border border-white/10 bg-[#0b1d3a] px-6 py-16 text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-600/10"><ShoppingCart className="h-7 w-7 text-blue-400" /></div>
               <h3 className="mt-5 text-xl font-semibold text-white">Your cart is empty</h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">Browse available yearbooks and add the editions you would like to keep in your library.</p>
-              <Button onClick={handleContinueShopping} className="mt-7 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:from-blue-700 hover:to-indigo-700" data-testid="button-continue-shopping-empty">
+              <Button onClick={handleContinueShopping} className="mt-7 bg-blue-600 text-white hover:bg-blue-500" data-testid="button-continue-shopping-empty">
                 <BookOpen className="mr-2 h-4 w-4" />{user?.userType === "school" ? "Back to dashboard" : "Browse yearbooks"}
               </Button>
             </div>
