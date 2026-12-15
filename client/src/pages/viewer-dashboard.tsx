@@ -1529,7 +1529,7 @@ export default function ViewerDashboard() {
                 <div>
                   <h3 className="text-lg font-semibold text-white">My Yearbook Library</h3>
                   <p className="text-sm text-white/70">
-                    {purchasedYearbooks.length} purchased yearbook{purchasedYearbooks.length !== 1 ? 's' : ''} from {schoolFolders.length} school{schoolFolders.length !== 1 ? 's' : ''}
+                    {purchasedYearbooks.length} saved publication{purchasedYearbooks.length !== 1 ? 's' : ''} from {schoolFolders.length} school{schoolFolders.length !== 1 ? 's' : ''}
                   </p>
                 </div>
               </div>
@@ -1545,9 +1545,9 @@ export default function ViewerDashboard() {
           <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
             <CardContent className="p-8 text-center">
               <Library className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-white mb-2">No Yearbooks Yet</h3>
+              <h3 className="text-lg font-semibold text-white mb-2">No Books Yet</h3>
               <p className="text-white/70 mb-4">
-                Start building your collection by purchasing yearbooks from schools you're interested in.
+                Save interactive Yearbuks or purchase traditional Yearbooks to build your collection.
               </p>
               <Button 
                 onClick={() => setActiveTab("home")}
@@ -1590,25 +1590,28 @@ export default function ViewerDashboard() {
                         .slice(0, expandedSchools.has(schoolName) ? schoolYearbooks.length : 4) // Show all if expanded, otherwise first 4
                         .map((yearbook: any) => (
                         <Button
-                          key={`${schoolName}-${yearbook.year}`}
+                          key={yearbook.id || `${schoolName}-${yearbook.year}-${yearbook.organizationBookId || "traditional"}`}
                           variant="ghost"
                           className="w-full flex items-center justify-between p-3 bg-blue/10 hover:bg-blue-600 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
                           onClick={() => {
-                            // Navigate to yearbook viewer like yearbook finder does
+                            if (yearbook.organizationBookId) {
+                              setLocation(`/yearbuk/${schoolInfo?.id}/${yearbook.organizationBookId}`);
+                              return;
+                            }
                             const schoolParam = schoolInfo?.id ? `?school=${schoolInfo.id}` : '';
                             setLocation(`/waibuk/${yearbook.year}${schoolParam}`);
                           }}
-                          data-testid={`button-library-year-${yearbook.year}`}
+                          data-testid={yearbook.organizationBookId ? `button-library-yearbuk-${yearbook.organizationBookId}` : `button-library-year-${yearbook.year}`}
                         >
-                          <div className="flex items-center space-x-2">
-                            <BookOpen className="h-4 w-4 text-blue-50" />
-                            <span className="text-sm font-medium text-blue-50  ">
-                              {yearbook.year} Academic Year
+                          <div className="flex min-w-0 items-center space-x-2">
+                            <BookOpen className="h-4 w-4 shrink-0 text-blue-50" />
+                            <span className="truncate text-sm font-medium text-blue-50">
+                              {yearbook.organizationBookId ? yearbook.bookTitle : `${yearbook.year} Academic Year`}
                             </span>
                           </div>
-                          <div className="flex items-center space-x-2">
+                          <div className="flex shrink-0 items-center space-x-2">
                             <span className="text-xs text-blue-50">
-                              {new Date(yearbook.purchaseDate).toLocaleDateString()}
+                              {yearbook.purchaseDate || yearbook.createdAt ? new Date(yearbook.purchaseDate || yearbook.createdAt).toLocaleDateString() : ""}
                             </span>
                             <Eye className="h-4 w-4 text-blue-50" />
                           </div>
