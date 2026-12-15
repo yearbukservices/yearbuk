@@ -784,6 +784,7 @@ export default function OrganizationSignup() {
               <Button
                 type="button"
                 variant="outline"
+                className="border border-white/15 bg-white/[0.05] text-white hover:border-white/25 hover:bg-white/10 hover:text-white"
                 onClick={handlePreviousStep}
                 disabled={currentStep === 1}
                 data-testid="button-previous"
