@@ -494,14 +494,14 @@ export default function GuestUpload() {
   // Show code entry form if no code verified yet
   if (!codeVerified) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <div className="min-h-screen bg-[#07152f] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md bg-[#0b1d3a] border border-white/10 text-white shadow-2xl shadow-black/40">
           <CardHeader className="text-center p-4 sm:p-5">
-            <CardTitle className="flex items-center justify-center text-white text-lg sm:text-xl">
+            <CardTitle className="flex items-center justify-center text-white text-xl font-semibold tracking-tight">
               <Upload className="h-6 w-6 mr-2" />
               Enter Upload Code
             </CardTitle>
-            <p className="text-blue-100">
+            <p className="text-sm leading-relaxed text-blue-100/65">
               Please enter the upload code provided by your school to access the upload form.
             </p>
           </CardHeader>
@@ -524,7 +524,7 @@ export default function GuestUpload() {
                     }
                     setEnteredCode(value);
                   }}
-                  className="bg-white/10 backdrop-blur-lg text-white placeholder-white/60 border-white/20 focus-visible:ring-white/30 focus-visible:ring-offset-0 placeholder:text-white"
+                  className="border-white/15 bg-white/[0.05] text-white placeholder:text-white/35 hover:border-white/25 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 focus-visible:ring-offset-0"
                   disabled={codeValidating}
                   data-testid="input-upload-code"
                   maxLength={19}
@@ -540,7 +540,7 @@ export default function GuestUpload() {
               <Button
                 type="submit"
                 disabled={!enteredCode.trim() || codeValidating}
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 backdrop-blur-lg border border-blue-200 shadow-2xl transition-all hover:bg-white/15 hover:scale-105 hover:shadow-blue-500/50 hover:shadow-lg duration-200"
+                className="w-full bg-blue-600 text-white font-semibold hover:bg-blue-500 transition-colors"
                 data-testid="button-verify-code"
               >
                 {codeValidating ? "Verifying..." : "Verify Code"}
@@ -548,10 +548,10 @@ export default function GuestUpload() {
             </form>
             
             <div className="mt-5 text-center">
-              <p className="text-sm text-blue-200">
+              <p className="text-sm text-white/55">
                 Don't have an upload code? Contact your school administration.
               </p>
-              <p className="text-sm text-blue-200 mt-2">
+              <p className="text-sm text-white/55 mt-2">
                 Have an account?{" "}
                 <Link href="/" data-testid="link-login">
                   <span className="text-blue-300 hover:text-white underline cursor-pointer transition-colors">
