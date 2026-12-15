@@ -312,7 +312,7 @@ export default function ViewerSettings() {
   const handleLogout = () => {
     localStorage.removeItem("user");
     window.dispatchEvent(new Event('userChanged'));
-    setLocation("/home");
+    setLocation("/login");
   };
 
   const resetDeleteDialog = () => {
@@ -340,7 +340,7 @@ export default function ViewerSettings() {
         description: "Your Yearbuk account and personal data have been deleted.",
       });
       resetDeleteDialog();
-      setLocation("/home");
+      setLocation("/login");
     } catch (error: any) {
       const message = error?.message || "Unable to delete your account. Please try again.";
       setDeleteAccountError(message.toLowerCase().includes("password")
