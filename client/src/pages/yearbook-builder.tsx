@@ -3,7 +3,7 @@ import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { ViewerDashboardLayout } from "@/components/ViewerDashboardLayout";
 import { useLocation, useRoute } from "wouter";
-import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, ArrowLeft, Menu, GripVertical, Instagram, MessageCircle, Music2, Ghost, Facebook, Mail } from "lucide-react";
+import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, ArrowLeft, Menu, GripVertical, Library, Instagram, MessageCircle, Music2, Ghost, Facebook, Mail } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
 type ContentKind = "folder" | "user" | "memory" | "image" | "text";
@@ -335,6 +335,47 @@ export default function YearbookBuilder() {
   const [dialogBusy, setDialogBusy] = useState(false);
   const [dialogError, setDialogError] = useState("");
   const [workspaceUser] = useState<any>(() => { try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; } });
+  const [librarySaving, setLibrarySaving] = useState(false);
+  const [librarySaved, setLibrarySaved] = useState(false);
+  const [librarySaveFailed, setLibrarySaveFailed] = useState(false);
+
+  useEffect(() => {
+    if (!isPublicRoute || !workspaceUser?.id || !bookId) return;
+    let active = true;
+    fetch(`/api/library/${encodeURIComponent(workspaceUser.id)}`)
+      .then((response) => response.ok ? response.json() : [])
+      .then((items) => {
+        if (active && Array.isArray(items)) {
+          setLibrarySaved(items.some((item: any) => item.organizationBookId === bookId));
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isPublicRoute, workspaceUser?.id, bookId]);
+
+  const handleSaveToLibrary = async () => {
+    if (!workspaceUser?.id || librarySaving || librarySaved) return;
+    setLibrarySaving(true);
+    setLibrarySaveFailed(false);
+    try {
+      const response = await fetch("/api/library/yearbuks", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${workspaceUser.id}`,
+          ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
+        },
+        body: JSON.stringify({ schoolId, bookId }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Could not save this Yearbuk.");
+      setLibrarySaved(true);
+    } catch {
+      setLibrarySaveFailed(true);
+    } finally {
+      setLibrarySaving(false);
+    }
+  };
   const [personName, setPersonName] = useState("");
   const [personRole, setPersonRole] = useState("");
   const [personDescription, setPersonDescription] = useState("");
@@ -1158,7 +1199,13 @@ export default function YearbookBuilder() {
           {!isPublicRoute && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p></div><div className="hidden items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1 lg:flex">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "mobile", icon: Smartphone, label: "Phone" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>}
           <div className={isPublicRoute ? (previewDarkMode ? "min-h-screen overflow-x-hidden bg-[#0b1220] p-0" : "min-h-screen overflow-x-hidden bg-[#f7f8fb] p-0") : previewMode === "mobile" ? "overflow-x-auto bg-[#08162e] p-0" : "overflow-x-auto bg-[#08162e] p-3 sm:p-5"}><div className={`yearbook-preview-shell mx-auto flex ${isPublicRoute ? "min-h-[calc(100dvh-5rem)]" : previewMode === "desktop" ? "min-h-[100dvh]" : "min-h-[680px]"} flex-col overflow-hidden text-slate-900 transition-all duration-300 ${previewDarkMode ? "yearbook-preview-dark bg-[#0b1220]" : "bg-[#f7f8fb]"} ${isPublicRoute ? "w-full max-w-none rounded-none border-0 shadow-none" : previewMode === "desktop" ? "w-full max-w-none rounded-xl border border-white/10 shadow-2xl" : "w-full max-w-[390px] rounded-none border-0 shadow-none"}`}>
             <style>{`@keyframes yearbuk-preview-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } } .yearbuk-preview-page-enter { animation: yearbuk-preview-enter 140ms ease-out both; } @media (prefers-reduced-motion: reduce) { .yearbuk-preview-page-enter { animation: none; } } .yearbook-preview-dark { color-scheme: dark; color: #e2e8f0; } .yearbook-preview-dark .bg-white { background-color: #172338 !important; } .yearbook-preview-dark .bg-\\[\\#f7f8fb\\] { background-color: #0b1220 !important; } .yearbook-preview-dark .text-slate-900, .yearbook-preview-dark .text-slate-800, .yearbook-preview-dark .text-slate-700 { color: #e2e8f0 !important; } .yearbook-preview-dark .text-slate-600, .yearbook-preview-dark .text-slate-500, .yearbook-preview-dark .text-slate-400 { color: #a8b5c8 !important; } .yearbook-preview-dark .border-slate-200, .yearbook-preview-dark .border-slate-300 { border-color: #334155 !important; } .yearbook-preview-dark .bg-blue-50 { background-color: #1e3a5f !important; } .yearbook-preview-dark .text-blue-700 { color: #93c5fd !important; } .yearbook-preview-dark .hover\\:border-blue-300:hover { border-color: #60a5fa !important; } .yearbook-preview-dark .ring-offset-white { --tw-ring-offset-color: #0b1220 !important; } .yearbook-preview-dark input, .yearbook-preview-dark textarea, .yearbook-preview-dark select { color-scheme: dark; }`}</style>
-            <div className={`flex items-center justify-between border-b px-5 py-3 ${previewDarkMode ? "border-slate-700 bg-[#172338]" : "border-slate-200 bg-white"}`}><div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-xs font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-base font-semibold tracking-tight">{organizationName}</span></div></div>
+            <div className={`flex items-center justify-between gap-3 border-b px-5 py-3 ${previewDarkMode ? "border-slate-700 bg-[#172338]" : "border-slate-200 bg-white"}`}>
+              <div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-xs font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-base font-semibold tracking-tight">{organizationName}</span></div>
+              {isPublicRoute && <button type="button" onClick={() => workspaceUser?.id ? void handleSaveToLibrary() : setLocation("/login")} disabled={librarySaving || librarySaved} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/15 bg-slate-950/40 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-default disabled:opacity-70" data-testid="button-save-yearbuk-to-library">
+                <Library className="h-4 w-4" />
+                {librarySaving ? "Saving…" : librarySaved ? "Saved to Library" : librarySaveFailed ? "Try again" : "Save to Library"}
+              </button>}
+            </div>
             <div className="flex-1 p-4 sm:p-6 lg:p-8 xl:p-10">
               <div className={`mx-auto w-full max-w-[1100px] ${(isPublicRoute || previewMode === "desktop") ? "lg:max-w-[1500px] xl:max-w-[1600px]" : ""}`}>
               <div key={selectedNodeId ?? "yearbook-home"} className="yearbuk-preview-page-enter">
