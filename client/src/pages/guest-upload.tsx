@@ -570,7 +570,7 @@ export default function GuestUpload() {
 
   if (uploadSuccess) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#07152f] flex items-center justify-center p-4">
         <Card className="w-full max-w-md bg-[#0b1d3a] border border-white/10 shadow-2xl shadow-black/40">
           <CardContent className="text-center py-8">
             <CheckCircle className="h-12 w-12 text-green-400 mx-auto mb-4" />
