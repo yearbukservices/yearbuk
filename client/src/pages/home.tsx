@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Camera, ChevronLeft, ChevronRight, BookOpen, Users, Shield } from "lucide-react";
-import { LoginDialog } from "@/components/LoginDialog";
+import { Camera, ChevronLeft, ChevronRight, BookOpen, Users, Shield, ArrowUpRight } from "lucide-react";
 import { PrivacyPolicyDialog } from "@/components/PrivacyPolicyDialog";
 import { TermsOfServiceDialog } from "@/components/TermsOfServiceDialog";
 import logoImage from "@assets/logo_background_null.png";
@@ -10,7 +9,6 @@ import { FaXTwitter, FaInstagram } from "react-icons/fa6";
 
 export default function HomePage() {
   const [, setLocation] = useLocation();
-  const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [privacyPolicyOpen, setPrivacyPolicyOpen] = useState(false);
   const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);
   const [activeFeature, setActiveFeature] = useState(0);
@@ -25,185 +23,194 @@ export default function HomePage() {
   useEffect(() => {
     const interval = window.setInterval(() => {
       setActiveFeature((current) => (current + 1) % features.length);
-    }, 4500);
+    }, 5000);
     return () => window.clearInterval(interval);
   }, []);
 
+  const ActiveFeatureIcon = features[activeFeature].icon;
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex flex-col relative overflow-hidden">
-      {/* Animated Background Pattern */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-5 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-5 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-        </div>
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#07152f] text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-40 -top-48 h-[26rem] w-[26rem] rounded-full bg-blue-500/[0.08] blur-3xl" />
+        <div className="absolute -bottom-56 -right-32 h-[30rem] w-[30rem] rounded-full bg-sky-400/[0.06] blur-3xl" />
       </div>
 
-      {/* Header */}
-      <div className="fixed top-0 left-0 right-0 pt-[env(safe-area-inset-top)] bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl z-30">
-        <div className="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
-          <button 
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07152f]/90 pt-[env(safe-area-inset-top)] shadow-lg shadow-black/10 backdrop-blur-xl">
+        <div className="mx-auto flex h-[76px] w-full max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <button
+            type="button"
             onClick={() => setLocation("/home")}
-            className="flex items-center space-x-3 hover:opacity-80 transition-opacity"
+            className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80"
             data-testid="link-logo-home"
           >
-            <img src={logoImage} alt="Yearbuk Logo" className="h-12 w-auto" />
-            <span className="text-2xl font-bold text-white">Yearbuk</span>
+            <img src={logoImage} alt="Yearbuk logo" className="h-10 w-10 rounded-xl object-cover sm:h-11 sm:w-11" />
+            <span className="text-xl font-semibold tracking-tight sm:text-2xl">Yearbuk</span>
           </button>
-          
-          <div className="flex items-center space-x-4">
-            <LoginDialog open={loginDialogOpen} onOpenChange={setLoginDialogOpen}>
-              <Button 
-                variant="outline"
-                className="bg-white/20 backdrop-blur-lg border border-white/30 text-white hover:bg-white/30"
-                data-testid="button-home-login"
-              >
-                Login
-              </Button>
-            </LoginDialog>
-            <Button 
-              onClick={() => setLocation('/signup')}
-              className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg hover:from-blue-600 hover:to-cyan-600 border-0"
+
+          <nav className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="Main navigation">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setLocation("/login")}
+              className="h-10 border-white/15 bg-white/[0.045] px-4 text-sm text-white hover:border-white/25 hover:bg-white/10"
+              data-testid="button-home-login"
+            >
+              Login
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setLocation("/signup")}
+              className="h-10 border border-blue-400/20 bg-blue-600 px-4 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 hover:bg-blue-500"
               data-testid="button-home-signup"
             >
-              Sign Up
+              Sign Up <ArrowUpRight className="ml-1.5 h-4 w-4" />
             </Button>
-          </div>
+          </nav>
         </div>
-      </div>
+      </header>
 
-      {/* Main Content */}
-      <div className="flex-1 flex items-center justify-center px-4 sm:p-8 relative z-10 pt-24 sm:pt-28">
-        <div className="max-w-4xl animate-fade-in-up text-center w-full">
-          {/* Main Brand Section */}
-          <div className="mb-5">
-            <div className="flex items-center justify-center mb-3">
-              <div className="relative">
-                <div className="w-44 h-44 sm:w-48 sm:h-48 rounded-full flex items-center justify-center shadow-2xl overflow-hidden">
-                  <img 
-                    src={logoImage} 
-                    alt="Yearbuk Logo" 
-                    className="w-full h-full rounded-full object-cover scale-[1.18]"
-                  />
-                </div>
+      <main className="relative z-10 flex flex-1 items-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(360px,0.95fr)] lg:gap-16">
+          <section className="mx-auto w-full max-w-2xl text-center lg:mx-0 lg:text-left">
+            <div className="mb-7 flex justify-center lg:justify-start">
+              <div className="relative rounded-[2rem] border border-white/10 bg-white/[0.045] p-2 shadow-2xl shadow-black/20 backdrop-blur-sm">
+                <img
+                  src={logoImage}
+                  alt="Yearbuk"
+                  className="h-24 w-24 rounded-[1.5rem] object-cover sm:h-28 sm:w-28"
+                />
               </div>
             </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-1 tracking-tight">
-              Yearbuk
-            </h1>
-            <p className="text-lg sm:text-xl md:text-2xl text-blue-100 leading-relaxed mb-5 animate-fade-in-delayed">
-              Where School Memories Live Forever
+
+            <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-blue-200/70">
+              Your memories. Your people. Your story.
             </p>
-            <div className="flex flex-row items-center justify-center gap-2 w-full max-w-sm mx-auto">
-              <Button 
-                onClick={() => setLocation('/signup')}
-                size="sm"
-                className="flex-1 min-w-0 h-10 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs sm:text-sm px-2 sm:px-4 shadow-lg transform hover:scale-105 transition-all duration-200"
+            <h1 className="text-4xl font-semibold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl">
+              Where school memories
+              <span className="mt-1 block text-blue-200">live forever.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-blue-100/65 sm:text-lg sm:leading-8 lg:mx-0">
+              Revisit the moments that made your school years unforgettable.
+              Explore digital yearbooks, share memories, and reconnect with the people who were there.
+            </p>
+
+            <div className="mx-auto mt-8 flex w-full max-w-md flex-row gap-3 lg:mx-0">
+              <Button
+                type="button"
+                onClick={() => setLocation("/signup")}
+                className="h-12 flex-1 border border-blue-400/20 bg-blue-600 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 hover:bg-blue-500 sm:text-base"
                 data-testid="button-get-started"
               >
-                Get Started
+                Get Started <ArrowUpRight className="ml-2 h-4 w-4" />
               </Button>
-              <Button 
-                onClick={() => setLocation('/guest-upload')}
-                size="sm"
+              <Button
+                type="button"
                 variant="outline"
-                className="flex-1 min-w-0 h-10 bg-white/10 hover:bg-white/20 text-white border-white/30 hover:border-white/50 transition-all px-2 sm:px-4 text-xs sm:text-sm"
+                onClick={() => setLocation("/guest-upload")}
+                className="h-12 flex-1 border-white/15 bg-white/[0.045] text-sm font-semibold text-white hover:border-white/25 hover:bg-white/10 sm:text-base"
                 data-testid="button-upload-memory-hero"
               >
-                <Camera className="w-4 h-4 mr-1.5 shrink-0" />
+                <Camera className="mr-2 h-4 w-4 shrink-0 text-blue-200" />
                 Upload Memory
               </Button>
             </div>
-          </div>
 
-          {/* Rotating Feature Showcase */}
-          <div className="relative mx-auto mb-5 w-full max-w-3xl px-2" aria-live="polite">
-            <div className="flex min-h-[160px] sm:min-h-[190px] items-center justify-center gap-4 sm:gap-8">
-              <button
-                type="button"
-                onClick={() => setActiveFeature((current) => (current - 1 + features.length) % features.length)}
-                className="shrink-0 rounded-full p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
-                aria-label="Previous feature"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <div key={activeFeature} className="flex-1 text-center animate-fade-in-up">
-                {(() => {
-                  const FeatureIcon = features[activeFeature].icon;
-                  return <FeatureIcon className="mx-auto mb-3 h-10 w-10 sm:h-12 sm:w-12 text-blue-200" />;
-                })()}
-                <h3 className="text-xl sm:text-2xl font-semibold text-white">{features[activeFeature].title}</h3>
-                <p className="mt-2 text-sm sm:text-base text-blue-200">{features[activeFeature].description}</p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/40 lg:justify-start">
+              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-blue-300" /> Keep your school memories together</span>
+              <span className="hidden h-1 w-1 rounded-full bg-white/25 sm:block" />
+              <span>Reconnect across the years</span>
+            </div>
+          </section>
+
+          <section className="mx-auto w-full max-w-xl lg:max-w-none" aria-label="Explore Yearbuk features">
+            <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.045] shadow-2xl shadow-black/25 backdrop-blur-xl">
+              <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
+                <div>
+                  <p className="text-sm font-semibold text-white">A place for every memory</p>
+                  <p className="mt-1 text-xs text-blue-100/45">Discover what you can do with Yearbuk</p>
+                </div>
+                <div className="rounded-xl border border-blue-200/15 bg-blue-400/[0.08] p-2.5 text-blue-200">
+                  <BookOpen className="h-5 w-5" />
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveFeature((current) => (current + 1) % features.length)}
-                className="shrink-0 rounded-full p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
-                aria-label="Next feature"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
+
+              <div className="p-6 sm:p-8">
+                <div className="flex min-h-[220px] flex-col justify-center rounded-2xl border border-white/[0.08] bg-[#08162e]/80 px-5 py-7 text-center sm:min-h-[250px] sm:px-8">
+                  <div key={activeFeature} className="animate-fade-in-up">
+                    <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-200/15 bg-blue-400/[0.09] text-blue-200 shadow-inner shadow-blue-300/5">
+                      <ActiveFeatureIcon className="h-8 w-8" />
+                    </div>
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200/55">
+                      Discover Yearbuk
+                    </p>
+                    <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                      {features[activeFeature].title}
+                    </h2>
+                    <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-blue-100/60 sm:text-base">
+                      {features[activeFeature].description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setActiveFeature((current) => (current - 1 + features.length) % features.length)}
+                    className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-white/65 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
+                    aria-label="Previous feature"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <div className="flex items-center gap-2">
+                    {features.map((feature, index) => (
+                      <button
+                        key={feature.title}
+                        type="button"
+                        onClick={() => setActiveFeature(index)}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${activeFeature === index ? "w-7 bg-blue-300" : "w-1.5 bg-white/25 hover:bg-white/50"}`}
+                        aria-label={`Show ${feature.title}`}
+                        aria-current={activeFeature === index ? "true" : undefined}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveFeature((current) => (current + 1) % features.length)}
+                    className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-white/65 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
+                    aria-label="Next feature"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="border-t border-white/10 px-5 py-3 text-center text-[11px] text-white/35">
+                Made for the memories worth keeping.
+              </div>
             </div>
-            <div className="mt-1 flex justify-center gap-2">
-              {features.map((feature, index) => (
-                <button
-                  key={feature.title}
-                  type="button"
-                  onClick={() => setActiveFeature(index)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${activeFeature === index ? "w-6 bg-blue-200" : "w-1.5 bg-white/35 hover:bg-white/60"}`}
-                  aria-label={`Show ${feature.title}`}
-                  aria-current={activeFeature === index ? "true" : undefined}
-                />
-              ))}
-            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer className="relative z-10 border-t border-white/[0.08] bg-[#061329]/50 px-4 py-5 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
+          <div className="flex items-center gap-4">
+            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="text-white/45 transition hover:text-white" aria-label="Follow Yearbuk on X" data-testid="link-twitter-footer">
+              <FaXTwitter className="h-4 w-4" />
+            </a>
+            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="text-white/45 transition hover:text-white" aria-label="Follow Yearbuk on Instagram" data-testid="link-instagram-footer">
+              <FaInstagram className="h-4 w-4" />
+            </a>
+            <span className="text-xs text-white/30">© {new Date().getFullYear()} Yearbuk</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <button type="button" className="text-xs text-white/45 transition hover:text-white" onClick={() => setPrivacyPolicyOpen(true)} data-testid="button-privacy-policy-footer">Privacy Policy</button>
+            <span className="text-white/20">·</span>
+            <button type="button" className="text-xs text-white/45 transition hover:text-white" onClick={() => setTermsOfServiceOpen(true)} data-testid="button-terms-of-service-footer">Terms of Service</button>
           </div>
         </div>
-      </div>
+      </footer>
 
-      {/* Footer */}
-      <div className="relative z-10 py-3 text-center">
-        <div className="flex justify-center items-center space-x-5 mb-2">
-          <a
-            href="https://twitter.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-white/70 hover:text-white transition-colors duration-200"
-            aria-label="Follow us on X (Twitter)"
-            data-testid="link-twitter-footer"
-          >
-            <FaXTwitter className="w-5 h-5" />
-          </a>
-          <a
-            href="https://instagram.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-white/70 hover:text-white transition-colors duration-200"
-            aria-label="Follow us on Instagram"
-            data-testid="link-instagram-footer"
-          >
-            <FaInstagram className="w-5 h-5" />
-          </a>
-        </div>
-        <div className="text-center space-x-4">
-          <button
-            className="text-xs text-white/70 hover:text-white"
-            onClick={() => setPrivacyPolicyOpen(true)}
-            data-testid="button-privacy-policy-footer"
-          >
-            Privacy Policy
-          </button>
-          <span className="text-white/50">•</span>
-          <button
-            className="text-xs text-white/70 hover:text-white"
-            onClick={() => setTermsOfServiceOpen(true)}
-            data-testid="button-terms-of-service-footer"
-          >
-            Terms of Service
-          </button>
-        </div>
-      </div>
       <PrivacyPolicyDialog open={privacyPolicyOpen} onOpenChange={setPrivacyPolicyOpen} />
       <TermsOfServiceDialog open={termsOfServiceOpen} onOpenChange={setTermsOfServiceOpen} />
     </div>
