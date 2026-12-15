@@ -453,6 +453,19 @@ export default function InstagramSchoolProfile({
   }
 
   const { school } = profileData;
+  const bookSearch = yearbookSearchTerm.trim().toLowerCase();
+  const sortedBookIds = [
+    ...allYearbooks.filter((book) => (book.title + " " + book.year).toLowerCase().includes(bookSearch)).map((book) => ({ id: "yearbook:" + book.id, year: book.year, price: parseFloat(book.price || "0") })),
+    ...publicBooks.filter((book) => book.bookType !== "yearbook" && (book.title + " " + (book.publicationYear || "")).toLowerCase().includes(bookSearch)).map((book) => ({ id: "publication:" + book.id, year: Number(book.publicationYear) || 0, price: 0 })),
+  ].sort((a, b) => {
+    switch (yearbookSortBy) {
+      case "year-asc": return a.year - b.year;
+      case "price-desc": return b.price - a.price;
+      case "price-asc": return a.price - b.price;
+      default: return b.year - a.year;
+    }
+  });
+  const bookOrder = new Map(sortedBookIds.map((book, index) => [book.id, index]));
   return (
     <div className={user ? "w-full" : "w-full pt-20"}>
       {!user && (
@@ -803,7 +816,7 @@ export default function InstagramSchoolProfile({
                     const accessible = BETA_VERSION || yearbook.isFree || viewerPurchased;
                     const canPurchase = !BETA_VERSION && !yearbook.isFree && !viewerPurchased;
                     return (
-                      <div key={yearbook.id} className="relative">
+                      <div key={yearbook.id} className="relative" style={{ order: bookOrder.get("yearbook:" + yearbook.id) ?? 0 }}>
                         <Button
                           onClick={() => {
                             if (yearbook.isFree || accessible) {
@@ -846,6 +859,7 @@ export default function InstagramSchoolProfile({
                   .map((book) => (
                     <Button
                       key={book.id}
+                      style={{ order: bookOrder.get("publication:" + book.id) ?? 0 }}
                       type="button"
                       variant="outline"
                       onClick={() => {
