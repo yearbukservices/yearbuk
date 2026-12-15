@@ -153,7 +153,7 @@ export default function InstagramSchoolProfile({
     enabled: !!profileData?.school.id && activeTab === "yearbooks",
   });
 
-  const { data: publicBooks = [] } = useQuery<Array<any>>({
+  const { data: publicBooks = [], isLoading: publicBooksLoading } = useQuery<Array<any>>({
     queryKey: ["/api/schools", profileData?.school.id, "books", "public"],
     enabled: !!profileData?.school.id && activeTab === "yearbooks",
     queryFn: async () => {
@@ -775,43 +775,26 @@ export default function InstagramSchoolProfile({
               </div>
             )}
 
-            {yearbooksLoading ? (
+            {yearbooksLoading || publicBooksLoading ? (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {[...Array(4)].map((_, i) => (
-                  <Skeleton key={i} className="h-64" />
-                ))}
+                {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-64" />)}
               </div>
-            ) : allYearbooks.length === 0 ? (
+            ) : allYearbooks.length === 0 && !publicBooks.some((book) => book.bookType !== "yearbook") ? (
               <Card className="p-12 text-center bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
                 <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-4 text-white" />
-                <p className="text-muted-foreground text-white">No yearbooks published yet</p>
-                {isSchoolOwner && (
-                  <Button
-                    onClick={() => setLocation("/yearbooks")}
-                    className="mt-4"
-                    data-testid="button-add-first-yearbook"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create Your First Yearbook
-                  </Button>
-                )}
+                <p className="text-muted-foreground text-white">No books published yet</p>
+                {isSchoolOwner && <Button onClick={() => setLocation("/yearbooks")} className="mt-4"><Plus className="h-4 w-4 mr-2" />Create Your First Book</Button>}
               </Card>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-6">
                 {allYearbooks
-                  .filter(yearbook => yearbook.year.toString().includes(yearbookSearchTerm))
+                  .filter((yearbook) => (yearbook.title + " " + yearbook.year).toLowerCase().includes(yearbookSearchTerm.trim().toLowerCase()))
                   .sort((a, b) => {
                     switch (yearbookSortBy) {
-                      case 'year-desc':
-                        return b.year - a.year;
-                      case 'year-asc':
-                        return a.year - b.year;
-                      case 'price-desc':
-                        return parseFloat(b.price || "0") - parseFloat(a.price || "0");
-                      case 'price-asc':
-                        return parseFloat(a.price || "0") - parseFloat(b.price || "0");
-                      default:
-                        return b.year - a.year;
+                      case "year-asc": return a.year - b.year;
+                      case "price-desc": return parseFloat(b.price || "0") - parseFloat(a.price || "0");
+                      case "price-asc": return parseFloat(a.price || "0") - parseFloat(b.price || "0");
+                      default: return b.year - a.year;
                     }
                   })
                   .map((yearbook) => {
@@ -819,130 +802,79 @@ export default function InstagramSchoolProfile({
                     const viewerPurchased = !!viewerYearPurchase?.purchased;
                     const accessible = BETA_VERSION || yearbook.isFree || viewerPurchased;
                     const canPurchase = !BETA_VERSION && !yearbook.isFree && !viewerPurchased;
-                    
                     return (
                       <div key={yearbook.id} className="relative">
                         <Button
                           onClick={() => {
-                            if (yearbook.isFree) {
+                            if (yearbook.isFree || accessible) {
+                              if (!user && !yearbook.isFree) { setShowLoginDialog(true); return; }
                               onYearbookOpen?.();
-                              setLocation(`/yearbook/${school.id}/${yearbook.year}?educationLevel=${yearbook.educationLevel || "secondary"}&yearbookId=${yearbook.id}`);
+                              setLocation("/yearbook/" + school.id + "/" + yearbook.year + "?educationLevel=" + (yearbook.educationLevel || "secondary") + "&yearbookId=" + yearbook.id);
                             } else if (!user) {
                               setShowLoginDialog(true);
-                            } else if (accessible) {
-                              onYearbookOpen?.();
-                              setLocation(`/yearbook/${school.id}/${yearbook.year}?educationLevel=${yearbook.educationLevel || "secondary"}&yearbookId=${yearbook.id}`);
                             } else if (canPurchase) {
-                              setSelectedYearForCart({
-                                year: yearbook.year.toString(),
-                                price: parseFloat(yearbook.price || "0"),
-                                educationLevel: yearbook.educationLevel || "secondary"
-                              });
+                              setSelectedYearForCart({ year: yearbook.year.toString(), price: parseFloat(yearbook.price || "0"), educationLevel: yearbook.educationLevel || "secondary" });
                               setShowCartPopup(true);
                             } else {
-                              toast({
-                                className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-                                title: "Not available",
-                                description: "This yearbook is not yet available for purchase.",
-                                variant: "destructive",
-                              });
+                              toast({ className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white", title: "Not available", description: "This yearbook is not yet available for purchase.", variant: "destructive" });
                             }
                           }}
                           disabled={!accessible && !canPurchase}
-                          className={`w-full p-0 h-auto flex flex-col items-stretch overflow-hidden transition-all duration-200 ${
-                            accessible 
-                              ? "bg-green-600/20 backdrop-blur-lg border border-white/20 shadow-xl hover:bg-green-600/30 hover:scale-105"
-                              : canPurchase 
-                              ? "bg-blue-600/20 backdrop-blur-lg border border-blue-400/30 shadow-xl hover:bg-blue-600/30 hover:scale-105"
-                              : "bg-gray-500/10 backdrop-blur-lg border border-gray-400/20 shadow-lg cursor-not-allowed opacity-50"
-                          }`}
+                          className={"w-full p-0 h-auto flex flex-col items-stretch overflow-hidden transition-all duration-200 " + (accessible ? "bg-green-600/20 backdrop-blur-lg border border-white/20 shadow-xl hover:bg-green-600/30 hover:scale-105" : canPurchase ? "bg-blue-600/20 backdrop-blur-lg border border-blue-400/30 shadow-xl hover:bg-blue-600/30 hover:scale-105" : "bg-gray-500/10 backdrop-blur-lg border border-gray-400/20 shadow-lg cursor-not-allowed opacity-50")}
                           variant="outline"
-                          data-testid={`yearbook-${yearbook.year}`}
+                          data-testid={"yearbook-" + yearbook.year}
                         >
-                          {/* Front Cover Image */}
                           {yearbook.frontCoverUrl ? (
                             <div className="w-full min-h-48 sm:min-h-64 bg-gray-900/50 flex items-center justify-center">
-                              <img
-                                src={getPublicFrontCoverUrl(yearbook.frontCoverUrl) || ''}
-                                alt={`${yearbook.year} Front Cover`}
-                                className="w-full object-contain max-h-48 sm:max-h-64"
-                                loading="lazy"
-                              />
+                              <img src={getPublicFrontCoverUrl(yearbook.frontCoverUrl) || ""} alt={yearbook.year + " Front Cover"} className="w-full object-contain max-h-48 sm:max-h-64" loading="lazy" />
                             </div>
-                          ) : (
-                            <div className="w-full h-20 sm:h-24 flex items-center justify-center bg-gray-900/50">
-                              <BookOpen className="h-8 w-8 sm:h-10 sm:w-10 text-white/30" />
-                            </div>
-                          )}
-                          
-                          {/* Year and Info Section */}
+                          ) : <div className="w-full h-20 sm:h-24 flex items-center justify-center bg-gray-900/50"><BookOpen className="h-8 w-8 sm:h-10 sm:w-10 text-white/30" /></div>}
                           <div className="p-2 sm:p-3 w-full text-center">
-                            <span className={`text-base sm:text-lg font-bold block ${
-                              accessible ? "text-cyan-400" : "text-white"
-                            }`}>
-                              {yearbook.year}
-                            </span>
+                            <span className={"text-base sm:text-lg font-bold block " + (accessible ? "text-cyan-400" : "text-white")}>{yearbook.year}</span>
                             <span className="text-xs opacity-70 mt-1 flex items-center justify-center text-center">
-                              {accessible ? (
-                                <><Eye className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="hidden sm:inline text-cyan-400">View Yearbook</span><span className="sm:hidden text-cyan-400">View</span></>
-                              ) : canPurchase ? (
-                                <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatPrice(convertPrice(parseFloat(yearbook.price || "0")))}</span></>
-                              ) : null}
+                              {accessible ? <><Eye className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="hidden sm:inline text-cyan-400">View Yearbook</span><span className="sm:hidden text-cyan-400">View</span></> : canPurchase ? <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatPrice(convertPrice(parseFloat(yearbook.price || "0")))}</span></> : null}
                             </span>
                           </div>
                         </Button>
-                        {/* Status badge */}
-                         {!BETA_VERSION && (
-                           <div className={`absolute top-0.5 sm:top-1 right-0.5 sm:right-1 px-1 sm:px-1.5 py-0.5 rounded text-xs font-medium ${
-                             viewerPurchased 
-                               ? "bg-green-100 text-green-800"
-                               : yearbook.isFree
-                               ? "bg-orange-100 text-orange-800"
-                               : "bg-blue-100 text-blue-800"
-                           }`}>
-                             {viewerPurchased ? "Purchased" : yearbook.isFree ? "Free" : "For Sale"}
-                           </div>
-                         )}
+                        {!BETA_VERSION && <div className={"absolute top-0.5 sm:top-1 right-0.5 sm:right-1 px-1 sm:px-1.5 py-0.5 rounded text-xs font-medium " + (viewerPurchased ? "bg-green-100 text-green-800" : yearbook.isFree ? "bg-orange-100 text-orange-800" : "bg-blue-100 text-blue-800")}>{viewerPurchased ? "Purchased" : yearbook.isFree ? "Free" : "For Sale"}</div>}
                       </div>
                     );
                   })}
+                {publicBooks
+                  .filter((book) => book.bookType !== "yearbook" && (book.title + " " + (book.publicationYear || "")).toLowerCase().includes(yearbookSearchTerm.trim().toLowerCase()))
+                  .sort((a, b) => yearbookSortBy === "year-asc" ? (Number(a.publicationYear) || 0) - (Number(b.publicationYear) || 0) : (Number(b.publicationYear) || 0) - (Number(a.publicationYear) || 0))
+                  .map((book) => (
+                    <Button
+                      key={book.id}
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        if (book.bookType === "yearbuk") {
+                          onYearbookOpen?.();
+                          setLocation(book.publicUrl || ("/yearbuk/" + school.id + "/" + book.id));
+                        } else if (book.fileUrl) {
+                          window.open(book.fileUrl, "_blank", "noopener,noreferrer");
+                        }
+                      }}
+                      disabled={book.bookType !== "yearbuk" && !book.fileUrl}
+                      className="w-full h-full min-w-0 p-0 flex flex-col items-stretch overflow-hidden border border-white/20 bg-white/10 text-white shadow-xl transition-all duration-200 hover:bg-white/15 hover:scale-105"
+                      data-testid={"publication-" + book.id}
+                    >
+                      <div className="w-full min-h-48 sm:min-h-64 bg-gray-900/50 flex items-center justify-center overflow-hidden">
+                        {book.fileUrl && book.mimeType?.startsWith("image/") ? <img src={book.fileUrl} alt={book.title} className="w-full object-contain max-h-48 sm:max-h-64" loading="lazy" /> : <BookOpen className="h-10 w-10 text-white/30" />}
+                      </div>
+                      <div className="p-2 sm:p-3 w-full text-center">
+                        <span className="block text-sm sm:text-base font-semibold line-clamp-2">{book.title}</span>
+                        <span className="mt-1 block text-xs text-blue-200">
+                          {book.bookType === "yearbuk" ? "Interactive Yearbuk" : book.category === "custom" ? (book.customCategory || "Publication") : ({ magazine: "Magazine", newsletter: "Newsletter", journal: "Journal", anniversary: "Anniversary book", event: "Event publication", special_edition: "Special edition" } as Record<string, string>)[book.category] || "Publication"}
+                          {book.publicationYear ? " · " + book.publicationYear : ""}
+                        </span>
+                      </div>
+                    </Button>
+                  ))}
               </div>
             )}
-          
-            {publicBooks.some((book) => book.bookType !== "yearbook") && (
-              <section className="mt-10 space-y-4" aria-label="Other published books">
-                <h3 className="text-xl font-semibold text-white">More from {school.name}</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                  {publicBooks.filter((book) => book.bookType !== "yearbook").map((book) => (
-                    <Card key={book.id} className="overflow-hidden border-white/20 bg-white/10 text-white">
-                      <CardContent className="space-y-3 p-3">
-                        <div className="flex h-28 items-center justify-center rounded-md bg-white/10">
-                          {book.fileUrl && book.mimeType?.startsWith("image/") ? (
-                            <img src={book.fileUrl} alt={book.title} className="h-full w-full rounded-md object-cover" />
-                          ) : <BookOpen className="h-10 w-10 text-blue-200" />}
-                        </div>
-                        <div>
-                          <h4 className="line-clamp-2 text-sm font-semibold">{book.title}</h4>
-                          <p className="mt-1 text-xs text-blue-200">
-                            {book.bookType === "yearbuk" ? "Interactive Yearbuk" :
-                              book.category === "custom" ? (book.customCategory || "Publication") :
-                              ({ magazine: "Magazine", newsletter: "Newsletter", journal: "Journal", anniversary: "Anniversary book", event: "Event publication", special_edition: "Special edition" } as Record<string, string>)[book.category] || "Publication"}
-                            {book.publicationYear ? ` · ${book.publicationYear}` : ""}
-                          </p>
-                        </div>
-                        {book.description && <p className="line-clamp-2 text-xs text-white/70">{book.description}</p>}
-                        {book.bookType === "yearbuk" && book.interactiveYearbookId ? (
-                          <Button size="sm" className="w-full" onClick={() => setLocation(`/interactive-yearbooks/${book.interactiveYearbookId}`)}>Open Yearbuk</Button>
-                        ) : book.fileUrl ? (
-                          <Button size="sm" className="w-full" onClick={() => window.open(book.fileUrl, "_blank", "noopener,noreferrer")}>View publication</Button>
-                        ) : null}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </section>
-            )}
-</TabsContent>
+          </TabsContent>
 
         </Tabs>
       </div>
