@@ -88,12 +88,16 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
   return (
     <div className="space-y-4">
       {fields.map((field) => (
-        <label key={field.id} className="block space-y-1.5">
-          <span className={"text-xs font-semibold " + "text-white"}>{field.label}{field.required ? <span className="ml-1 text-red-500">*</span> : ""}</span>
+        <label key={field.id} className="block space-y-2">
+          <span className="flex items-center gap-2.5 border-b border-blue-300/15 pb-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-blue-300/20 bg-blue-400/10 text-[10px] font-bold tracking-wide text-blue-200">{String(fields.indexOf(field) + 1).padStart(2, "0")}</span>
+            <span className="text-sm font-semibold tracking-wide text-white">{field.label}</span>
+            {field.required ? <span className="rounded-full border border-red-400/25 bg-red-400/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-red-300">Required</span> : null}
+          </span>
           {field.type === "long-text" ? (
-            <textarea ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} className="w-full resize-y rounded-md border border-blue-300/20 bg-white/[0.04] px-2.5 py-2 text-sm leading-relaxed text-inherit outline-none placeholder:text-slate-400/70 focus:border-blue-400/60" />
+            <textarea ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} className="w-full resize-y rounded-lg border border-blue-300/20 bg-white/[0.04] px-3 py-2.5 text-sm leading-relaxed text-inherit outline-none placeholder:text-slate-400/70 focus:border-blue-400/60 focus:bg-white/[0.06]" />
           ) : (
-            <input ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} className="w-full rounded-md border border-blue-300/20 bg-white/[0.04] px-2.5 py-2 text-sm leading-relaxed text-inherit outline-none placeholder:text-slate-400/70 focus:border-blue-400/60" />
+            <input ref={(element) => { answerInputs.current[field.id] = element; }} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} className="w-full rounded-lg border border-blue-300/20 bg-white/[0.04] px-3 py-2.5 text-sm leading-relaxed text-inherit outline-none placeholder:text-slate-400/70 focus:border-blue-400/60 focus:bg-white/[0.06]" />
           )}
         </label>
       ))}
