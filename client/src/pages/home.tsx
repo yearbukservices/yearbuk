@@ -18,9 +18,10 @@ export default function HomePage() {
     if (documentWithTransitions.startViewTransition) {
       document.documentElement.classList.add("signup-route-transition");
       const transition = documentWithTransitions.startViewTransition(() => setLocation("/signup"));
-      transition.finished.finally(() => {
+      const clearTransitionClass = () => {
         document.documentElement.classList.remove("signup-route-transition");
-      });
+      };
+      transition.finished.then(clearTransitionClass, clearTransitionClass);
       return;
     }
 
