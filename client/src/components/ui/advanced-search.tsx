@@ -177,7 +177,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden bg-white/10 border border-white/20">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden bg-slate-950/40 border border-white/15">
                   {selectedSchoolData.logo ? (
                     <img
                       src={selectedSchoolData.logo.startsWith('/') ? selectedSchoolData.logo : `/${selectedSchoolData.logo}`}
@@ -228,7 +228,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
 
           {/* Results */}
           {isExpanded && (
-            <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+            <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
               <CardContent className="p-0">
                 {searchTerm.trim().length === 0 && !!isAuthenticated && !organizationMode ? (
                   <div>
@@ -260,10 +260,10 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                         key={`recent-${recentSearch.kind}-${recentSearch.username}`}
                         type="button"
                         onClick={() => handleRecentSearchClick(recentSearch)}
-                        className={`w-full p-4 text-left hover:bg-white/10 transition-colors flex items-center gap-3 ${index < recentSearches.length - 1 ? "border-b border-white/10" : ""}`}
+                        className={`w-full p-4 text-left text-white hover:bg-white/10 transition-colors flex items-center gap-3 rounded-xl ${index < recentSearches.length - 1 ? "border-b border-white/10" : ""}`}
                         data-testid={`button-recent-search-${recentSearch.kind}-${recentSearch.username}`}
                       >
-                        <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden bg-white/10 border border-white/20 ${recentSearch.kind === "school" ? "rounded-lg" : ""}`}>
+                        <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden bg-slate-950/40 border border-white/15 ${recentSearch.kind === "school" ? "rounded-lg" : ""}`}>
                           {recentSearch.profileImage ? (
                             <img
                               src={normalizeImageUrl(recentSearch.profileImage)}
@@ -290,7 +290,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                       const isLast = index === results.length - 1;
                       if (item.kind === "organization") {
                         const organization = item.organization;
-                        return <button key={`organization-${organization.id}`} type="button" onClick={() => onOrganizationClick?.({ id: organization.id, slug: organization.slug, name: organization.name })} className={`w-full p-4 text-left hover:bg-white/10 transition-colors flex items-center gap-3 ${!isLast ? "border-b border-white/10" : ""}`}><div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-xl border border-white/20 bg-white/10 flex items-center justify-center">{organization.logo ? <img src={normalizeImageUrl(organization.logo)} alt="" className="h-full w-full object-cover" /> : <span className="font-bold text-white">{organization.name.charAt(0)}</span>}</div><div className="min-w-0 flex-1"><p className="truncate font-medium text-white">{organization.name}</p><p className="truncate text-xs text-white/50">{organization.organizationType.replace(/_/g, " ")}</p></div><span className="rounded-full border border-blue-400/30 bg-blue-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-blue-200">Organization</span></button>;
+                        return <button key={`organization-${organization.id}`} type="button" onClick={() => onOrganizationClick?.({ id: organization.id, slug: organization.slug, name: organization.name })} className={`w-full p-4 text-left text-white hover:bg-white/10 transition-colors flex items-center gap-3 rounded-xl ${!isLast ? "border-b border-white/10" : ""}`}><div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-xl border border-white/20 bg-white/10 flex items-center justify-center">{organization.logo ? <img src={normalizeImageUrl(organization.logo)} alt="" className="h-full w-full object-cover" /> : <span className="font-bold text-white">{organization.name.charAt(0)}</span>}</div><div className="min-w-0 flex-1"><p className="truncate font-medium text-white">{organization.name}</p><p className="truncate text-xs text-white/50">{organization.organizationType.replace(/_/g, " ")}</p></div><span className="rounded-full border border-blue-400/30 bg-blue-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-blue-200">Organization</span></button>;
                       }
                       if (item.kind === "school") {
                         const s = item.school;
@@ -304,10 +304,10 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                               label: s.name,
                               profileImage: s.logo,
                             }, () => onSchoolClick?.(s.username))}
-                            className={`w-full p-4 text-left hover:bg-white/10 transition-colors flex items-center gap-3 ${!isLast ? "border-b border-white/10" : ""}`}
+                            className={`w-full p-4 text-left text-white hover:bg-white/10 transition-colors flex items-center gap-3 rounded-xl ${!isLast ? "border-b border-white/10" : ""}`}
                             data-testid={`button-school-option-${s.id}`}
                           >
-                            <div className="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden bg-white/10 border border-white/20">
+                            <div className="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden bg-slate-950/40 border border-white/15">
                               {s.logo ? (
                                 <img
                                   src={s.logo.startsWith('http') ? s.logo : (s.logo.startsWith('/') ? s.logo : `/${s.logo}`)}
@@ -339,10 +339,10 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                               label: u.fullName || u.username,
                               profileImage: u.profileImage,
                             }, () => onUserClick?.(u.username))}
-                            className={`w-full p-4 text-left hover:bg-white/10 transition-colors flex items-center gap-3 ${!isLast ? "border-b border-white/10" : ""}`}
+                            className={`w-full p-4 text-left text-white hover:bg-white/10 transition-colors flex items-center gap-3 rounded-xl ${!isLast ? "border-b border-white/10" : ""}`}
                             data-testid={`button-user-option-${u.id}`}
                           >
-                            <div className="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden bg-white/10 border border-white/20">
+                            <div className="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden bg-slate-950/40 border border-white/15">
                               {u.profileImage ? (
                                 <img
                                   src={normalizeImageUrl(u.profileImage)}
