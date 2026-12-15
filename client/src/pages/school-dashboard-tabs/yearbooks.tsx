@@ -288,9 +288,18 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                     <h3 className="break-words font-semibold">{book.title}</h3>
                     <p className="mt-1 text-xs text-blue-200">{book.bookType === "other" ? categoryLabel(book) : bookTypeLabel(book.bookType)}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium capitalize ${book.status === "published" ? "bg-green-100 text-green-800" : "bg-white/15 text-blue-100"}`}>
-                    {book.status === "ready" ? "File uploaded" : book.status}
-                  </span>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => setBookPendingDeletion(book)}
+                    disabled={!!deletingBookId}
+                    aria-label={`Delete ${book.title}`}
+                    data-testid={`button-delete-book-${book.id}`}
+                    className="h-8 w-8 shrink-0 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
                 {book.description && <p className="line-clamp-2 text-sm text-white/70">{book.description}</p>}
                 <div className="flex flex-wrap gap-3 text-xs text-blue-200">
@@ -307,18 +316,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                       {book.bookType === "yearbuk" && book.status === "published" && (
                         <Button size="sm" variant="outline" onClick={() => setLocation(`/yearbuk/${resolvedSchoolId}/${book.id}`)} className="border-white/20 bg-white/5 text-white hover:bg-white/10">
                           View live
-                        </Button>
-                      )}
-                      {book.bookType === "yearbook" && (
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => setBookPendingDeletion(book)}
-                          disabled={!!deletingBookId}
-                          className="gap-1.5"
-                          data-testid={`button-delete-yearbook-${book.id}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" /> Delete
                         </Button>
                       )}
                     </>
