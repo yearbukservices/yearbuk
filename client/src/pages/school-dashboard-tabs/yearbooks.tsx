@@ -353,7 +353,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
             aria-modal="true"
             aria-labelledby="delete-yearbook-title"
             aria-describedby="delete-yearbook-description"
-            className="create-book-dialog-content w-full max-w-md space-y-4 rounded-xl border border-red-400/30 bg-slate-900 p-5 shadow-2xl"
+            className="create-book-dialog-content w-full max-w-md space-y-4 rounded-xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
           >
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-300">
