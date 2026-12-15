@@ -736,7 +736,7 @@ export default function DynamicYearbookViewer() {
             ref={viewportRef}
             className="relative overflow-hidden border border-gray-200 shadow-lg w-full"
             style={{
-              maxWidth: isPortrait ? 'min(420px, 90vw)' : 'min(1040px, 90vw)',
+              maxWidth: isPortrait ? 'min(420px, 90vw)' : '100%',
               aspectRatio: pageAspectRatioStr
             }}
           >
@@ -916,7 +916,7 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden border border-gray-200 shadow-lg w-full"
               style={{
                 aspectRatio: spreadAspectRatioStr,
-                maxWidth: '90vw'
+                maxWidth: '100%'
               }}
             >
               <div 
@@ -981,7 +981,7 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden border border-gray-200 shadow-2xl w-full"
               style={{
                 aspectRatio: pageAspectRatioStr,
-                maxWidth: 'min(1040px, 95vw)'
+                maxWidth: '100%'
               }}
             >
               <div 
@@ -1031,7 +1031,7 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden border border-gray-200 shadow-2xl w-full"
               style={{
                 aspectRatio: spreadAspectRatioStr,
-                maxWidth: '95vw'
+                maxWidth: '100%'
               }}
             >
               <div 
@@ -1310,7 +1310,7 @@ export default function DynamicYearbookViewer() {
             </div>
           )}
 
-          <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-3 sm:py-6">
+          <div className="w-full max-w-none mx-auto px-2 sm:px-4 lg:px-8 2xl:px-10 py-3 sm:py-6">
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-6">
               {/* Left Column - Navigation */}
               {hasContent && (
