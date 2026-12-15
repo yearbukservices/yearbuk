@@ -39,7 +39,7 @@ type ProfileInlineEditorProps = {
 const EMPTY_PROFILE_ANSWERS: Record<string, string> = {};
 
 function formatProfileDate(value: string): string {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return value;
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const date = new Date(year, month - 1, day);
@@ -52,7 +52,7 @@ function formatProfileDate(value: string): string {
 function parseProfileDate(value: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) return "";
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(trimmed)) return formatProfileDate(trimmed) === trimmed ? null : trimmed;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return formatProfileDate(trimmed) === trimmed ? null : trimmed;
   const match = /^([A-Za-z]+)\\s+(\\d{1,2}),\\s*(\\d{4})$/.exec(trimmed);
   if (!match) return null;
   const date = new Date(trimmed);
