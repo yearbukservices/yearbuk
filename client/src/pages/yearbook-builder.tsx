@@ -1132,7 +1132,7 @@ export default function YearbookBuilder() {
           {node.kind === "folder" ? (
             <button type="button" aria-label={expanded ? "Collapse folder" : "Expand folder"} onClick={() => setExpandedIds((ids) => expanded ? ids.filter((id) => id !== node.id) : [...ids, node.id])} className="p-1 text-white/45">{expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}</button>
           ) : <span className="w-5" />}
-          <button type="button" onClick={() => { setSelectedNodeId(node.id); setSelected("groups"); setRenaming(false); }} className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-xs">{canReorder && <GripVertical className="h-3.5 w-3.5 shrink-0 text-white/25 transition group-hover:text-white/60" />}
+          <button type="button" onClick={() => { if (node.kind === "image" && node.imageUrl) { openImageLightbox(node.imageUrl); return; } setSelectedNodeId(node.id); setSelected("groups"); setRenaming(false); }} className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-xs">{canReorder && <GripVertical className="h-3.5 w-3.5 shrink-0 text-white/25 transition group-hover:text-white/60" />}
             <Icon className={`h-4 w-4 shrink-0 ${node.kind === "folder" ? "text-blue-200" : "text-blue-200/80"}`} />
             <span className={`truncate ${active ? "text-white" : "text-white/70"}`}>{node.name}</span>
           </button>
