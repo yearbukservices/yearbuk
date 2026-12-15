@@ -150,25 +150,14 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             )}
-            {headerTitle ? (
-              <div className="flex min-w-0 items-center gap-2">
-                {headerLogo ? (
-                  <img src={headerLogo} alt={headerTitle + " logo"} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
-                ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-sm font-bold uppercase text-white">{headerTitle.trim().charAt(0) || "O"}</div>
-                )}
-                <span className="truncate text-base font-semibold tracking-tight text-white">{headerTitle}</span>
-              </div>
-            ) : (
-              <button
-                onClick={() => setLocation("/")}
-                className="flex items-center space-x-3 hover:opacity-80 transition-opacity"
-                data-testid="link-logo"
-              >
-                <img src={logoImage} alt="Yearbuk Logo" className="h-12 w-auto" />
-                <span className="text-2xl font-bold text-white">Yearbuk</span>
-              </button>
-            )}
+            <button
+              onClick={() => setLocation("/")}
+              className="flex min-w-0 items-center space-x-3 hover:opacity-80 transition-opacity"
+              data-testid="link-logo"
+            >
+              <img src={logoImage} alt="Yearbuk Logo" className="h-12 w-auto shrink-0" />
+              <span className="truncate text-2xl font-bold text-white">Yearbuk</span>
+            </button>
           </div>
           
           <div className="flex items-center space-x-4">
