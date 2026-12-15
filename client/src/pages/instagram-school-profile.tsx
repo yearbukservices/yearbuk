@@ -591,7 +591,7 @@ export default function InstagramSchoolProfile({
               {school.city && school.country && (
                 <div className="flex items-center gap-1">
                   <MapPin className="h-4 w-4 text-white" />
-                  <span className="text-white">
+                  <span className="text-white/80">
                     {school.city}{school.state && `, ${school.state}`}, {school.country}
                   </span>
                 </div>
@@ -610,8 +610,7 @@ export default function InstagramSchoolProfile({
 
         {/* Tabs Section */}
         <Tabs value={activeTab} onValueChange={handleTabChange} className="mt-6">
-          <TabsList className="grid w-full grid-cols-3 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
-text-white">
+          <TabsList className="grid w-full grid-cols-3 rounded-lg border border-white/10 bg-[#0b1d3a] p-1 text-white">
             <TabsTrigger value="memories" data-testid="tab-memories">
               <ImageIcon className="h-4 w-4 mr-2" />
               Memories
