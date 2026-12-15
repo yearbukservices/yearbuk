@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { useRoute, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -314,10 +315,10 @@ export default function YearbookManage() {
   const [pendingPageUploads, setPendingPageUploads] = useState<any[]>([]);
   
   // Hamburger menu state
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   
   // Notification state
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   
   // TOC editing state
   const [editingTOCId, setEditingTOCId] = useState<string | null>(null);
