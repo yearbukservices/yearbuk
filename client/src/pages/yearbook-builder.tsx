@@ -837,14 +837,6 @@ export default function YearbookBuilder() {
       const graduatingSet = findGraduatingSetForNode(content, addParentId) || (parent?.kind === "folder" && parent.folderType === "graduating-set" ? parent : undefined);
       if (graduatingSet) node.profileFields = (graduatingSet.profileFields || []).map((field) => ({ ...field }));
     }
-    if (node.kind === "memory" && addParentId) {
-      const parent = findNode(content, addParentId);
-      const memoryCount = parent?.children.filter((child) => child.kind === "memory").length ?? 0;
-      if (memoryCount >= 2) {
-        setDialogError("A folder can contain a maximum of two memory uploads.");
-        return;
-      }
-    }
     setContent((current) => addToFolder(current, addParentId, node));
     if (addParentId) setExpandedIds((current) => current.includes(addParentId) ? current : [...current, addParentId]);
     setSelectedNodeId(node.id);
