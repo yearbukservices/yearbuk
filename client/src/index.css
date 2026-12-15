@@ -816,6 +816,13 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   animation: dashboard-dropdown-enter 150ms ease-out both;
 }
 
+/* Keep explicit dashboard exit states stronger than the base menu animation. */
+.notification-dropdown.dropdown-exit,
+.hamburger-dropdown.dropdown-exit {
+  pointer-events: none;
+  animation: dashboard-dropdown-exit 110ms ease-in both;
+}
+
 [data-notification-dropdown-closing="true"] .notification-dropdown,
 [data-hamburger-dropdown-closing="true"] .hamburger-dropdown {
   pointer-events: none;
