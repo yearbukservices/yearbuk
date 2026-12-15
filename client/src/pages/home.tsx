@@ -119,70 +119,46 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className="mx-auto w-full max-w-xl lg:max-w-none" aria-label="Explore Yearbuk features">
-            <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.045] shadow-2xl shadow-black/25 backdrop-blur-xl">
-              <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
-                <div>
-                  <p className="text-sm font-semibold text-white">A place for every memory</p>
-                  <p className="mt-1 text-xs text-blue-100/45">Discover what you can do with Yearbuk</p>
-                </div>
-                <div className="rounded-xl border border-blue-200/15 bg-blue-400/[0.08] p-2.5 text-blue-200">
-                  <BookOpen className="h-5 w-5" />
-                </div>
+          <section className="mx-auto w-full max-w-xl px-2 text-center" aria-label="Explore Yearbuk features" aria-live="polite">
+            <div className="flex min-h-[200px] items-center justify-center gap-4 sm:min-h-[230px] sm:gap-8">
+              <button
+                type="button"
+                onClick={() => setActiveFeature((current) => (current - 1 + features.length) % features.length)}
+                className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] p-2.5 text-white/60 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
+                aria-label="Previous feature"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <div key={activeFeature} className="flex-1 animate-fade-in-up">
+                {(() => {
+                  const FeatureIcon = features[activeFeature].icon;
+                  return <FeatureIcon className="mx-auto mb-4 h-10 w-10 text-blue-200 sm:h-12 sm:w-12" />;
+                })()}
+                <h2 className="text-xl font-semibold text-white sm:text-2xl">{features[activeFeature].title}</h2>
+                <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-blue-100/60 sm:text-base">
+                  {features[activeFeature].description}
+                </p>
               </div>
-
-              <div className="p-6 sm:p-8">
-                <div className="flex min-h-[220px] flex-col justify-center rounded-2xl border border-white/[0.08] bg-[#08162e]/80 px-5 py-7 text-center sm:min-h-[250px] sm:px-8">
-                  <div key={activeFeature} className="animate-fade-in-up">
-                    <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-200/15 bg-blue-400/[0.09] text-blue-200 shadow-inner shadow-blue-300/5">
-                      <ActiveFeatureIcon className="h-8 w-8" />
-                    </div>
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-200/55">
-                      Discover Yearbuk
-                    </p>
-                    <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                      {features[activeFeature].title}
-                    </h2>
-                    <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-blue-100/60 sm:text-base">
-                      {features[activeFeature].description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setActiveFeature((current) => (current - 1 + features.length) % features.length)}
-                    className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-white/65 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
-                    aria-label="Previous feature"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <div className="flex items-center gap-2">
-                    {features.map((feature, index) => (
-                      <button
-                        key={feature.title}
-                        type="button"
-                        onClick={() => setActiveFeature(index)}
-                        className={`h-1.5 rounded-full transition-all duration-300 ${activeFeature === index ? "w-7 bg-blue-300" : "w-1.5 bg-white/25 hover:bg-white/50"}`}
-                        aria-label={`Show ${feature.title}`}
-                        aria-current={activeFeature === index ? "true" : undefined}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveFeature((current) => (current + 1) % features.length)}
-                    className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-white/65 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
-                    aria-label="Next feature"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-              <div className="border-t border-white/10 px-5 py-3 text-center text-[11px] text-white/35">
-                Made for the memories worth keeping.
-              </div>
+              <button
+                type="button"
+                onClick={() => setActiveFeature((current) => (current + 1) % features.length)}
+                className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] p-2.5 text-white/60 transition hover:border-white/20 hover:bg-white/10 hover:text-white"
+                aria-label="Next feature"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-2 flex justify-center gap-2">
+              {features.map((feature, index) => (
+                <button
+                  key={feature.title}
+                  type="button"
+                  onClick={() => setActiveFeature(index)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${activeFeature === index ? "w-6 bg-blue-300" : "w-1.5 bg-white/25 hover:bg-white/50"}`}
+                  aria-label={`Show ${feature.title}`}
+                  aria-current={activeFeature === index ? "true" : undefined}
+                />
+              ))}
             </div>
           </section>
         </div>
