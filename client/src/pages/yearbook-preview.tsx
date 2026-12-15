@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { useLocation, useRoute } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -33,8 +34,8 @@ export default function YearbookPreview() {
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const [lastPanPoint, setLastPanPoint] = useState({ x: 0, y: 0 });
   const [startPanPoint, setStartPanPoint] = useState({ x: 0, y: 0 });
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const viewportRef = useRef<HTMLDivElement>(null);
 
   // Use both yearbook orientation and mobile detection
