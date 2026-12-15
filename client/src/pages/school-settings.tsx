@@ -723,7 +723,7 @@ export default function SchoolSettings() {
                 id={field}
                 value={tempValues[field] || ""}
                 onChange={(e) => setTempValues(prev => ({ ...prev, [field]: e.target.value }))}
-                className="flex-1 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                className="flex-1 h-10 sm:h-11 bg-white/[0.05] border border-white/10 text-white placeholder:text-white/35 focus:border-blue-500/70 focus:ring-2 focus:ring-blue-500/20"
                 data-testid={"input-" + field + "-edit"}
               />
               <Button
@@ -732,7 +732,7 @@ export default function SchoolSettings() {
                 onClick={() => handleConfirmSave(field)}
                 disabled={isUpdatingProfile}
                 data-testid={"button-save-" + field}
-                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white"
+                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 hover:border-white/20"
               >
                 <Check className="h-4 w-4" />
               </Button>
@@ -742,7 +742,7 @@ export default function SchoolSettings() {
                 onClick={() => handleCancelEdit(field)}
                 disabled={isUpdatingProfile}
                 data-testid={"button-cancel-" + field}
-                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white"
+                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 hover:border-white/20"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -754,7 +754,7 @@ export default function SchoolSettings() {
                 id={field}
                 value={profileForm[field] || ""}
                 readOnly
-                className="flex-1 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50"
+                className="flex-1 h-10 sm:h-11 bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 hover:border-white/20 placeholder:text-white/50"
                 data-testid={"input-" + field}
               />
               <Button
@@ -762,7 +762,7 @@ export default function SchoolSettings() {
                 variant="ghost"
                 onClick={() => startEditing(field)}
                 data-testid={"button-edit-" + field}
-                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white"
+                className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 hover:border-white/20"
               >
                 <Edit className="h-4 w-4" />
               </Button>
@@ -1461,16 +1461,16 @@ export default function SchoolSettings() {
   };
 
   const renderProfileTab = () => (
-    <div className="space-y-4 sm:space-y-6 max-w-4xl">
+    <div className="space-y-5 sm:space-y-6 max-w-5xl">
       {/* Basic Account Information */}
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl text-white">Account Information</CardTitle>
+      <Card className="bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl">
+        <CardHeader className="p-5 sm:p-6">
+          <CardTitle className="text-base sm:text-lg font-semibold text-white">Account Information</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0">
+        <CardContent className="space-y-4 sm:space-y-6 p-5 sm:p-6 pt-0">
           {/* Organization Name Field */}
           <div className="grid gap-2">
-            <Label htmlFor="schoolName" data-testid="label-school-name" className="text-sm font-medium text-white">Organization Name</Label>
+            <Label htmlFor="schoolName" data-testid="label-school-name" className="text-sm font-medium text-white/85">Organization Name</Label>
             <div className="flex items-center gap-2">
               {editingField === "schoolName" ? (
                 <>
@@ -1478,7 +1478,7 @@ export default function SchoolSettings() {
                     id="schoolName"
                     value={tempValues.schoolName}
                     onChange={(e) => setTempValues(prev => ({ ...prev, schoolName: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     data-testid="input-school-name-edit"
                   />
                   <Button
@@ -1487,7 +1487,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("schoolName")}
                     disabled={isUpdatingProfile || tempValues.schoolName === profileForm.schoolName || !tempValues.schoolName.trim()}
                     data-testid="button-save-school-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1497,7 +1497,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("schoolName")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-school-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1508,7 +1508,7 @@ export default function SchoolSettings() {
                     id="schoolName"
                     value={profileForm.schoolName}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     data-testid="input-school-name"
                   />
                   <Button
@@ -1516,7 +1516,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("schoolName")}
                     data-testid="button-edit-school-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1536,14 +1536,14 @@ export default function SchoolSettings() {
                 </p>
               ) : null;
             })()}
-            <p className="text-xs text-white/70 mt-1">
+            <p className="text-xs text-white/45 mt-1">
               Organization name can only be changed once every 30 days
             </p>
           </div>
 
           {/* Username Field */}
           <div className="grid gap-2">
-            <Label htmlFor="username" data-testid="label-username" className="text-sm font-medium text-white">Organization Username</Label>
+            <Label htmlFor="username" data-testid="label-username" className="text-sm font-medium text-white/85">Organization Username</Label>
             <div className="flex items-center gap-2">
               {editingField === "username" ? (
                 <>
@@ -1552,7 +1552,7 @@ export default function SchoolSettings() {
                       id="username"
                       value={tempValues.username}
                       onChange={(e) => setTempValues(prev => ({ ...prev, username: e.target.value }))}
-                      className="h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                      className="h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                       data-testid="input-username-edit"
                     />
                     {/* Real-time Username Availability Status */}
@@ -1583,7 +1583,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("username")}
                     disabled={isUpdatingProfile || !usernameAvailable || isCheckingUsername || tempValues.username === profileForm.username}
                     data-testid="button-save-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1593,7 +1593,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("username")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1604,7 +1604,7 @@ export default function SchoolSettings() {
                     id="username"
                     value={profileForm.username}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     data-testid="input-username"
                   />
                   <Button
@@ -1612,7 +1612,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("username")}
                     data-testid="button-edit-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1622,10 +1622,10 @@ export default function SchoolSettings() {
           </div>
 
            {school?.username && (
-             <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-               <Label className="text-sm font-medium text-white">Public Profile URL</Label>
+             <div className="rounded-xl border border-white/10 bg-white/[0.035] p-4">
+               <Label className="text-sm font-medium text-white/85">Public Profile URL</Label>
                <div className="flex items-center gap-2 mt-2">
-                 <a href={`/${school.username}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm text-cyan-300 hover:text-cyan-200">{window.location.origin}/{school.username}</a>
+                 <a href={`/${school.username}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm text-blue-300 hover:text-blue-200">{window.location.origin}/{school.username}</a>
                  <Button size="icon" variant="ghost" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/${school.username}`); toast({ title: "Profile URL copied" }); }} className="h-9 w-9 flex-shrink-0 border border-white/20 text-white" data-testid="button-copy-profile-url"><Copy className="h-4 w-4" /></Button>
                </div>
              </div>
@@ -1633,10 +1633,10 @@ export default function SchoolSettings() {
 
           {/* Organization Logo */}
           <div className="grid gap-2">
-            <Label className="text-sm font-medium text-white">Organization Logo</Label>
+            <Label className="text-sm font-medium text-white/85">Organization Logo</Label>
             <div className="flex items-center gap-4">
               {/* Current Logo Display */}
-              <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <div className="w-20 h-20 bg-[#10264a] border border-white/10 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {school?.logo ? (
                   <img 
                     src={school.logo.startsWith('http') ? school.logo : (school.logo.startsWith('/') ? school.logo : `/${school.logo}`)}
@@ -1663,10 +1663,10 @@ export default function SchoolSettings() {
                       e.target.value = '';
                     }
                   }}
-                  className="w-full text-sm text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-white/10 file:text-white hover:file:bg-white/20 cursor-pointer"
+                  className="w-full text-sm text-white/65 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/10 file:text-sm file:font-medium file:bg-white/[0.06] file:text-white hover:file:bg-white/10 cursor-pointer"
                   data-testid="input-logo-upload"
                 />
-                <p className="text-xs text-white/70 mt-1">
+                <p className="text-xs text-white/45 mt-1">
                   Upload any image. You'll be able to crop and adjust it before saving.
                 </p>
               </div>
@@ -1675,10 +1675,10 @@ export default function SchoolSettings() {
 
           {/* Organization Banner */}
           <div className="grid gap-2">
-            <Label className="text-sm font-medium text-white">Organization Banner (Profile Cover Photo)</Label>
+            <Label className="text-sm font-medium text-white/85">Organization Banner (Profile Cover Photo)</Label>
             <div className="space-y-3">
               {/* Current Banner Display */}
-              <div className="w-full h-32 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center overflow-hidden">
+              <div className="w-full aspect-[3/1] min-h-28 bg-[#10264a] border border-white/10 rounded-xl flex items-center justify-center overflow-hidden">
                 {school?.coverPhoto ? (
                   <img 
                     src={school.coverPhoto.startsWith('http') ? school.coverPhoto : (school.coverPhoto.startsWith('/') ? school.coverPhoto : `/${school.coverPhoto}`)}
@@ -1708,10 +1708,10 @@ export default function SchoolSettings() {
                       e.target.value = '';
                     }
                   }}
-                  className="w-full text-sm text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-white/10 file:text-white hover:file:bg-white/20 cursor-pointer"
+                  className="w-full text-sm text-white/65 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/10 file:text-sm file:font-medium file:bg-white/[0.06] file:text-white hover:file:bg-white/10 cursor-pointer"
                   data-testid="input-banner-upload"
                 />
-                <p className="text-xs text-white/70 mt-1">
+                <p className="text-xs text-white/45 mt-1">
                   <strong>Required aspect ratio: 3:1 (1200x400 pixels minimum HD quality).</strong> You'll be able to crop and adjust it before saving.
                 </p>
               </div>
@@ -1722,13 +1722,13 @@ export default function SchoolSettings() {
        </Card>
 
        {/* Organization Details */}
-       <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
-         <CardHeader className="p-4 sm:p-6">
-           <CardTitle className="text-lg sm:text-xl text-white">Organization Details</CardTitle>
-           <p className="text-sm text-blue-50">Manage the information shown on your public Yearbuk profile.</p>
+       <Card className="bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl">
+         <CardHeader className="p-5 sm:p-6">
+           <CardTitle className="text-base sm:text-lg font-semibold text-white">Organization Details</CardTitle>
+           <p className="text-sm text-white/55">Manage the information shown on your public Yearbuk profile.</p>
          </CardHeader>
-         <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+         <CardContent className="space-y-4 p-5 sm:p-6 pt-0">
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
              {renderEditableSchoolField("email", "Public Organization Email", { type: "email", placeholder: "school@example.com" })}
              {renderEditableSchoolField("phoneNumber", "Public Organization Phone", { type: "tel", placeholder: "(234)8012345678" })}
              {renderEditableSchoolField("yearFounded", "Year Founded", { type: "number", min: 1000, max: new Date().getFullYear(), placeholder: "e.g. 1998" })}
@@ -1739,14 +1739,14 @@ export default function SchoolSettings() {
        </Card>
 
       {/* Location & Website */}
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl text-white">Location & Website</CardTitle>
-          <p className="text-sm text-blue-50">Update the public location and website information.</p>
+      <Card className="bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl">
+        <CardHeader className="p-5 sm:p-6">
+          <CardTitle className="text-base sm:text-lg font-semibold text-white">Location & Website</CardTitle>
+          <p className="text-sm text-white/55">Update the public location and website information.</p>
         </CardHeader>
-        <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
+        <CardContent className="space-y-4 p-5 sm:p-6 pt-0">
           <div className="grid gap-2">
-            <Label htmlFor="website" data-testid="label-website" className="text-sm font-medium text-white">Organization Website (Optional)</Label>
+            <Label htmlFor="website" data-testid="label-website" className="text-sm font-medium text-white/85">Organization Website (Optional)</Label>
             <div className="flex items-center gap-2">
               {editingField === "website" ? (
                 <>
@@ -1755,7 +1755,7 @@ export default function SchoolSettings() {
                     type="url"
                     value={tempValues.website || ""}
                     onChange={(e) => setTempValues(prev => ({ ...prev, website: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     placeholder="https://www.yourschool.com"
                     data-testid="input-website-edit"
                   />
@@ -1765,7 +1765,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("website")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-website"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1775,7 +1775,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("website")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-website"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1786,7 +1786,7 @@ export default function SchoolSettings() {
                     id="website"
                     value={school?.website || "Not provided"}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     data-testid="input-website"
                   />
                   <Button
@@ -1794,7 +1794,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("website")}
                     data-testid="button-edit-website"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1804,7 +1804,7 @@ export default function SchoolSettings() {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="address" data-testid="label-address" className="text-sm font-medium text-white">Organization Address (Optional)</Label>
+            <Label htmlFor="address" data-testid="label-address" className="text-sm font-medium text-white/85">Organization Address (Optional)</Label>
             <div className="flex items-start gap-2">
               {editingField === "address" ? (
                 <>
@@ -1812,7 +1812,7 @@ export default function SchoolSettings() {
                     id="address"
                     value={tempValues.address || ""}
                     onChange={(e) => setTempValues(prev => ({ ...prev, address: e.target.value }))}
-                    className="flex-1 min-h-[80px] p-2 border rounded-md text-sm resize-none bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 min-h-[80px] p-2 border rounded-md text-sm resize-none bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     placeholder="Enter school address"
                     data-testid="textarea-address-edit"
                   />
@@ -1822,7 +1822,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("address")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-address"
-                    className="h-10 w-10 flex-shrink-0 mt-1 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 flex-shrink-0 mt-1 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1832,7 +1832,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("address")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-address"
-                    className="h-10 w-10 flex-shrink-0 mt-1 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 flex-shrink-0 mt-1 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1843,7 +1843,7 @@ export default function SchoolSettings() {
                     id="address"
                     value={school?.address || "Not provided"}
                     readOnly
-                    className="flex-1 min-h-[80px] p-2 rounded-md text-sm resize-none bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 min-h-[80px] p-2 rounded-md text-sm resize-none bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     data-testid="textarea-address"
                   />
                   <Button
@@ -1851,7 +1851,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("address")}
                     data-testid="button-edit-address"
-                    className="h-10 w-10 flex-shrink-0 mt-1 touch-manipulation bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 flex-shrink-0 mt-1 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1861,7 +1861,7 @@ export default function SchoolSettings() {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="state" data-testid="label-state" className="text-sm font-medium text-white">State/Province (Optional)</Label>
+            <Label htmlFor="state" data-testid="label-state" className="text-sm font-medium text-white/85">State/Province (Optional)</Label>
             <div className="flex items-center gap-2">
               {editingField === "state" ? (
                 <>
@@ -1869,7 +1869,7 @@ export default function SchoolSettings() {
                     id="state"
                     value={tempValues.state || ""}
                     onChange={(e) => setTempValues(prev => ({ ...prev, state: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     placeholder="Enter state or province"
                     data-testid="input-state-edit"
                   />
@@ -1879,7 +1879,7 @@ export default function SchoolSettings() {
                     onClick={() => handleConfirmSave("state")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-state"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -1889,7 +1889,7 @@ export default function SchoolSettings() {
                     onClick={() => handleCancelEdit("state")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-state"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -1900,7 +1900,7 @@ export default function SchoolSettings() {
                     id="state"
                     value={school?.state || "Not provided"}
                     readOnly
-                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="flex-1 bg-gray-50 h-10 sm:h-11 bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                     data-testid="input-state"
                   />
                   <Button
@@ -1908,7 +1908,7 @@ export default function SchoolSettings() {
                     variant="ghost"
                     onClick={() => startEditing("state")}
                     data-testid="button-edit-state"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation bg-[#0b1d3a] border border-white/10 shadow-none rounded-2xl text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
