@@ -756,3 +756,26 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
     backdrop-filter: none !important;
   }
 }
+
+/* Lightweight route entrance: animate composited properties only. */
+@keyframes signup-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.signup-page-enter {
+  animation: signup-page-enter 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signup-page-enter {
+    animation: none;
+  }
+}
+
