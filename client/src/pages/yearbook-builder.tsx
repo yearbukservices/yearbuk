@@ -1209,7 +1209,7 @@ export default function YearbookBuilder() {
                                     <div className={"h-px w-9 " + (previewDarkMode ? "bg-blue-300/55" : "bg-blue-700/45")} />
                                   </div>
                                 </div>
-                                <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer ? (field.type === "date" ? formatProfileDate(answer) : answer) : "-"}</p>
+                                <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer ? formatProfileDate(answer) : "-"}</p>
                               </div>;
                             })}</div> : <ProfileInlineEditor
                               key={selectedNode.id}
