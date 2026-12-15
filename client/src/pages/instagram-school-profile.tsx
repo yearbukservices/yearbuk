@@ -628,7 +628,7 @@ text-white">
               }}
             >
               <BookOpen className="h-4 w-4 mr-2" />
-              Books
+              Books and Galleries
             </TabsTrigger>
             <TabsTrigger
               value="connections"
