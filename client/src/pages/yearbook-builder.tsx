@@ -1331,9 +1331,9 @@ export default function YearbookBuilder() {
           </div></div>
         </main>
 
-        {!isPublicRoute && <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col self-start overflow-hidden rounded-2xl border border-white/10 bg-white/[0.045]">
+        {!isPublicRoute && <aside className={(previewMode === "mobile" ? "relative flex w-full flex-col self-stretch overflow-visible" : "sticky top-4 flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col self-start overflow-hidden") + " rounded-2xl border border-white/10 bg-white/[0.045]"}>
           <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-3"><Settings2 className="h-4 w-4 text-blue-200" /><div><p className="text-sm font-semibold">Properties</p></div></div>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
+          <div className={(previewMode === "mobile" ? "space-y-4 p-4" : "min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4")}>
             {selectedNode ? (
               <>
                 <div><p className="text-xs font-semibold text-blue-100">Selected item</p><p className="mt-1 text-sm font-medium">{selectedNode.name}</p><p className="mt-1 text-xs text-white/45">{kindLabel(selectedNode.kind, selectedNode.folderType)}</p></div>
