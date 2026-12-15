@@ -1092,7 +1092,7 @@ export default function YearbookBuilder() {
                               const answer = profileResponses[selectedNode.id]?.[field.id] || "";
                               return <div key={field.id} className="space-y-1.5">
                                 <p className={"text-xs font-semibold " + (previewDarkMode ? "text-white" : "text-slate-800")}>{field.label}{field.required ? <span className="ml-1 text-red-500">*</span> : ""}</p>
-                                <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer || <span className="italic text-slate-400">Not answered yet</span>}</p>
+                                <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer ? (field.type === "date" ? formatProfileDate(answer) : answer) : <span className="italic text-slate-400">Not answered yet</span>}</p>
                               </div>;
                             })}</div> : <ProfileInlineEditor
                               key={selectedNode.id}
