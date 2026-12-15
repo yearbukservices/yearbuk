@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -67,8 +68,8 @@ export default function PhotosMemoriesManage() {
   const [schoolId, setSchoolId] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
+  const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const [showPublicLinkDialog, setShowPublicLinkDialog] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<{ code: string; expiresAt: string } | null>(null);
   const [previewMemory, setPreviewMemory] = useState<any>(null);
