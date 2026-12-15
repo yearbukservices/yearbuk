@@ -33,6 +33,7 @@ type ProfileInlineEditorProps = {
   initialAnswers: Record<string, string>;
   darkMode: boolean;
   onSaved: (answers: Record<string, string>) => void;
+  onAnswersChange: (answers: Record<string, string>) => void;
 };
 
 const EMPTY_PROFILE_ANSWERS: Record<string, string> = {};
@@ -60,7 +61,7 @@ function parseProfileDate(value: string): string | null {
 }
 
 const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
-  fields, profileNodeId, schoolId, bookId, workspaceUser, initialAnswers, darkMode, onSaved,
+  fields, profileNodeId, schoolId, bookId, workspaceUser, initialAnswers, darkMode, onSaved, onAnswersChange,
 }: ProfileInlineEditorProps) {
   const answerInputs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
   const [saving, setSaving] = useState(false);
@@ -74,12 +75,10 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
     setMessage("");
   }, [profileNodeId, initialAnswers, fields]);
 
+  const collectAnswers = () => Object.fromEntries(fields.map((field) => [field.id, answerInputs.current[field.id]?.value ?? ""]));
   const save = async () => {
     if (saving || !workspaceUser?.id) return;
-    const answers = Object.fromEntries(fields.map((field) => {
-      const value = answerInputs.current[field.id]?.value ?? "";
-      return [field.id, value];
-    }));
+    const answers = collectAnswers();
     setSaving(true);
     setMessage("");
     try {
@@ -120,11 +119,11 @@ const ProfileInlineEditor = React.memo(function ProfileInlineEditor({
             </span>
           </span>
           {field.type === "long-text" ? (
-            <textarea ref={(element) => { answerInputs.current[field.id] = element; }} onBlur={() => void save()} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full resize-y rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
+            <textarea ref={(element) => { answerInputs.current[field.id] = element; }} onChange={() => onAnswersChange(collectAnswers())} onBlur={() => void save()} defaultValue={initialAnswers[field.id] ?? ""} rows={3} maxLength={5000} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full resize-y rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
           ) : field.type === "date" ? (
-            <input type="date" ref={(element) => { answerInputs.current[field.id] = element; }} onBlur={() => void save()} defaultValue={initialAnswers[field.id] ?? ""} aria-label={field.label} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"block min-h-[44px] w-full cursor-pointer rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white" : "border-slate-300 bg-white text-slate-900")} />
+            <input type="date" ref={(element) => { answerInputs.current[field.id] = element; }} onChange={() => onAnswersChange(collectAnswers())} onBlur={() => void save()} defaultValue={initialAnswers[field.id] ?? ""} aria-label={field.label} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"block min-h-[44px] w-full cursor-pointer rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white" : "border-slate-300 bg-white text-slate-900")} />
           ) : (
-            <input ref={(element) => { answerInputs.current[field.id] = element; }} onBlur={() => void save()} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
+            <input ref={(element) => { answerInputs.current[field.id] = element; }} onChange={() => onAnswersChange(collectAnswers())} onBlur={() => void save()} defaultValue={initialAnswers[field.id] ?? ""} maxLength={240} placeholder={"Enter " + field.label.toLowerCase()} style={{ colorScheme: darkMode ? "dark" : "light" }} className={"w-full rounded-lg border px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-blue-400/60 " + (darkMode ? "border-blue-300/20 bg-white/[0.04] text-white placeholder:text-white/40 focus:bg-white/[0.06]" : "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus:!bg-slate-50")} />
           )}
         </label>
       ))}
@@ -303,6 +302,7 @@ export default function YearbookBuilder() {
   const [templateSaving, setTemplateSaving] = useState(false);
   const [templateError, setTemplateError] = useState("");
   const [profileResponses, setProfileResponses] = useState<Record<string, Record<string, string>>>({});
+  const profileResponsesRef = useRef<Record<string, Record<string, string>>>({});
   const [setFieldLabel, setSetFieldLabel] = useState("");
   const [setFieldType, setSetFieldType] = useState<"short-text" | "long-text" | "date">("short-text");
 
@@ -410,7 +410,9 @@ export default function YearbookBuilder() {
         setOrganizationName(payload.organization?.name || "Organization");
         setOrganizationLogo(payload.organization?.logo || "");
         setProfileTemplates(Array.isArray(payload.organization?.profileFieldTemplates) ? payload.organization.profileFieldTemplates : []);
-        setProfileResponses(payload.profileResponses && typeof payload.profileResponses === "object" ? payload.profileResponses : {});
+        const loadedProfileResponses = payload.profileResponses && typeof payload.profileResponses === "object" ? payload.profileResponses : {};
+        profileResponsesRef.current = loadedProfileResponses;
+        setProfileResponses(loadedProfileResponses);
         setContent(isPublicRoute ? loadedDocument.content : initializeIndividualProfileFields(loadedDocument.content));
         setFeaturedSlides(loadedDocument.featuredSlides);
         setFeaturedSlideIndex(0);
@@ -452,7 +454,7 @@ export default function YearbookBuilder() {
           Authorization: `Bearer ${workspaceUser.id}`,
           ...(workspaceUser.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
         },
-        body: JSON.stringify({ builderContent: builderDocument }),
+        body: JSON.stringify({ builderContent: builderDocument, profileResponses: profileResponsesRef.current }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not save this Yearbuk.");
@@ -599,8 +601,13 @@ export default function YearbookBuilder() {
   const selectedGraduatingSet = selectedNode ? findGraduatingSetForNode(content, selectedNode.id) : undefined;
   const activeMemberFields = selectedNode?.kind === "user" ? (selectedNode.profileFields || selectedGraduatingSet?.profileFields || []) : [];
   const canEditProfileAnswers = Boolean(!isPublicRoute && selectedNode?.kind === "user" && activeMemberFields.length);
+  const handleProfileAnswersChanged = useCallback((answers: Record<string, string>) => {
+    if (!selectedNode) return;
+    profileResponsesRef.current = { ...profileResponsesRef.current, [selectedNode.id]: answers };
+  }, [selectedNode?.id]);
   const handleProfileAnswersSaved = useCallback((answers: Record<string, string>) => {
     if (!selectedNode) return;
+    profileResponsesRef.current = { ...profileResponsesRef.current, [selectedNode.id]: answers };
     setProfileResponses((current) => ({ ...current, [selectedNode.id]: answers }));
   }, [selectedNode?.id]);
   const persistProfileTemplates = async (nextTemplates: ProfileTemplate[]) => {
@@ -1212,6 +1219,7 @@ export default function YearbookBuilder() {
                               initialAnswers={profileResponses[selectedNode.id] || EMPTY_PROFILE_ANSWERS}
                               darkMode={previewDarkMode}
                               onSaved={handleProfileAnswersSaved}
+                              onAnswersChange={handleProfileAnswersChanged}
                             />) : null}
                             
                             {!selectedNode.autobiography && !selectedNode.description && !activeMemberFields.length && <p className="text-sm text-slate-500">No profile details added yet.</p>}
