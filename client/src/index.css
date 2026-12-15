@@ -757,53 +757,22 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   }
 }
 
-/* Lightweight route transition: animate composited properties only. */
-html.signup-route-transition::view-transition-old(root) {
-  animation: signup-route-exit 140ms ease-in both;
-}
-
-html.signup-route-transition::view-transition-new(root) {
-  animation: signup-route-enter 220ms ease-out both;
-}
-
-@keyframes signup-route-exit {
-  to {
-    opacity: 0;
-    transform: translate3d(0, -4px, 0);
-  }
-}
-
-@keyframes signup-route-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* Fallback entrance for browsers without the View Transition API. */
+/* Lightweight signup entrance: a short horizontal slide, with no opacity crossfade. */
 @keyframes signup-page-enter {
   from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(14px, 0, 0);
   }
   to {
-    opacity: 1;
     transform: translate3d(0, 0, 0);
   }
 }
 
 .signup-page-enter {
-  animation: signup-page-enter 220ms ease-out both;
+  animation: signup-page-enter 180ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .signup-page-enter,
-  html.signup-route-transition::view-transition-old(root),
-  html.signup-route-transition::view-transition-new(root) {
+  .signup-page-enter {
     animation: none;
   }
 }
