@@ -188,6 +188,16 @@ function hasInvalidProfileFields(nodes: ContentNode[]): boolean {
   });
 }
 
+function initializeIndividualProfileFields(nodes: ContentNode[], inheritedSet: ContentNode | null = null): ContentNode[] {
+  return nodes.map((node) => {
+    const activeSet = node.kind === "folder" && node.folderType === "graduating-set" ? node : inheritedSet;
+    if (node.kind === "user" && activeSet && !Array.isArray(node.profileFields)) {
+      return { ...node, profileFields: (activeSet.profileFields || []).map((field) => ({ ...field })), children: initializeIndividualProfileFields(node.children, activeSet) };
+    }
+    return { ...node, children: initializeIndividualProfileFields(node.children, activeSet) };
+  });
+}
+
 function addToFolder(nodes: ContentNode[], parentId: string | null, child: ContentNode): ContentNode[] {
   if (!parentId) return [...nodes, child];
   return nodes.map((node) => node.id === parentId
@@ -401,7 +411,7 @@ export default function YearbookBuilder() {
         setOrganizationLogo(payload.organization?.logo || "");
         setProfileTemplates(Array.isArray(payload.organization?.profileFieldTemplates) ? payload.organization.profileFieldTemplates : []);
         setProfileResponses(payload.profileResponses && typeof payload.profileResponses === "object" ? payload.profileResponses : {});
-        setContent(loadedDocument.content);
+        setContent(isPublicRoute ? loadedDocument.content : initializeIndividualProfileFields(loadedDocument.content));
         setFeaturedSlides(loadedDocument.featuredSlides);
         setFeaturedSlideIndex(0);
         setFeaturedTitle(loadedDocument.featuredTitle);
@@ -587,7 +597,8 @@ export default function YearbookBuilder() {
   const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
   const selectedNodeInGraduatingSet = selectedNode ? isWithinGraduatingSet(content, selectedNode.id) : false;
   const selectedGraduatingSet = selectedNode ? findGraduatingSetForNode(content, selectedNode.id) : undefined;
-  const canEditProfileAnswers = Boolean(!isPublicRoute && selectedNode?.kind === "user" && selectedGraduatingSet?.profileFields?.length);
+  const activeMemberFields = selectedNode?.kind === "user" ? (selectedNode.profileFields || selectedGraduatingSet?.profileFields || []) : [];
+  const canEditProfileAnswers = Boolean(!isPublicRoute && selectedNode?.kind === "user" && activeMemberFields.length);
   const handleProfileAnswersSaved = useCallback((answers: Record<string, string>) => {
     if (!selectedNode) return;
     setProfileResponses((current) => ({ ...current, [selectedNode.id]: answers }));
@@ -650,6 +661,22 @@ export default function YearbookBuilder() {
     const label = setFieldLabel.trim();
     if (!selectedGraduatingSet || !label || (selectedGraduatingSet.profileFields || []).length >= 30 || (selectedGraduatingSet.profileFields || []).some((field) => field.label.trim().toLowerCase() === label.toLowerCase())) return;
     setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: [...(node.profileFields || []), { id: node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label, type: setFieldType }] })));
+    setSetFieldLabel("");
+  };
+  const applyTemplateToMember = (template: ProfileTemplate) => {
+    if (!selectedNode || selectedNode.kind !== "user") return;
+    setContent((current) => updateTree(current, selectedNode.id, (node) => ({
+      ...node,
+      profileFields: template.fields.map((field) => {
+        const existing = (node.profileFields || []).find((item) => item.templateFieldId === field.id || item.label.trim().toLowerCase() === field.label.trim().toLowerCase());
+        return { id: existing?.id || node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label: field.label, type: field.type, templateFieldId: field.id };
+      }),
+    })));
+  };
+  const addMemberProfileField = () => {
+    const label = setFieldLabel.trim();
+    if (!selectedNode || selectedNode.kind !== "user" || !label || (selectedNode.profileFields || []).length >= 30 || (selectedNode.profileFields || []).some((field) => field.label.trim().toLowerCase() === label.toLowerCase())) return;
+    setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, profileFields: [...(node.profileFields || []), { id: node.id + "-field-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), label, type: setFieldType }] })));
     setSetFieldLabel("");
   };
   useEffect(() => { setProfileTab("contact"); setProfileMenuOpen(false); }, [selectedNodeId]);
@@ -764,6 +791,11 @@ export default function YearbookBuilder() {
   };
 
   const addContentNode = (node: ContentNode) => {
+    if (node.kind === "user" && addParentId) {
+      const parent = findNode(content, addParentId);
+      const graduatingSet = findGraduatingSetForNode(content, addParentId) || (parent?.kind === "folder" && parent.folderType === "graduating-set" ? parent : undefined);
+      if (graduatingSet) node.profileFields = (graduatingSet.profileFields || []).map((field) => ({ ...field }));
+    }
     if (node.kind === "memory" && addParentId) {
       const parent = findNode(content, addParentId);
       const memoryCount = parent?.children.filter((child) => child.kind === "memory").length ?? 0;
@@ -1158,7 +1190,7 @@ export default function YearbookBuilder() {
                             {!selectedNode.instagram && !selectedNode.whatsapp && !selectedNode.tiktok && !selectedNode.snapchat && !selectedNode.facebook && !selectedNode.email && <p className="py-8 text-center text-xs text-slate-500">No contact details added yet.</p>}
                           </div> : <div className={"space-y-5 " + (previewDarkMode ? "text-slate-200" : "text-slate-700")}>
                             {(selectedNode.autobiography || selectedNode.description) && <div className="whitespace-pre-wrap text-sm leading-relaxed">{selectedNode.autobiography ?? selectedNode.description}</div>}
-                            {selectedGraduatingSet?.profileFields?.length ? (isPublicRoute ? <div className="space-y-4">{selectedGraduatingSet.profileFields.map((field) => {
+                            {activeMemberFields.length ? (isPublicRoute ? <div className="space-y-4">{activeMemberFields.map((field) => {
                               const answer = profileResponses[selectedNode.id]?.[field.id] || "";
                               return <div key={field.id} className="space-y-1.5">
                                 <div>
@@ -1172,7 +1204,7 @@ export default function YearbookBuilder() {
                               </div>;
                             })}</div> : <ProfileInlineEditor
                               key={selectedNode.id}
-                              fields={selectedGraduatingSet.profileFields}
+                              fields={activeMemberFields}
                               profileNodeId={selectedNode.id}
                               schoolId={schoolId}
                               bookId={bookId}
@@ -1182,7 +1214,7 @@ export default function YearbookBuilder() {
                               onSaved={handleProfileAnswersSaved}
                             />) : null}
                             
-                            {!selectedNode.autobiography && !selectedNode.description && !selectedGraduatingSet?.profileFields?.length && <p className="text-sm text-slate-500">No profile details added yet.</p>}
+                            {!selectedNode.autobiography && !selectedNode.description && !activeMemberFields.length && <p className="text-sm text-slate-500">No profile details added yet.</p>}
                           </div>}
                           </div>
                         </div>
@@ -1269,13 +1301,10 @@ export default function YearbookBuilder() {
                   </div>
                   ) : (
                     <div className="space-y-3 rounded-xl border border-blue-200/15 bg-blue-400/[0.04] p-3">
-                      <div><p className="text-xs font-semibold text-blue-100">Member profile fields</p><p className="mt-1 text-[10px] leading-relaxed text-white/40">Configure the fields for this Graduating Set, then enter this member's answers below.</p></div>
-                      {selectedGraduatingSet?.id && <>
-                        {profileTemplates.length > 0 && <div className="space-y-1.5"><p className="text-[10px] font-medium text-white/55">Apply an organization template</p>{profileTemplates.map((template) => <button key={template.id} type="button" onClick={() => applyTemplateToSet(template)} className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-left text-[11px] text-white/80 hover:bg-white/10"><span>{template.name}</span><span className="text-white/35">{template.fields.length} fields · Apply</span></button>)}</div>}
-                        <div className="space-y-2">{(selectedGraduatingSet.profileFields || []).map((field) => <div key={field.id} className="space-y-2 rounded-lg border border-white/10 bg-black/10 p-2.5"><input value={field.label} onChange={(event) => setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: (node.profileFields || []).map((item) => item.id === field.id ? { ...item, label: event.target.value } : item) })))} maxLength={80} aria-label="Profile field label" className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white" /><div className="flex items-center gap-2"><select value={field.type} onChange={(event) => setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: (node.profileFields || []).map((item) => item.id === field.id ? { ...item, type: event.target.value as "short-text" | "long-text" | "date" } : item) })))} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#10264a] px-2 py-2 text-[11px] text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option><option value="date">Date</option></select><button type="button" aria-label={"Remove " + field.label} onClick={() => setContent((current) => updateTree(current, selectedGraduatingSet.id, (node) => ({ ...node, profileFields: (node.profileFields || []).filter((item) => item.id !== field.id) })))} className="rounded p-1.5 text-white/35 hover:bg-red-500/10 hover:text-red-200"><Trash2 className="h-3.5 w-3.5" /></button></div></div>)}</div>
-                        <div className="space-y-2 rounded-lg border border-white/10 bg-black/10 p-2.5"><input value={setFieldLabel} onChange={(event) => setSetFieldLabel(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addGraduatingSetField(); }} placeholder="New field name (e.g. Best Moment)" maxLength={80} className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white outline-none placeholder:text-white/30" /><div className="grid grid-cols-2 gap-2"><select value={setFieldType} onChange={(event) => setSetFieldType(event.target.value as "short-text" | "long-text" | "date")} className="min-w-0 rounded-lg border border-white/10 bg-[#10264a] px-2 py-2 text-[11px] text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option><option value="date">Date</option></select></div><button type="button" onClick={addGraduatingSetField} disabled={!setFieldLabel.trim() || (selectedGraduatingSet.profileFields || []).length >= 30 || (selectedGraduatingSet.profileFields || []).some((field) => field.label.trim().toLowerCase() === setFieldLabel.trim().toLowerCase())} className="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Add field</button></div>
-                      </>}
-                      {!selectedGraduatingSet && <p className="text-[11px] text-white/45">This member is not inside a Graduating Set, so no set-specific profile fields are assigned.</p>}
+                      <div><p className="text-xs font-semibold text-blue-100">This member's profile fields</p><p className="mt-1 text-[10px] leading-relaxed text-white/40">These fields belong only to this person's profile. Changes here will not affect other members.</p></div>
+                      {profileTemplates.length > 0 && <div className="space-y-1.5"><p className="text-[10px] font-medium text-white/55">Apply an organization template</p>{profileTemplates.map((template) => <button key={template.id} type="button" onClick={() => applyTemplateToMember(template)} className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-left text-[11px] text-white/80 hover:bg-white/10"><span>{template.name}</span><span className="text-white/35">{template.fields.length} fields · Apply</span></button>)}</div>}
+                      <div className="space-y-2">{(selectedNode.profileFields || []).map((field) => <div key={field.id} className="space-y-2 rounded-lg border border-white/10 bg-black/10 p-2.5"><input value={field.label} onChange={(event) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, profileFields: (node.profileFields || []).map((item) => item.id === field.id ? { ...item, label: event.target.value } : item) })))} maxLength={80} aria-label="Profile field label" className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white" /><div className="flex items-center gap-2"><select value={field.type} onChange={(event) => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, profileFields: (node.profileFields || []).map((item) => item.id === field.id ? { ...item, type: event.target.value as "short-text" | "long-text" | "date" } : item) })))} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#10264a] px-2 py-2 text-[11px] text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option><option value="date">Date</option></select><button type="button" aria-label={"Remove " + field.label} onClick={() => setContent((current) => updateTree(current, selectedNode.id, (node) => ({ ...node, profileFields: (node.profileFields || []).filter((item) => item.id !== field.id) })))} className="rounded p-1.5 text-white/35 hover:bg-red-500/10 hover:text-red-200"><Trash2 className="h-3.5 w-3.5" /></button></div></div>)}</div>
+                      <div className="space-y-2 rounded-lg border border-white/10 bg-black/10 p-2.5"><input value={setFieldLabel} onChange={(event) => setSetFieldLabel(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addMemberProfileField(); }} placeholder="New field name (e.g. Best Moment)" maxLength={80} className="w-full rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-xs text-white outline-none placeholder:text-white/30" /><div className="grid grid-cols-2 gap-2"><select value={setFieldType} onChange={(event) => setSetFieldType(event.target.value as "short-text" | "long-text" | "date")} className="min-w-0 rounded-lg border border-white/10 bg-[#10264a] px-2 py-2 text-[11px] text-white"><option value="short-text">Short answer</option><option value="long-text">Long answer</option><option value="date">Date</option></select></div><button type="button" onClick={addMemberProfileField} disabled={!setFieldLabel.trim() || (selectedNode.profileFields || []).length >= 30 || (selectedNode.profileFields || []).some((field) => field.label.trim().toLowerCase() === setFieldLabel.trim().toLowerCase())} className="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Add field</button></div>
                     </div>
                   )}
                 </>}
