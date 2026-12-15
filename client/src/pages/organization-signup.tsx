@@ -299,16 +299,16 @@ export default function OrganizationSignup() {
           <div key={step} className="flex items-center">
             <div className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-medium ${
               step === currentStep 
-                ? "bg-blue-500/70 backdrop-blur-lg text-white border border-blue-400/30" 
+                ? "bg-blue-600 text-white border border-blue-400/30" 
                 : completedSteps.includes(step)
-                ? "bg-green-500/70 backdrop-blur-lg text-white border border-green-400/30"
+                ? "bg-blue-600/70 text-white border border-blue-400/30"
                 : "bg-white/20 backdrop-blur-lg text-white/70 border border-white/30"
             }`}>
               {completedSteps.includes(step) ? <Check className="w-3 h-3 sm:w-4 sm:h-4" /> : idx + 1}
             </div>
             {idx < steps.length - 1 && (
               <div className={`w-4 sm:w-12 h-1 ${
-                completedSteps.includes(step) ? "bg-green-500/70 backdrop-blur-lg" : "bg-white/20 backdrop-blur-lg"
+                completedSteps.includes(step) ? "bg-blue-600/70" : "bg-white/20 backdrop-blur-lg"
               }`} />
             )}
           </div>
@@ -330,30 +330,21 @@ export default function OrganizationSignup() {
   // If registration was successful, show success page
   if (registrationSuccess) {
     return (
-      <div className="min-h-screen signup-form-page bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4 relative overflow-hidden">
-        {/* Animated Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-full h-full">
-            <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-5 animate-float"></div>
-            <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-            <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-5 animate-float"></div>
-            <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-          </div>
-        </div>
+      <div className="min-h-screen signup-form-page bg-[#07152f] flex items-center justify-center p-4 relative overflow-hidden">
         <div className="w-full max-w-md relative z-10">
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="border border-white/10 bg-[#0b1d3a] text-white shadow-2xl shadow-black/30">
           <CardHeader className="text-center">
             <div className="mx-auto w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mb-4 backdrop-blur-sm border-2 border-blue-400/50">
               <Mail className="w-8 h-8 text-blue-400" />
             </div>
-            <CardTitle className="text-2xl text-white">Verify Your Email</CardTitle>
+            <CardTitle className="text-2xl font-semibold tracking-tight text-white">Verify Your Email</CardTitle>
             <CardDescription className="text-white">
               We've sent a verification link to <span className="font-semibold text-blue-300">{form.email}</span>
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-4">
-            <Alert className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+            <Alert className="border border-white/10 bg-[#0b1d3a] text-white shadow-2xl shadow-black/30">
               <AlertDescription className="text-blue-50">
                 Please check your email and click the verification link to complete your registration. After verification, your organization registration will be reviewed by our administrators (3-5 business days).
               </AlertDescription>
@@ -378,23 +369,14 @@ export default function OrganizationSignup() {
   }
 
   return (
-    <div className="min-h-screen signup-form-page bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated Background Pattern */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-5 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-5 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-        </div>
-      </div>
+    <div className="min-h-screen signup-form-page bg-[#07152f] flex items-center justify-center p-4 relative overflow-hidden">
       <div className="w-full max-w-2xl relative z-10">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="border border-white/10 bg-[#0b1d3a] text-white shadow-2xl shadow-black/30">
         <CardHeader className="text-center">
-          <div className="mx-auto w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mb-4">
-            <School className="w-8 h-8 text-orange-600" />
+          <div className="mx-auto w-16 h-16 bg-blue-600/15 rounded-full flex items-center justify-center mb-4 border border-blue-400/20">
+            <School className="w-8 h-8 text-blue-400" />
           </div>
-          <CardTitle className="text-2xl text-white">Organization Registration</CardTitle>
+          <CardTitle className="text-2xl font-semibold tracking-tight text-white">Organization Registration</CardTitle>
           <CardDescription
             className="text-white">
             Step {displayStep} of {totalSteps}: {
@@ -447,7 +429,7 @@ export default function OrganizationSignup() {
                     onChange={(e) => handleFormChange('schoolName', e.target.value)}
                     required
                     placeholder=""
-                    className="mt-1 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="mt-1 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                     data-testid="input-school-name"
                   />
                 </div>
@@ -462,7 +444,7 @@ export default function OrganizationSignup() {
                     placeholder=""
                     min="1800"
                     max={CURRENT_YEAR}
-                    className="mt-1 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="mt-1 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                     data-testid="input-year-founded"
                   />
                 </div>
@@ -474,7 +456,7 @@ export default function OrganizationSignup() {
                     value={form.website}
                     onChange={(e) => handleFormChange('website', e.target.value)}
                     placeholder=""
-                    className="mt-1 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                    className="mt-1 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                     data-testid="input-website"
                   />
                 </div>
@@ -491,7 +473,7 @@ export default function OrganizationSignup() {
                   <Label className="text-sm font-medium text-white">Country</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                   <div className="relative mt-1">
                     <div
-                      className="flex items-center w-full px-3 py-2 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20 rounded-md cursor-pointer hover:border-white/40"
+                      className="flex items-center w-full px-3 py-2 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 rounded-md cursor-pointer hover:border-white/40"
                       onClick={() => setIsCountryOpen(!isCountryOpen)}
                       data-testid="select-country"
                     >
@@ -507,11 +489,11 @@ export default function OrganizationSignup() {
                     </div>
                     
                     {isCountryOpen && (
-                      <div className="absolute z-10 w-full mt-1 bg-blue-700/100 backdrop-blur-lg border border-white/20 rounded-md shadow-lg max-h-60 overflow-auto text-white">
+                      <div className="absolute z-10 w-full mt-1 bg-[#0b1d3a] border border-white/10 rounded-md shadow-lg max-h-60 overflow-auto text-white">
                         {filteredCountries.map((country) => (
                           <div
                             key={country.code}
-                            className="px-3 py-2 hover:bg-gray-100 hover:text-black cursor-pointer"
+                            className="px-3 py-2 hover:bg-white/10 cursor-pointer"
                             onClick={() => {
                               setSelectedCountry(country);
                               setCountrySearch(country.name);
@@ -535,7 +517,7 @@ export default function OrganizationSignup() {
                     <Label className="text-sm font-medium text-white">State/Province</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                     <div className="relative mt-1">
                       <div
-                        className="flex items-center w-full px-3 py-2 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20 rounded-md cursor-pointer hover:border-white/40"
+                        className="flex items-center w-full px-3 py-2 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 rounded-md cursor-pointer hover:border-white/40"
                         onClick={() => setIsStateOpen(!isStateOpen)}
                         data-testid="select-state"
                       >
@@ -551,11 +533,11 @@ export default function OrganizationSignup() {
                       </div>
                       
                       {isStateOpen && (
-                        <div className="absolute z-10 w-full mt-1 bg-blue-700/100 backdrop-blur-lg border border-white/20 text-white rounded-md shadow-lg max-h-60 overflow-auto">
+                        <div className="absolute z-10 w-full mt-1 bg-[#0b1d3a] border border-white/10 text-white rounded-md shadow-lg max-h-60 overflow-auto">
                           {filteredStates.map((state) => (
                             <div
                               key={state.code}
-                              className="px-3 py-2 hover:bg-gray-100 hover:text-black cursor-pointer"
+                              className="px-3 py-2 hover:bg-white/10 cursor-pointer"
                               onClick={() => {
                                 setSelectedState(state);
                                 setStateSearch(state.name);
@@ -580,7 +562,7 @@ export default function OrganizationSignup() {
                     onChange={(e) => handleFormChange('city', e.target.value)}
                     required
                     placeholder=""
-                    className="mt-1 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20 rounded-md cursor-pointer hover:border-white/40"
+                    className="mt-1 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 rounded-md cursor-pointer hover:border-white/40"
                     data-testid="input-city"
                   />
                 </div>
@@ -592,7 +574,7 @@ export default function OrganizationSignup() {
                     value={form.address}
                     onChange={(e) => handleFormChange('address', e.target.value)}
                     placeholder=""
-                    className="mt-1 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20 rounded-md cursor-pointer hover:border-white/40"
+                    className="mt-1 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 rounded-md cursor-pointer hover:border-white/40"
                     data-testid="input-address"
                   />
                 </div>
@@ -612,7 +594,7 @@ export default function OrganizationSignup() {
                     onChange={(e) => handleFormChange('email', e.target.value)}
                     required
                     placeholder="school@example.com"
-                    className="mt-1 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
+                    className="mt-1 placeholder:text-white/50 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                     data-testid="input-email"
                   />
                 </div>
@@ -627,7 +609,7 @@ export default function OrganizationSignup() {
                         type="button"
                         variant="outline"
                         onClick={() => setIsPhoneCountryOpen(!isPhoneCountryOpen)}
-                        className="w-full justify-between h-10 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
+                        className="w-full justify-between h-10 placeholder:text-white/50 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                         data-testid="button-country-code"
                       >
                         {selectedPhoneCountry ? selectedPhoneCountry.dialCode : "Code"}
@@ -642,7 +624,7 @@ export default function OrganizationSignup() {
                               placeholder="Search"
                               value={phoneCountrySearch}
                               onChange={(e) => setPhoneCountrySearch(e.target.value)}
-                              className="h-8 bg-blue-400/60 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20 "
+                              className="h-8 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 "
                             />
                           </div>
                           <div className="py-1">
@@ -650,7 +632,7 @@ export default function OrganizationSignup() {
                               <button
                                 key={country.code}
                                 type="button"
-                                className="w-full text-left px-3 py-2 hover:bg-gray-100 hover:text-black text-sm"
+                                className="w-full text-left px-3 py-2 hover:bg-white/10 text-sm"
                                 onClick={() => {
                                   setSelectedPhoneCountry(country);
                                   handleFormChange("countryCode", country.dialCode || "");
@@ -674,7 +656,7 @@ export default function OrganizationSignup() {
                       required
                       placeholder="XXXXXXXXXX"
                       maxLength={10}
-                      className="flex-1 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
+                      className="flex-1 placeholder:text-white/50 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                       data-testid="input-phone-number"
                     />
                   </div>
@@ -701,7 +683,7 @@ export default function OrganizationSignup() {
                     onChange={(e) => handleFormChange('registrationNumber', e.target.value)}
                     required
                     placeholder="Enter the number shown on the organization's official registration or approval document"
-                    className="mt-1 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
+                    className="mt-1 placeholder:text-white/50 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                     data-testid="input-registration-number"
                   />
                   <p className="mt-1 text-xs text-blue-50/80">
@@ -739,7 +721,7 @@ export default function OrganizationSignup() {
                       </label>
                     </div>
                     {form.accreditationDocument && (
-                      <p className="mt-2 text-sm text-green-300">
+                      <p className="mt-2 text-sm text-blue-300">
                         Selected: {form.accreditationDocument.name}
                       </p>
                     )}
@@ -764,7 +746,7 @@ export default function OrganizationSignup() {
                     onChange={(e) => handleFormChange('adminUsername', e.target.value)}
                     required
                     placeholder=""
-                    className="mt-1 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
+                    className="mt-1 placeholder:text-white/50 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                     data-testid="input-admin-username"
                   />
                 </div>
@@ -777,7 +759,7 @@ export default function OrganizationSignup() {
                     onChange={(e) => handleFormChange('adminPassword', e.target.value)}
                     required
                     placeholder=""
-                    className="mt-1 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
+                    className="mt-1 placeholder:text-white/50 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                     data-testid="input-admin-password"
                   />
                 </div>
@@ -790,7 +772,7 @@ export default function OrganizationSignup() {
                     onChange={(e) => handleFormChange('confirmPassword', e.target.value)}
                     required
                     placeholder=""
-                    className="mt-1 placeholder:text-white/50 bg-white/10 backdrop-blur-lg border border-white/20 text-white focus:border-white/40 focus:ring-white/20"
+                    className="mt-1 placeholder:text-white/50 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                     data-testid="input-confirm-password"
                   />
                 </div>
