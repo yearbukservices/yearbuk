@@ -277,6 +277,7 @@ export default function YearbookBuilder() {
       return typeof saved?.selectedNodeId === "string" ? saved.selectedNodeId : null;
     } catch { return null; }
   });
+  const [imageLightboxUrl, setImageLightboxUrl] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"contact" | "autobiography">("contact");
   const [profileContentVisible, setProfileContentVisible] = useState(true);
   const profileTabTimerRef = useRef<number | null>(null);
@@ -1162,11 +1163,11 @@ export default function YearbookBuilder() {
     {selectedNode.children.some((item) => item.kind === "memory") && <div className="flex w-full flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-6">
       {[...selectedNode.children].filter((item) => item.kind === "memory").sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((item) => {
         const graduatingMemory = selectedNode.folderType === "graduating-set";
-        return <button key={item.id} type="button" onClick={() => setSelectedNodeId(item.id)} aria-label={"Open " + item.name} className="flex w-full max-w-[280px] flex-col items-center gap-2 text-center">
-          <div className={"aspect-video w-full overflow-hidden rounded-lg bg-slate-100 " + (graduatingMemory ? "border-2 border-[#c9a34a] shadow-[0_0_0_2px_rgba(201,163,74,0.18)]" : "border border-slate-200")}>{item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-blue-700"><Images className="h-7 w-7" /></div>}</div>
-          <span className="w-full break-words text-xs font-semibold leading-snug text-slate-800 sm:text-sm">{item.name}</span>
+        return <div key={item.id} className="flex w-full max-w-[280px] flex-col items-center gap-2 text-center">
+          <button type="button" onClick={() => item.imageUrl && setImageLightboxUrl(item.imageUrl)} aria-label={"View full image for " + item.name} disabled={!item.imageUrl} className={"aspect-video w-full overflow-hidden rounded-lg bg-slate-100 " + (graduatingMemory ? "border-2 border-[#c9a34a] shadow-[0_0_0_2px_rgba(201,163,74,0.18)]" : "border border-slate-200")}>{item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-blue-700"><Images className="h-7 w-7" /></div>}</button>
+          <button type="button" onClick={() => setSelectedNodeId(item.id)} className="w-full break-words text-xs font-semibold leading-snug text-slate-800 hover:text-blue-700 sm:text-sm">{item.name}</button>
           {item.subtitle && <span className="-mt-1 w-full break-words text-[10px] leading-snug text-slate-500 sm:text-xs">{item.subtitle}</span>}
-        </button>;
+        </div>;
       })}
     </div>}
   </> : <div className={"w-full rounded-2xl border border-dashed p-9 text-center " + (selectedNode.folderType === "graduating-set" ? (previewDarkMode ? "border-amber-200/25 bg-[#172338] text-slate-300" : "border-amber-300/70 bg-white/70 text-slate-600") : "border-slate-300 bg-white")}>{selectedNode.folderType === "graduating-set" ? <><div className={"mx-auto flex h-12 w-12 items-center justify-center rounded-full " + (previewDarkMode ? "bg-amber-100/10 text-amber-200" : "bg-[#f5ecd8] text-[#9a742f]")}><GraduationCap className="h-6 w-6" /></div><p className={"mt-3 text-sm font-semibold " + (previewDarkMode ? "text-slate-100" : "text-[#263a55]")}>The celebration starts here</p></> : <><FolderOpen className="mx-auto h-8 w-8 text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-600">This folder is empty</p></>}</div>}
@@ -1398,6 +1399,7 @@ export default function YearbookBuilder() {
           </div>
         </div>
       )}
+      {imageLightboxUrl && <div className="fixed inset-0 z-[180] flex items-center justify-center bg-black/95 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Full-size image" onClick={() => setImageLightboxUrl(null)}><button type="button" onClick={() => setImageLightboxUrl(null)} aria-label="Close full-size image" className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-2.5 text-white backdrop-blur-sm hover:bg-white/20"><X className="h-5 w-5" /></button><img src={imageLightboxUrl} alt="Full-size preview" onClick={(event) => event.stopPropagation()} className="max-h-full max-w-full object-contain" /></div>}
       {featuredCropFile && <ImageCropDialog isOpen={!!featuredCropFile} onClose={() => setFeaturedCropFile(null)} imageFile={featuredCropFile} onSave={saveFeaturedCrop} aspectRatio={1} minWidth={1200} minHeight={1200} cropLabel="Featured Image" saveButtonText="Use this image" />}
       {graduatingSetCropFile && <ImageCropDialog isOpen={!!graduatingSetCropFile} onClose={() => setGraduatingSetCropFile(null)} imageFile={graduatingSetCropFile} onSave={saveGraduatingSetCrop} aspectRatio={16 / 9} minWidth={1600} minHeight={900} cropLabel="Group Photograph" saveButtonText="Ok" />}
       {studentGraduationCropFile && <ImageCropDialog isOpen={!!studentGraduationCropFile} onClose={() => setStudentGraduationCropFile(null)} imageFile={studentGraduationCropFile} onSave={saveStudentGraduationCrop} aspectRatio={4 / 3} minWidth={1200} minHeight={900} cropLabel="Graduation Photograph" saveButtonText="Ok" />}
