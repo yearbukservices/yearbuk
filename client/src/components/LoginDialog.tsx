@@ -98,7 +98,7 @@ export function LoginDialog({ children, open, onOpenChange, redirectContext }: L
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent className="sm:max-w-md border border-white/10 bg-[#0b1d3a] text-white shadow-2xl shadow-black/40 backdrop-blur-xl">
+      <DialogContent className="login-dialog-content sm:max-w-md border border-white/10 bg-[#0b1d3a] text-white shadow-2xl shadow-black/40 backdrop-blur-xl">
         <DialogHeader>
           <DialogTitle className="text-2xl font-semibold tracking-tight text-center">Welcome back</DialogTitle>
           <DialogDescription className="text-sm text-blue-100/65 text-center">
