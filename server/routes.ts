@@ -27,6 +27,7 @@ import {
   communityGroups,
   communityGroupMemberships,
   organizationBooks,
+  viewerYearPurchases,
   yearbooks,
   yearbookPages,
   yearbookPriceHistory,
@@ -5447,6 +5448,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
+  // Save a published interactive Yearbuk to the same viewer Library records as traditional Yearbooks.
+  app.post("/api/library/yearbuks", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.body || {};
+      const userId = req.user?.id;
+      if (!userId || typeof schoolId !== "string" || typeof bookId !== "string") {
+        return res.status(400).json({ message: "A signed-in account and valid Yearbuk are required." });
+      }
+
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+        eq(organizationBooks.bookType, "yearbuk"),
+        eq(organizationBooks.status, "published")
+      )).limit(1);
+      if (!book || !book.publishedContent) {
+        return res.status(404).json({ message: "Published Yearbuk not found." });
+      }
+
+      const existing = await storage.getAllViewerYearPurchases(userId);
+      const saved = existing.find((entry: any) => entry.organizationBookId === bookId);
+      if (saved) return res.json({ success: true, alreadySaved: true, item: saved });
+
+      const item = await storage.createViewerYearPurchase({
+        userId,
+        schoolId,
+        organizationBookId: bookId,
+        year: book.publicationYear || CURRENT_YEAR,
+        educationLevel: book.educationLevel || "secondary",
+        purchased: true,
+        purchaseDate: new Date(),
+        price: "0.00",
+      });
+      res.status(201).json({ success: true, item });
+    } catch (error) {
+      console.error("Error saving interactive Yearbuk to Library:", error);
+      res.status(500).json({ message: "Could not save this Yearbuk to your Library." });
+    }
+  });
 
   app.post("/api/viewer-year-purchases", async (req, res) => {
     try {
