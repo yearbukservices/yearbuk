@@ -1197,7 +1197,7 @@ export default function YearbookBuilder() {
         const isGraduatingSetCard = item.folderType === "graduating-set";
         return <button key={item.id} type="button" onClick={() => setSelectedNodeId(item.id)} aria-label={"Open " + item.name} className={"flex w-[260px] max-w-full flex-[1_1_240px] flex-row items-center gap-3 rounded-xl border bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md " + (isGraduatingSetCard ? "border-[#c9a34a] shadow-[0_0_0_1px_rgba(201,163,74,0.18)]" : "border-slate-200 hover:border-blue-300")}>
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-50 text-blue-700">
-            {item.imageUrl ? <img src={item.imageUrl} alt={item.name + " logo"} className="h-full w-full object-contain p-2" /> : <Icon className="h-8 w-8" />}
+            {item.imageUrl ? <img src={item.imageUrl} alt={item.name + " logo"} className="h-full w-full object-cover" /> : <Icon className="h-8 w-8" />}
           </div>
           <span className="min-w-0 flex-1 break-words text-left text-xs font-semibold leading-snug text-slate-800 sm:text-sm">{item.name}</span>
         </button>;
