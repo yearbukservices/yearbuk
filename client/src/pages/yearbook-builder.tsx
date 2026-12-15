@@ -1185,16 +1185,16 @@ export default function YearbookBuilder() {
         const isClassCard = item.kind === "folder";
         const isGraduatingSetCard = isClassCard && item.folderType === "graduating-set";
         return <button key={item.id} type="button" onClick={() => setSelectedNodeId(item.id)} aria-label={"Open " + item.name} className={isClassCard
-          ? "flex w-[148px] max-w-[180px] flex-[0_1_160px] flex-col items-center gap-2 rounded-xl border bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:w-[160px] " + (isGraduatingSetCard ? "border-[#c9a34a] shadow-[0_0_0_1px_rgba(201,163,74,0.18)]" : "border-slate-200 hover:border-blue-300")
+          ? "flex w-[260px] max-w-full flex-[1_1_240px] flex-row items-center gap-3 rounded-xl border bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md " + (isGraduatingSetCard ? "border-[#c9a34a] shadow-[0_0_0_1px_rgba(201,163,74,0.18)]" : "border-slate-200 hover:border-blue-300")
           : "flex min-w-[96px] max-w-[120px] flex-[1_1_96px] flex-col items-center gap-2 text-center"}>
           <div className={isClassCard
-            ? "flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-50 text-blue-700 sm:h-[72px] sm:w-[72px]"
+            ? "flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-50 text-blue-700"
             : "flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-blue-50 text-blue-700 sm:h-24 sm:w-24 " + (selectedNode.folderType === "graduating-set" ? "border-2 border-[#c9a34a] shadow-[0_0_0_2px_rgba(201,163,74,0.18)]" : "")}>
             {item.imageUrl
               ? <img src={item.imageUrl} alt={isClassCard ? item.name + " logo" : ""} className={isClassCard ? "h-full w-full object-contain p-2" : "h-full w-full rounded-full object-cover"} />
               : <Icon className={isClassCard ? "h-8 w-8" : "h-7 w-7"} />}
           </div>
-          <span className="w-full break-words text-xs font-semibold leading-snug text-slate-800 sm:text-sm">{item.name}</span>
+          <span className={isClassCard ? "min-w-0 flex-1 break-words text-left text-xs font-semibold leading-snug text-slate-800 sm:text-sm" : "w-full break-words text-xs font-semibold leading-snug text-slate-800 sm:text-sm"}>{item.name}</span>
           {item.kind === "user" && item.subtitle && !["Member", "Student"].includes(item.subtitle) && <span className="-mt-1 w-full break-words text-[10px] leading-snug text-slate-500 sm:text-xs">{item.subtitle}</span>}
         </button>;
       })}
