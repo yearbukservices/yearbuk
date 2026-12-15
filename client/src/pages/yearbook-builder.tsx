@@ -278,6 +278,35 @@ export default function YearbookBuilder() {
     } catch { return null; }
   });
   const [imageLightboxUrl, setImageLightboxUrl] = useState<string | null>(null);
+  const [imageLightboxVisible, setImageLightboxVisible] = useState(false);
+  const imageLightboxCloseTimerRef = useRef<number | null>(null);
+  const openImageLightbox = (url: string) => {
+    if (imageLightboxCloseTimerRef.current !== null) window.clearTimeout(imageLightboxCloseTimerRef.current);
+    setImageLightboxUrl(url);
+    setImageLightboxVisible(false);
+    window.requestAnimationFrame(() => setImageLightboxVisible(true));
+  };
+  const closeImageLightbox = () => {
+    setImageLightboxVisible(false);
+    if (imageLightboxCloseTimerRef.current !== null) window.clearTimeout(imageLightboxCloseTimerRef.current);
+    imageLightboxCloseTimerRef.current = window.setTimeout(() => {
+      setImageLightboxUrl(null);
+      imageLightboxCloseTimerRef.current = null;
+    }, 180);
+  };
+  useEffect(() => {
+    if (!imageLightboxUrl) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeImageLightbox();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [imageLightboxUrl]);
   const [profileTab, setProfileTab] = useState<"contact" | "autobiography">("contact");
   const [profileContentVisible, setProfileContentVisible] = useState(true);
   const profileTabTimerRef = useRef<number | null>(null);
@@ -1164,7 +1193,7 @@ export default function YearbookBuilder() {
       {[...selectedNode.children].filter((item) => item.kind === "memory").sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })).map((item) => {
         const graduatingMemory = selectedNode.folderType === "graduating-set";
         return <div key={item.id} className="flex w-full max-w-[280px] flex-col items-center gap-2 text-center">
-          <button type="button" onClick={() => item.imageUrl && setImageLightboxUrl(item.imageUrl)} aria-label={"View full image for " + item.name} disabled={!item.imageUrl} className={"aspect-video w-full overflow-hidden rounded-lg bg-slate-100 " + (graduatingMemory ? "border-2 border-[#c9a34a] shadow-[0_0_0_2px_rgba(201,163,74,0.18)]" : "border border-slate-200")}>{item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-blue-700"><Images className="h-7 w-7" /></div>}</button>
+          <button type="button" onClick={() => item.imageUrl && openImageLightbox(item.imageUrl)} aria-label={"View full image for " + item.name} disabled={!item.imageUrl} className={"aspect-video w-full overflow-hidden rounded-lg bg-slate-100 " + (graduatingMemory ? "border-2 border-[#c9a34a] shadow-[0_0_0_2px_rgba(201,163,74,0.18)]" : "border border-slate-200")}>{item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-blue-700"><Images className="h-7 w-7" /></div>}</button>
           <button type="button" onClick={() => setSelectedNodeId(item.id)} className="w-full break-words text-xs font-semibold leading-snug text-slate-800 hover:text-blue-700 sm:text-sm">{item.name}</button>
           {item.subtitle && <span className="-mt-1 w-full break-words text-[10px] leading-snug text-slate-500 sm:text-xs">{item.subtitle}</span>}
         </div>;
@@ -1399,7 +1428,10 @@ export default function YearbookBuilder() {
           </div>
         </div>
       )}
-      {imageLightboxUrl && <div className="fixed inset-0 z-[180] flex items-center justify-center bg-black/95 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Full-size image" onClick={() => setImageLightboxUrl(null)}><button type="button" onClick={() => setImageLightboxUrl(null)} aria-label="Close full-size image" className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-2.5 text-white backdrop-blur-sm hover:bg-white/20"><X className="h-5 w-5" /></button><img src={imageLightboxUrl} alt="Full-size preview" onClick={(event) => event.stopPropagation()} className="max-h-full max-w-full object-contain" /></div>}
+      {imageLightboxUrl && <div className={"fixed inset-0 z-[180] flex items-center justify-center bg-black/95 p-3 backdrop-blur-sm sm:p-6 motion-reduce:transition-none " + (imageLightboxVisible ? "bg-opacity-95 opacity-100" : "bg-opacity-0 opacity-0")} style={{ transition: "opacity 180ms ease-out, background-color 180ms ease-out" }} role="dialog" aria-modal="true" aria-label="Full-size image" onClick={closeImageLightbox}>
+        <button type="button" onClick={(event) => { event.stopPropagation(); closeImageLightbox(); }} aria-label="Close full-size image" className={"absolute right-4 top-4 z-10 rounded-full bg-white/10 p-2.5 text-white backdrop-blur-sm transition-all duration-150 hover:rotate-90 hover:bg-white/20 motion-reduce:transition-none " + (imageLightboxVisible ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-90 opacity-0")}><X className="h-5 w-5" /></button>
+        <img src={imageLightboxUrl} alt="Full-size preview" onClick={(event) => event.stopPropagation()} className={"max-h-full max-w-full rounded-sm object-contain shadow-[0_18px_80px_rgba(0,0,0,0.45)] motion-reduce:transition-none " + (imageLightboxVisible ? "scale-100 opacity-100" : "scale-[0.94] opacity-0")} style={{ transition: "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease-out", willChange: "transform, opacity" }} />
+      </div>}
       {featuredCropFile && <ImageCropDialog isOpen={!!featuredCropFile} onClose={() => setFeaturedCropFile(null)} imageFile={featuredCropFile} onSave={saveFeaturedCrop} aspectRatio={1} minWidth={1200} minHeight={1200} cropLabel="Featured Image" saveButtonText="Use this image" />}
       {graduatingSetCropFile && <ImageCropDialog isOpen={!!graduatingSetCropFile} onClose={() => setGraduatingSetCropFile(null)} imageFile={graduatingSetCropFile} onSave={saveGraduatingSetCrop} aspectRatio={16 / 9} minWidth={1600} minHeight={900} cropLabel="Group Photograph" saveButtonText="Ok" />}
       {studentGraduationCropFile && <ImageCropDialog isOpen={!!studentGraduationCropFile} onClose={() => setStudentGraduationCropFile(null)} imageFile={studentGraduationCropFile} onSave={saveStudentGraduationCrop} aspectRatio={4 / 3} minWidth={1200} minHeight={900} cropLabel="Graduation Photograph" saveButtonText="Ok" />}
