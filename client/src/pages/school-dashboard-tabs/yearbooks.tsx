@@ -216,7 +216,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", resolvedSchoolId, "all"] });
       setBookPendingDeletion(null);
-      toast({ title: "Yearbook deleted", description: "The yearbook and its stored pages have been permanently removed." });
+      toast({ title: "Publication deleted", description: "The publication and its stored assets have been permanently removed." });
     } catch (error: any) {
       toast({ title: "Deletion failed", description: error.message, variant: "destructive" });
     } finally {
