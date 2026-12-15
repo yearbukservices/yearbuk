@@ -115,11 +115,6 @@ export default function HomePage() {
               </Button>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/40 lg:justify-start">
-              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-blue-300" /> Keep your school memories together</span>
-              <span className="hidden h-1 w-1 rounded-full bg-white/25 sm:block" />
-              <span>Reconnect across the years</span>
-            </div>
           </section>
 
           <section className="mx-auto w-full max-w-xl px-2 text-center" aria-label="Explore Yearbuk features" aria-live="polite">
