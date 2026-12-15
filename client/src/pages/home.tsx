@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { LoginDialog } from "@/components/LoginDialog";
 import { Camera, ChevronLeft, ChevronRight, BookOpen, Users, Shield, ArrowUpRight } from "lucide-react";
 import { PrivacyPolicyDialog } from "@/components/PrivacyPolicyDialog";
 import { TermsOfServiceDialog } from "@/components/TermsOfServiceDialog";
@@ -9,6 +10,7 @@ import { FaXTwitter, FaInstagram } from "react-icons/fa6";
 
 export default function HomePage() {
   const [, setLocation] = useLocation();
+  const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [privacyPolicyOpen, setPrivacyPolicyOpen] = useState(false);
   const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);
   const [activeFeature, setActiveFeature] = useState(0);
@@ -49,15 +51,16 @@ export default function HomePage() {
           </button>
 
           <nav className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="Main navigation">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setLocation("/login")}
-              className="h-10 border-white/15 bg-white/[0.045] px-4 text-sm text-white hover:border-white/25 hover:bg-white/10"
-              data-testid="button-home-login"
-            >
-              Login
-            </Button>
+            <LoginDialog open={loginDialogOpen} onOpenChange={setLoginDialogOpen}>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 border-white/15 bg-white/[0.045] px-4 text-sm text-white hover:border-white/25 hover:bg-white/10"
+                data-testid="button-home-login"
+              >
+                Login
+              </Button>
+            </LoginDialog>
             <Button
               type="button"
               onClick={() => setLocation("/signup")}
