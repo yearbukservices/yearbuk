@@ -763,7 +763,7 @@ export default function ViewerDashboard() {
   const renderMemoryUploadTab = () => {
     return (
       <div className="space-y-8">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
           <CardContent className="p-6">
             <div className="flex items-center space-x-3 mb-6">
               <Upload className="h-6 w-6 text-yellow-500" />
@@ -1135,7 +1135,7 @@ export default function ViewerDashboard() {
   const renderHomeTab = () => (
     <div className="space-y-8">
       {/* Welcome Home Section */}
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
         <CardContent className="p-8">
           <div className="text-center space-y-6">
             <div>
@@ -1171,7 +1171,7 @@ export default function ViewerDashboard() {
   const renderSearchTab = () => (
     <div className="space-y-8">
       {/* Advanced Search Interface */}
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
         <CardContent className="p-8">
           <div className="space-y-6">
             <div>
@@ -1218,7 +1218,7 @@ export default function ViewerDashboard() {
           />
           
           {/* Year Selection and Memories Section */}
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
             <CardContent className="p-8">
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
@@ -1353,7 +1353,7 @@ export default function ViewerDashboard() {
 
       {/* Welcome Message when no school selected */}
       {!selectedSchool && (
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
           <CardContent className="p-12 text-center">
             <div className="space-y-6">
               <div className="w-24 h-24 bg-white/10 rounded-full flex items-center justify-center mx-auto">
@@ -1376,7 +1376,7 @@ export default function ViewerDashboard() {
   const renderProfileTab = () => (
     <div className="space-y-8">
       {/* Account Information Card */}
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+      <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-2">
@@ -1521,7 +1521,7 @@ export default function ViewerDashboard() {
     return (
       <div className="space-y-8">
         {/* Library Header */}
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-3">
@@ -1542,7 +1542,7 @@ export default function ViewerDashboard() {
 
         {/* School Folders */}
         {schoolFolders.length === 0 ? (
-          <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+          <Card className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
             <CardContent className="p-8 text-center">
               <Library className="h-16 w-16 text-gray-300 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-white mb-2">No Yearbooks Yet</h3>
@@ -1565,7 +1565,7 @@ export default function ViewerDashboard() {
               const schoolInfo = schoolYearbooks[0]?.school; // Get school info from first yearbook
               
               return (
-                <Card key={schoolName} className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+                <Card key={schoolName} className="bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
                   <CardContent className="p-6">
                     {/* School Folder Header */}
                     <div className="flex items-center space-x-3 mb-4">
