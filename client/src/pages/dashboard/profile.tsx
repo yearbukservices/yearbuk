@@ -1,11 +1,10 @@
 import { useState, useEffect, useMemo, useRef, type TouchEvent as ReactTouchEvent } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Settings, Award, Plus, Heart, Trash2 } from "lucide-react";
 import type { User as UserType, Memory, School } from "@shared/schema";
@@ -245,7 +244,7 @@ export default function ProfilePage() {
 
 
 
-  const canDeleteMemory = (memory: MemoryWithPermissions): boolean => memory.canDelete === true || memory.userId === user.id;
+  const canDeleteMemory = (memory: MemoryWithPermissions): boolean => memory.canDelete === true;
 
 
   const requestDeleteMemory = (memory: MemoryWithPermissions, collection: "posts" | "tagged") => {
