@@ -377,6 +377,8 @@ export default function InstagramSchoolProfile({
   };
 
   const onTouchMove = (e: React.TouchEvent) => {
+    // Keep the browser/dialog from interpreting pinch and drag gestures as page zoom or scrolling.
+    e.preventDefault();
     if (e.touches.length === 2) {
       const dist = getPinchDistance(e.touches);
       if (lastPinchDistance !== null) {
@@ -974,10 +976,15 @@ export default function InstagramSchoolProfile({
         )}
         <div 
           className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden relative select-none bg-[#0b1d3a] flex items-center"
-          style={{ cursor: zoom > 1 ? (mousePanStart ? 'grabbing' : 'grab') : 'zoom-in' }}
-          onTouchStart={onTouchStart}
+          style={{
+            cursor: zoom > 1 ? (mousePanStart ? 'grabbing' : 'grab') : 'zoom-in',
+            touchAction: 'none',
+            overscrollBehavior: 'contain',
+          }}
+          onTouchStart={(e) => { e.preventDefault(); onTouchStart(e); }}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
           onWheel={onWheel}
           onMouseDown={onMouseDown}
           onMouseMove={onMouseMove}
