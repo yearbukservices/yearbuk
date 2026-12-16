@@ -4881,6 +4881,5 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
         </DialogContent>
       </Dialog>
     </div>
-    </div>
   );
 }
