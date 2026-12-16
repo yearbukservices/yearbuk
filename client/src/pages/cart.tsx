@@ -374,7 +374,7 @@ export default function Cart() {
                 <div className="w-6 h-6 sm:w-8 sm:h-8 bg-blue-600/15 border border-blue-400/20 rounded-lg flex items-center justify-center flex-shrink-0">
                   <ShoppingCart className="text-white text-xs sm:text-sm" />
                 </div>
-                <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Shopping Cart</h1>
+                <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Cart</h1>
               </div>
 
               <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
@@ -565,7 +565,7 @@ export default function Cart() {
           <div className="mb-8">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Your shopping cart</h2>
+                <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Your cart</h2>
               </div>
               <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-[#0b1d3a] px-3 py-1.5 text-sm text-slate-300">
                 <ShoppingCart className="h-4 w-4 text-blue-300" />{cartItems.length} {cartItems.length === 1 ? "item" : "items"}
