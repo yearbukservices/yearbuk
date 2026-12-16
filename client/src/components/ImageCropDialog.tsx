@@ -70,10 +70,11 @@ export default function ImageCropDialog({
       const canvasWidth = Math.max(imageWidth, cropWidth);
       const canvasHeight = Math.max(imageHeight, cropHeight);
       
-      // Calculate min zoom (crop must stay within image bounds)
-      const minZoomCalc = Math.max(
-        cropWidth / canvasWidth,
-        cropHeight / canvasHeight
+      // Allow zooming out until the entire original image fits inside the fixed crop frame.
+      // The crop frame stays unchanged; any uncovered area remains the crop background.
+      const minZoomCalc = Math.min(
+        cropWidth / imageWidth,
+        cropHeight / imageHeight
       );
       
       // Max zoom for detail viewing
@@ -284,8 +285,8 @@ export default function ImageCropDialog({
         const baseScale = Math.min(maxSize / image.width, maxSize / image.height);
         const imageWidth = image.width * baseScale;
         const imageHeight = image.height * baseScale;
-        // Min zoom ensures the crop stays within the actual image bounds
-        return Math.max(
+        // Minimum zoom fits the entire image inside the fixed crop frame.
+        return Math.min(
           cropWidth / imageWidth,
           cropHeight / imageHeight
         );
@@ -393,8 +394,10 @@ export default function ImageCropDialog({
 
       // Calculate the actual crop area in original image coordinates
       const baseScale = Math.min(500 / image.width, 500 / image.height);
-      const canvasWidth = image.width * baseScale;
-      const canvasHeight = image.height * baseScale;
+      const imageWidth = image.width * baseScale;
+      const imageHeight = image.height * baseScale;
+      const canvasWidth = Math.max(imageWidth, cropWidth);
+      const canvasHeight = Math.max(imageHeight, cropHeight);
       
       // Zoomed image dimensions in canvas pixels
       const imgWidth = canvasWidth * zoom;
