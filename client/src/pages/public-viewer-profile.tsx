@@ -4,11 +4,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LoginDialog } from "@/components/LoginDialog";
 import logoImage from "@assets/logo_background_null.png";
-import { Award, Heart, ChevronLeft, ChevronRight, X, ArrowLeft, Trash2 } from "lucide-react";
+import { Award, Heart, ArrowLeft, Trash2 } from "lucide-react";
 import type { Memory, School } from "@shared/schema";
+import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
 interface PublicUser {
   id: string;
@@ -353,181 +353,93 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         </div>
       </div>
 
-      {/* Posts Lightbox */}
-      <Dialog open={selectedPostIndex !== null} onOpenChange={() => setSelectedPostIndex(null)}>
-        <DialogContent className="max-w-4xl p-0 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-          {selectedPostIndex !== null && publicMemories[selectedPostIndex] && (
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-2 right-2 z-10 text-white hover:bg-white/20"
-                onClick={() => setSelectedPostIndex(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-              {selectedPostIndex > 0 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={() => setSelectedPostIndex(selectedPostIndex - 1)}
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </Button>
-              )}
-              {selectedPostIndex < publicMemories.length - 1 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={() => setSelectedPostIndex(selectedPostIndex + 1)}
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </Button>
-              )}
-              <div
-                className="overflow-hidden"
-                style={{ touchAction: "pan-y" }}
-                onTouchStart={handleMemoryTouchStart}
-                onTouchEnd={(event) => handleMemoryTouchEnd(event, "posts")}
-              >
-                <div
-                  className="flex transition-transform duration-300 ease-out"
-                  style={{ transform: `translateX(-${selectedPostIndex * 100}%)` }}
-                >
-                  {publicMemories.map((memory) => (
-                    <div key={memory.id} className="w-full flex-shrink-0">
-                      <img
-                        src={memory.imageUrl || ""}
-                        alt={memory.title}
-                        className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
-                        draggable={false}
-                      />
-                    </div>
-                  ))}
-                </div>
+      <MemoryImageDialog
+        open={selectedPostIndex !== null && !!publicMemories[selectedPostIndex]}
+        onOpenChange={(open) => { if (!open) setSelectedPostIndex(null); }}
+        title={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.title || "" : ""}
+        schoolName={selectedPostIndex !== null ? getMemorySchoolName(publicMemories[selectedPostIndex]) : ""}
+        year={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.year : undefined}
+        category={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.category : undefined}
+        uploadedBy={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.uploadedBy : undefined}
+        hasPrevious={selectedPostIndex !== null && selectedPostIndex > 0}
+        hasNext={selectedPostIndex !== null && selectedPostIndex < publicMemories.length - 1}
+        onPrevious={() => setSelectedPostIndex(current => current === null ? current : Math.max(0, current - 1))}
+        onNext={() => setSelectedPostIndex(current => current === null ? current : Math.min(publicMemories.length - 1, current + 1))}
+        canDelete={selectedPostIndex !== null && !!publicMemories[selectedPostIndex] && canDeleteMemory(publicMemories[selectedPostIndex])}
+        onDelete={() => { if (selectedPostIndex !== null && publicMemories[selectedPostIndex]) void handleDeleteMemory(publicMemories[selectedPostIndex], "posts"); }}
+        isDeleting={selectedPostIndex !== null && deletingMemoryId === publicMemories[selectedPostIndex]?.id}
+        deleteTestId={selectedPostIndex !== null ? `button-delete-memory-${publicMemories[selectedPostIndex]?.id}` : undefined}
+        previousTestId="button-prev-post-image"
+        nextTestId="button-next-post-image"
+      >
+        <div
+          className="overflow-hidden"
+          style={{ touchAction: "pan-y" }}
+          onTouchStart={handleMemoryTouchStart}
+          onTouchEnd={(event) => handleMemoryTouchEnd(event, "posts")}
+        >
+          <div
+            className="flex transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(-${selectedPostIndex * 100}%)` }}
+          >
+            {publicMemories.map((memory) => (
+              <div key={memory.id} className="w-full flex-shrink-0">
+                <img
+                  src={memory.imageUrl || ""}
+                  alt={memory.title}
+                  className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
+                  draggable={false}
+                />
               </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-lg text-white">
-                  {publicMemories[selectedPostIndex].title}
-                </h3>
-                {publicMemories[selectedPostIndex].description && (
-                  <p className="text-sm text-white/70 mt-2">
-                    {publicMemories[selectedPostIndex].description}
-                  </p>
-                )}
-                <p className="text-sm text-white/70 mt-2">
-                  <span className="font-medium text-white">Uploaded to:</span>{" "}
-                  {getMemorySchoolName(publicMemories[selectedPostIndex])}
-                </p>
-                {canDeleteMemory(publicMemories[selectedPostIndex]) && (
-                  <div className="mt-4 flex justify-end">
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => handleDeleteMemory(publicMemories[selectedPostIndex], "posts")}
-                      disabled={deletingMemoryId === publicMemories[selectedPostIndex].id}
-                      data-testid={`button-delete-memory-${publicMemories[selectedPostIndex].id}`}
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      {deletingMemoryId === publicMemories[selectedPostIndex].id ? "Deleting..." : "Delete memory"}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            ))}
+          </div>
+        </div>
 
-      {/* Tagged Lightbox */}
-      <Dialog open={selectedTaggedIndex !== null} onOpenChange={() => setSelectedTaggedIndex(null)}>
-        <DialogContent className="max-w-4xl p-0 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-          {selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex] && (
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-2 right-2 z-10 text-white hover:bg-white/20"
-                onClick={() => setSelectedTaggedIndex(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-              {selectedTaggedIndex > 0 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={() => setSelectedTaggedIndex(selectedTaggedIndex - 1)}
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </Button>
-              )}
-              {selectedTaggedIndex < taggedMemories.length - 1 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={() => setSelectedTaggedIndex(selectedTaggedIndex + 1)}
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </Button>
-              )}
-              <div
-                className="overflow-hidden"
-                style={{ touchAction: "pan-y" }}
-                onTouchStart={handleMemoryTouchStart}
-                onTouchEnd={(event) => handleMemoryTouchEnd(event, "tagged")}
-              >
-                <div
-                  className="flex transition-transform duration-300 ease-out"
-                  style={{ transform: `translateX(-${selectedTaggedIndex * 100}%)` }}
-                >
-                  {taggedMemories.map((memory) => (
-                    <div key={memory.id} className="w-full flex-shrink-0">
-                      <img
-                        src={memory.imageUrl || ""}
-                        alt={memory.title}
-                        className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
-                        draggable={false}
-                      />
-                    </div>
-                  ))}
-                </div>
+      </MemoryImageDialog>
+
+      <MemoryImageDialog
+        open={selectedTaggedIndex !== null && !!taggedMemories[selectedTaggedIndex]}
+        onOpenChange={(open) => { if (!open) setSelectedTaggedIndex(null); }}
+        title={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.title || "" : ""}
+        schoolName={selectedTaggedIndex !== null ? getMemorySchoolName(taggedMemories[selectedTaggedIndex]) : ""}
+        year={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.year : undefined}
+        category={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.category : undefined}
+        uploadedBy={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.uploadedBy : undefined}
+        hasPrevious={selectedTaggedIndex !== null && selectedTaggedIndex > 0}
+        hasNext={selectedTaggedIndex !== null && selectedTaggedIndex < taggedMemories.length - 1}
+        onPrevious={() => setSelectedTaggedIndex(current => current === null ? current : Math.max(0, current - 1))}
+        onNext={() => setSelectedTaggedIndex(current => current === null ? current : Math.min(taggedMemories.length - 1, current + 1))}
+        canDelete={selectedTaggedIndex !== null && !!taggedMemories[selectedTaggedIndex] && canDeleteMemory(taggedMemories[selectedTaggedIndex])}
+        onDelete={() => { if (selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex]) void handleDeleteMemory(taggedMemories[selectedTaggedIndex], "tagged"); }}
+        isDeleting={selectedTaggedIndex !== null && deletingMemoryId === taggedMemories[selectedTaggedIndex]?.id}
+        deleteTestId={selectedTaggedIndex !== null ? `button-delete-memory-tagged-${taggedMemories[selectedTaggedIndex]?.id}` : undefined}
+        previousTestId="button-prev-tagged-image"
+        nextTestId="button-next-tagged-image"
+      >
+        <div
+          className="overflow-hidden"
+          style={{ touchAction: "pan-y" }}
+          onTouchStart={handleMemoryTouchStart}
+          onTouchEnd={(event) => handleMemoryTouchEnd(event, "tagged")}
+        >
+          <div
+            className="flex transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(-${selectedTaggedIndex * 100}%)` }}
+          >
+            {taggedMemories.map((memory) => (
+              <div key={memory.id} className="w-full flex-shrink-0">
+                <img
+                  src={memory.imageUrl || ""}
+                  alt={memory.title}
+                  className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
+                  draggable={false}
+                />
               </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-lg text-white">
-                  {taggedMemories[selectedTaggedIndex].title}
-                </h3>
-                {taggedMemories[selectedTaggedIndex].description && (
-                  <p className="text-sm text-white/70 mt-2">
-                    {taggedMemories[selectedTaggedIndex].description}
-                  </p>
-                )}
-                <p className="text-sm text-white/70 mt-2">
-                  <span className="font-medium text-white">Uploaded to:</span>{" "}
-                  {getMemorySchoolName(taggedMemories[selectedTaggedIndex])}
-                </p>
-                {canDeleteMemory(taggedMemories[selectedTaggedIndex]) && (
-                  <div className="mt-4 flex justify-end">
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => handleDeleteMemory(taggedMemories[selectedTaggedIndex], "tagged")}
-                      disabled={deletingMemoryId === taggedMemories[selectedTaggedIndex].id}
-                      data-testid={`button-delete-memory-tagged-${taggedMemories[selectedTaggedIndex].id}`}
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      {deletingMemoryId === taggedMemories[selectedTaggedIndex].id ? "Deleting..." : "Delete memory"}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            ))}
+          </div>
+        </div>
+
+      </MemoryImageDialog>
     </div>
   );
 }
