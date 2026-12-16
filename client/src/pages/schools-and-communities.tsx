@@ -157,16 +157,12 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
       <header className="rounded-xl border border-white/15 bg-slate-950/40 p-6 text-white shadow-none">
         <p className="text-sm font-medium uppercase tracking-wider text-blue-200">Your school connections</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Schools and Communities</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-blue-100">
-          View your school affiliations and discover alumni from schools you know.
-        </p>
       </header>
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-xl font-semibold text-white">Your school affiliations</h2>
-            <p className="text-sm text-blue-100">Each school and education level appears as its own badge.</p>
           </div>
           <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-sm text-white">
             {activeAffiliations.length} {activeAffiliations.length === 1 ? "affiliation" : "affiliations"}
@@ -201,7 +197,6 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
       <section className="space-y-4 rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white shadow-lg">
         <div>
           <h2 className="text-xl font-semibold">Find a school's alumni</h2>
-          <p className="mt-1 text-sm text-slate-300">Search for a school, then search its approved alumni list by name or username.</p>
         </div>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
