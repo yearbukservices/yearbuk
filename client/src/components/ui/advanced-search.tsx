@@ -46,11 +46,17 @@ interface AdvancedSearchProps {
   isAuthenticated?: boolean;
   organizationMode?: boolean;
   onOrganizationClick?: (organization: { id: string; slug: string; name: string }) => void;
+  persistenceKey?: string;
 }
 
-export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, onSchoolSelect, selectedSchool, isAuthenticated, organizationMode = false, onOrganizationClick }: AdvancedSearchProps) {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isExpanded, setIsExpanded] = useState(false);
+function readAdvancedSearchProgress(key?: string): { searchTerm?: string; isExpanded?: boolean } {
+  if (!key) return {};
+  try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; }
+}
+
+export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, onSchoolSelect, selectedSchool, isAuthenticated, organizationMode = false, onOrganizationClick, persistenceKey }: AdvancedSearchProps) {
+  const [searchTerm, setSearchTerm] = useState(() => readAdvancedSearchProgress(persistenceKey).searchTerm || "");
+  const [isExpanded, setIsExpanded] = useState(() => readAdvancedSearchProgress(persistenceKey).isExpanded ?? false);
   const [userResults, setUserResults] = useState<SearchUser[]>([]);
   const [organizationResults, setOrganizationResults] = useState<Array<{ id: string; slug: string; name: string; organizationType: string; logo: string | null }>>([]);
   const { data: recentSearches = [] } = useQuery<RecentSearch[]>({
@@ -77,6 +83,11 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
   });
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!persistenceKey || organizationMode) return;
+    try { sessionStorage.setItem(persistenceKey, JSON.stringify({ searchTerm, isExpanded })); } catch {}
+  }, [persistenceKey, organizationMode, searchTerm, isExpanded]);
 
   const selectedSchoolData = schools.find(s => s.id === selectedSchool);
 
