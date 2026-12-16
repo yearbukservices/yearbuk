@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 
 const STORAGE_KEY = 'memory-upload-state';
 
-export default function MemoryUploadPage() {
+export default function MemoryUploadPage({ onClose }: { onClose?: () => void } = {}) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -501,7 +501,7 @@ export default function MemoryUploadPage() {
   };
 
   return (
-    <Dialog open={true} onOpenChange={(open) => { if (!open) setLocation("/"); }}>
+    <Dialog open={true} onOpenChange={(open) => { if (!open) { if (onClose) onClose(); else setLocation("/"); } }}>
       <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto p-3 sm:w-[calc(100%-1rem)] sm:p-6 bg-slate-950 border border-white/20 text-white">
         <DialogHeader>
           <DialogTitle className="text-white">Contribute a Memory</DialogTitle>
