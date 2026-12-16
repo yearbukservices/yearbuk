@@ -3,6 +3,7 @@ import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { ViewerDashboardLayout } from "@/components/ViewerDashboardLayout";
 import { useLocation, useRoute } from "wouter";
+import { queryClient } from "@/lib/queryClient";
 import { Layers3, Image, CalendarDays, Users, UserRound, Images, Type, ChevronDown, ChevronRight, Plus, Monitor, Smartphone, Eye, Save, Globe2, Settings2, LayoutTemplate, Sparkles, GraduationCap, FolderOpen, FileText, Trash2, Pencil, X, Check, ArrowLeft, Menu, GripVertical, Library, Instagram, MessageCircle, Music2, Ghost, Facebook, Mail } from "lucide-react";
 
 type SectionKey = "cover" | "sessions" | "groups" | "members" | "gallery" | "intro";
@@ -369,6 +370,7 @@ export default function YearbookBuilder() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not save this Yearbuk.");
+      await queryClient.invalidateQueries({ queryKey: ["/api/library", workspaceUser.id] });
       setLibrarySaved(true);
     } catch {
       setLibrarySaveFailed(true);
