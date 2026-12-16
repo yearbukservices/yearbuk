@@ -27,7 +27,7 @@ interface PublicViewerProfileProps {
   persistenceKey?: string;
 }
 
-function readPublicViewerProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; } }
+function readPublicViewerProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } }
 
 export default function PublicViewerProfile({ username, onBack, inDashboard = false, persistenceKey }: PublicViewerProfileProps) {
   const [, setLocation] = useLocation();
@@ -37,7 +37,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
   const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(() => readPublicViewerProgress(persistenceKey).selectedTaggedIndex ?? null);
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
-  useEffect(() => { if (!persistenceKey) return; try { sessionStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedPostIndex, selectedTaggedIndex })); } catch {} }, [persistenceKey, activeTab, selectedPostIndex, selectedTaggedIndex]);
+  useEffect(() => { if (!persistenceKey) return; try { localStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedPostIndex, selectedTaggedIndex })); } catch {} }, [persistenceKey, activeTab, selectedPostIndex, selectedTaggedIndex]);
 
   const currentUser = useMemo(() => {
     try {
