@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { LoginDialog } from "@/components/LoginDialog";
 import logoImage from "@assets/logo_background_null.png";
-import { Award, Heart, ArrowLeft, Trash2 } from "lucide-react";
+import { Heart, ArrowLeft, Trash2 } from "lucide-react";
 import type { Memory, School } from "@shared/schema";
 import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
@@ -122,7 +122,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
     const isOwningSchool =
       (currentUser.userType === "school" || currentUser.userType === "school_admin") &&
       currentUser.schoolId === memory.schoolId;
-    return memory.canDelete === true || isUploader || isOwningSchool;
+    return memory.canDelete === true;
   };
 
   const handleDeleteMemory = async (memory: MemoryWithPermissions, collection: "posts" | "tagged") => {
@@ -152,10 +152,6 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
     } finally {
       setDeletingMemoryId(null);
     }
-  };
-  const getSchoolLogo = (schoolName: string): string | null => {
-    const school = schools.find((s) => s.name === schoolName);
-    return school?.logo || null;
   };
 
   const getInitials = (name: string) =>
