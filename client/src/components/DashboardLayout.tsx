@@ -95,8 +95,7 @@ function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
 export function DashboardLayout({ children, userType = "viewer", onSearchTabClick, userOverride, organizationMode = false }: DashboardLayoutProps) {
   const [location, setLocation] = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
-  const [isNotificationsClosing, setIsNotificationsClosing] = useState(false);
-  const closeNotifications = () => setIsNotificationsClosing(true);
+  const closeNotifications = () => setShowNotifications(false);
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -322,7 +321,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               variant="ghost" 
               size="sm" 
               className="relative text-white/80 hover:text-white hover:bg-white/[0.06]"
-              onClick={() => { if (showNotifications) closeNotifications(); else { setIsNotificationsClosing(false); setShowNotifications(true); } closeHamburgerMenu(); }}
+              onClick={() => { if (showNotifications) closeNotifications(); else setShowNotifications(true); closeHamburgerMenu(); }}
               data-testid="button-notifications"
             >
               <Bell className="h-5 w-5" />
