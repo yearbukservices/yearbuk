@@ -629,7 +629,7 @@ export default function InstagramSchoolProfile({
               data-testid="tab-memories"
               className="min-h-11 min-w-0 gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-white/60 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:gap-2 sm:px-3 sm:text-sm data-[state=active]:!bg-blue-600 data-[state=active]:!text-white data-[state=active]:!shadow-none"
             >
-              <ImageIcon className="h-4 w-4 mr-2" />
+              <ImageIcon className="h-4 w-4 shrink-0" />
               Memories
             </TabsTrigger>
             <TabsTrigger 
@@ -644,7 +644,7 @@ export default function InstagramSchoolProfile({
                 }
               }}
             >
-              <BookOpen className="h-4 w-4 mr-2" />
+              <BookOpen className="h-4 w-4 shrink-0" />
               Books
             </TabsTrigger>
             <TabsTrigger
@@ -659,7 +659,7 @@ export default function InstagramSchoolProfile({
                 }
               }}
             >
-              <Users className="h-4 w-4 mr-2" />
+              <Users className="h-4 w-4 shrink-0" />
               Connections
             </TabsTrigger>
           </TabsList>
