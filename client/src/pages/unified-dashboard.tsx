@@ -79,7 +79,8 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   }, [selectedOrganizationContext?.organizationId, selectedOrganizationId]);
   const [activeTab, setActiveTab] = useState(() => {
     const pathname = location.split("?")[0];
-    if (pathname === "/" || pathname === "/home" || pathname === "/memory-upload") return organizationMode ? "search" : (readViewerActiveTab() || "search");
+    if (pathname === "/" || pathname === "/home") return organizationMode ? "search" : user?.userType === "school" ? "home" : (readViewerActiveTab() || "search");
+    if (pathname === "/memory-upload") return organizationMode ? "search" : user?.userType === "school" ? "home" : (readViewerActiveTab() || "search");
     if (pathname === "/search") return "search";
     if (pathname === "/library") return "library";
     if (pathname === "/profile" || pathname === "/school-profile") return "profile";
@@ -143,9 +144,12 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   useEffect(() => {
     const pathname = location.split("?")[0];
     if (pathname === "/") {
-      const savedTab = organizationMode ? "search" : (readViewerActiveTab() || "search");
-      setActiveTab(savedTab);
-      if (!organizationMode) setLocation(VIEWER_TAB_PATHS[savedTab] || "/search", { replace: true });
+      if (organizationMode) setActiveTab("search");
+      else if (userType === "viewer") {
+        const savedTab = readViewerActiveTab() || "search";
+        setActiveTab(savedTab);
+        setLocation(VIEWER_TAB_PATHS[savedTab] || "/search", { replace: true });
+      } else setActiveTab("home");
     }
     else if (pathname === "/search") {
       setActiveTab("search");
