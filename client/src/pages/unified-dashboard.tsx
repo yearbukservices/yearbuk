@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import DashboardHome from "@/pages/dashboard/home";
 import SearchPage from "@/pages/dashboard/search-page";
 import LibraryPage from "@/pages/dashboard/library";
 import ProfilePage from "@/pages/dashboard/profile";
@@ -229,22 +228,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     queryKey: ["/api/schools", schoolLookupId],
     enabled: !!schoolLookupId && userType === "school" && (activeTab === "profile" || activeTab === "alumni" || activeTab === "alumni-students"),
   });
-
-  // Render non-search content for viewer users
-  const renderViewerContent = () => {
-    switch (activeTab) {
-      case "home":
-        return <DashboardHome />;
-      case "library":
-        return <LibraryPage />;
-      case "profile":
-        return <ProfilePage />;
-      case "interactive-yearbooks":
-        return <SchoolsAndCommunitiesPage />;
-      default:
-        return null;
-    }
-  };
 
   const renderSchoolContent = () => {
     switch (activeTab) {
