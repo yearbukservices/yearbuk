@@ -23,7 +23,7 @@ import { BETA_VERSION } from "@shared/constants";
 import { getPublicFrontCoverUrl, getPublicMemoryUrl } from "@/lib/secure-image";
 import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
-function readSchoolProfileProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; } }
+function readSchoolProfileProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } }
 
 interface SchoolProfileData {
   school: {
@@ -125,7 +125,7 @@ export default function InstagramSchoolProfile({
 
   useEffect(() => {
     if (!persistenceKey) return;
-    try { sessionStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedMemoryIndex, yearbookSearchTerm, yearbookSortBy, showCartPopup, selectedYearForCart })); } catch {}
+    try { localStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedMemoryIndex, yearbookSearchTerm, yearbookSortBy, showCartPopup, selectedYearForCart })); } catch {}
   }, [persistenceKey, activeTab, selectedMemoryIndex, yearbookSearchTerm, yearbookSortBy, showCartPopup, selectedYearForCart]);
 
   const { data: profileData, isLoading: profileLoading } = useQuery<SchoolProfileData>({
