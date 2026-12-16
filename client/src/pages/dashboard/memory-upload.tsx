@@ -502,13 +502,13 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open) { if (onClose) onClose(); else setLocation("/"); } }}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-[#0b1d3a] p-4 text-white shadow-none sm:w-[calc(100%-1rem)] sm:p-6">
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-[#0b1d3a] p-4 text-white shadow-none sm:w-[calc(100%-1rem)] sm:p-5">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold tracking-tight text-white">Contribute a Memory</DialogTitle>
-          <DialogDescription className="text-sm text-white/70">Share a photo or video with your school community. Every submission is reviewed before it is published.</DialogDescription>
+          <DialogTitle className="text-lg font-semibold tracking-tight text-white">Contribute a Memory</DialogTitle>
+          <DialogDescription className="text-sm text-white/60">Share a photo or video with your school community. Every submission is reviewed before it is published.</DialogDescription>
         </DialogHeader>
-      <Card className="border border-white/10 bg-slate-950/40 text-white shadow-none">
-        <CardContent className="p-4 sm:p-6">
+      <Card className="border-0 bg-transparent text-white shadow-none">
+        <CardContent className="p-0 pt-4">
           {workflow !== "choose" && <div className="flex items-center space-x-3 mb-6">
             <Upload className="h-6 w-6 text-white" />
             <div>
@@ -579,14 +579,14 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
               </div>
             </div>
           ) : codeValidated ? (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {/* Code Validated Success */}
-              <div className="flex flex-col gap-3 p-3 bg-green-500/20 border border-green-400/30 rounded-lg sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-lg border border-white/10 bg-white/[0.04] p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center space-x-2">
-                  <CheckCircle className="h-5 w-5 text-green-400" />
+                  <CheckCircle className="h-5 w-5 text-blue-400" />
                   <div>
-                    <p className="text-green-200 font-medium">{linkInfo?.organizationId ? "Organization selected" : "Code Validated Successfully!"}</p>
-                    <p className="text-green-300/80 text-sm">
+                    <p className="text-sm font-medium text-white">{linkInfo?.organizationId ? "Organization selected" : "Code Validated Successfully!"}</p>
+                    <p className="text-xs text-white/55">
                       {linkInfo?.organizationName ? `Submitting to ${linkInfo.organizationName}` : `Upload access granted for ${linkInfo?.category} memories`}
                     </p>
                   </div>
@@ -595,7 +595,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                   variant="outline"
                   size="sm"
                   onClick={resetUploadForm}
-                  className="text-white bg-blue-500/20 border border-blue-400/30 rounded-lg hover:bg-blue-500/30 hover:text-white hover:border-blue-400 transition-colors flex items-center gap-2 px-3 py-1 text-xs font-medium shadow-sm hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-blue-500/20"
+                  className="h-8 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-white/70 shadow-none transition-colors hover:bg-white/10 hover:text-white"
                   data-testid="button-use-another-code"
                 >
                   <RotateCcw className="h-4 w-4 mr-2 text-white" />
@@ -604,14 +604,14 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
               </div>
 
               {/* Upload Mode Toggle */}
-              <div className="flex flex-col items-center justify-center gap-2 p-3 bg-white/5 border border-white/10 rounded-lg sm:flex-row sm:space-x-4 sm:gap-0">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="text-white text-sm">Upload Mode:</span>
                 <div className="flex items-center space-x-2">
                   <Button
                     variant={uploadMode === 'single' ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setUploadMode('single')}
-                    className={uploadMode === 'single' ? 'bg-blue-600/60 backdrop-blur-lg border border-white/20 text-white' : 'text-blue-200 border-white/20 border-blue-600/60 bg-white/ backdrop-blur-lg shadow-2xl'}
+                    className={uploadMode === 'single' ? 'h-8 rounded-lg bg-blue-600 px-3 text-white hover:bg-blue-500' : 'h-8 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-white/60 hover:bg-white/10 hover:text-white'}
                     data-testid="button-single-mode"
                   >
                     Single
@@ -620,7 +620,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                     variant={uploadMode === 'multiple' ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setUploadMode('multiple')}
-                    className={uploadMode === 'multiple' ? 'bg-yellow-600/60 backdrop-blur-lg border border-white/20 text-white' : 'text-yellow-600 border-yellow-600/60 bg-white/ backdrop-blur-lg shadow-2xl'}
+                    className={uploadMode === 'multiple' ? 'h-8 rounded-lg bg-blue-600 px-3 text-white hover:bg-blue-500' : 'h-8 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-white/60 hover:bg-white/10 hover:text-white'}
                     data-testid="button-multiple-mode"
                   >
                     Multiple
@@ -637,7 +637,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                       type="file"
                       accept="image/*,video/*"
                       onChange={handleFileSelect}
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 text-white file:text-white file:bg-white/20 file:border-0 file:mr-4"
+                      className="border border-white/10 bg-white/[0.04] text-white file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-white/15"
                       data-testid="input-file-single"
                     />
                   </div>
@@ -686,7 +686,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                   {/* Tag Users */}
                   <div ref={tagSearchRef} className="relative">
                     <Label className="text-white flex items-center gap-2">
-                      <Tag className="h-4 w-4 text-yellow-400" />
+                      <Tag className="h-4 w-4 text-white/50" />
                       Tag People (Optional)
                     </Label>
                     <p className="text-xs text-white/50 mb-2">Search by name or username to tag people in this photo</p>
@@ -697,7 +697,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                         {taggedUsers.map(u => (
                           <span
                             key={u.id}
-                            className="inline-flex items-center gap-1 bg-yellow-500/25 border border-yellow-400/50 text-yellow-100 text-xs font-medium rounded-full pl-2.5 pr-1 py-0.5"
+                            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] py-0.5 pl-2.5 pr-1 text-xs font-medium text-white/75"
                           >
                             @{u.username}
                             <button
@@ -729,7 +729,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
 
                     {/* Search results dropdown — shown whenever 1+ meaningful chars typed */}
                     {tagInput.trim().replace(/^@+/, '').length >= 1 && (
-                      <div className="absolute z-50 w-full mt-1 bg-slate-900 border border-white/20 rounded-lg shadow-2xl overflow-hidden">
+                      <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-white/10 bg-[#0b1d3a] shadow-none">
                         {isSearchingUsers ? (
                           <div className="px-4 py-3 text-white/40 text-sm">Searching...</div>
                         ) : tagSearchResults.length === 0 ? (
@@ -745,10 +745,10 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                                 setTagInput("");
                                 setTagSearchResults([]);
                               }}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-white/10 transition-colors text-left border-b border-white/5 last:border-0"
+                              className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/[0.06] border-b border-white/5 last:border-0"
                               data-testid={`tag-result-${u.id}`}
                             >
-                              <div className="flex items-center justify-center w-7 h-7 rounded-full bg-yellow-500/20 text-yellow-300 text-xs font-bold flex-shrink-0">
+                              <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white/70">
                                 {u.fullName?.charAt(0).toUpperCase() || "?"}
                               </div>
                               <div>
@@ -765,7 +765,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                   <Button
                     onClick={handleMemoryUpload}
                     disabled={!selectedFile || isUploadingMemory}
-                    className="w-full bg-yellow-500 hover:bg-yellow-600 text-black"
+                    className="w-full bg-blue-600 text-white hover:bg-blue-500"
                     data-testid="button-upload-single"
                   >
                     {isUploadingMemory ? 'Uploading...' : 'Upload Memory'}
@@ -783,7 +783,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                       accept="image/*,video/*"
                       multiple
                       onChange={handleMultipleFileSelect}
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 text-white file:text-white file:bg-white/20 file:border-0 file:mr-4"
+                      className="border border-white/10 bg-white/[0.04] text-white file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-white/15"
                       data-testid="input-file-multiple"
                     />
                   </div>
@@ -791,7 +791,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                   {multipleUploadForm.files.length > 0 && (
                     <div className="space-y-4">
                       {multipleUploadForm.files.map((fileData, index) => (
-                        <Card key={index} className="bg-white/5 border border-white/10">
+                        <Card key={index} className="border border-white/10 bg-white/[0.03] shadow-none">
                           <CardContent className="p-4">
                             <div className="flex items-start space-x-4">
                               <FileImage className="h-10 w-10 text-white/50 flex-shrink-0 mt-1" />
@@ -805,7 +805,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                                     setMultipleUploadForm({ files: newFiles });
                                   }}
                                   placeholder="Title"
-                                  className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                                  className="border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500"
                                   data-testid={`input-title-${index}`}
                                 />
                                 <Textarea
@@ -816,7 +816,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                                     setMultipleUploadForm({ files: newFiles });
                                   }}
                                   placeholder="Description (optional)"
-                                  className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                                  className="border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500"
                                   rows={2}
                                   data-testid={`textarea-description-${index}`}
                                 />
@@ -841,7 +841,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                       <Button
                         onClick={handleMultipleMemoryUpload}
                         disabled={isUploadingMultiple || !!cropTarget || pendingMultipleCrops.length > 0}
-                        className="w-full bg-yellow-500 hover:bg-yellow-600 text-black"
+                        className="w-full bg-blue-600 text-white hover:bg-blue-500"
                         data-testid="button-upload-multiple"
                       >
                         {isUploadingMultiple ? 'Uploading...' : `Upload ${multipleUploadForm.files.length} Memories`}
