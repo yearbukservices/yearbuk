@@ -21,7 +21,7 @@ type MemoryZoomState = {
   offsetY: number;
 };
 
-function readProfileProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; } }
+function readProfileProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } }
 
 export default function ProfilePage({ persistenceKey }: { persistenceKey?: string } = {}) {
   const [, setLocation] = useLocation();
@@ -38,7 +38,7 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
   const panStart = useRef<{ x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const gestureMode = useRef<"swipe" | "pinch" | "pan" | null>(null);
 
-  useEffect(() => { if (!persistenceKey) return; try { sessionStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedPostIndex, selectedTaggedIndex })); } catch {} }, [persistenceKey, activeTab, selectedPostIndex, selectedTaggedIndex]);
+  useEffect(() => { if (!persistenceKey) return; try { localStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedPostIndex, selectedTaggedIndex })); } catch {} }, [persistenceKey, activeTab, selectedPostIndex, selectedTaggedIndex]);
 
   const updateMemoryZoom = (nextZoom: MemoryZoomState) => {
     memoryZoomRef.current = nextZoom;
