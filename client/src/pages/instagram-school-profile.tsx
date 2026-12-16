@@ -20,7 +20,6 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { BETA_VERSION } from "@shared/constants";
-import type { User as UserType } from "@shared/schema";
 import { getPublicFrontCoverUrl, getPublicMemoryUrl } from "@/lib/secure-image";
 import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
