@@ -3772,7 +3772,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const viewer = authHeader?.startsWith("Bearer ")
         ? await storage.getUser(authHeader.substring(7))
         : undefined;
-      const canManageSchool = viewer
+      const canManageSchool = viewer && !isPlatformSuperAdmin(viewer)
         ? await hasSchoolManagementAccess(viewer, schoolId)
         : false;
 
@@ -4534,7 +4534,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // authenticated viewer. The DELETE route independently rechecks authorization.
   const addMemoryDeletePermissions = async (memoriesToFormat: any[], viewer: any) => {
     return Promise.all(memoriesToFormat.map(async (memory) => {
-      const canManageSchool = viewer
+      const canManageSchool = viewer && !isPlatformSuperAdmin(viewer)
         ? await hasSchoolManagementAccess(viewer, memory.schoolId)
         : false;
       return {
@@ -4806,7 +4806,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const isUploader = memory.userId === user.id;
-      const isOwningSchool = await hasSchoolManagementAccess(user, memory.schoolId);
+      const isOwningSchool = !isPlatformSuperAdmin(user) && await hasSchoolManagementAccess(user, memory.schoolId);
       if (!isUploader && !isOwningSchool) {
         return res.status(403).json({ message: "Only the uploader or owning school can delete this memory" });
       }
