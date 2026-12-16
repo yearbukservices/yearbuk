@@ -2,9 +2,9 @@ name: Validate Yearbuk
 
 on:
   pull_request:
-    branches: [main, yearbukX]
+    branches: [main, yearbukX, yearbuk-interactive-builder]
   push:
-    branches: [yearbukX]
+    branches: [yearbukX, yearbuk-interactive-builder]
 
 permissions:
   contents: read
