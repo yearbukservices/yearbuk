@@ -717,11 +717,8 @@ export default function DynamicYearbookViewer() {
           Yearbook archive
         </span>
         <h2 className="mt-5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-          The {year} yearbook isn’t available yet
+          The {year} yearbook isn’t available
         </h2>
-        <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-white/70 sm:text-base">
-          This year’s memories haven’t been published here. Check back later, or contact {school?.name || "the school"} for more information.
-        </p>
         <div className="mx-auto mt-8 flex max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
           <Button
             onClick={handleReturnToSchoolPage}
