@@ -892,18 +892,18 @@ export default function InstagramSchoolProfile({
                             }
                           }}
                           disabled={!accessible && !canPurchase}
-                          className={"w-full p-0 h-auto flex flex-col items-stretch overflow-hidden transition-all duration-200 " + (accessible ? "bg-green-600/20 backdrop-blur-lg border border-white/20 shadow-xl hover:bg-green-600/30 hover:scale-105" : canPurchase ? "bg-blue-600/20 backdrop-blur-lg border border-blue-400/30 shadow-xl hover:bg-blue-600/30 hover:scale-105" : "bg-gray-500/10 backdrop-blur-lg border border-gray-400/20 shadow-lg cursor-not-allowed opacity-50")}
+                          className={"w-full p-0 h-auto flex flex-col items-stretch overflow-hidden transition-all duration-200 " + (accessible ? "bg-slate-950/40 border border-white/15 shadow-none hover:bg-white/10" : canPurchase ? "bg-slate-950/40 border border-blue-400/25 shadow-none hover:bg-white/10" : "bg-slate-950/30 border border-white/10 shadow-none cursor-not-allowed opacity-50")}
                           variant="outline"
                           data-testid={"yearbook-" + yearbook.year}
                         >
                           {yearbook.frontCoverUrl ? (
-                            <div className="w-full min-h-48 sm:min-h-64 bg-gray-900/50 flex items-center justify-center">
+                            <div className="w-full min-h-48 sm:min-h-64 bg-[#0b1d3a] flex items-center justify-center">
                               <img src={getPublicFrontCoverUrl(yearbook.frontCoverUrl) || ""} alt={yearbook.year + " Front Cover"} className="w-full object-contain max-h-48 sm:max-h-64" loading="lazy" />
                             </div>
-                          ) : <div className="w-full h-20 sm:h-24 flex items-center justify-center bg-gray-900/50"><BookOpen className="h-8 w-8 sm:h-10 sm:w-10 text-white/30" /></div>}
+                          ) : <div className="w-full h-20 sm:h-24 flex items-center justify-center bg-[#0b1d3a]"><BookOpen className="h-8 w-8 sm:h-10 sm:w-10 text-white/30" /></div>}
                           <div className="p-2 sm:p-3 w-full text-center">
                             <span className={"text-base sm:text-lg font-bold block " + (accessible ? "text-cyan-400" : "text-white")}>{yearbook.year}</span>
-                            <span className="text-xs opacity-70 mt-1 flex items-center justify-center text-center">
+                            <span className="text-xs mt-1 flex items-center justify-center text-center text-white/60">
                               {accessible ? <><Eye className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="hidden sm:inline text-cyan-400">View Yearbook</span><span className="sm:hidden text-cyan-400">View</span></> : canPurchase ? <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatPrice(convertPrice(parseFloat(yearbook.price || "0")))}</span></> : null}
                             </span>
                           </div>
@@ -930,15 +930,15 @@ export default function InstagramSchoolProfile({
                         }
                       }}
                       disabled={book.bookType !== "yearbuk" && !book.fileUrl}
-                      className="w-full h-full min-w-0 p-0 flex flex-col items-stretch overflow-hidden border border-white/20 bg-white/10 text-white shadow-xl transition-all duration-200 hover:bg-white/15 hover:scale-105"
+                      className="w-full h-full min-w-0 p-0 flex flex-col items-stretch overflow-hidden border border-white/15 bg-slate-950/40 text-white shadow-none transition-colors duration-200 hover:bg-white/10"
                       data-testid={"publication-" + book.id}
                     >
-                      <div className="w-full min-h-48 sm:min-h-64 bg-gray-900/50 flex items-center justify-center overflow-hidden">
+                      <div className="w-full min-h-48 sm:min-h-64 bg-[#0b1d3a] flex items-center justify-center overflow-hidden">
                         {book.fileUrl && book.mimeType?.startsWith("image/") ? <img src={book.fileUrl} alt={book.title} className="w-full object-contain max-h-48 sm:max-h-64" loading="lazy" /> : <BookOpen className="h-10 w-10 text-white/30" />}
                       </div>
                       <div className="p-2 sm:p-3 w-full text-center">
                         <span className="block text-sm sm:text-base font-semibold line-clamp-2">{book.title}</span>
-                        <span className="mt-1 block text-xs text-blue-200">
+                        <span className="mt-1 block text-xs text-white/60">
                           {book.bookType === "yearbuk" ? "Interactive Yearbuk" : book.category === "custom" ? (book.customCategory || "Publication") : ({ magazine: "Magazine", newsletter: "Newsletter", journal: "Journal", anniversary: "Anniversary book", event: "Event publication", special_edition: "Special edition" } as Record<string, string>)[book.category] || "Publication"}
                           {book.publicationYear ? " · " + book.publicationYear : ""}
                         </span>
