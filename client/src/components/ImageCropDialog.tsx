@@ -6,7 +6,7 @@ interface ImageCropDialogProps {
   onClose: () => void;
   imageFile: File | null;
   onSave: (croppedBlob: Blob) => void;
-  aspectRatio?: number; // Width/Height ratio (e.g., 3 for 3:1). If undefined, uses circular crop
+  aspectRatio?: number; // Width / height ratio (e.g., 3 / 4 for portrait). If undefined, uses circular crop
   minWidth?: number; // Minimum width for output image
   minHeight?: number; // Minimum height for output image
   cropLabel?: string; // Custom label for the crop purpose
@@ -32,7 +32,7 @@ export default function ImageCropDialog({
   // Determine if this is a rectangular or circular crop
   const isRectangular = aspectRatio !== undefined;
   const cropTypeLabel = cropLabel || (isRectangular ? 'banner' : 'logo');
-  const cropWidth = isRectangular ? 450 : CROP_SIZE; // Wider for banner
+  const cropWidth = isRectangular ? 450 : CROP_SIZE; // Fixed width; height is derived from the requested ratio
   const cropHeight = isRectangular ? cropWidth / aspectRatio : CROP_SIZE;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
