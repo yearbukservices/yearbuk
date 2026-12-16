@@ -672,7 +672,7 @@ export default function DynamicYearbookViewer() {
           id="yearbook-page-select"
           value={displayedPage}
           onChange={(e) => handlePageSelect(Number(e.target.value))}
-          className="rounded-md border border-white/30 bg-white/10 px-2 py-1 text-white focus:outline-none focus:ring-2 focus:ring-white/50"
+          className="rounded-md border border-white/15 bg-white/[0.05] px-2 py-1 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           aria-label="Select yearbook page"
           data-testid="select-yearbook-page"
         >
@@ -736,14 +736,14 @@ export default function DynamicYearbookViewer() {
         <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
           <div 
             ref={viewportRef}
-            className="relative overflow-hidden border border-gray-200 shadow-lg w-full"
+            className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
               maxWidth: isPortrait ? 'min(420px, 90vw)' : '100%',
               aspectRatio: pageAspectRatioStr
             }}
           >
             <div 
-              className="bg-white cursor-pointer hover:shadow-2xl transition-shadow mx-auto relative"
+              className="bg-[#0b1d3a] cursor-pointer transition-colors mx-auto relative"
               style={{
                 width: '100%',
                 height: '100%',
@@ -765,14 +765,14 @@ export default function DynamicYearbookViewer() {
                   <img
                     src={getSecureImageUrl(frontCover.imageUrl)}
                     alt="Front Cover"
-                    className="w-full h-full object-contain bg-gray-100"
+                    className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
                   <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 text-xs text-white bg-black/50 px-2 py-1 rounded">
                     {zoomLevel > 100 ? 'Drag to pan' : 'Click to open'}
                   </div>
                 </div>
               ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 bg-gradient-to-br from-blue-900 to-blue-700 text-white">
+                <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 bg-[#0b1d3a] text-white">
                   <BookOpen className="h-12 w-12 sm:h-16 sm:w-16 mb-3 sm:mb-4 opacity-80" />
                   <h1 className="text-lg sm:text-3xl font-bold mb-1 sm:mb-2">{yearbook?.title}</h1>
                   <p className="text-base sm:text-xl opacity-80">{school?.name}</p>
@@ -797,14 +797,14 @@ export default function DynamicYearbookViewer() {
         <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
           <div 
             ref={viewportRef}
-            className="relative overflow-hidden border border-gray-200 shadow-lg w-full"
+            className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
               maxWidth: isPortrait ? 'min(420px, 90vw)' : 'min(1040px, 90vw)',
               aspectRatio: pageAspectRatioStr
             }}
           >
             <div 
-              className="bg-white cursor-pointer hover:shadow-2xl transition-shadow mx-auto relative"
+              className="bg-[#0b1d3a] cursor-pointer transition-colors mx-auto relative"
               style={{
                 width: '100%',
                 height: '100%',
@@ -826,14 +826,14 @@ export default function DynamicYearbookViewer() {
                   <img
                     src={getSecureImageUrl(backCover.imageUrl)}
                     alt="Back Cover"
-                    className="w-full h-full object-contain bg-gray-100"
+                    className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
                   <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 text-xs text-white bg-black/50 px-2 py-1 rounded">
                     {zoomLevel > 100 ? 'Drag to pan' : 'Click to go back'}
                   </div>
                 </div>
               ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 bg-gradient-to-br from-gray-800 to-gray-600 text-white">
+                <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 bg-[#0b1d3a] text-white">
                   <Calendar className="h-12 w-12 sm:h-16 sm:w-16 mb-3 sm:mb-4 opacity-80" />
                   <h2 className="text-lg sm:text-2xl font-bold mb-1 sm:mb-2">Back Cover</h2>
                   <p className="text-base sm:text-lg opacity-80">{yearbook?.year}</p>
@@ -865,7 +865,7 @@ export default function DynamicYearbookViewer() {
             <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
               <div 
                 ref={viewportRef}
-                className="relative overflow-hidden border border-gray-200 shadow-lg w-full"
+                className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
                 style={{
                   aspectRatio: pageAspectRatioStr,
                   maxWidth: 'min(420px, 90vw)'
@@ -887,12 +887,12 @@ export default function DynamicYearbookViewer() {
                 >
                   {/* Single Page */}
                   {contentPages[currentPage] && (
-                    <div className="bg-white/10 backdrop-blur-lg shadow-2xl border border-white/30 relative w-full h-full">
+                    <div className="bg-[#0b1d3a] border border-white/10 relative w-full h-full">
                       <div className="h-full relative">
                         <img
                           src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
                           alt={contentPages[currentPage].title}
-                          className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
+                          className="w-full h-full object-contain bg-[#0b1d3a]"
                         />
                       </div>
 
@@ -915,7 +915,7 @@ export default function DynamicYearbookViewer() {
           <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
             <div 
               ref={viewportRef}
-              className="relative overflow-hidden border border-gray-200 shadow-lg w-full"
+              className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: spreadAspectRatioStr,
                 maxWidth: '100%'
@@ -937,13 +937,13 @@ export default function DynamicYearbookViewer() {
               >
                 {/* Left Page */}
                 {contentPages[currentPage] && (
-                  <div className="bg-white/10 backdrop-blur-lg shadow-2xl border border-white/30 relative flex-1"
+                  <div className="bg-[#0b1d3a] border border-white/10 relative flex-1"
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
                         src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
                         alt={contentPages[currentPage].title}
-                        className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
+                        className="w-full h-full object-contain bg-[#0b1d3a]"
                       />
                     </div>
 
@@ -955,13 +955,13 @@ export default function DynamicYearbookViewer() {
 
                 {/* Right Page */}
                 {contentPages[currentPage + 1] && (
-                  <div className="bg-white/10 backdrop-blur-lg shadow-2xl border border-white/30 relative flex-1"
+                  <div className="bg-[#0b1d3a] border border-white/10 relative flex-1"
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
                         src={getSecureImageUrl(contentPages[currentPage + 1].imageUrl)}
                         alt={contentPages[currentPage + 1].title}
-                        className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
+                        className="w-full h-full object-contain bg-[#0b1d3a]"
                       />
                     </div>
 
@@ -980,7 +980,7 @@ export default function DynamicYearbookViewer() {
           <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
             <div 
               ref={viewportRef}
-              className="relative overflow-hidden border border-gray-200 shadow-2xl w-full"
+              className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: pageAspectRatioStr,
                 maxWidth: '100%'
@@ -1003,12 +1003,12 @@ export default function DynamicYearbookViewer() {
               >
                 {/* Single Page */}
                 {contentPages[currentPage] && (
-                  <div className="bg-white/10 backdrop-blur-lg shadow-2xl border border-white/30 relative w-full h-full">
+                  <div className="bg-[#0b1d3a] border border-white/10 relative w-full h-full">
                     <div className="h-full relative">
                       <img
                         src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
                         alt={contentPages[currentPage].title}
-                        className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
+                        className="w-full h-full object-contain bg-[#0b1d3a]"
                       />
                     </div>
 
@@ -1030,7 +1030,7 @@ export default function DynamicYearbookViewer() {
           <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
             <div 
               ref={viewportRef}
-              className="relative overflow-hidden border border-gray-200 shadow-2xl w-full"
+              className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: spreadAspectRatioStr,
                 maxWidth: '100%'
@@ -1053,13 +1053,13 @@ export default function DynamicYearbookViewer() {
               >
                 {/* Left Page */}
                 {contentPages[currentPage] && (
-                  <div className="bg-white/10 backdrop-blur-lg border-r border-white/30 relative flex-1 shadow-2xl"
+                  <div className="bg-[#0b1d3a] border-r border-white/10 relative flex-1"
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
                         src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
                         alt={contentPages[currentPage].title}
-                        className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
+                        className="w-full h-full object-contain bg-[#0b1d3a]"
                       />
                     </div>
 
@@ -1070,17 +1070,17 @@ export default function DynamicYearbookViewer() {
                 )}
 
                 {/* Book spine/binding */}
-                <div className="w-2 bg-gradient-to-b from-gray-200 to-gray-400 shadow-inner"></div>
+                <div className="w-1 bg-white/10"></div>
 
                 {/* Right Page */}
                 {contentPages[currentPage + 1] && (
-                  <div className="bg-white/10 backdrop-blur-lg border-l border-white/30 relative flex-1 shadow-2xl"
+                  <div className="bg-[#0b1d3a] border-l border-white/10 relative flex-1"
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
                         src={getSecureImageUrl(contentPages[currentPage + 1].imageUrl)}
                         alt={contentPages[currentPage + 1].title}
-                        className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
+                        className="w-full h-full object-contain bg-[#0b1d3a]"
                       />
                     </div>
 
@@ -1102,7 +1102,7 @@ export default function DynamicYearbookViewer() {
       <div className="min-h-screen overflow-hidden bg-[#07152f] text-white">
           {/* Preview Mode Banner */}
           {isPreviewMode && (
-            <div className="bg-yellow-500 text-black text-center py-2 px-4">
+            <div className="bg-blue-600/15 border-b border-blue-400/20 text-blue-100 text-center py-2 px-4">
               <span className="font-medium">📋 Preview Mode</span> - This is how your yearbook will look to viewers after publishing
             </div>
           )}
@@ -1171,7 +1171,7 @@ export default function DynamicYearbookViewer() {
                         variant="ghost" 
                         size="sm" 
                         onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
-                        className="text-white hover:bg-white/20 p-2 bg-white/10 rounded-lg border border-white/20 ml-3"
+                        className="text-white hover:bg-white/10 p-2 bg-white/[0.05] rounded-lg border border-white/15 ml-3"
                         data-testid="button-hamburger-menu"
                       >
                         <Menu className="h-5 w-5" />
@@ -1194,7 +1194,7 @@ export default function DynamicYearbookViewer() {
 
           {/* Hamburger Menu Dropdown */}
           {showHamburgerMenu && user && (
-            <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#07152f] border border-white/20 rounded-lg shadow-xl z-[999999]">
+            <div className="hamburger-dropdown fixed top-16 right-4 w-48 bg-[#0b1d3a] border border-white/15 rounded-xl shadow-none z-[999999]">
               <div className="py-1">
                 <button
                   className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
@@ -1262,8 +1262,8 @@ export default function DynamicYearbookViewer() {
                     }
                   >
                   <Card className={isMobile
-                    ? "w-[min(20rem,85vw)] h-screen max-h-screen overflow-y-auto !rounded-none !bg-blue-950/95 backdrop-blur-lg border-r border-blue-800/80 shadow-2xl"
-                    : "sticky top-3 lg:top-6 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl"
+                    ? "w-[min(20rem,85vw)] h-screen max-h-screen overflow-y-auto !rounded-none !bg-[#0b1d3a] border-r border-white/10 shadow-none"
+                    : "sticky top-3 lg:top-6 bg-slate-950/40 border border-white/15 shadow-none"
                   }>
                     <CardContent className="p-3 sm:p-4">
                       <h3 className="font-semibold text-white mb-3 sm:mb-4 text-sm sm:text-base">Navigation</h3>
@@ -1277,7 +1277,7 @@ export default function DynamicYearbookViewer() {
                               variant="outline"
                               size="sm"
                               disabled={zoomLevel <= 100}
-                              className="px-2 sm:px-3 bg-gre-200 text-white">
+                              className="px-2 sm:px-3 border-white/15 bg-white/[0.05] text-white hover:bg-white/10 hover:text-white disabled:opacity-40">
                               <ZoomOut className="h-3 w-3 sm:h-4 sm:w-4" />
                             </Button>
                             <span className="text-xs sm:text-sm font-medium flex-1 text-center text-white">{zoomLevel}%</span>
@@ -1286,13 +1286,13 @@ export default function DynamicYearbookViewer() {
                               variant="outline"
                               size="sm"
                               disabled={zoomLevel >= 500}
-                              className="px-2 sm:px-3 bg-gre-200 text-white">
+                              className="px-2 sm:px-3 border-white/15 bg-white/[0.05] text-white hover:bg-white/10 hover:text-white disabled:opacity-40">
                               <ZoomIn className="h-3 w-3 sm:h-4 sm:w-4" />
                             </Button>
                           </div>
                         )}
 
-                        <div className="flex items-center justify-between space-x-2 py-2 px-3 bg-blue-900/90 rounded-md border border-blue-700/80">
+                        <div className="flex items-center justify-between space-x-2 py-2 px-3 bg-blue-600/15 rounded-lg border border-blue-400/20">
                           <Label htmlFor="page-view-toggle" className="text-xs sm:text-sm text-white cursor-pointer flex items-center gap-2">
                             <BookOpen className="h-4 w-4" />
                             <span>{isSpreadView ? 'Two page view' : 'One page view'}</span>
@@ -1319,7 +1319,7 @@ export default function DynamicYearbookViewer() {
                           {frontCover && (
                             <button
                               onClick={() => { setViewMode('cover'); setCurrentPage(0); setIsNavigationOpen(false); }}
-                              className="w-full text-left px-2 py-1 text-sm bg-blue-900/90 backdrop-blur-lg border border-blue-700/80 shadow-2xl cursor-pointer transition-all hover:bg-blue-700 hover:border-blue-400 text-white rounded transition-colors"
+                              className="w-full text-left px-3 py-2 text-sm bg-white/[0.04] border border-white/10 cursor-pointer transition-colors hover:bg-blue-600/15 hover:border-blue-400/30 text-white rounded-lg"
                               data-testid="toc-item-front-cover"
                             >
                               <div className="flex justify-between">
@@ -1334,7 +1334,7 @@ export default function DynamicYearbookViewer() {
                             <button
                               key={index}
                               onClick={() => { goToPage(item.pageNumber); setIsNavigationOpen(false); }}
-                              className="w-full text-left px-2 py-1 text-sm bg-blue-900/90 backdrop-blur-lg border border-blue-700/80 shadow-2xl cursor-pointer transition-all hover:bg-blue-700 hover:border-blue-400 text-white rounded transition-colors"
+                              className="w-full text-left px-3 py-2 text-sm bg-white/[0.04] border border-white/10 cursor-pointer transition-colors hover:bg-blue-600/15 hover:border-blue-400/30 text-white rounded-lg"
                               data-testid={`toc-item-${index}`}
                             >
                               <div className="flex justify-between">
@@ -1348,7 +1348,7 @@ export default function DynamicYearbookViewer() {
                           {backCover && (
                             <button
                               onClick={() => { setViewMode('back'); setCurrentPage(totalPages - 1); setIsNavigationOpen(false); }}
-                              className="w-full text-left px-2 py-1 text-sm bg-blue-900/90 backdrop-blur-lg border border-blue-700/80 shadow-2xl cursor-pointer transition-all hover:bg-blue-700 hover:border-blue-400 text-white rounded transition-colors"
+                              className="w-full text-left px-3 py-2 text-sm bg-white/[0.04] border border-white/10 cursor-pointer transition-colors hover:bg-blue-600/15 hover:border-blue-400/30 text-white rounded-lg"
                               data-testid="toc-item-back-cover"
                             >
                               <div className="flex justify-between">
@@ -1367,7 +1367,7 @@ export default function DynamicYearbookViewer() {
                     <button
                       type="button"
                       onClick={() => setIsNavigationOpen((open) => !open)}
-                      className={`pointer-events-auto absolute top-1/2 ${isNavigationOpen ? "left-full" : "left-0"} flex h-20 w-10 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-blue-700/80 bg-blue-900/95 text-white shadow-2xl backdrop-blur-lg transition-colors hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-white/60`}
+                      className={`pointer-events-auto absolute top-1/2 ${isNavigationOpen ? "left-full" : "left-0"} flex h-20 w-10 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-white/15 bg-[#0b1d3a] text-white transition-colors hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400/60`}
                       aria-label={isNavigationOpen ? "Close navigation menu" : "Open navigation menu"}
                       data-testid={isNavigationOpen ? "button-close-navigation" : "button-open-navigation"}
                     >
@@ -1384,7 +1384,7 @@ export default function DynamicYearbookViewer() {
               {/* Right Column - PDF Viewer */}
               <div className={hasContent && !isMobile ? "lg:col-span-3 order-1 lg:order-2" : "lg:col-span-4 order-1"}>
                 <Card
-                  className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+                  className="bg-slate-950/40 border border-white/15 shadow-none">
                   <div className="border-b border-white/20 p-3 sm:p-4">
                     <Button
                       onClick={handleReturnToSchoolPage}
