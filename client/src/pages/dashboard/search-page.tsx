@@ -209,6 +209,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
     return (
       <InstagramSchoolProfile 
         schoolUsername={selectedSchoolUsername}
+        persistenceKey={persistenceKey ? `${persistenceKey}:school-profile` : undefined}
         initialTab={profileTab}
         onBack={handleBackToSearch}
         showBackButton={true}
