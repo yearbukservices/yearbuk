@@ -1193,11 +1193,18 @@ export default function DynamicYearbookViewer() {
                       </Button>
                     </div>
                   )}
-                </          <NotificationCenter user={user} accountType={user?.userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
-
-             )}
+                </div>
               </div>
             </div>
+          </header>
+
+          {user && (
+            <NotificationCenter
+              user={user}
+              accountType={user?.userType === "school" ? "organization" : "user"}
+              open={showNotifications}
+              onOpenChange={setShowNotifications}
+            />
           )}
 
           {/* Hamburger Menu Dropdown */}
