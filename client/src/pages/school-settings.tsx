@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
-import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
