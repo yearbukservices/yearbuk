@@ -414,7 +414,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <>
               {organizationMode ? (
                 <button
-                  onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
+                  onClick={() => { if (location.split("?")[0] === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
                   className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/10" : "bg-white/[0.025] border border-white/[0.06] text-white/70 hover:bg-white/[0.08] hover:border-white/15 hover:text-white"}`}
                   data-testid="tab-search-desktop"
                 >
@@ -509,7 +509,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => {
-                  if (location === "/search" && onSearchTabClick) onSearchTabClick();
+                  if (location.split("?")[0] === "/search" && onSearchTabClick) onSearchTabClick();
                   else setLocation("/search");
                 }}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
@@ -568,7 +568,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
           {userType === "school" ? (
             <>              {organizationMode ? (
                 <button
-                  onClick={() => { if (location === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
+                  onClick={() => { if (location.split("?")[0] === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
                   className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/10" : "border border-white/[0.06] bg-white/[0.025] text-white/65 hover:bg-white/[0.08] hover:border-white/15 hover:text-white"}`}
                   data-testid="tab-search-mobile"
                 >
@@ -650,7 +650,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
               </button>
               <button
                 onClick={() => {
-                  if (location === "/search" && onSearchTabClick) onSearchTabClick();
+                  if (location.split("?")[0] === "/search" && onSearchTabClick) onSearchTabClick();
                   else setLocation("/search");
                 }}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
