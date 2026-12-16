@@ -5,7 +5,7 @@ import { queryClient } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Settings, Award, Plus, Heart, Trash2 } from "lucide-react";
 import type { User as UserType, Memory, School } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -512,7 +512,7 @@ export default function ProfilePage() {
                 <img
                   src={memory.imageUrl || ''}
                   alt={memory.title}
-                  className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
+                  className="w-full h-auto max-h-[68vh] object-contain select-none pointer-events-none"
                   style={index === selectedTaggedIndex ? {
                     transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
                     transformOrigin: "center center",
