@@ -77,28 +77,21 @@ export function MemoryImageDialog({
           )}
           {children}
           </div>
-          <div className="border-t border-white/10 bg-[#0b1d3a] p-5 sm:p-6">
-            <h3 className="text-lg font-semibold tracking-tight text-white">{title}</h3>
-            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+          <div className="border-t border-white/10 bg-[#0b1d3a] px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <dt className="text-white/50">School Name</dt>
-                <dd className="mt-0.5 break-words font-medium text-white">{schoolName || "Unknown school"}</dd>
+                <h3 className="truncate text-base font-semibold tracking-tight text-white">{title}</h3>
+                <p className="mt-0.5 truncate text-sm text-white/60">{schoolName || "Unknown school"}</p>
               </div>
-              <div>
-                <dt className="text-white/50">Year</dt>
-                <dd className="mt-0.5 font-medium text-white">{year ?? "Not specified"}</dd>
+              <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/60">
+                <span className="font-medium text-white/85">{year ?? "Year not specified"}</span>
+                <span className="h-1 w-1 rounded-full bg-white/30" aria-hidden="true" />
+                <span className="capitalize">{category ? category.replace(/_/g, " ") : "Category not specified"}</span>
               </div>
-              <div>
-                <dt className="text-white/50">Category</dt>
-                <dd className="mt-0.5 font-medium capitalize text-white">{category ? category.replace(/_/g, " ") : "Not specified"}</dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-white/50">Uploaded by</dt>
-                <dd className="mt-0.5 break-words font-medium text-white">{uploadedBy || "Unknown"}</dd>
-              </div>
-            </dl>
+            </div>
+            <p className="mt-2 text-xs text-white/40">Uploaded by <span className="text-white/65">{uploadedBy || "Unknown"}</span></p>
             {canDelete && onDelete && (
-              <div className="mt-5 flex justify-end">
+              <div className="mt-3 flex justify-end">
                 <Button
                   type="button"
                   variant="destructive"
