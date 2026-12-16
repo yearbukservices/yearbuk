@@ -447,7 +447,7 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
         nextTestId="button-next-post-image"
       >
         <div
-          className="overflow-hidden"
+          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden bg-black"
           style={{ touchAction: "none" }}
           onTouchStart={handleMemoryTouchStart}
           onTouchMove={handleMemoryTouchMove}
@@ -455,15 +455,15 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
           onTouchCancel={resetMemoryInteraction}
         >
           <div
-            className="flex transition-transform duration-300 ease-out"
+            className="flex h-full transition-transform duration-300 ease-out"
             style={{ transform: `translateX(-${selectedPostIndex * 100}%)` }}
           >
             {publicMemories.map((memory, index) => (
-              <div key={memory.id} className="w-full flex-shrink-0">
+              <div key={memory.id} className="flex h-full w-full flex-shrink-0 items-center justify-center">
                 <img
                   src={memory.imageUrl || ''}
                   alt={memory.title}
-                  className="mx-auto w-full h-auto max-h-[56dvh] sm:max-h-[68vh] object-contain select-none pointer-events-none"
+                  className="mx-auto h-auto max-h-full max-w-full w-auto object-contain select-none pointer-events-none"
                   style={index === selectedPostIndex ? {
                     transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
                     transformOrigin: "center center",
@@ -500,7 +500,7 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
         nextTestId="button-next-tagged-image"
       >
         <div
-          className="overflow-hidden"
+          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden bg-black"
           style={{ touchAction: "none" }}
           onTouchStart={handleMemoryTouchStart}
           onTouchMove={handleMemoryTouchMove}
@@ -508,15 +508,15 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
           onTouchCancel={clearMemoryGesture}
         >
           <div
-            className="flex transition-transform duration-300 ease-out"
+            className="flex h-full transition-transform duration-300 ease-out"
             style={{ transform: `translateX(-${selectedTaggedIndex * 100}%)` }}
           >
             {taggedMemories.map((memory, index) => (
-              <div key={memory.id} className="w-full flex-shrink-0">
+              <div key={memory.id} className="flex h-full w-full flex-shrink-0 items-center justify-center">
                 <img
                   src={memory.imageUrl || ''}
                   alt={memory.title}
-                  className="mx-auto w-full h-auto max-h-[56dvh] sm:max-h-[68vh] object-contain select-none pointer-events-none"
+                  className="mx-auto h-auto max-h-full max-w-full w-auto object-contain select-none pointer-events-none"
                   style={index === selectedTaggedIndex ? {
                     transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
                     transformOrigin: "center center",
