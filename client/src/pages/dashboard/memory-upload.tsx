@@ -502,7 +502,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open) { if (onClose) onClose(); else setLocation("/"); } }}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-none sm:w-[calc(100%-1rem)] sm:p-5">
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-4 text-white shadow-none sm:w-[calc(100%-1rem)] sm:p-5">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold tracking-tight text-white">Contribute a Memory</DialogTitle>
            
