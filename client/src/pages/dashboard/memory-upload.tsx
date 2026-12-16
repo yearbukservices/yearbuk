@@ -553,9 +553,6 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
             <div className="space-y-4">
               <div>
                 <Label className="font-medium text-white">Enter Upload Code</Label>
-                <p className="text-sm text-white/70 mb-2">
-                  Enter the 16-character code provided by your school (XXXX-XXXX-XXXX-XXXX format)
-                </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Input
                     value={uploadCode}
