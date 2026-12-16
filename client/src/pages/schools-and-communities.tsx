@@ -37,7 +37,7 @@ type AlumniMember = {
   graduationYear?: number | null;
 };
 
-function readOrganizationsProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; } }
+function readOrganizationsProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } }
 
 export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persistenceKey?: string } = {}) {
   const { user } = useAuth();
@@ -48,7 +48,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
   const [graduationYearFilter, setGraduationYearFilter] = useState(() => readOrganizationsProgress(persistenceKey).graduationYearFilter || "");
   const [didNotGraduateOnly, setDidNotGraduateOnly] = useState(() => readOrganizationsProgress(persistenceKey).didNotGraduateOnly || false);
 
-  useEffect(() => { if (!persistenceKey) return; try { sessionStorage.setItem(persistenceKey, JSON.stringify({ schoolSearch, selectedSchool, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly })); } catch {} }, [persistenceKey, schoolSearch, selectedSchool, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
+  useEffect(() => { if (!persistenceKey) return; try { localStorage.setItem(persistenceKey, JSON.stringify({ schoolSearch, selectedSchool, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly })); } catch {} }, [persistenceKey, schoolSearch, selectedSchool, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
 
   const { data: schools = [], isLoading: schoolsLoading } = useQuery<SchoolRecord[]>({
     queryKey: ["/api/schools"],
