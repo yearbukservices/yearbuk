@@ -1895,25 +1895,25 @@ export default function PhotosMemoriesManage() {
                 
                 {previewMemory.description && (
                   <div>
-                    <span className="font-semibold text-blue-50">Description:</span>
-                    <p className="text-green-50 mt-1">{previewMemory.description}</p>
+                    <span className="font-semibold text-white/65">Description:</span>
+                    <p className="text-white mt-1">{previewMemory.description}</p>
                   </div>
                 )}
                 
                 <div className="space-y-2">
                   <div>
-                    <span className="font-semibold text-blue-50">Category:</span>
+                    <span className="font-semibold text-white/65">Category:</span>
                     <span className="ml-2 capitalize text-white">{previewMemory.category?.replace('_', ' ')}</span>
                   </div>
                   
                   <div>
-                    <span className="font-semibold text-blue-50">Year:</span>
+                    <span className="font-semibold text-white/65">Year:</span>
                     <span className="ml-2 text-white">{previewMemory.year}</span>
                   </div>
                   
                   <div>
-                    <span className="font-semibold text-blue-50">Uploaded by:</span>
-                    <span className="ml-2 text-green-50">{previewMemory.uploadedBy}</span>
+                    <span className="font-semibold text-white/65">Uploaded by:</span>
+                    <span className="ml-2 text-white">{previewMemory.uploadedBy}</span>
                   </div>
                 </div>
               </div>
