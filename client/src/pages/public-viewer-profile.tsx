@@ -421,7 +421,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
                 <img
                   src={memory.imageUrl || ""}
                   alt={memory.title}
-                  className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
+                  className="w-full h-auto max-h-[68vh] object-contain select-none pointer-events-none"
                   draggable={false}
                 />
               </div>
