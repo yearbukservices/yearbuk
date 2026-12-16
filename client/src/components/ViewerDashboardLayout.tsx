@@ -135,7 +135,7 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative">
       {/* Header */}
-      <div className="fixed top-0 left-0 right-0 z-30">
+      <header className="fixed top-0 left-0 right-0 bg-[#0b1d3a] border-b border-white/10 z-30">
         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-16 h-20 flex items-center justify-between">
           <div className="flex min-w-0 items-center gap-3">
             {onBack && (
@@ -153,15 +153,15 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
             )}
             <button
               onClick={() => setLocation("/")}
-              className="flex min-w-0 items-center space-x-3 hover:opacity-80 transition-opacity"
+              className="flex items-center space-x-3 hover:opacity-80 transition-opacity"
               data-testid="link-logo"
             >
-              <img src={logoImage} alt="Yearbuk Logo" className="h-12 w-auto shrink-0" />
-              <span className="truncate text-2xl font-bold text-white">Yearbuk</span>
+              <img src={logoImage} alt="Yearbuk Logo" className="h-12 w-auto" />
+              <span className="text-2xl font-bold text-white">Yearbuk</span>
             </button>
           </div>
           
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-4">
             <Button 
               variant="ghost" 
               size="sm" 
@@ -176,7 +176,10 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
                 </span>
               )}
             </Button>
-            
+            <span className="text-xs sm:text-sm font-medium text-white hidden xs:block">
+              <span className="hidden sm:inline">{user?.fullName || "User"}</span>
+              <span className="sm:hidden">{user?.fullName?.split(/\s+/)[0] || "User"}</span>
+            </span>
             <Button 
               variant="ghost" 
               size="sm" 
@@ -188,7 +191,7 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
             </Button>
           </div>
         </div>
-      </div>
+      </header>
 
 <NotificationCenter user={user} accountType={user?.userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
 
