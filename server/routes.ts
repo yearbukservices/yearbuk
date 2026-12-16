@@ -4530,15 +4530,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public memory feeds include a server-calculated delete permission for the
+  // authenticated viewer. The DELETE route independently rechecks authorization.
+  const addMemoryDeletePermissions = async (memoriesToFormat: any[], viewer: any) => {
+    return Promise.all(memoriesToFormat.map(async (memory) => {
+      const canManageSchool = viewer
+        ? await hasSchoolManagementAccess(viewer, memory.schoolId)
+        : false;
+      return {
+        ...memory,
+        imageUrl: getMemoryImageUrl(memory.imageUrl, memory.cloudinaryPublicId),
+        canDelete: !!viewer && (memory.userId === viewer.id || canManageSchool),
+      };
+    }));
+  };
+
   // Get tagged memories for a user (approved only)
   app.get("/api/memories/tagged/:userId", async (req, res) => {
     try {
       const { userId } = req.params;
+      const authHeader = req.headers.authorization;
+      const viewer = authHeader?.startsWith("Bearer ")
+        ? await storage.getUser(authHeader.substring(7))
+        : undefined;
       const taggedMemories = await storage.getTaggedMemoriesByUser(userId);
-      res.json(taggedMemories.map(memory => ({
-        ...memory,
-        imageUrl: getMemoryImageUrl(memory.imageUrl, memory.cloudinaryPublicId)
-      })));
+      res.json(await addMemoryDeletePermissions(taggedMemories, viewer));
     } catch (error) {
       console.error("Error fetching tagged memories:", error);
       res.status(500).json({ message: "Failed to fetch tagged memories" });
@@ -4548,11 +4564,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/memories/user/:userId", async (req, res) => {
     try {
       const { userId } = req.params;
+      const authHeader = req.headers.authorization;
+      const viewer = authHeader?.startsWith("Bearer ")
+        ? await storage.getUser(authHeader.substring(7))
+        : undefined;
       const userMemories = await storage.getMemoriesByUser(userId);
-      res.json(userMemories.map(memory => ({
-        ...memory,
-        imageUrl: getMemoryImageUrl(memory.imageUrl, memory.cloudinaryPublicId)
-      })));
+      res.json(await addMemoryDeletePermissions(userMemories, viewer));
     } catch (error) {
       console.error("Error fetching user memories:", error);
       res.status(500).json({ message: "Failed to fetch user memories" });
