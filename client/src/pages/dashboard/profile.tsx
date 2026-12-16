@@ -463,7 +463,7 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
                 <img
                   src={memory.imageUrl || ''}
                   alt={memory.title}
-                  className="mx-auto w-full h-auto max-h-[68vh] object-contain select-none pointer-events-none"
+                  className="mx-auto w-full h-auto max-h-[56dvh] sm:max-h-[68vh] object-contain select-none pointer-events-none"
                   style={index === selectedPostIndex ? {
                     transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
                     transformOrigin: "center center",
@@ -516,7 +516,7 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
                 <img
                   src={memory.imageUrl || ''}
                   alt={memory.title}
-                  className="w-full h-auto max-h-[68vh] object-contain select-none pointer-events-none"
+                  className="mx-auto w-full h-auto max-h-[56dvh] sm:max-h-[68vh] object-contain select-none pointer-events-none"
                   style={index === selectedTaggedIndex ? {
                     transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
                     transformOrigin: "center center",
