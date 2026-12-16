@@ -444,7 +444,7 @@ export default function ProfilePage() {
         nextTestId="button-next-post-image"
       >
         <div
-          className="overflow-hidden bg-[#07152f] px-2 pt-2 sm:px-4 sm:pt-4"
+          className="overflow-hidden"
           style={{ touchAction: "none" }}
           onTouchStart={handleMemoryTouchStart}
           onTouchMove={handleMemoryTouchMove}
