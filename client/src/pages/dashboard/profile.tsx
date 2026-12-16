@@ -353,7 +353,6 @@ export default function ProfilePage() {
             <div>
               {publicMemories.length === 0 ? (
                 <div className="text-center py-12">
-                  <Heart className="h-12 w-12 text-white/30 mx-auto mb-4" />
                   <p className="text-white/60">No posts yet</p>
                 </div>
               ) : (<>
@@ -390,7 +389,6 @@ export default function ProfilePage() {
             <div>
               {taggedMemories.length === 0 ? (
                 <div className="text-center py-12">
-                  <Heart className="h-12 w-12 text-white/30 mx-auto mb-4" />
                   <p className="text-white/60">No tagged memories yet</p>
                 </div>
               ) : (
