@@ -401,8 +401,18 @@ export default function InstagramSchoolProfile({
   };
 
   const onTouchEnd = () => {
+    // A pinch is a temporary inspection gesture: return the image to its
+    // fitted size as soon as either finger is lifted or the gesture is cancelled.
     if (lastPinchDistance !== null) {
+      setZoom(1);
+      setPanX(0);
+      setPanY(0);
       setLastPinchDistance(null);
+      setTouchPanStart(null);
+      setTouchStart(null);
+      setTouchEnd(null);
+      setIsDragging(false);
+      setDragOffset(0);
       return;
     }
     if (zoom > 1) {
