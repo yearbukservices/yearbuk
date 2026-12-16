@@ -74,7 +74,7 @@ export function MemoryImageDialog({
               <ChevronRight className="h-6 w-6" />
             </Button>
           )}
-          {children}
+          <div className="bg-[#07152f] px-2 pt-2 sm:px-4 sm:pt-4">{children}</div>
           <div className="border-t border-white/10 bg-[#0b1d3a] p-5 sm:p-6">
             <h3 className="text-lg font-semibold tracking-tight text-white">{title}</h3>
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
