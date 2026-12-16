@@ -447,7 +447,7 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
         nextTestId="button-next-post-image"
       >
         <div
-          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden bg-black"
+          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden bg-[#0b1d3a]"
           style={{ touchAction: "none" }}
           onTouchStart={handleMemoryTouchStart}
           onTouchMove={handleMemoryTouchMove}
@@ -500,7 +500,7 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
         nextTestId="button-next-tagged-image"
       >
         <div
-          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden bg-black"
+          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden bg-[#0b1d3a]"
           style={{ touchAction: "none" }}
           onTouchStart={handleMemoryTouchStart}
           onTouchMove={handleMemoryTouchMove}
