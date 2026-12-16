@@ -207,7 +207,8 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
   const renderSchoolProfile = () => {
     if (!selectedSchoolUsername || organizationMode) return null;
     return (
-      <InstagramSchoolProfile 
+      <InstagramSchoolProfile
+        key={selectedSchoolUsername}
         schoolUsername={selectedSchoolUsername}
         persistenceKey={persistenceKey ? `${persistenceKey}:school:${selectedSchoolUsername}` : undefined}
         initialTab={profileTab}
