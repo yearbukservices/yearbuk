@@ -861,6 +861,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
         onSave={handleCropSave}
         aspectRatio={3 / 4}
         cropLabel="memory image"
+            allowFullImage
         saveButtonText="Use Cropped Image"
         closeOnSave={false}
       />
