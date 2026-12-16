@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
+import LoadingSplash from "@/components/LoadingSplash";
 import { ViewerDashboardLayout } from "@/components/ViewerDashboardLayout";
 import { useLocation, useRoute } from "wouter";
 import { queryClient } from "@/lib/queryClient";
@@ -1175,7 +1176,7 @@ export default function YearbookBuilder() {
         </div>
       </div>}
 
-      {builderLoading ? <div className={isPublicRoute ? "flex min-h-screen items-center justify-center px-4 text-sm text-slate-500" : "mx-auto flex min-h-[50vh] max-w-xl items-center justify-center px-4 text-sm text-white/60"}>Loading Yearbuk…</div> : builderError && !builderLoaded ? <div className={isPublicRoute ? "flex min-h-screen items-center justify-center p-6 text-center text-sm text-slate-600" : "mx-auto max-w-xl p-6"}><div className={isPublicRoute ? "max-w-md" : "rounded-xl border border-red-300/20 bg-red-500/10 p-4 text-sm text-red-100"}>{builderError}</div>{!isPublicRoute && <button type="button" onClick={() => setLocation("/yearbooks")} className="mt-4 rounded-lg border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Back to Books</button>}</div> : <>
+      {builderLoading ? (isPublicRoute ? <LoadingSplash /> : <div className="mx-auto flex min-h-[50vh] max-w-xl items-center justify-center px-4 text-sm text-white/60">Loading Yearbuk…</div>) : builderError && !builderLoaded ? <div className={isPublicRoute ? "flex min-h-screen items-center justify-center p-6 text-center text-sm text-slate-600" : "mx-auto max-w-xl p-6"}><div className={isPublicRoute ? "max-w-md" : "rounded-xl border border-red-300/20 bg-red-500/10 p-4 text-sm text-red-100"}>{builderError}</div>{!isPublicRoute && <button type="button" onClick={() => setLocation("/yearbooks")} className="mt-4 rounded-lg border border-white/15 px-4 py-2 text-sm text-white/75 hover:bg-white/5">Back to Books</button>}</div> : <>
       <div className={isPublicRoute ? "grid w-full grid-cols-1 gap-0 p-0" : "grid w-full grid-cols-1 gap-3 p-0 xl:grid-cols-[270px_minmax(0,1fr)_270px]"}>
         {!isPublicRoute && <aside className="overflow-hidden rounded-none border-y border-white/10 bg-white/[0.045]">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Structure</p><p className="text-[11px] text-white/45">Build your own hierarchy</p></div></div>
