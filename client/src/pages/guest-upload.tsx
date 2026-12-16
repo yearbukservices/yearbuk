@@ -964,6 +964,7 @@ export default function GuestUpload() {
             onSave={handleCropSave}
             aspectRatio={3 / 4}
             cropLabel="memory image"
+            allowFullImage
             saveButtonText="Use Cropped Image"
             closeOnSave={false}
           />
