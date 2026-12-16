@@ -708,19 +708,37 @@ export default function DynamicYearbookViewer() {
 
   // Render empty state for years without content
   const renderEmptyState = () => (
-    <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
-      <div className="text-center p-8 max-w-md">
-        <FileText className="h-16 w-16 text-white mx-auto mb-4" />
-        <h3 className="text-xl font-semibold text-white mb-2">
-          Yearbook {year} Not Available
-        </h3>
-        <p className="text-gray-50 mb-6">
-          The yearbook for {year} has not been published yet. Please check back later or contact the school administration.
+    <div className="flex min-h-[62vh] items-center justify-center px-3 py-10 sm:min-h-[68vh] sm:px-6">
+      <div className="w-full max-w-2xl rounded-2xl border border-white/15 bg-slate-950/40 px-6 py-10 text-center text-white sm:px-12 sm:py-14">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-400/25 bg-blue-500/10">
+          <FileText className="h-8 w-8 text-blue-300" />
+        </div>
+        <span className="inline-flex items-center rounded-full border border-blue-400/25 bg-blue-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-blue-200">
+          Yearbook archive
+        </span>
+        <h2 className="mt-5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          The {year} yearbook isn’t available yet
+        </h2>
+        <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-white/70 sm:text-base">
+          This year’s memories haven’t been published here. Check back later, or contact {school?.name || "the school"} for more information.
         </p>
-        <Button onClick={handleBack} className="bg-secondary hover:bg-green-700">
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Home
-        </Button>
+        <div className="mx-auto mt-8 flex max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
+          <Button
+            onClick={handleReturnToSchoolPage}
+            className="h-11 bg-blue-600 px-5 text-white hover:bg-blue-500"
+            data-testid="button-return-to-school-from-empty"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Return to school
+          </Button>
+          <Button
+            onClick={handleBack}
+            variant="outline"
+            className="h-11 border-white/15 bg-white/[0.05] px-5 text-white hover:bg-white/10 hover:text-white"
+          >
+            Back to previous page
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -1098,16 +1116,7 @@ export default function DynamicYearbookViewer() {
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
-          {/* Animated Background Pattern */}
-          <div className="absolute inset-0 opacity-5">
-            <div className="absolute top-0 left-0 w-full h-full">
-              <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-20 animate-float"></div>
-              <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-              <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-20 animate-float"></div>
-              <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-            </div>
-          </div>
+      <div className="min-h-screen overflow-hidden bg-[#07152f] text-white">
           {/* Preview Mode Banner */}
           {isPreviewMode && (
             <div className="bg-yellow-500 text-black text-center py-2 px-4">
@@ -1116,27 +1125,17 @@ export default function DynamicYearbookViewer() {
           )}
 
           {/* Header */}
-          <header className="bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl relative">
-            {/* Animated Background Pattern */}
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-0 left-0 w-full h-full">
-                <div className="absolute top-2 left-10 w-8 h-8 bg-white rounded-full opacity-5 animate-float"></div>
-                <div className="absolute top-3 right-20 w-6 h-6 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-                <div className="absolute bottom-2 left-20 w-5 h-5 bg-white rounded-full opacity-5 animate-float"></div>
-                <div className="absolute bottom-1 right-10 w-4 h-4 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-              </div>
-            </div>
-            
-            <div className="mx-auto px-2 sm:px-4 lg:px-8 xl:px-12 2xl:px-16 relative z-10">
+          <header className="relative border-b border-white/10 bg-[#0b1d3a]">
+            <div className="mx-auto px-3 sm:px-5 lg:px-8 xl:px-12 2xl:px-16">
               <div className="flex justify-between items-center h-12 sm:h-16">
                 <div className="flex items-center space-x-2 sm:space-x-4">
                   <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
-                    <div className="w-6 h-6 sm:w-8 sm:h-8 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
-                      <BookOpen className="text-white text-xs sm:text-sm" />
+                    <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-blue-400/20 bg-blue-500/10">
+                      <BookOpen className="h-4 w-4 text-blue-300" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <h1 className="text-sm sm:text-lg font-semibold text-white truncate">{yearbook?.title || `${year} Yearbook`}</h1>
-                      <p className="text-xs sm:text-sm text-white/80 truncate">{school?.name || "School"}</p>
+                      <p className="truncate text-xs text-white/60 sm:text-sm">{school?.name || "School"}</p>
                     </div>
                   </div>
                 </div>
@@ -1456,7 +1455,7 @@ export default function DynamicYearbookViewer() {
                       onClick={handleReturnToSchoolPage}
                       variant="ghost"
                       size="sm"
-                      className="text-white bg-white/10 backdrop-blur-lg border border-white/30 hover:bg-white/20"
+                      className="border border-white/15 bg-white/[0.05] text-white hover:bg-white/10 hover:text-white"
                       data-testid="button-return-to-school-page"
                     >
                       <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
