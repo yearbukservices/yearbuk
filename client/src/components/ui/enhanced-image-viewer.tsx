@@ -152,7 +152,7 @@ export default function EnhancedImageViewer({
       <img
         src={getMemoryImageUrl(src)}
         alt={alt}
-        className={`w-full h-full object-${imageFit}`}
+        className={imageFit === "contain" ? "w-full h-full object-contain" : "w-full h-full object-cover"}
         style={enableZoomPan ? {
           transform: `scale(${scale}) translate(${position.x / scale}px, ${position.y / scale}px)`,
           transition: isDragging ? 'none' : 'transform 0.1s ease-out'
