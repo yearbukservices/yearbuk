@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, useRoute } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MapPin, Calendar, Users, BookOpen, Image as ImageIcon, X, ChevronLeft, ChevronRight, User as UserIcon, Award, Plus, Trash2, Settings, Search, ArrowUpDown, ShoppingCart, Eye, Mail, Phone, GraduationCap, UserCheck } from "lucide-react";
+import { MapPin, Calendar, Users, BookOpen, Image as ImageIcon, Award, Plus, Settings, Search, ArrowUpDown, ShoppingCart, Eye, Mail, Phone, GraduationCap, UserCheck } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LoginDialog } from "@/components/LoginDialog";
