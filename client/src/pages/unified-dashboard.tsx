@@ -18,6 +18,12 @@ import { useQuery } from "@tanstack/react-query";
 import LoadingSplash from "@/components/LoadingSplash";
 import SchoolsAndCommunitiesPage from "@/pages/schools-and-communities";
 
+function readViewerActiveTab(): string | null {
+  try { const storedUser = JSON.parse(localStorage.getItem("user") || "{}"); return storedUser.id ? sessionStorage.getItem(`yearbuk:viewer:${storedUser.id}:active-tab`) : null; } catch { return null; }
+}
+function viewerProgressKey(userId: string | undefined, section: string): string | undefined { return userId ? `yearbuk:viewer:${userId}:${section}` : undefined; }
+const VIEWER_TAB_PATHS: Record<string, string> = { library: "/library", search: "/search", "interactive-yearbooks": "/interactive-yearbooks", profile: "/profile" };
+
 interface UnifiedDashboardProps {
   forceSchoolProfile?: string;
   forceViewerProfile?: string;
@@ -28,6 +34,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const [location, setLocation] = useLocation();
   const { user } = useAuth();
   const [selectedOrganizationId, setSelectedOrganizationId] = useState(() => localStorage.getItem("activeOrganizationId") || "");
+  const [showMemoryUploadDialog, setShowMemoryUploadDialog] = useState(false);
   const { data: organizationDashboardData, isLoading: organizationDashboardLoading } = useQuery<{ contexts: Array<{ organizationId: string; organizationName: string; organizationType: string; role: string; schoolId: string; schoolName: string }> }>({
     // Organisation membership is account-specific. Never reuse the previous
     // signed-in account's organisation context after an account switch.
@@ -72,7 +79,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   }, [selectedOrganizationContext?.organizationId, selectedOrganizationId]);
   const [activeTab, setActiveTab] = useState(() => {
     const pathname = location.split("?")[0];
-    if (pathname === "/" || pathname === "/home") return organizationMode ? "search" : "home";
+    if (pathname === "/" || pathname === "/home" || pathname === "/memory-upload") return organizationMode ? "search" : (readViewerActiveTab() || "search");
     if (pathname === "/search") return "search";
     if (pathname === "/library") return "library";
     if (pathname === "/profile" || pathname === "/school-profile") return "profile";
@@ -91,6 +98,11 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const [forcedProfile, setForcedProfile] = useState<string | undefined>(forceSchoolProfile);
   const [forcedViewerProfile, setForcedViewerProfile] = useState<string | undefined>(forceViewerProfile);
   const [profileTab, setProfileTab] = useState<"memories" | "yearbooks" | "alumni">(initialTab);
+  const searchProgressKey = viewerProgressKey(user?.id, "search");
+  const libraryProgressKey = viewerProgressKey(user?.id, "library");
+  const profileProgressKey = viewerProgressKey(user?.id, "profile");
+  const organizationsProgressKey = viewerProgressKey(user?.id, "organizations");
+  const activeTabStorageKey = viewerProgressKey(user?.id, "active-tab");
   const [schoolAffiliationsSection, setSchoolAffiliationsSection] = useState<"alumni" | "student">(
     () => location.split("?")[0] === "/interactive-yearbooks" ? "student" : "alumni"
   );
@@ -131,7 +143,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   // Determine which tab to show based on URL
   useEffect(() => {
     const pathname = location.split("?")[0];
-    if (pathname === "/") setActiveTab(organizationMode ? "search" : "home");
+    if (pathname === "/") setActiveTab(organizationMode ? "search" : (readViewerActiveTab() || "search"));
     else if (pathname === "/search") {
       setActiveTab("search");
 
@@ -149,7 +161,12 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     }
     else if (pathname === "/library") setActiveTab("library");
     else if (pathname === "/profile") setActiveTab("profile");
-    else if (pathname === "/memory-upload") setActiveTab("memory-upload");
+    else if (pathname === "/memory-upload" && userType === "viewer") {
+      setShowMemoryUploadDialog(true);
+      const savedTab = readViewerActiveTab() || "search";
+      setActiveTab(savedTab);
+      setLocation(VIEWER_TAB_PATHS[savedTab] || "/search", { replace: true });
+    }
     else if (pathname === "/interactive-yearbooks") {
       setActiveTab(userType === "school" ? "alumni-students" : "interactive-yearbooks");
       if (userType === "school") setSchoolAffiliationsSection("student");
@@ -170,7 +187,23 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         setActiveTab("search");
       }
     }
-  }, [location, userType, organizationMode]);
+  }, [location, userType, organizationMode, setLocation]);
+
+  useEffect(() => {
+    if (userType !== "viewer" || !activeTabStorageKey) return;
+    try { sessionStorage.setItem(activeTabStorageKey, activeTab); } catch {}
+  }, [userType, activeTabStorageKey, activeTab]);
+
+  useEffect(() => {
+    if (userType !== "viewer" || !user?.id) return;
+    const positionsKey = viewerProgressKey(user.id, "scroll-positions")!;
+    let positions: Record<string, number> = {};
+    try { positions = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); } catch {}
+    const restoreFrame = window.requestAnimationFrame(() => window.scrollTo(0, positions[activeTab] || 0));
+    const saveScroll = () => { try { const current = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); current[activeTab] = window.scrollY; sessionStorage.setItem(positionsKey, JSON.stringify(current)); } catch {} };
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    return () => { window.cancelAnimationFrame(restoreFrame); saveScroll(); window.removeEventListener("scroll", saveScroll); };
+  }, [userType, user?.id, activeTab]);
 
   const handleSearchTabReset = (resetFn: () => void) => {
     searchTabRef.current = resetFn;
@@ -195,8 +228,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         return <LibraryPage />;
       case "profile":
         return <ProfilePage />;
-      case "memory-upload":
-        return <MemoryUploadPage />;
       case "interactive-yearbooks":
         return <SchoolsAndCommunitiesPage />;
       default:
@@ -274,11 +305,13 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       userType={userType}
       organizationMode={organizationMode}
       userOverride={dashboardUser as any}
+      onMemoryUploadClick={() => setShowMemoryUploadDialog(true)}
       onSearchTabClick={() => {
         // DashboardLayout only fires this when already on /search,
         // so this is always a "reset" action — fully remount SearchPage
         setForcedProfile(undefined);
         setForcedViewerProfile(undefined);
+        if (searchProgressKey) { sessionStorage.removeItem(searchProgressKey); sessionStorage.removeItem(`${searchProgressKey}:advanced`); }
         setSearchResetKey(k => k + 1);
       }}
     >
@@ -309,22 +342,23 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         renderSchoolContent()
       ) : (
         <>
-          {/* SearchPage is always mounted to preserve state across tab switches.
-              It is hidden (not destroyed) when another tab is active. */}
+          {/* Viewer tabs stay mounted while hidden so navigation never destroys their in-memory progress. */}
           <div style={{ display: activeTab === "search" ? "block" : "none" }}>
-            <SearchPage
-              key={searchResetKey}
-              onRegisterReset={handleSearchTabReset}
-              forceSchoolProfile={forcedProfile}
-              forceViewerProfile={forcedViewerProfile}
-              initialProfileTab={profileTab}
-            />
+            <SearchPage key={searchResetKey} persistenceKey={searchProgressKey} onRegisterReset={handleSearchTabReset} forceSchoolProfile={forcedProfile} forceViewerProfile={forcedViewerProfile} initialProfileTab={profileTab} />
           </div>
-
-          {/* All other tab content — only rendered when active */}
-          {activeTab !== "search" && renderViewerContent()}
+          <div style={{ display: activeTab === "library" ? "block" : "none" }}>
+            <LibraryPage persistenceKey={libraryProgressKey} />
+          </div>
+          <div style={{ display: activeTab === "profile" ? "block" : "none" }}>
+            <ProfilePage persistenceKey={profileProgressKey} />
+          </div>
+          <div style={{ display: activeTab === "interactive-yearbooks" ? "block" : "none" }}>
+            <SchoolsAndCommunitiesPage persistenceKey={organizationsProgressKey} />
+          </div>
         </>
       )}
+      {userType === "viewer" && showMemoryUploadDialog && <MemoryUploadPage onClose={() => setShowMemoryUploadDialog(false)} />}
+ )}
     </DashboardLayout>
   );
 }
