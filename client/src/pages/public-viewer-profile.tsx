@@ -116,14 +116,8 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
 
   const queryClient = useQueryClient();
 
-  const canDeleteMemory = (memory: MemoryWithPermissions): boolean => {
-    if (!currentUser?.id) return false;
-    const isUploader = memory.userId === currentUser.id;
-    const isOwningSchool =
-      (currentUser.userType === "school" || currentUser.userType === "school_admin") &&
-      currentUser.schoolId === memory.schoolId;
-    return memory.canDelete === true;
-  };
+  const canDeleteMemory = (memory: MemoryWithPermissions): boolean =>
+    !!currentUser?.id && memory.canDelete === true;
 
   const handleDeleteMemory = async (memory: MemoryWithPermissions, collection: "posts" | "tagged") => {
     if (!canDeleteMemory(memory) || deletingMemoryId || !currentUser?.id) return;
