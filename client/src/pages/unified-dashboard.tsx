@@ -206,10 +206,14 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     const positionsKey = viewerProgressKey(user.id, "scroll-positions")!;
     let positions: Record<string, number> = {};
     try { positions = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); } catch {}
-    const restoreFrame = window.requestAnimationFrame(() => window.scrollTo(0, positions[activeTab] || 0));
+    const savedScrollY = positions[activeTab] || 0;
+    const restoreFrame = window.requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+    // Dashboard data loads asynchronously; repeat restoration after the tab content has rendered.
+    const restoreAfterRender = window.setTimeout(() => window.scrollTo(0, savedScrollY), 250);
+    const restoreAfterData = window.setTimeout(() => window.scrollTo(0, savedScrollY), 900);
     const saveScroll = () => { try { const current = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); current[activeTab] = window.scrollY; sessionStorage.setItem(positionsKey, JSON.stringify(current)); } catch {} };
     window.addEventListener("scroll", saveScroll, { passive: true });
-    return () => { window.cancelAnimationFrame(restoreFrame); saveScroll(); window.removeEventListener("scroll", saveScroll); };
+    return () => { window.cancelAnimationFrame(restoreFrame); window.clearTimeout(restoreAfterRender); window.clearTimeout(restoreAfterData); saveScroll(); window.removeEventListener("scroll", saveScroll); };
   }, [userType, user?.id, activeTab]);
 
   const handleSearchTabReset = (resetFn: () => void) => {
