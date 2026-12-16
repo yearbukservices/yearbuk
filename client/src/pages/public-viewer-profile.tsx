@@ -368,7 +368,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         nextTestId="button-next-post-image"
       >
         <div
-          className="overflow-hidden"
+          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden bg-[#0b1d3a] flex items-center"
           style={{ touchAction: "pan-y" }}
           onTouchStart={handleMemoryTouchStart}
           onTouchEnd={(event) => handleMemoryTouchEnd(event, "posts")}
@@ -412,21 +412,21 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         nextTestId="button-next-tagged-image"
       >
         <div
-          className="overflow-hidden"
+          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden bg-[#0b1d3a] flex items-center"
           style={{ touchAction: "pan-y" }}
           onTouchStart={handleMemoryTouchStart}
           onTouchEnd={(event) => handleMemoryTouchEnd(event, "tagged")}
         >
           <div
-            className="flex transition-transform duration-300 ease-out"
+            className="flex h-full w-full items-center transition-transform duration-300 ease-out"
             style={{ transform: `translateX(-${selectedTaggedIndex * 100}%)` }}
           >
             {taggedMemories.map((memory) => (
-              <div key={memory.id} className="w-full flex-shrink-0">
+              <div key={memory.id} className="flex h-full w-full flex-shrink-0 items-center justify-center">
                 <img
                   src={memory.imageUrl || ""}
                   alt={memory.title}
-                  className="w-full h-auto max-h-[68vh] object-contain select-none pointer-events-none"
+                  className="max-h-full max-w-full h-auto w-auto object-contain select-none pointer-events-none"
                   draggable={false}
                 />
               </div>
