@@ -414,7 +414,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
             <>
               {organizationMode ? (
                 <button
-                  onClick={() => { if (location.split("?")[0] === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
+                  onClick={() => { if ((userType === "viewer" ? location.split("?")[0] === "/search" : location === "/search") && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
                   className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/10" : "bg-white/[0.025] border border-white/[0.06] text-white/70 hover:bg-white/[0.08] hover:border-white/15 hover:text-white"}`}
                   data-testid="tab-search-desktop"
                 >
@@ -698,7 +698,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {/* Main Content Area */}
       <style>{`@keyframes dashboard-tab-enter { from { opacity: 0; transform: translate3d(0, 10px, 0); filter: blur(3px); } to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); } } @media (prefers-reduced-motion: reduce) { .dashboard-tab-content { animation: none !important; } }`}</style>
       <div className="dashboard-main lg:ml-64 pb-24 lg:pb-8 pt-20">
-        <div className="dashboard-tab-content max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6 sm:py-8" style={{ animation: "dashboard-tab-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both" }}>
+        <div key={userType === "viewer" ? undefined : location} className="dashboard-tab-content max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6 sm:py-8" style={{ animation: "dashboard-tab-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both" }}>
           {children}
         </div>
       </div>
