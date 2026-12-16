@@ -305,7 +305,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         // so this is always a "reset" action — fully remount SearchPage
         setForcedProfile(undefined);
         setForcedViewerProfile(undefined);
-        if (searchProgressKey) { sessionStorage.removeItem(searchProgressKey); sessionStorage.removeItem(`${searchProgressKey}:advanced`); }
+        if (searchProgressKey) { sessionStorage.removeItem(searchProgressKey); sessionStorage.removeItem(`${searchProgressKey}:advanced`); sessionStorage.removeItem("yearbook-return-context"); }
         setSearchResetKey(k => k + 1);
         setLocation("/search", { replace: true });
       }}
