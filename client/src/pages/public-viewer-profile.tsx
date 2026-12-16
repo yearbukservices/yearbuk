@@ -83,7 +83,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
   });
 
   const { data: userMemories = [] } = useQuery<MemoryWithPermissions[]>({
-    queryKey: ["/api/memories/user", profileUser?.id],
+    queryKey: ["/api/memories/user", profileUser?.id, currentUser?.id],
     enabled: !!profileUser?.id,
     queryFn: async () => {
       const res = await fetch(`/api/memories/user/${profileUser!.id}`, { headers: currentUser?.id ? { Authorization: `Bearer ${currentUser.id}` } : {} });
@@ -93,7 +93,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
   });
 
   const { data: taggedMemories = [] } = useQuery<MemoryWithPermissions[]>({
-    queryKey: ["/api/memories/tagged", profileUser?.id],
+    queryKey: ["/api/memories/tagged", profileUser?.id, currentUser?.id],
     enabled: !!profileUser?.id,
     queryFn: async () => {
       const res = await fetch(`/api/memories/tagged/${profileUser!.id}`, { headers: currentUser?.id ? { Authorization: `Bearer ${currentUser.id}` } : {} });
