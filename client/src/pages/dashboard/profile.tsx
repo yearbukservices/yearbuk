@@ -425,17 +425,9 @@ export default function ProfilePage() {
 
       {/* Posts Lightbox */}
       <Dialog open={selectedPostIndex !== null} onOpenChange={() => setSelectedPostIndex(null)}>
-        <DialogContent className="max-w-4xl p-0 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-0 text-white shadow-none backdrop-blur-xl [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/15 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0">
           {selectedPostIndex !== null && publicMemories[selectedPostIndex] && (
             <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-2 right-2 z-10 text-white hover:bg-white/20"
-                onClick={() => setSelectedPostIndex(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
               {selectedPostIndex > 0 && (
                 <Button
                   variant="ghost"
@@ -457,7 +449,7 @@ export default function ProfilePage() {
                 </Button>
               )}
               <div
-                className="overflow-hidden"
+                className="overflow-hidden bg-[#07152f] px-2 pt-2 sm:px-4 sm:pt-4"
                 style={{ touchAction: "none" }}
                 onTouchStart={handleMemoryTouchStart}
                 onTouchMove={handleMemoryTouchMove}
@@ -473,7 +465,7 @@ export default function ProfilePage() {
                       <img
                         src={memory.imageUrl || ''}
                         alt={memory.title}
-                        className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
+                        className="mx-auto w-full h-auto max-h-[68vh] object-contain select-none pointer-events-none"
                         style={index === selectedPostIndex ? {
                           transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
                           transformOrigin: "center center",
@@ -486,12 +478,12 @@ export default function ProfilePage() {
                   ))}
                 </div>
               </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-lg text-white">{publicMemories[selectedPostIndex].title}</h3>
+              <div className="border-t border-white/10 bg-[#0b1d3a] p-5 sm:p-6">
+                <h3 className="font-semibold text-lg tracking-tight text-white">{publicMemories[selectedPostIndex].title}</h3>
                 {publicMemories[selectedPostIndex].description && (
-                  <p className="text-sm text-white/70 mt-2">{publicMemories[selectedPostIndex].description}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-white/70">{publicMemories[selectedPostIndex].description}</p>
                 )}
-                <div className="flex gap-2 mt-3 text-sm text-white/70">
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/60">
                   {publicMemories[selectedPostIndex].eventDate && (
                     <span>{publicMemories[selectedPostIndex].eventDate}</span>
                   )}
@@ -502,15 +494,16 @@ export default function ProfilePage() {
                     </>
                   )}
                 </div>
-                <p className="text-sm text-white/70 mt-2">
+                <p className="mt-3 text-sm text-white/65">
                   <span className="font-medium text-white">School:</span>{" "}
                   {getMemorySchoolName(publicMemories[selectedPostIndex])}
                 </p>
                 {canDeleteMemory(publicMemories[selectedPostIndex]) && (
-                  <div className="mt-4 flex justify-end">
+                  <div className="mt-5 flex justify-end">
                     <Button
                       variant="destructive"
                       size="sm"
+                      className="rounded-xl border border-red-400/20 bg-red-500/90 text-white shadow-none transition-colors hover:bg-red-500"
                       onClick={() => requestDeleteMemory(publicMemories[selectedPostIndex], "posts")}
                       disabled={deletingMemoryId === publicMemories[selectedPostIndex].id}
                       data-testid={`button-delete-memory-lightbox-${publicMemories[selectedPostIndex].id}`}
@@ -528,17 +521,9 @@ export default function ProfilePage() {
 
       {/* Tagged Lightbox */}
       <Dialog open={selectedTaggedIndex !== null} onOpenChange={() => setSelectedTaggedIndex(null)}>
-        <DialogContent className="max-w-4xl p-0 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-0 text-white shadow-none backdrop-blur-xl [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/15 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0">
           {selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex] && (
             <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-2 right-2 z-10 text-white hover:bg-white/20"
-                onClick={() => setSelectedTaggedIndex(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
               {selectedTaggedIndex > 0 && (
                 <Button
                   variant="ghost"
@@ -635,10 +620,10 @@ export default function ProfilePage() {
           if (!open && !deletingMemoryId) setMemoryPendingDeletion(null);
         }}
       >
-        <AlertDialogContent className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+        <AlertDialogContent className="rounded-2xl border border-white/15 bg-[#0b1d3a] text-white shadow-none backdrop-blur-xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete memory?</AlertDialogTitle>
-            <AlertDialogDescription className="text-white/80">
+            <AlertDialogDescription className="text-white/70">
               Are you sure you want to delete this memory? This action cannot be undone.
               {memoryPendingDeletion && (
                 <span className="mt-2 block font-medium text-white">
@@ -649,7 +634,7 @@ export default function ProfilePage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel
-              className="bg-white/10 border border-white/20 text-white hover:bg-white/20"
+              className="rounded-xl border border-white/15 bg-white/[0.05] text-white hover:bg-white/10"
               data-testid="button-cancel-delete-memory"
             >
               Cancel
