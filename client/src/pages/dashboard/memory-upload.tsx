@@ -505,7 +505,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
       <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-[#0b1d3a] p-4 text-white shadow-none sm:w-[calc(100%-1rem)] sm:p-5">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold tracking-tight text-white">Contribute a Memory</DialogTitle>
-          <DialogDescription className="text-sm text-white/60">Share a photo or video with your school community. Every submission is reviewed before it is published.</DialogDescription>
+           
         </DialogHeader>
       <Card className="border-0 bg-transparent text-white shadow-none">
         <CardContent className="p-0 pt-4">
@@ -586,9 +586,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                   <CheckCircle className="h-5 w-5 text-blue-400" />
                   <div>
                     <p className="text-sm font-medium text-white">{linkInfo?.organizationId ? "Organization selected" : "Code Validated Successfully!"}</p>
-                    <p className="text-xs text-white/55">
-                      {linkInfo?.organizationName ? `Submitting to ${linkInfo.organizationName}` : `Upload access granted for ${linkInfo?.category} memories`}
-                    </p>
+                     
                   </div>
                 </div>
                 <Button
@@ -599,7 +597,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                   data-testid="button-use-another-code"
                 >
                   <RotateCcw className="h-4 w-4 mr-2 text-white" />
-                  Change Upload Destination
+                  Change Method
                 </Button>
               </div>
 
@@ -632,7 +630,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
               {uploadMode === 'single' && (
                 <div className="space-y-4">
                   <div>
-                    <Label className="text-white">Select Photo/Video</Label>
+                    <Label className="text-white">Select Photo</Label>
                     <Input
                       type="file"
                       accept="image/*,video/*"
@@ -665,7 +663,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                     <Input
                       value={uploadForm.title}
                       onChange={(e) => setUploadForm({ ...uploadForm, title: e.target.value })}
-                      placeholder="Enter a title for this memory"
+                      placeholder=""
                       className="border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500"
                       data-testid="input-title"
                     />
@@ -676,7 +674,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                     <Textarea
                       value={uploadForm.description}
                       onChange={(e) => setUploadForm({ ...uploadForm, description: e.target.value })}
-                      placeholder="Add a description..."
+                      placeholder=""
                       className="border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500"
                       rows={3}
                       data-testid="textarea-description"
@@ -689,7 +687,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                       <Tag className="h-4 w-4 text-white/50" />
                       Tag People (Optional)
                     </Label>
-                    <p className="text-xs text-white/50 mb-2">Search by name or username to tag people in this photo</p>
+                     
 
                     {/* Tagged user bubbles */}
                     {taggedUsers.length > 0 && (
