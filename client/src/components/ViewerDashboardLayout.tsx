@@ -145,7 +145,7 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
                 size="sm"
                 onClick={onBack}
                 aria-label="Go back"
-                className="shrink-0 text-white/80 hover:bg-white/10 hover:text-white"
+                className="shrink-0 text-white/80 hover:bg-white/[0.06] hover:text-white"
                 data-testid="button-viewer-back"
               >
                 <ArrowLeft className="h-5 w-5" />
