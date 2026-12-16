@@ -3767,10 +3767,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/schools/:schoolId/memories-all", async (req, res) => {
     try {
       const { schoolId } = req.params;
-      
       const allMemories = await storage.getMemoriesBySchool(schoolId);
+      const authHeader = req.headers.authorization;
+      const viewer = authHeader?.startsWith("Bearer ")
+        ? await storage.getUser(authHeader.substring(7))
+        : undefined;
+      const canManageSchool = viewer
+        ? await hasSchoolManagementAccess(viewer, schoolId)
+        : false;
+
       const approvedMemories = allMemories
-        .filter(m => m.status === 'approved')
+        .filter(m => m.status === "approved")
         .map(m => ({
           id: m.id,
           title: m.title,
@@ -3780,9 +3787,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eventDate: m.eventDate,
           year: m.year,
           category: m.category,
-          uploadedBy: m.uploadedBy
+          uploadedBy: m.uploadedBy,
+          canDelete: !!viewer && (m.userId === viewer.id || canManageSchool),
         }));
-      
+
       res.json(approvedMemories);
     } catch (error) {
       console.error("Error fetching school memories:", error);
