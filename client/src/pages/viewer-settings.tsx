@@ -1334,7 +1334,7 @@ export default function ViewerSettings() {
   if (!user) return null;
 
   return (
-    <div className="viewer-settings-page min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+    <div className="viewer-settings-page min-h-screen bg-[#07152f] relative overflow-hidden">
       <style>{`
         @media (max-width: 640px) {
           .viewer-settings-page .profile-color-grid {
