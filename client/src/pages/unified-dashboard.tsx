@@ -307,6 +307,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         setForcedViewerProfile(undefined);
         if (searchProgressKey) { sessionStorage.removeItem(searchProgressKey); sessionStorage.removeItem(`${searchProgressKey}:advanced`); }
         setSearchResetKey(k => k + 1);
+        setLocation("/search", { replace: true });
       }}
     >
       {isOrganizationManager && organizationContexts.length > 1 && (
