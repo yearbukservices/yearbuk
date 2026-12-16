@@ -81,8 +81,9 @@ export default function ImageCropDialog({
       // Max zoom for detail viewing
       const maxZoomCalc = 4;
       
-      // Start slider in the MIDDLE of the range
-      const initialZoom = (minZoomCalc + maxZoomCalc) / 2;
+      // Start at the minimum usable zoom so the subject is not unexpectedly
+      // enlarged and cropped on first load. Users can zoom in deliberately.
+      const initialZoom = minZoomCalc;
       
       setZoom(initialZoom);
       setPosition({ x: 0, y: 0 });
