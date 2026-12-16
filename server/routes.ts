@@ -6366,9 +6366,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
       const requestedYearbookId = typeof req.query.yearbookId === "string" ? req.query.yearbookId : "";
-      let yearbook = requestedYearbookId
-        ? await storage.getYearbookById(requestedYearbookId)
-        : await storage.getPublishedYearbook(schoolId, validYear, educationLevel);
+      let yearbook;
+      if (requestedYearbookId) {
+        // Fetch by ID first, then hydrate the matching published record with its
+        // pages and table of contents. getYearbookById returns metadata only.
+        const yearbookRecord = await storage.getYearbookById(requestedYearbookId);
+        if (
+          yearbookRecord &&
+          yearbookRecord.schoolId === schoolId &&
+          Number(yearbookRecord.year) === validYear &&
+          yearbookRecord.isPublished
+        ) {
+          const hydratedYearbook = await storage.getYearbookBySchoolAndYear(
+            schoolId,
+            validYear,
+            educationLevel
+          );
+          if (hydratedYearbook?.id === yearbookRecord.id) {
+            yearbook = hydratedYearbook;
+          }
+        }
+      } else {
+        yearbook = await storage.getPublishedYearbook(schoolId, validYear, educationLevel);
+      }
       if (yearbook && (yearbook.schoolId !== schoolId || Number(yearbook.year) !== validYear || !yearbook.isPublished)) {
         yearbook = undefined;
       }
