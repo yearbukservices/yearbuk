@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Clock3, Search, Trash2, X } from "lucide-react";
+import { Building2, Clock3, Search, Trash2, UserRound, X } from "lucide-react";
 import type { School } from "@shared/schema";
 
 const MIN_SEARCH_LENGTH = 2;
@@ -289,8 +289,16 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                           <p className="font-medium text-white truncate">{recentSearch.label}</p>
                           <p className="text-xs text-white/50">@{recentSearch.username}</p>
                         </div>
-                        <span className={`flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${recentSearch.kind === "school" ? "bg-blue-500/30 text-blue-200 border-blue-400/30" : "bg-purple-500/30 text-purple-200 border-purple-400/30"}`}>
-                          {recentSearch.kind === "school" ? "School" : "Viewer"}
+                        <span
+                          className="flex h-8 w-8 flex-shrink-0 items-center justify-center text-white/65"
+                          aria-label={recentSearch.kind === "school" ? "School" : "Viewer"}
+                          title={recentSearch.kind === "school" ? "School" : "Viewer"}
+                        >
+                          {recentSearch.kind === "school" ? (
+                            <Building2 className="h-5 w-5" />
+                          ) : (
+                            <UserRound className="h-5 w-5" />
+                          )}
                         </span>
                       </button>
                       );
