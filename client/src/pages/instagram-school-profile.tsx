@@ -144,7 +144,7 @@ export default function InstagramSchoolProfile({
 
   // Fetch all memories for memories tab
   const { data: allMemories = [], isLoading: memoriesLoading } = useQuery<Memory[]>({
-    queryKey: ["/api/schools", profileData?.school.id, "memories-all"],
+    queryKey: ["/api/schools", profileData?.school.id, "memories-all", user?.id],
     enabled: !!profileData?.school.id && activeTab === "memories",
     queryFn: async () => {
       const response = await fetch(`/api/schools/${profileData!.school.id}/memories-all`, {
