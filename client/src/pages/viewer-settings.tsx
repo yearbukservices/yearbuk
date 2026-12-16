@@ -1757,6 +1757,7 @@ export default function ViewerSettings() {
           </div>
         </div>
       </div>
+      </div>
 
 
       {/* Delete Account Dialog */}
