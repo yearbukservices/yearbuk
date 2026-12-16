@@ -23,6 +23,8 @@ import { BETA_VERSION } from "@shared/constants";
 import { getPublicFrontCoverUrl, getPublicMemoryUrl } from "@/lib/secure-image";
 import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
+function readSchoolProfileProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; } }
+
 interface SchoolProfileData {
   school: {
     id: string;
@@ -82,6 +84,7 @@ interface InstagramSchoolProfileProps {
   onBack?: () => void;
   showBackButton?: boolean;
   onYearbookOpen?: () => void;
+  persistenceKey?: string;
 }
 
 export default function InstagramSchoolProfile({ 
@@ -90,21 +93,22 @@ export default function InstagramSchoolProfile({
   inDashboard = false,
   onBack,
   showBackButton = false,
-  onYearbookOpen
+  onYearbookOpen,
+  persistenceKey
 }: InstagramSchoolProfileProps) {
   const { user } = useAuth();
   const [location, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState(initialTab === "alumni" ? "connections" : initialTab);
+  const [activeTab, setActiveTab] = useState(() => readSchoolProfileProgress(persistenceKey).activeTab || (initialTab === "alumni" ? "connections" : initialTab));
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [loginRedirectContext, setLoginRedirectContext] = useState<{ intent: string; schoolId?: string } | undefined>();
-  const [selectedMemoryIndex, setSelectedMemoryIndex] = useState<number | null>(null);
+  const [selectedMemoryIndex, setSelectedMemoryIndex] = useState<number | null>(() => readSchoolProfileProgress(persistenceKey).selectedMemoryIndex ?? null);
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [editingPhoneNumber, setEditingPhoneNumber] = useState("");
-  const [yearbookSearchTerm, setYearbookSearchTerm] = useState("");
-  const [yearbookSortBy, setYearbookSortBy] = useState<'year-desc' | 'year-asc' | 'price-desc' | 'price-asc'>('year-desc');
-  const [showCartPopup, setShowCartPopup] = useState(false);
-  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number, educationLevel: "primary" | "secondary"} | null>(null);
+  const [yearbookSearchTerm, setYearbookSearchTerm] = useState(() => readSchoolProfileProgress(persistenceKey).yearbookSearchTerm || "");
+  const [yearbookSortBy, setYearbookSortBy] = useState<'year-desc' | 'year-asc' | 'price-desc' | 'price-asc'>(() => readSchoolProfileProgress(persistenceKey).yearbookSortBy || 'year-desc');
+  const [showCartPopup, setShowCartPopup] = useState(() => readSchoolProfileProgress(persistenceKey).showCartPopup || false);
+  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number, educationLevel: "primary" | "secondary"} | null>(() => readSchoolProfileProgress(persistenceKey).selectedYearForCart || null);
   const [showJoinSchoolDialog, setShowJoinSchoolDialog] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -118,6 +122,11 @@ export default function InstagramSchoolProfile({
   const [lastPinchDistance, setLastPinchDistance] = useState<number | null>(null);
   const [lastTapTime, setLastTapTime] = useState(0);
   
+
+  useEffect(() => {
+    if (!persistenceKey) return;
+    try { sessionStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedMemoryIndex, yearbookSearchTerm, yearbookSortBy, showCartPopup, selectedYearForCart })); } catch {}
+  }, [persistenceKey, activeTab, selectedMemoryIndex, yearbookSearchTerm, yearbookSortBy, showCartPopup, selectedYearForCart]);
 
   const { data: profileData, isLoading: profileLoading } = useQuery<SchoolProfileData>({
     queryKey: ["/api/schools/profile-by-username", schoolUsername],
