@@ -994,7 +994,7 @@ export default function InstagramSchoolProfile({
                 <img
                   src={getPublicMemoryUrl(memory.imageUrl) || ''}
                   alt={memory.title}
-                  className="w-full h-auto max-h-[80vh] object-contain select-none"
+                  className="w-full h-auto max-h-[68vh] object-contain select-none"
                   draggable={false}
                   style={index === selectedMemoryIndex ? {
                     transform: `scale(${zoom}) translate(${panX}px, ${panY}px)`,
