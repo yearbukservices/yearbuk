@@ -722,8 +722,8 @@ export default function InstagramSchoolProfile({
                 {verifiedSchoolConnections.map(({ affiliation, organization }) => {
                   const endYear = affiliation.relationshipType === "student" ? affiliation.expectedGraduationYear : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
                   return (
-                    <Card key={affiliation.id} className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
-                      <CardContent className="p-5 flex items-start gap-3">
+                    <Card key={affiliation.id} className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-lg transition hover:bg-white/10">
+                      <CardContent className="p-4 flex items-start gap-3">
                         <UserCheck className="h-5 w-5 mt-1 text-emerald-300" />
                         <div>
                           <p className="font-semibold">{organization.name}</p>
