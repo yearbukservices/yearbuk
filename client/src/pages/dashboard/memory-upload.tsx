@@ -22,7 +22,6 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
   const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
   const [organizationCategory, setOrganizationCategory] = useState("graduation");
   const [organizationYear, setOrganizationYear] = useState(String(new Date().getFullYear()));
-  const [organizationEducationLevel, setOrganizationEducationLevel] = useState("secondary");
   const [organizationsLoading, setOrganizationsLoading] = useState(false);
   
   // Memory Upload state - restored from localStorage
@@ -141,7 +140,6 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
         setUploadOrganizations(items);
         if (!selectedOrganizationId && items.length) {
           setSelectedOrganizationId(items[0].organizationId);
-          setOrganizationEducationLevel(items[0].affiliationEducationLevel || items[0].educationLevels?.[0] || "secondary");
         }
       } })
       .catch(() => { if (!cancelled) toast({ title: "Could not load schools", description: "Please try again.", variant: "destructive" }); })
@@ -491,12 +489,8 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
   const selectedOrganization = uploadOrganizations.find(item => item.organizationId === selectedOrganizationId);
   const startOrganizationUpload = () => {
     if (!selectedOrganization) return;
-    const allowedLevels = selectedOrganization.educationLevels || ["secondary"];
-    if (!allowedLevels.includes(organizationEducationLevel)) {
-      toast({ title: "Choose an education level", description: "Select a level offered by this school.", variant: "destructive" });
-      return;
-    }
-    setLinkInfo({ organizationId: selectedOrganization.organizationId, organizationName: selectedOrganization.organizationName, schoolId: selectedOrganization.schoolId, year: Number(organizationYear), category: organizationCategory, educationLevel: organizationEducationLevel });
+    const educationLevel = selectedOrganization.affiliationEducationLevel || selectedOrganization.educationLevels?.[0] || "secondary";
+    setLinkInfo({ organizationId: selectedOrganization.organizationId, organizationName: selectedOrganization.organizationName, schoolId: selectedOrganization.schoolId, year: Number(organizationYear), category: organizationCategory, educationLevel });
     setCodeValidated(true);
   };
 
@@ -535,13 +529,12 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
           {workflow === "organization" && !codeValidated && (
             <div className="space-y-5 rounded-xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
               <div><Label className="font-medium text-white">School / Organization</Label>
-                <select value={selectedOrganizationId} onChange={(event) => { const item = uploadOrganizations.find(org => org.organizationId === event.target.value); setSelectedOrganizationId(event.target.value); if (item) setOrganizationEducationLevel(item.affiliationEducationLevel || item.educationLevels?.[0] || "secondary"); }} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" disabled={organizationsLoading || uploadOrganizations.length === 0}>
+                <select value={selectedOrganizationId} onChange={(event) => { const item = uploadOrganizations.find(org => org.organizationId === event.target.value); setSelectedOrganizationId(event.target.value); }} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" disabled={organizationsLoading || uploadOrganizations.length === 0}>
                   <option value="">{organizationsLoading ? "Loading your schools..." : uploadOrganizations.length ? "Select a school" : "No approved school affiliations found"}</option>
                   {uploadOrganizations.map(item => <option key={item.schoolId} value={item.organizationId}>{item.organizationName}</option>)}
                 </select>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div><Label className="font-medium text-white">Education level</Label><select value={organizationEducationLevel} onChange={event => setOrganizationEducationLevel(event.target.value)} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30">{(selectedOrganization?.educationLevels || ["secondary"]).map((level: string) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div><Label className="font-medium text-white">Category</Label><select value={organizationCategory} onChange={event => setOrganizationCategory(event.target.value)} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"><option value="graduation">Graduation</option><option value="sports">Sports</option><option value="arts">Arts</option><option value="field_trips">Field Trips</option><option value="academic">Academic</option><option value="others">Others</option></select></div>
                 <div><Label className="font-medium text-white">Academic year</Label><Input type="number" min="1900" max="2200" value={organizationYear} onChange={event => setOrganizationYear(event.target.value)} className="mt-1.5 border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500" /></div>
               </div>
