@@ -1812,7 +1812,7 @@ export default function PhotosMemoriesManage() {
       
       {/* Preview Memory Dialog */}
       <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
-        <DialogContent className="w-[calc(100%-1rem)] max-w-4xl max-h-[calc(100dvh-1rem)] overflow-y-auto bg-white/[0.07] backdrop-blur-2xl border border-white/15 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.6)] rounded-2xl p-4 sm:w-[calc(100%-2rem)] sm:p-6">
+        <DialogContent className="w-[calc(100%-0.75rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[calc(100dvh-0.75rem)] sm:max-h-[92dvh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-4 text-white shadow-none sm:p-6 [&>button:last-child]:right-3 [&>button:last-child]:top-3 sm:[&>button:last-child]:right-4 sm:[&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/15 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0">
           <DialogHeader>
             <DialogTitle className="text-white">Preview Memory</DialogTitle>
           </DialogHeader>
@@ -1851,14 +1851,16 @@ export default function PhotosMemoriesManage() {
                     controls={true}
                   />
                 ) : previewMemory.imageUrl ? (
-                  <div className="flex w-full max-w-full justify-center overflow-hidden">
+                  <div className="flex w-full max-w-full justify-center overflow-hidden rounded-lg bg-[#0b1d3a]">
                     <EnhancedImageViewer
                       src={previewMemory.imageUrl}
                       alt={previewMemory.title}
                       enableZoomPan={true}
                       fitToViewport={true}
+                      fixedAspectRatio="3 / 4"
+                      imageFit="contain"
                       zoomControlsPosition="side"
-                      className="rounded-lg"
+                      className="rounded-lg bg-[#0b1d3a]"
                       data-testid="preview-image"
                     />
                   </div>
@@ -1885,10 +1887,10 @@ export default function PhotosMemoriesManage() {
                 </div>
 
                             {/* Memory Details */}
-                <div className="min-w-0 space-y-3 text-sm">
+                <div className="min-w-0 space-y-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm">
                 <div>
-                  <span className="font-semibold text-blue-50">Title:</span>
-                  <p className="text-green-50 mt-1">{previewMemory.title}</p>
+                  <span className="font-semibold text-white/65">Title:</span>
+                  <p className="mt-1 text-white">{previewMemory.title}</p>
                 </div>
                 
                 {previewMemory.description && (
@@ -1901,12 +1903,12 @@ export default function PhotosMemoriesManage() {
                 <div className="space-y-2">
                   <div>
                     <span className="font-semibold text-blue-50">Category:</span>
-                    <span className="ml-2 capitalize text-green-50">{previewMemory.category?.replace('_', ' ')}</span>
+                    <span className="ml-2 capitalize text-white">{previewMemory.category?.replace('_', ' ')}</span>
                   </div>
                   
                   <div>
                     <span className="font-semibold text-blue-50">Year:</span>
-                    <span className="ml-2 text-green-50">{previewMemory.year}</span>
+                    <span className="ml-2 text-white">{previewMemory.year}</span>
                   </div>
                   
                   <div>
@@ -1918,9 +1920,9 @@ export default function PhotosMemoriesManage() {
               </div>
               
               {/* Quick Actions */}
-              <div className="flex justify-end space-x-2 pt-4 border-t">
+              <div className="flex flex-wrap justify-end gap-2 border-t border-white/10 pt-4">
                 <Button
-                  className="bg-white/[0.07] backdrop-blur-2xl border border-white/15 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.6)] rounded-2xl text-white"
+                  className="rounded-xl border border-white/15 bg-white/10 text-white shadow-none hover:bg-white/20"
                   variant="outline"
                   onClick={() => setShowPreviewDialog(false)}
                   data-testid="button-close-preview"
@@ -1932,7 +1934,7 @@ export default function PhotosMemoriesManage() {
                   // Buttons for pending memories
                   <>
                     <Button
-                      className="bg-green-600 hover:bg-green-700 text-white"
+                      className="rounded-xl bg-green-600 text-white hover:bg-green-700"
                       onClick={() => {
                         const memoryId = previewMemory.id;
                         showNextPendingMemoryOrClose(memoryId);
@@ -1947,6 +1949,7 @@ export default function PhotosMemoriesManage() {
                     
                     <Button
                       variant="destructive"
+                      className="rounded-xl border border-red-400/20 bg-red-500/90 text-white hover:bg-red-500"
                       onClick={() => {
                         const memoryId = previewMemory.id;
                         showNextPendingMemoryOrClose(memoryId);
