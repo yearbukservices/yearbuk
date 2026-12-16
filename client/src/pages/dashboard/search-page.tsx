@@ -12,6 +12,11 @@ import PublicViewerProfile from "../public-viewer-profile";
 
 const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
 
+function readSearchProgress(key?: string): Record<string, any> {
+  if (!key) return {};
+  try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; }
+}
+
 
 interface SearchPageProps {
   onRegisterReset?: (resetFn: () => void) => void;
@@ -19,19 +24,30 @@ interface SearchPageProps {
   forceViewerProfile?: string;
   initialProfileTab?: "memories" | "yearbooks" | "alumni";
   organizationMode?: boolean;
+  persistenceKey?: string;
 }
 
-export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceViewerProfile, initialProfileTab = "memories", organizationMode = false }: SearchPageProps = {}) {
+export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceViewerProfile, initialProfileTab = "memories", organizationMode = false, persistenceKey }: SearchPageProps = {}) {
   const [, setLocation] = useLocation();
-  const [activeSearchView, setActiveSearchView] = useState<"results" | "school-profile" | "viewer-profile" | "organization-memories">("results");
-  const [selectedSchoolUsername, setSelectedSchoolUsername] = useState<string | null>(null);
-  const [selectedViewerUsername, setSelectedViewerUsername] = useState<string | null>(null);
-  const [selectedOrganization, setSelectedOrganization] = useState<{ id: string; name: string; slug: string } | null>(null);
-  const [profileTab, setProfileTab] = useState<"memories" | "yearbooks" | "alumni">(initialProfileTab);
+  const [activeSearchView, setActiveSearchView] = useState<"results" | "school-profile" | "viewer-profile" | "organization-memories">(() => readSearchProgress(persistenceKey).activeSearchView || "results");
+  const [selectedSchoolUsername, setSelectedSchoolUsername] = useState<string | null>(() => readSearchProgress(persistenceKey).selectedSchoolUsername || null);
+  const [selectedViewerUsername, setSelectedViewerUsername] = useState<string | null>(() => readSearchProgress(persistenceKey).selectedViewerUsername || null);
+  const [selectedOrganization, setSelectedOrganization] = useState<{ id: string; name: string; slug: string } | null>(() => readSearchProgress(persistenceKey).selectedOrganization || null);
+  const [profileTab, setProfileTab] = useState<"memories" | "yearbooks" | "alumni">(() => readSearchProgress(persistenceKey).profileTab || initialProfileTab);
   const [user, setUser] = useState<User | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [resetAlumniFilters, setResetAlumniFilters] = useState(false);
-  const [selectedOrganizationMemoryIndex, setSelectedOrganizationMemoryIndex] = useState<number | null>(null);
+  const [resetAlumniFilters, setResetAlumniFilters] = useState(() => readSearchProgress(persistenceKey).resetAlumniFilters || false);
+  const [selectedOrganizationMemoryIndex, setSelectedOrganizationMemoryIndex] = useState<number | null>(() => readSearchProgress(persistenceKey).selectedOrganizationMemoryIndex ?? null);
+
+  useEffect(() => {
+    if (!persistenceKey || organizationMode) return;
+    try {
+      sessionStorage.setItem(persistenceKey, JSON.stringify({
+        activeSearchView, selectedSchoolUsername, selectedViewerUsername,
+        selectedOrganization, profileTab, resetAlumniFilters, selectedOrganizationMemoryIndex,
+      }));
+    } catch {}
+  }, [persistenceKey, organizationMode, activeSearchView, selectedSchoolUsername, selectedViewerUsername, selectedOrganization, profileTab, resetAlumniFilters, selectedOrganizationMemoryIndex]);
 
   useEffect(() => {
     const userData = localStorage.getItem("user");
@@ -174,6 +190,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
             </div>
             
             <AdvancedSearch
+              persistenceKey={persistenceKey ? `${persistenceKey}:advanced` : undefined}
               schools={schools}
               isAuthenticated={!!user}
               onSchoolClick={handleSchoolSelect}
