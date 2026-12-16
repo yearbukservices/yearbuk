@@ -209,7 +209,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
     return (
       <InstagramSchoolProfile 
         schoolUsername={selectedSchoolUsername}
-        persistenceKey={persistenceKey ? `${persistenceKey}:school-profile` : undefined}
+        persistenceKey={persistenceKey ? `${persistenceKey}:school:${selectedSchoolUsername}` : undefined}
         initialTab={profileTab}
         onBack={handleBackToSearch}
         showBackButton={true}
@@ -228,6 +228,8 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
     if (!selectedViewerUsername) return null;
     return (
       <PublicViewerProfile
+        key={selectedViewerUsername}
+        persistenceKey={persistenceKey ? `${persistenceKey}:viewer:${selectedViewerUsername}` : undefined}
         username={selectedViewerUsername}
         onBack={handleBackToSearch}
         inDashboard={true}
