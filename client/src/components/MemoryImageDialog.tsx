@@ -94,9 +94,9 @@ export function MemoryImageDialog({
               <div className="mt-3 flex justify-end">
                 <Button
                   type="button"
-                  variant="destructive"
+                  variant="ghost"
                   size="sm"
-                  className="rounded-xl border border-red-400/20 bg-red-500/90 text-white shadow-none transition-colors hover:bg-red-500"
+                  className="h-8 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-white/60 shadow-none transition-colors hover:border-red-400/25 hover:bg-red-500/10 hover:text-red-300"
                   onClick={onDelete}
                   disabled={isDeleting}
                   data-testid={deleteTestId}
