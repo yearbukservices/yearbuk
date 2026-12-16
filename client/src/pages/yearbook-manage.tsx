@@ -3010,12 +3010,18 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   <Menu className="h-5 w-5" />
                 </Button>
               </div>
-                 <NotificationCenter user={user} accountType={user?.userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
-
-          ))
-            )}
+            </div>
           </div>
         </div>
+      </header>
+
+      {user && (
+        <NotificationCenter
+          user={user}
+          accountType={user?.userType === "school" ? "organization" : "user"}
+          open={showNotifications}
+          onOpenChange={setShowNotifications}
+        />
       )}
 
       {/* Hamburger Menu Dropdown */}
@@ -4874,6 +4880,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           </div>
         </DialogContent>
       </Dialog>
+    </div>
     </div>
   );
 }
