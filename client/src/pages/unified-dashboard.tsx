@@ -212,7 +212,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     const restoreAfterData = window.setTimeout(() => window.scrollTo(0, savedScrollY), 900);
     const saveScroll = () => { try { const current = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); current[activeTab] = window.scrollY; sessionStorage.setItem(positionsKey, JSON.stringify(current)); } catch {} };
     window.addEventListener("scroll", saveScroll, { passive: true });
-    return () => { window.cancelAnimationFrame(restoreFrame); window.clearTimeout(restoreAfterRender); window.clearTimeout(restoreAfterData); saveScroll(); window.removeEventListener("scroll", saveScroll); };
+    return () => { window.cancelAnimationFrame(restoreFrame); window.clearTimeout(restoreAfterRender); window.clearTimeout(restoreAfterData); window.removeEventListener("scroll", saveScroll); };
   }, [userType, user?.id, activeTab]);
 
   const handleSearchTabReset = (resetFn: () => void) => {
