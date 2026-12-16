@@ -10,6 +10,8 @@ import { Award, Heart, ArrowLeft, Trash2 } from "lucide-react";
 import type { Memory, School } from "@shared/schema";
 import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
+type MemoryWithPermissions = Memory & { canDelete?: boolean };
+
 interface PublicUser {
   id: string;
   username: string;
@@ -32,6 +34,13 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
   const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(null);
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
+  const currentUser = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null") as { id?: string; schoolId?: string; userType?: string } | null;
+    } catch {
+      return null;
+    }
+  }, []);
 
   const handleMemoryTouchStart = (event: ReactTouchEvent) => {
     touchStartX.current = event.touches[0]?.clientX ?? null;
@@ -73,21 +82,21 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
     },
   });
 
-  const { data: userMemories = [] } = useQuery<Memory[]>({
+  const { data: userMemories = [] } = useQuery<MemoryWithPermissions[]>({
     queryKey: ["/api/memories/user", profileUser?.id],
     enabled: !!profileUser?.id,
     queryFn: async () => {
-      const res = await fetch(`/api/memories/user/${profileUser!.id}`);
+      const res = await fetch(`/api/memories/user/${profileUser!.id}`, { headers: currentUser?.id ? { Authorization: `Bearer ${currentUser.id}` } : {} });
       if (!res.ok) return [];
       return res.json();
     },
   });
 
-  const { data: taggedMemories = [] } = useQuery<Memory[]>({
+  const { data: taggedMemories = [] } = useQuery<MemoryWithPermissions[]>({
     queryKey: ["/api/memories/tagged", profileUser?.id],
     enabled: !!profileUser?.id,
     queryFn: async () => {
-      const res = await fetch(`/api/memories/tagged/${profileUser!.id}`);
+      const res = await fetch(`/api/memories/tagged/${profileUser!.id}`, { headers: currentUser?.id ? { Authorization: `Bearer ${currentUser.id}` } : {} });
       if (!res.ok) return [];
       return res.json();
     },
@@ -106,26 +115,17 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
     schools.find((school) => school.id === memory.schoolId)?.name || "Unknown school";
 
   const queryClient = useQueryClient();
-  const currentUser = useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem("user") || "null") as {
-        id?: string; schoolId?: string; userType?: string;
-      } | null;
-    } catch {
-      return null;
-    }
-  }, []);
 
-  const canDeleteMemory = (memory: Memory): boolean => {
+  const canDeleteMemory = (memory: MemoryWithPermissions): boolean => {
     if (!currentUser?.id) return false;
     const isUploader = memory.userId === currentUser.id;
     const isOwningSchool =
       (currentUser.userType === "school" || currentUser.userType === "school_admin") &&
       currentUser.schoolId === memory.schoolId;
-    return isUploader || isOwningSchool;
+    return memory.canDelete === true || isUploader || isOwningSchool;
   };
 
-  const handleDeleteMemory = async (memory: Memory, collection: "posts" | "tagged") => {
+  const handleDeleteMemory = async (memory: MemoryWithPermissions, collection: "posts" | "tagged") => {
     if (!canDeleteMemory(memory) || deletingMemoryId || !currentUser?.id) return;
     if (!window.confirm("Delete this memory? This cannot be undone.")) return;
     setDeletingMemoryId(memory.id);
@@ -357,7 +357,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         open={selectedPostIndex !== null && !!publicMemories[selectedPostIndex]}
         onOpenChange={(open) => { if (!open) setSelectedPostIndex(null); }}
         title={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.title || "" : ""}
-        schoolName={selectedPostIndex !== null ? getMemorySchoolName(publicMemories[selectedPostIndex]) : ""}
+        schoolName={selectedPostIndex !== null && publicMemories[selectedPostIndex] ? getMemorySchoolName(publicMemories[selectedPostIndex]) : ""}
         year={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.year : undefined}
         category={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.category : undefined}
         uploadedBy={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.uploadedBy : undefined}
@@ -401,7 +401,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         open={selectedTaggedIndex !== null && !!taggedMemories[selectedTaggedIndex]}
         onOpenChange={(open) => { if (!open) setSelectedTaggedIndex(null); }}
         title={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.title || "" : ""}
-        schoolName={selectedTaggedIndex !== null ? getMemorySchoolName(taggedMemories[selectedTaggedIndex]) : ""}
+        schoolName={selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex] ? getMemorySchoolName(taggedMemories[selectedTaggedIndex]) : ""}
         year={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.year : undefined}
         category={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.category : undefined}
         uploadedBy={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.uploadedBy : undefined}
