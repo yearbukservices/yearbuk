@@ -6,10 +6,12 @@ import { BookOpen, Library, Folder, ChevronDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { User } from "@shared/schema";
 
-export default function LibraryPage() {
+function readLibraryProgress(key?: string): string[] { if (!key) return []; try { return JSON.parse(sessionStorage.getItem(key) || "[]"); } catch { return []; } }
+
+export default function LibraryPage({ persistenceKey }: { persistenceKey?: string } = {}) {
   const [, setLocation] = useLocation();
   const [user, setUser] = useState<User | null>(null);
-  const [expandedSchools, setExpandedSchools] = useState<Set<string>>(new Set());
+  const [expandedSchools, setExpandedSchools] = useState<Set<string>>(() => new Set(readLibraryProgress(persistenceKey)));
 
   useEffect(() => {
     const userData = localStorage.getItem("user");
@@ -17,6 +19,8 @@ export default function LibraryPage() {
       setUser(JSON.parse(userData));
     }
   }, []);
+
+  useEffect(() => { if (!persistenceKey) return; try { sessionStorage.setItem(persistenceKey, JSON.stringify([...expandedSchools])); } catch {} }, [persistenceKey, expandedSchools]);
 
   const { data: purchasedYearbooks = [] } = useQuery({
     queryKey: ["/api/library", user?.id],
