@@ -1471,13 +1471,16 @@ export default function ViewerSettings() {
                 </Button>
                 
               </div>
-                   <NotificationCenter user={user} accountType={user?.userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
-
- ))}
+            </div>
           </div>
-        </div>,
-        document.body
-      )}
+        </header>
+
+        <NotificationCenter
+          user={user}
+          accountType={user?.userType === "school" ? "organization" : "user"}
+          open={showNotifications}
+          onOpenChange={setShowNotifications}
+        />
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
@@ -1846,6 +1849,7 @@ export default function ViewerSettings() {
           )}
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }
