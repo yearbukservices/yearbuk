@@ -18,7 +18,7 @@ import LoadingSplash from "@/components/LoadingSplash";
 import SchoolsAndCommunitiesPage from "@/pages/schools-and-communities";
 
 function readViewerActiveTab(): string | null {
-  try { const storedUser = JSON.parse(localStorage.getItem("user") || "{}"); return storedUser.id ? sessionStorage.getItem(`yearbuk:viewer:${storedUser.id}:active-tab`) : null; } catch { return null; }
+  try { const storedUser = JSON.parse(localStorage.getItem("user") || "{}"); return storedUser.id ? localStorage.getItem(`yearbuk:viewer:${storedUser.id}:active-tab`) : null; } catch { return null; }
 }
 function viewerProgressKey(userId: string | undefined, section: string): string | undefined { return userId ? `yearbuk:viewer:${userId}:${section}` : undefined; }
 const VIEWER_TAB_PATHS: Record<string, string> = { library: "/library", search: "/search", "interactive-yearbooks": "/interactive-yearbooks", profile: "/profile" };
@@ -197,20 +197,20 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
 
   useEffect(() => {
     if (userType !== "viewer" || !activeTabStorageKey) return;
-    try { sessionStorage.setItem(activeTabStorageKey, activeTab); } catch {}
+    try { localStorage.setItem(activeTabStorageKey, activeTab); } catch {}
   }, [userType, activeTabStorageKey, activeTab]);
 
   useEffect(() => {
     if (userType !== "viewer" || !user?.id) return;
     const positionsKey = viewerProgressKey(user.id, "scroll-positions")!;
     let positions: Record<string, number> = {};
-    try { positions = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); } catch {}
+    try { positions = JSON.parse(localStorage.getItem(positionsKey) || "{}"); } catch {}
     const savedScrollY = positions[activeTab] || 0;
     const restoreFrame = window.requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
     // Dashboard data loads asynchronously; repeat restoration after the tab content has rendered.
     const restoreAfterRender = window.setTimeout(() => window.scrollTo(0, savedScrollY), 250);
     const restoreAfterData = window.setTimeout(() => window.scrollTo(0, savedScrollY), 900);
-    const saveScroll = () => { try { const current = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); current[activeTab] = window.scrollY; sessionStorage.setItem(positionsKey, JSON.stringify(current)); } catch {} };
+    const saveScroll = () => { try { const current = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); current[activeTab] = window.scrollY; localStorage.setItem(positionsKey, JSON.stringify(current)); } catch {} };
     window.addEventListener("scroll", saveScroll, { passive: true });
     return () => { window.cancelAnimationFrame(restoreFrame); window.clearTimeout(restoreAfterRender); window.clearTimeout(restoreAfterData); window.removeEventListener("scroll", saveScroll); };
   }, [userType, user?.id, activeTab]);
@@ -305,7 +305,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         // so this is always a "reset" action — fully remount SearchPage
         setForcedProfile(undefined);
         setForcedViewerProfile(undefined);
-        if (searchProgressKey) { sessionStorage.removeItem(searchProgressKey); sessionStorage.removeItem(`${searchProgressKey}:advanced`); sessionStorage.removeItem("yearbook-return-context"); }
+        if (searchProgressKey) { localStorage.removeItem(searchProgressKey); localStorage.removeItem(`${searchProgressKey}:advanced`); sessionStorage.removeItem("yearbook-return-context"); }
         setSearchResetKey(k => k + 1);
         setLocation("/search", { replace: true });
       }}
