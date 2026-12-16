@@ -14,6 +14,8 @@ interface EnhancedImageViewerProps {
   squarePreview?: boolean;
   fitToViewport?: boolean;
   zoomControlsPosition?: "overlay" | "side";
+  fixedAspectRatio?: string;
+  imageFit?: "cover" | "contain";
 }
 
 export default function EnhancedImageViewer({ 
@@ -28,7 +30,9 @@ export default function EnhancedImageViewer({
   enableZoomPan = false,
   squarePreview = false,
   fitToViewport = false,
-  zoomControlsPosition = "side"
+  zoomControlsPosition = "side",
+  fixedAspectRatio,
+  imageFit = "cover"
 }: EnhancedImageViewerProps) {
   const [isVerticalImage, setIsVerticalImage] = useState(false);
   const [aspectRatio, setAspectRatio] = useState<string>("1 / 1");
@@ -120,7 +124,7 @@ export default function EnhancedImageViewer({
       className={`group relative rounded-lg overflow-hidden ${enableZoomPan ? 'cursor-move' : 'cursor-pointer'} ${zoomControlsPosition === "side" ? "min-w-0 flex-1" : ""} ${className}`}
       style={{ 
         // Grid thumbnails stay square; the dialog keeps the image's natural ratio.
-        aspectRatio: squarePreview ? "1 / 1" : isLoaded ? aspectRatio : "1 / 1",
+        aspectRatio: fixedAspectRatio || (squarePreview ? "1 / 1" : isLoaded ? aspectRatio : "1 / 1"),
         // Keep the full-size viewer inside the available device viewport.
         maxHeight: squarePreview
           ? undefined
@@ -148,7 +152,7 @@ export default function EnhancedImageViewer({
       <img
         src={getMemoryImageUrl(src)}
         alt={alt}
-        className="w-full h-full object-cover"
+        className={`w-full h-full object-${imageFit}`}
         style={enableZoomPan ? {
           transform: `scale(${scale}) translate(${position.x / scale}px, ${position.y / scale}px)`,
           transition: isDragging ? 'none' : 'transform 0.1s ease-out'
