@@ -5,6 +5,7 @@ import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
+import { NotificationCenter } from "@/components/NotificationCenter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1470,40 +1471,9 @@ export default function ViewerSettings() {
                 </Button>
                 
               </div>
-              
-            </div>
-          </div>
-        </div>
-      </header>
+                   <NotificationCenter user={user} accountType={user?.userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
 
-      {/* Notification Dropdown */}
-      {showNotifications && createPortal(
-        <div ref={notificationDropdownRef} className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/15 z-[999999]">
-          <div className="p-4 border-b border-white/15">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">Notifications</h3>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setShowNotifications(false)} data-testid="button-close-notifications"><X className="h-4 w-4 text-white hover:text-red-500" /></Button>
-              </div>
-            </div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-notification-scroll-area style={{ maxHeight: "min(24rem, calc(100vh - 9rem))", WebkitOverflowScrolling: "touch", overscrollBehaviorY: "contain", touchAction: "pan-y" }}>
-            {notifications.length === 0 ? <div className="p-4 text-center text-white/70">No notifications yet</div> : notifications.map((notification) => (
-              <SwipeToDeleteNotification key={notification.id} onDelete={() => deleteNotificationMutation.mutate(notification.id)}>
-                <div className={`p-4 bg-[#07152f] hover:bg-[#102342] cursor-pointer transition-colors ${!notification.isRead ? "!bg-[#102b52]" : ""}`}
-                    onClick={() => { if (!notification.isRead) handleMarkNotificationRead(notification.id); }}
-                    data-testid={`notification-${notification.id}`}>
-                    <div className="flex items-start space-x-3">
-                      <div className={`w-2 h-2 rounded-full mt-2 ${!notification.isRead ? "bg-blue-500" : "bg-gray-300"}`} />
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-sm font-medium text-white">{notification.title}</h4>
-                        <p className="text-sm text-white/80 mt-1">{notification.message}</p>
-                        <p className="text-xs text-white/60 mt-2">{new Date(notification.createdAt || "").toLocaleDateString()}</p>
-                      </div>
-                    </div>
-                  </div>
-              </SwipeToDeleteNotification>
-            ))}
+ ))}
           </div>
         </div>,
         document.body
