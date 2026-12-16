@@ -3,6 +3,7 @@ import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { NotificationCenter } from "@/components/NotificationCenter";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Eye, LogOut, BookOpen, Calendar, GraduationCap, Search, MapPin, ShoppingCart, Grid3X3, List, Menu, Settings, Bell, X, Home, ArrowUpDown } from "lucide-react";
@@ -371,64 +372,9 @@ export default function YearbookFinder() {
                 </Button>
                 
               </div>
-              
-            </div>
-          </div>
-        </div>
-      </header>
+                   <NotificationCenter user={user} accountType={user?.userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
 
-      {/* Notification Dropdown */}
-      {showNotifications && (
-        <div className="notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-blue-950/95 backdrop-blur-lg rounded-lg shadow-xl border border-white/20 z-[999999]">
-          <div className="p-4 border-b border-white/20">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">Notifications</h3>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => setShowNotifications(false)}
-              >
-                <X className="h-4 w-4 text-white hover:text-red-500" />
-              </Button>
-            </div>
-          </div>
-          <div className="max-h-96 overflow-y-auto">
-            {notifications.length === 0 ? (
-              <div className="p-4 text-center text-white/70">
-                No notifications yet
-              </div>
-            ) : (
-              notifications.map((notification) => (
-                <div 
-                  key={notification.id} 
-                  className={`p-4 border-b border-white/20 hover:bg-white/10 cursor-pointer ${
-                    !notification.isRead ? 'bg-blue-500/20' : ''
-                  }`}
-                  onClick={() => {
-                    if (!notification.isRead) {
-                      handleMarkNotificationRead(notification.id);
-                    }
-                  }}
-                  data-testid={`notification-${notification.id}`}
-                >
-                  <div className="flex items-start space-x-3">
-                    <div className={`w-2 h-2 rounded-full mt-2 ${
-                      !notification.isRead ? 'bg-blue-500' : 'bg-gray-300'
-                    }`} />
-                    <div className="flex-1">
-                      <h4 className="text-sm font-medium text-white">
-                        {notification.title}
-                      </h4>
-                      <p className="text-sm text-white/80 mt-1">
-                        {notification.message}
-                      </p>
-                      <p className="text-xs text-white/60 mt-2">
-                        {new Date(notification.createdAt || '').toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))
+          ))
             )}
           </div>
         </div>
