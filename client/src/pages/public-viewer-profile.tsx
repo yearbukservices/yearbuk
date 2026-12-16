@@ -132,10 +132,10 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         const error = await response.json().catch(() => ({}));
         throw new Error(error.message || "Failed to delete memory");
       }
-      queryClient.setQueryData<Memory[]>(["/api/memories/user", profileUser?.id], (memories) =>
+      queryClient.setQueryData<MemoryWithPermissions[]>(["/api/memories/user", profileUser?.id, currentUser?.id], (memories) =>
         memories?.filter((item) => item.id !== memory.id),
       );
-      queryClient.setQueryData<Memory[]>(["/api/memories/tagged", profileUser?.id], (memories) =>
+      queryClient.setQueryData<MemoryWithPermissions[]>(["/api/memories/tagged", profileUser?.id, currentUser?.id], (memories) =>
         memories?.filter((item) => item.id !== memory.id),
       );
       if (collection === "posts") setSelectedPostIndex(null);
