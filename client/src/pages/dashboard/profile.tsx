@@ -21,13 +21,15 @@ type MemoryZoomState = {
   offsetY: number;
 };
 
-export default function ProfilePage() {
+function readProfileProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; } }
+
+export default function ProfilePage({ persistenceKey }: { persistenceKey?: string } = {}) {
   const [, setLocation] = useLocation();
   const { user: authUser, isLoading: authLoading } = useAuth();
   const [user, setUser] = useState<UserType | null>(() => authUser as UserType | null);
-  const [activeTab, setActiveTab] = useState<"posts" | "tagged">("posts");
-  const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(null);
-  const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<"posts" | "tagged">(() => readProfileProgress(persistenceKey).activeTab || "posts");
+  const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(() => readProfileProgress(persistenceKey).selectedPostIndex ?? null);
+  const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(() => readProfileProgress(persistenceKey).selectedTaggedIndex ?? null);
   const touchStartX = useRef<number | null>(null);
   const memoryZoomRef = useRef<MemoryZoomState>({ scale: 1, offsetX: 0, offsetY: 0 });
   const [memoryZoom, setMemoryZoom] = useState<MemoryZoomState>({ scale: 1, offsetX: 0, offsetY: 0 });
@@ -35,6 +37,8 @@ export default function ProfilePage() {
   const pinchStart = useRef<{ distance: number; zoom: MemoryZoomState } | null>(null);
   const panStart = useRef<{ x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const gestureMode = useRef<"swipe" | "pinch" | "pan" | null>(null);
+
+  useEffect(() => { if (!persistenceKey) return; try { sessionStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedPostIndex, selectedTaggedIndex })); } catch {} }, [persistenceKey, activeTab, selectedPostIndex, selectedTaggedIndex]);
 
   const updateMemoryZoom = (nextZoom: MemoryZoomState) => {
     memoryZoomRef.current = nextZoom;
