@@ -255,7 +255,15 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                         <p className="text-sm mt-1 text-white/30">Select a school or viewer to see it here</p>
                       </div>
                     )}
-                    {recentSearches.map((recentSearch, index) => (
+                    {recentSearches.map((recentSearch, index) => {
+                      // School logos can change after a search was saved. Prefer the
+                      // current school record over the cached image URL in recent searches.
+                      const currentSchoolLogo = recentSearch.kind === "school"
+                        ? schools.find(school => school.id === recentSearch.id)?.logo
+                        : null;
+                      const recentSearchImage = currentSchoolLogo || recentSearch.profileImage;
+
+                      return (
                       <button
                         key={`recent-${recentSearch.kind}-${recentSearch.username}`}
                         type="button"
@@ -264,11 +272,14 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                         data-testid={`button-recent-search-${recentSearch.kind}-${recentSearch.username}`}
                       >
                         <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden bg-slate-950/40 border border-white/15 ${recentSearch.kind === "school" ? "rounded-lg" : ""}`}>
-                          {recentSearch.profileImage ? (
+                          {recentSearchImage ? (
                             <img
-                              src={normalizeImageUrl(recentSearch.profileImage)}
+                              src={normalizeImageUrl(recentSearchImage)}
                               alt={recentSearch.label}
                               className="w-full h-full object-cover"
+                              onError={(event) => {
+                                event.currentTarget.style.display = "none";
+                              }}
                             />
                           ) : (
                             <span className="text-sm font-bold text-white">{recentSearch.label.charAt(0).toUpperCase()}</span>
@@ -282,7 +293,8 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                           {recentSearch.kind === "school" ? "School" : "Viewer"}
                         </span>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : results.length > 0 ? (
                   <div>
