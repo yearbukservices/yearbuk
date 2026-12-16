@@ -1817,7 +1817,8 @@ export default function ViewerDashboard() {
     );
   };
 
- bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
       {/* Main Animated Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-full h-full">
@@ -1890,12 +1891,11 @@ export default function ViewerDashboard() {
                 </Button>
                 
               </div>
-                   <NotificationCenter user={user} accountType={user?.userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
+              </div>
+            </div>
+          </header>
 
-        )}
-          </div>
-        </div>
-        , document.body)}
+          <NotificationCenter user={user} accountType="user" open={showNotifications} onOpenChange={setShowNotifications} />
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
