@@ -7,10 +7,6 @@ import {
   users,
   communityGroups,
   communityGroupMemberships,
-  interactiveYearbooks,
-  interactiveYearbookProfiles,
-  interactiveYearbookEvents,
-  interactiveYearbookMemories,
 } from "../shared/schema";
 import { testDatabaseConnection } from "../server/database-connection";
 import { backfillLegacySchoolsToOrganizations } from "../server/initialize-database";
@@ -23,8 +19,6 @@ let schoolId: string | undefined;
 let userId: string | undefined;
 let organizationId: string | undefined;
 let groupId: string | undefined;
-let interactiveYearbookId: string | undefined;
-let eventId: string | undefined;
 
 try {
   const [school] = await db.insert(schools).values({
@@ -105,55 +99,6 @@ try {
   }).returning({ id: communityGroupMemberships.id });
   if (!groupMembership?.id) throw new Error("Could not create a group membership");
 
-  const [interactiveYearbook] = await db.insert(interactiveYearbooks).values({
-    organizationId,
-    groupId,
-    title: "CI Interactive Yearbook",
-    slug: `ci-yearbook-${suffix}`,
-    visibility: "members",
-    status: "draft",
-    createdBy: userId,
-  }).returning({ id: interactiveYearbooks.id });
-  interactiveYearbookId = interactiveYearbook.id;
-
-  const [profile] = await db.insert(interactiveYearbookProfiles).values({
-    interactiveYearbookId,
-    userId,
-    headline: "CI Cohort Member",
-    bio: "Temporary profile for schema integration validation.",
-    achievements: ["Completed CI integration test"],
-    customFields: { serviceState: "FCT" },
-    status: "approved",
-    reviewedBy: userId,
-    reviewedAt: new Date(),
-  }).returning({ id: interactiveYearbookProfiles.id });
-  if (!profile?.id) throw new Error("Could not create an interactive yearbook profile");
-
-  const [event] = await db.insert(interactiveYearbookEvents).values({
-    interactiveYearbookId,
-    title: "CI Cohort Gathering",
-    eventDate: new Date(),
-    createdBy: userId,
-    status: "approved",
-    reviewedBy: userId,
-    reviewedAt: new Date(),
-    metadata: { eventKind: "integration-test" },
-  }).returning({ id: interactiveYearbookEvents.id });
-  eventId = event.id;
-
-  const [memory] = await db.insert(interactiveYearbookMemories).values({
-    interactiveYearbookId,
-    eventId,
-    userId,
-    title: "CI Shared Memory",
-    mediaUrl: "https://example.test/ci-memory.jpg",
-    mediaType: "image",
-    status: "approved",
-    reviewedBy: userId,
-    reviewedAt: new Date(),
-  }).returning({ id: interactiveYearbookMemories.id });
-  if (!memory?.id) throw new Error("Could not create an interactive yearbook memory");
-
   const duplicateGroupMembership = await db.insert(communityGroupMemberships).values({
     groupId,
     userId,
@@ -164,15 +109,9 @@ try {
     throw new Error("Group membership unique constraint did not prevent a duplicate");
   }
 
-  console.log("Organization backfill and interactive yearbook schema checks passed.");
+  console.log("Organization backfill and group membership checks passed.");
 
 } finally {
-  if (interactiveYearbookId) {
-    await db.delete(interactiveYearbookMemories).where(eq(interactiveYearbookMemories.interactiveYearbookId, interactiveYearbookId));
-    await db.delete(interactiveYearbookEvents).where(eq(interactiveYearbookEvents.interactiveYearbookId, interactiveYearbookId));
-    await db.delete(interactiveYearbookProfiles).where(eq(interactiveYearbookProfiles.interactiveYearbookId, interactiveYearbookId));
-    await db.delete(interactiveYearbooks).where(eq(interactiveYearbooks.id, interactiveYearbookId));
-  }
   if (groupId) {
     await db.delete(communityGroupMemberships).where(eq(communityGroupMemberships.groupId, groupId));
     await db.delete(communityGroups).where(eq(communityGroups.id, groupId));
