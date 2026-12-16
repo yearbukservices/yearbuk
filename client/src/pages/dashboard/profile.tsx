@@ -14,6 +14,8 @@ import { useAuth } from "@/hooks/use-auth";
 import LoadingSplash from "@/components/LoadingSplash";
 import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
+type MemoryWithPermissions = Memory & { canDelete?: boolean };
+
 type MemoryZoomState = {
   scale: number;
   offsetX: number;
@@ -165,7 +167,7 @@ export default function ProfilePage() {
   };
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const [memoryPendingDeletion, setMemoryPendingDeletion] = useState<{
-    memory: Memory;
+    memory: MemoryWithPermissions;
     collection: "posts" | "tagged";
   } | null>(null);
   const { toast } = useToast();
@@ -199,12 +201,12 @@ export default function ProfilePage() {
     enabled: !!user,
   });
 
-  const { data: userMemories = [] } = useQuery<Memory[]>({
+  const { data: userMemories = [] } = useQuery<MemoryWithPermissions[]>({
     queryKey: ["/api/memories/user", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
       if (!user?.id) return [];
-      const res = await fetch(`/api/memories/user/${user.id}`);
+      const res = await fetch(`/api/memories/user/${user.id}`, { headers: { Authorization: `Bearer ${user.id}` } });
       if (!res.ok) return [];
       return res.json();
     }
@@ -223,12 +225,12 @@ export default function ProfilePage() {
   const getMemorySchoolName = (memory: Memory): string =>
     schools.find((school) => school.id === memory.schoolId)?.name || "Unknown school";
 
-  const { data: taggedMemories = [] } = useQuery<Memory[]>({
+  const { data: taggedMemories = [] } = useQuery<MemoryWithPermissions[]>({
     queryKey: ["/api/memories/tagged", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
       if (!user?.id) return [];
-      const res = await fetch(`/api/memories/tagged/${user.id}`);
+      const res = await fetch(`/api/memories/tagged/${user.id}`, { headers: { Authorization: `Bearer ${user.id}` } });
       if (!res.ok) return [];
       return res.json();
     }
@@ -243,15 +245,15 @@ export default function ProfilePage() {
 
 
 
-  const canDeleteMemory = (memory: Memory): boolean => memory.userId === user.id;
+  const canDeleteMemory = (memory: MemoryWithPermissions): boolean => memory.canDelete === true || memory.userId === user.id;
 
 
-  const requestDeleteMemory = (memory: Memory, collection: "posts" | "tagged") => {
+  const requestDeleteMemory = (memory: MemoryWithPermissions, collection: "posts" | "tagged") => {
     if (!canDeleteMemory(memory) || deletingMemoryId) return;
     setMemoryPendingDeletion({ memory, collection });
   };
 
-  const handleDeleteMemory = async (memory: Memory, collection: "posts" | "tagged") => {
+  const handleDeleteMemory = async (memory: MemoryWithPermissions, collection: "posts" | "tagged") => {
     if (!canDeleteMemory(memory) || deletingMemoryId) return;
     setDeletingMemoryId(memory.id);
     try {
@@ -263,10 +265,10 @@ export default function ProfilePage() {
         const error = await response.json().catch(() => ({}));
         throw new Error(error.message || "Failed to delete memory");
       }
-      queryClient.setQueryData<Memory[]>(["/api/memories/user", user.id], (memories) =>
+      queryClient.setQueryData<MemoryWithPermissions[]>(["/api/memories/user", user.id], (memories) =>
         memories?.filter((item) => item.id !== memory.id),
       );
-      queryClient.setQueryData<Memory[]>(["/api/memories/tagged", user.id], (memories) =>
+      queryClient.setQueryData<MemoryWithPermissions[]>(["/api/memories/tagged", user.id], (memories) =>
         memories?.filter((item) => item.id !== memory.id),
       );
       if (collection === "posts") setSelectedPostIndex(null);
@@ -428,7 +430,7 @@ export default function ProfilePage() {
         open={selectedPostIndex !== null && !!publicMemories[selectedPostIndex]}
         onOpenChange={(open) => { if (!open) setSelectedPostIndex(null); }}
         title={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.title || "" : ""}
-        schoolName={selectedPostIndex !== null ? getMemorySchoolName(publicMemories[selectedPostIndex]) : ""}
+        schoolName={selectedPostIndex !== null && publicMemories[selectedPostIndex] ? getMemorySchoolName(publicMemories[selectedPostIndex]) : ""}
         year={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.year : undefined}
         category={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.category : undefined}
         uploadedBy={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.uploadedBy : undefined}
@@ -481,7 +483,7 @@ export default function ProfilePage() {
         open={selectedTaggedIndex !== null && !!taggedMemories[selectedTaggedIndex]}
         onOpenChange={(open) => { if (!open) setSelectedTaggedIndex(null); }}
         title={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.title || "" : ""}
-        schoolName={selectedTaggedIndex !== null ? getMemorySchoolName(taggedMemories[selectedTaggedIndex]) : ""}
+        schoolName={selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex] ? getMemorySchoolName(taggedMemories[selectedTaggedIndex]) : ""}
         year={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.year : undefined}
         category={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.category : undefined}
         uploadedBy={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.uploadedBy : undefined}
