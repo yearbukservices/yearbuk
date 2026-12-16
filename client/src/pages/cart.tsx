@@ -402,7 +402,7 @@ export default function Cart() {
                 <div className="w-6 h-6 sm:w-8 sm:h-8 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
                   <ShoppingCart className="text-white text-xs sm:text-sm" />
                 </div>
-                <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Shopping Cart</h1>
+                <h1 className="ml-2 sm:ml-3 text-sm sm:text-xl font-semibold text-white truncate">Cart</h1>
               </div>
 
               <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
