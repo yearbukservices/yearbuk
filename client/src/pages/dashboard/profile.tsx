@@ -306,7 +306,7 @@ export default function ProfilePage() {
 
           {/* Name & Username */}
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-6xl">{user.fullName}</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-4xl">{user.fullName}</h1>
             <p className="text-base text-cyan-300 [@media(orientation:landscape)_and_(min-width:1024px)]:text-xl">@{user.username}</p>
           </div>
 
@@ -318,7 +318,7 @@ export default function ProfilePage() {
             </div>
             <div className="text-center">
               <div className="text-xl sm:text-2xl font-bold text-white">{taggedMemories.length}</div>
-              <div className="text-sm text-white/60 mt-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-2xl">Tagged</div>
+              <div className="text-sm text-white/60 mt-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-lg">Tagged</div>
             </div>
           </div>
 
