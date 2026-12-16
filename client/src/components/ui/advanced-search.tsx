@@ -51,7 +51,7 @@ interface AdvancedSearchProps {
 
 function readAdvancedSearchProgress(key?: string): { searchTerm?: string; isExpanded?: boolean } {
   if (!key) return {};
-  try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
 }
 
 export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, onSchoolSelect, selectedSchool, isAuthenticated, organizationMode = false, onOrganizationClick, persistenceKey }: AdvancedSearchProps) {
@@ -86,7 +86,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
 
   useEffect(() => {
     if (!persistenceKey || organizationMode) return;
-    try { sessionStorage.setItem(persistenceKey, JSON.stringify({ searchTerm, isExpanded })); } catch {}
+    try { localStorage.setItem(persistenceKey, JSON.stringify({ searchTerm, isExpanded })); } catch {}
   }, [persistenceKey, organizationMode, searchTerm, isExpanded]);
 
   const selectedSchoolData = schools.find(s => s.id === selectedSchool);
