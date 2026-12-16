@@ -293,12 +293,12 @@ export default function ProfilePage() {
     <div className="min-h-screen  py-8">
       <div className="w-full max-w-4xl mx-auto px-0 sm:px-4">
         {/* Header Section */}
-        <div className="text-center mb-6 sm:mb-8 space-y-3 sm:space-y-4 [@media(orientation:landscape)_and_(min-width:1024px)]:mb-12 [@media(orientation:landscape)_and_(min-width:1024px)]:space-y-8">
+        <div className="text-center mb-6 sm:mb-8 space-y-3 sm:space-y-4 [@media(orientation:landscape)_and_(min-width:1024px)]:mb-8 [@media(orientation:landscape)_and_(min-width:1024px)]:space-y-5">
           {/* Profile Picture */}
           <div className="flex justify-center">
-            <Avatar className="h-20 w-20 sm:h-24 sm:w-24 [@media(orientation:landscape)_and_(min-width:1024px)]:h-[210px] [@media(orientation:landscape)_and_(min-width:1024px)]:w-[210px]">
+            <Avatar className="h-20 w-20 sm:h-24 sm:w-24 [@media(orientation:landscape)_and_(min-width:1024px)]:h-36 [@media(orientation:landscape)_and_(min-width:1024px)]:w-36">
               <AvatarImage src={user.profileImage || undefined} />
-              <AvatarFallback className="text-xl sm:text-2xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white [@media(orientation:landscape)_and_(min-width:1024px)]:text-6xl">
+              <AvatarFallback className="text-xl sm:text-2xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white [@media(orientation:landscape)_and_(min-width:1024px)]:text-4xl">
                 {getInitials(user.fullName || user.email)}
               </AvatarFallback>
             </Avatar>
@@ -307,14 +307,14 @@ export default function ProfilePage() {
           {/* Name & Username */}
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-6xl">{user.fullName}</h1>
-            <p className="text-base text-cyan-300 [@media(orientation:landscape)_and_(min-width:1024px)]:text-3xl">@{user.username}</p>
+            <p className="text-base text-cyan-300 [@media(orientation:landscape)_and_(min-width:1024px)]:text-xl">@{user.username}</p>
           </div>
 
           {/* Stats Row */}
-          <div className="flex justify-center gap-10 mt-4 [@media(orientation:landscape)_and_(min-width:1024px)]:gap-20 [@media(orientation:landscape)_and_(min-width:1024px)]:mt-8">
+          <div className="flex justify-center gap-10 mt-4 [@media(orientation:landscape)_and_(min-width:1024px)]:gap-14 [@media(orientation:landscape)_and_(min-width:1024px)]:mt-6">
             <div className="text-center">
-              <div className="text-xl sm:text-2xl font-bold text-white [@media(orientation:landscape)_and_(min-width:1024px)]:text-5xl">{publicMemories.length}</div>
-              <div className="text-sm text-white/60 mt-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-2xl">Posts</div>
+              <div className="text-xl sm:text-2xl font-bold text-white [@media(orientation:landscape)_and_(min-width:1024px)]:text-3xl">{publicMemories.length}</div>
+              <div className="text-sm text-white/60 mt-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-lg">Posts</div>
             </div>
             <div className="text-center">
               <div className="text-xl sm:text-2xl font-bold text-white">{taggedMemories.length}</div>
