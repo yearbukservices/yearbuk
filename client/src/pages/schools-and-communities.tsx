@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, School, GraduationCap, Users, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -37,14 +37,18 @@ type AlumniMember = {
   graduationYear?: number | null;
 };
 
-export default function SchoolsAndCommunitiesPage() {
+function readOrganizationsProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; } }
+
+export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persistenceKey?: string } = {}) {
   const { user } = useAuth();
-  const [schoolSearch, setSchoolSearch] = useState("");
-  const [selectedSchool, setSelectedSchool] = useState<SchoolRecord | null>(null);
-  const [alumniSearch, setAlumniSearch] = useState("");
-  const [admissionYearFilter, setAdmissionYearFilter] = useState("");
-  const [graduationYearFilter, setGraduationYearFilter] = useState("");
-  const [didNotGraduateOnly, setDidNotGraduateOnly] = useState(false);
+  const [schoolSearch, setSchoolSearch] = useState(() => readOrganizationsProgress(persistenceKey).schoolSearch || "");
+  const [selectedSchool, setSelectedSchool] = useState<SchoolRecord | null>(() => readOrganizationsProgress(persistenceKey).selectedSchool || null);
+  const [alumniSearch, setAlumniSearch] = useState(() => readOrganizationsProgress(persistenceKey).alumniSearch || "");
+  const [admissionYearFilter, setAdmissionYearFilter] = useState(() => readOrganizationsProgress(persistenceKey).admissionYearFilter || "");
+  const [graduationYearFilter, setGraduationYearFilter] = useState(() => readOrganizationsProgress(persistenceKey).graduationYearFilter || "");
+  const [didNotGraduateOnly, setDidNotGraduateOnly] = useState(() => readOrganizationsProgress(persistenceKey).didNotGraduateOnly || false);
+
+  useEffect(() => { if (!persistenceKey) return; try { sessionStorage.setItem(persistenceKey, JSON.stringify({ schoolSearch, selectedSchool, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly })); } catch {} }, [persistenceKey, schoolSearch, selectedSchool, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
 
   const { data: schools = [], isLoading: schoolsLoading } = useQuery<SchoolRecord[]>({
     queryKey: ["/api/schools"],
