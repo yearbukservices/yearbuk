@@ -3000,13 +3000,13 @@ export default function SchoolSettings() {
                     </button>
                   </div>
                 </div>
-                  <NotificationCenter user={user} accountType="organization" open={showNotifications} onOpenChange={setShowNotifications} />
 
  ))}
           </div>
         </div>,
         document.body
       )}
+      <NotificationCenter user={user} accountType="organization" open={showNotifications} onOpenChange={setShowNotifications} />
 
       {/* Mobile Sidebar Overlay */}
       {showSidebar && (
