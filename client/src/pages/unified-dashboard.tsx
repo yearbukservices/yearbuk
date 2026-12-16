@@ -83,7 +83,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     if (pathname === "/search") return "search";
     if (pathname === "/library") return "library";
     if (pathname === "/profile" || pathname === "/school-profile") return "profile";
-    if (pathname === "/memory-upload") return "memory-upload";
     if (pathname === "/interactive-yearbooks") return "interactive-yearbooks";
     if (pathname === "/alumni-students") return "alumni-students";
     if (pathname === "/yearbooks") return "yearbooks";
@@ -143,7 +142,11 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   // Determine which tab to show based on URL
   useEffect(() => {
     const pathname = location.split("?")[0];
-    if (pathname === "/") setActiveTab(organizationMode ? "search" : (readViewerActiveTab() || "search"));
+    if (pathname === "/") {
+      const savedTab = organizationMode ? "search" : (readViewerActiveTab() || "search");
+      setActiveTab(savedTab);
+      if (!organizationMode) setLocation(VIEWER_TAB_PATHS[savedTab] || "/search", { replace: true });
+    }
     else if (pathname === "/search") {
       setActiveTab("search");
 
