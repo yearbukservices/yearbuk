@@ -1817,27 +1817,31 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMemoriesBySchool(schoolId: string): Promise<Memory[]> {
-    // Keep this projection compatible with existing databases that predate memories.user_id.
-    const result = await db.select({
-      id: memories.id,
-      schoolId: memories.schoolId,
-      title: memories.title,
-      description: memories.description,
-      imageUrl: memories.imageUrl,
-      cloudinaryPublicId: memories.cloudinaryPublicId,
-      mediaType: memories.mediaType,
-      eventDate: memories.eventDate,
-      year: memories.year,
-      category: memories.category,
-      tags: memories.tags,
-      status: memories.status,
-      uploadedBy: memories.uploadedBy,
-      publicUploadLinkId: memories.publicUploadLinkId,
-      createdAt: memories.createdAt,
-    }).from(memories).where(
-      eq(memories.schoolId, schoolId)
-    );
-    return result.map(memory => ({ ...memory, userId: null })) as Memory[];
+    // Prefer the uploader ID so the profile can show the Delete action to the
+    // original uploader. Retain compatibility with older databases that do not
+    // yet have the memories.user_id column.
+    try {
+      return await db.select().from(memories).where(eq(memories.schoolId, schoolId));
+    } catch (error) {
+      const result = await db.select({
+        id: memories.id,
+        schoolId: memories.schoolId,
+        title: memories.title,
+        description: memories.description,
+        imageUrl: memories.imageUrl,
+        cloudinaryPublicId: memories.cloudinaryPublicId,
+        mediaType: memories.mediaType,
+        eventDate: memories.eventDate,
+        year: memories.year,
+        category: memories.category,
+        tags: memories.tags,
+        status: memories.status,
+        uploadedBy: memories.uploadedBy,
+        publicUploadLinkId: memories.publicUploadLinkId,
+        createdAt: memories.createdAt,
+      }).from(memories).where(eq(memories.schoolId, schoolId));
+      return result.map(memory => ({ ...memory, userId: null })) as Memory[];
+    }
   }
 
   async getMemoriesByUser(userId: string): Promise<Memory[]> {
