@@ -210,7 +210,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     // Dashboard data loads asynchronously; repeat restoration after the tab content has rendered.
     const restoreAfterRender = window.setTimeout(() => window.scrollTo(0, savedScrollY), 250);
     const restoreAfterData = window.setTimeout(() => window.scrollTo(0, savedScrollY), 900);
-    const saveScroll = () => { try { const current = JSON.parse(sessionStorage.getItem(positionsKey) || "{}"); current[activeTab] = window.scrollY; localStorage.setItem(positionsKey, JSON.stringify(current)); } catch {} };
+    const saveScroll = () => { try { const current = JSON.parse(localStorage.getItem(positionsKey) || "{}"); current[activeTab] = window.scrollY; localStorage.setItem(positionsKey, JSON.stringify(current)); } catch {} };
     window.addEventListener("scroll", saveScroll, { passive: true });
     return () => { window.cancelAnimationFrame(restoreFrame); window.clearTimeout(restoreAfterRender); window.clearTimeout(restoreAfterData); window.removeEventListener("scroll", saveScroll); };
   }, [userType, user?.id, activeTab]);
