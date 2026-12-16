@@ -10,7 +10,6 @@ import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, Calendar, Users, BookOpen, Image as ImageIcon, X, ChevronLeft, ChevronRight, User as UserIcon, Award, Plus, Trash2, Settings, Search, ArrowUpDown, ShoppingCart, Eye, Mail, Phone, GraduationCap, UserCheck } from "lucide-react";
@@ -24,6 +23,7 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 import { BETA_VERSION } from "@shared/constants";
 import type { User as UserType } from "@shared/schema";
 import { getPublicFrontCoverUrl, getPublicMemoryUrl } from "@/lib/secure-image";
+import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
 interface SchoolProfileData {
   school: {
@@ -60,6 +60,8 @@ interface Memory {
   eventDate: string;
   year: number;
   category: string | null;
+  uploadedBy?: string | null;
+  canDelete?: boolean;
 }
 
 interface Yearbook {
@@ -98,6 +100,7 @@ export default function InstagramSchoolProfile({
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [loginRedirectContext, setLoginRedirectContext] = useState<{ intent: string; schoolId?: string } | undefined>();
   const [selectedMemoryIndex, setSelectedMemoryIndex] = useState<number | null>(null);
+  const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [editingPhoneNumber, setEditingPhoneNumber] = useState("");
   const [yearbookSearchTerm, setYearbookSearchTerm] = useState("");
@@ -145,6 +148,13 @@ export default function InstagramSchoolProfile({
   const { data: allMemories = [], isLoading: memoriesLoading } = useQuery<Memory[]>({
     queryKey: ["/api/schools", profileData?.school.id, "memories-all"],
     enabled: !!profileData?.school.id && activeTab === "memories",
+    queryFn: async () => {
+      const response = await fetch(`/api/schools/${profileData!.school.id}/memories-all`, {
+        headers: user?.id ? { Authorization: `Bearer ${user.id}` } : {},
+      });
+      if (!response.ok) throw new Error("Could not load school memories");
+      return response.json();
+    },
   });
 
   // Fetch all yearbooks for yearbooks tab
@@ -291,6 +301,30 @@ export default function InstagramSchoolProfile({
   const handleNextImage = () => {
     if (selectedMemoryIndex !== null && selectedMemoryIndex < allMemories.length - 1) {
       setSelectedMemoryIndex(selectedMemoryIndex + 1);
+    }
+  };
+
+  const handleDeleteMemory = async (memory: Memory) => {
+    if (!user?.id || !memory.canDelete || deletingMemoryId) return;
+    if (!window.confirm("Delete this memory? This cannot be undone.")) return;
+    setDeletingMemoryId(memory.id);
+    try {
+      const response = await fetch(`/api/memories/${memory.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${user.id}` },
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || "Failed to delete memory");
+      }
+      await queryClient.invalidateQueries({
+        queryKey: ["/api/schools", profileData?.school.id, "memories-all"],
+      });
+      setSelectedMemoryIndex(null);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Failed to delete memory");
+    } finally {
+      setDeletingMemoryId(null);
     }
   };
 
@@ -899,130 +933,81 @@ export default function InstagramSchoolProfile({
         </Tabs>
       </div>
 
-      <Dialog open={selectedMemoryIndex !== null} onOpenChange={() => setSelectedMemoryIndex(null)}>
-        <DialogContent className="max-w-4xl p-0 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-          {selectedMemoryIndex !== null && allMemories[selectedMemoryIndex] && (
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-2 right-2 z-10 text-white hover:bg-white/20"
-                onClick={() => setSelectedMemoryIndex(null)}
-                data-testid="button-close-lightbox"
+      <MemoryImageDialog
+        open={selectedMemoryIndex !== null && !!allMemories[selectedMemoryIndex]}
+        onOpenChange={(open) => { if (!open) setSelectedMemoryIndex(null); }}
+        title={selectedMemoryIndex !== null ? allMemories[selectedMemoryIndex]?.title || "" : ""}
+        schoolName={profileData?.school.name || ""}
+        year={selectedMemoryIndex !== null ? allMemories[selectedMemoryIndex]?.year : undefined}
+        category={selectedMemoryIndex !== null ? allMemories[selectedMemoryIndex]?.category : undefined}
+        uploadedBy={selectedMemoryIndex !== null ? allMemories[selectedMemoryIndex]?.uploadedBy : undefined}
+        hasPrevious={selectedMemoryIndex !== null && selectedMemoryIndex > 0}
+        hasNext={selectedMemoryIndex !== null && selectedMemoryIndex < allMemories.length - 1}
+        onPrevious={handlePrevImage}
+        onNext={handleNextImage}
+        canDelete={selectedMemoryIndex !== null && !!allMemories[selectedMemoryIndex]?.canDelete}
+        onDelete={() => { if (selectedMemoryIndex !== null && allMemories[selectedMemoryIndex]) void handleDeleteMemory(allMemories[selectedMemoryIndex]); }}
+        isDeleting={selectedMemoryIndex !== null && deletingMemoryId === allMemories[selectedMemoryIndex]?.id}
+        deleteTestId={selectedMemoryIndex !== null ? `button-delete-memory-${allMemories[selectedMemoryIndex]?.id}` : undefined}
+        previousTestId="button-prev-image"
+        nextTestId="button-next-image"
+      >
+        {zoom > 1 && (
+          <div className="absolute top-2 left-2 z-10 flex items-center gap-2">
+            <span className="bg-black/60 text-white text-xs px-2 py-1 rounded-full">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              className="bg-black/60 text-white text-xs px-2 py-1 rounded-full hover:bg-black/80"
+              onClick={() => { setZoom(1); setPanX(0); setPanY(0); }}
+            >
+              Reset
+            </button>
+          </div>
+        )}
+        <div 
+          className="overflow-hidden relative select-none"
+          style={{ cursor: zoom > 1 ? (mousePanStart ? 'grabbing' : 'grab') : 'zoom-in' }}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+          onWheel={onWheel}
+          onMouseDown={onMouseDown}
+          onMouseMove={onMouseMove}
+          onMouseUp={onMouseUp}
+          onMouseLeave={onMouseUp}
+          onDoubleClick={onDoubleClick}
+        >
+          <div 
+            className="flex"
+            style={{
+              transform: zoom === 1 ? `translateX(calc(-${selectedMemoryIndex * 100}% + ${isDragging ? dragOffset : 0}px))` : `translateX(-${selectedMemoryIndex * 100}%)`,
+              transition: isDragging || zoom > 1 ? 'none' : 'transform 0.3s ease-out'
+            }}
+          >
+            {allMemories.map((memory, index) => (
+              <div
+                key={memory.id}
+                className="w-full flex-shrink-0"
+                style={{ width: '100%' }}
               >
-                <X className="h-4 w-4" />
-              </Button>
-              {selectedMemoryIndex > 0 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={handlePrevImage}
-                  data-testid="button-prev-image"
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </Button>
-              )}
-              {selectedMemoryIndex < allMemories.length - 1 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={handleNextImage}
-                  data-testid="button-next-image"
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </Button>
-              )}
-              {zoom > 1 && (
-                <div className="absolute top-2 left-2 z-10 flex items-center gap-2">
-                  <span className="bg-black/60 text-white text-xs px-2 py-1 rounded-full">
-                    {Math.round(zoom * 100)}%
-                  </span>
-                  <button
-                    className="bg-black/60 text-white text-xs px-2 py-1 rounded-full hover:bg-black/80"
-                    onClick={() => { setZoom(1); setPanX(0); setPanY(0); }}
-                  >
-                    Reset
-                  </button>
-                </div>
-              )}
-              <div 
-                className="overflow-hidden relative select-none"
-                style={{ cursor: zoom > 1 ? (mousePanStart ? 'grabbing' : 'grab') : 'zoom-in' }}
-                onTouchStart={onTouchStart}
-                onTouchMove={onTouchMove}
-                onTouchEnd={onTouchEnd}
-                onWheel={onWheel}
-                onMouseDown={onMouseDown}
-                onMouseMove={onMouseMove}
-                onMouseUp={onMouseUp}
-                onMouseLeave={onMouseUp}
-                onDoubleClick={onDoubleClick}
-              >
-                <div 
-                  className="flex"
-                  style={{
-                    transform: zoom === 1 ? `translateX(calc(-${selectedMemoryIndex * 100}% + ${isDragging ? dragOffset : 0}px))` : `translateX(-${selectedMemoryIndex * 100}%)`,
-                    transition: isDragging || zoom > 1 ? 'none' : 'transform 0.3s ease-out'
-                  }}
-                >
-                  {allMemories.map((memory, index) => (
-                    <div
-                      key={memory.id}
-                      className="w-full flex-shrink-0"
-                      style={{ width: '100%' }}
-                    >
-                      <img
-                        src={getPublicMemoryUrl(memory.imageUrl) || ''}
-                        alt={memory.title}
-                        className="w-full h-auto max-h-[80vh] object-contain select-none"
-                        draggable={false}
-                        style={index === selectedMemoryIndex ? {
-                          transform: `scale(${zoom}) translate(${panX}px, ${panY}px)`,
-                          transition: mousePanStart || touchPanStart ? 'none' : 'transform 0.15s ease-out',
-                          transformOrigin: 'center center',
-                        } : undefined}
-                      />
-                    </div>
-                  ))}
-                </div>
+                <img
+                  src={getPublicMemoryUrl(memory.imageUrl) || ''}
+                  alt={memory.title}
+                  className="w-full h-auto max-h-[80vh] object-contain select-none"
+                  draggable={false}
+                  style={index === selectedMemoryIndex ? {
+                    transform: `scale(${zoom}) translate(${panX}px, ${panY}px)`,
+                    transition: mousePanStart || touchPanStart ? 'none' : 'transform 0.15s ease-out',
+                    transformOrigin: 'center center',
+                  } : undefined}
+                />
               </div>
-              <div className="p-5 bg-gradient-to-t from-black/50 to-transparent border-t border-white/10">
-                <h3 className="font-bold text-xl text-white leading-tight tracking-tight">
-                  {allMemories[selectedMemoryIndex].title}
-                </h3>
-                {allMemories[selectedMemoryIndex].description && (
-                  <p className="text-sm text-white/70 mt-2 leading-relaxed">
-                    {allMemories[selectedMemoryIndex].description}
-                  </p>
-                )}
-                <div className="h-px bg-white/10 my-3" />
-                <div className="flex flex-wrap items-center gap-3">
-                  {allMemories[selectedMemoryIndex].eventDate && (
-                    <div className="flex items-center gap-1.5 text-white/60 text-xs">
-                      <Calendar className="h-3.5 w-3.5 text-blue-400 flex-shrink-0" />
-                      <span>{allMemories[selectedMemoryIndex].eventDate}</span>
-                    </div>
-                  )}
-                  {allMemories[selectedMemoryIndex].category && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/30 text-purple-200 text-xs font-medium capitalize">
-                      {allMemories[selectedMemoryIndex].category.replace(/_/g, ' ')}
-                    </span>
-                  )}
-                  {allMemories[selectedMemoryIndex].uploadedBy && (
-                    <div className="flex items-center gap-1.5">
-                      <UserIcon className="h-3.5 w-3.5 text-green-400 flex-shrink-0" />
-                      <span className="text-xs text-white/50">Uploaded by:</span>
-                      <span className="text-xs font-semibold text-white/90">{allMemories[selectedMemoryIndex].uploadedBy}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            ))}
+          </div>
+        </div>
+
+      </MemoryImageDialog>
       {/* Cart Popup */}
       {showCartPopup && selectedYearForCart && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
