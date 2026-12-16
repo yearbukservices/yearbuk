@@ -358,7 +358,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         </>
       )}
       {userType === "viewer" && showMemoryUploadDialog && <MemoryUploadPage onClose={() => setShowMemoryUploadDialog(false)} />}
- )}
     </DashboardLayout>
   );
 }
