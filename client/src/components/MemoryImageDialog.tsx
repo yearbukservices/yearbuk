@@ -48,7 +48,7 @@ export function MemoryImageDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100%-0.75rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[calc(100dvh-0.75rem)] sm:max-h-[92dvh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-0 text-white shadow-none [&>button:last-child]:right-3 [&>button:last-child]:top-3 sm:[&>button:last-child]:right-4 sm:[&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/15 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0">
         <div>
-          <div className="relative bg-[#07152f] px-2 pt-2 sm:px-4 sm:pt-4">
+          <div className="relative bg-black px-2 pt-2 sm:px-4 sm:pt-4">
           {hasPrevious && (
             <Button
               type="button"
