@@ -50,6 +50,7 @@ interface DashboardLayoutProps {
   onSearchTabClick?: () => void;
   userOverride?: UserType | null;
   organizationMode?: boolean;
+  onMemoryUploadClick?: () => void;
 }
 
 function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
@@ -92,7 +93,7 @@ function ExpiryTimer({ expiresAt }: { expiresAt: Date }) {
   );
 }
 
-export function DashboardLayout({ children, userType = "viewer", onSearchTabClick, userOverride, organizationMode = false }: DashboardLayoutProps) {
+export function DashboardLayout({ children, userType = "viewer", onSearchTabClick, userOverride, organizationMode = false, onMemoryUploadClick }: DashboardLayoutProps) {
   const [location, setLocation] = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
   const closeNotifications = () => setShowNotifications(false);
@@ -522,7 +523,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <span>Search</span>
               </button>
               <button
-                onClick={() => setLocation("/memory-upload")}
+                onClick={() => onMemoryUploadClick ? onMemoryUploadClick() : setLocation("/memory-upload") }
                 className="px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 bg-blue-600 text-white hover:bg-blue-500"
                 aria-label="Add a memory"
                 title="Add a memory"
@@ -697,7 +698,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       {/* Main Content Area */}
       <style>{`@keyframes dashboard-tab-enter { from { opacity: 0; transform: translate3d(0, 10px, 0); filter: blur(3px); } to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); } } @media (prefers-reduced-motion: reduce) { .dashboard-tab-content { animation: none !important; } }`}</style>
       <div className="dashboard-main lg:ml-64 pb-24 lg:pb-8 pt-20">
-        <div key={location} className="dashboard-tab-content max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6 sm:py-8" style={{ animation: "dashboard-tab-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both" }}>
+        <div className="dashboard-tab-content max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6 sm:py-8" style={{ animation: "dashboard-tab-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both" }}>
           {children}
         </div>
       </div>
