@@ -12,6 +12,7 @@ interface ImageCropDialogProps {
   cropLabel?: string; // Custom label for the crop purpose
   saveButtonText?: string;
   closeOnSave?: boolean;
+  allowFullImage?: boolean;
 }
 
 const CROP_SIZE = 300; // Fixed crop size in pixels for circular
@@ -28,6 +29,7 @@ export default function ImageCropDialog({
   cropLabel,
   saveButtonText,
   closeOnSave = true,
+  allowFullImage = false,
 }: ImageCropDialogProps) {
   // Determine if this is a rectangular or circular crop
   const isRectangular = aspectRatio !== undefined;
@@ -72,10 +74,9 @@ export default function ImageCropDialog({
       
       // Allow zooming out until the entire original image fits inside the fixed crop frame.
       // The crop frame stays unchanged; any uncovered area remains the crop background.
-      const minZoomCalc = Math.min(
-        cropWidth / imageWidth,
-        cropHeight / imageHeight
-      );
+      const minZoomCalc = allowFullImage
+        ? Math.min(cropWidth / imageWidth, cropHeight / imageHeight)
+        : Math.max(cropWidth / canvasWidth, cropHeight / canvasHeight);
       
       // Max zoom for detail viewing
       const maxZoomCalc = 4;
@@ -286,10 +287,9 @@ export default function ImageCropDialog({
         const imageWidth = image.width * baseScale;
         const imageHeight = image.height * baseScale;
         // Minimum zoom fits the entire image inside the fixed crop frame.
-        return Math.min(
-          cropWidth / imageWidth,
-          cropHeight / imageHeight
-        );
+        return allowFullImage
+          ? Math.min(cropWidth / imageWidth, cropHeight / imageHeight)
+          : Math.max(cropWidth / imageWidth, cropHeight / imageHeight);
       })()
     : 1;
   
@@ -396,8 +396,8 @@ export default function ImageCropDialog({
       const baseScale = Math.min(500 / image.width, 500 / image.height);
       const imageWidth = image.width * baseScale;
       const imageHeight = image.height * baseScale;
-      const canvasWidth = Math.max(imageWidth, cropWidth);
-      const canvasHeight = Math.max(imageHeight, cropHeight);
+      const canvasWidth = allowFullImage ? Math.max(imageWidth, cropWidth) : imageWidth;
+      const canvasHeight = allowFullImage ? Math.max(imageHeight, cropHeight) : imageHeight;
       
       // Zoomed image dimensions in canvas pixels
       const imgWidth = canvasWidth * zoom;
