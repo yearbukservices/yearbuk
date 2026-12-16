@@ -1473,6 +1473,7 @@ export default function ViewerSettings() {
               </div>
             </div>
           </div>
+        </div>
         </header>
 
         <NotificationCenter
@@ -1756,7 +1757,6 @@ export default function ViewerSettings() {
           </div>
         </div>
       </div>
-      </div>
 
 
       {/* Delete Account Dialog */}
@@ -1849,7 +1849,6 @@ export default function ViewerSettings() {
           )}
         </DialogContent>
       </Dialog>
-      </div>
     </div>
   );
 }
