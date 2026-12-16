@@ -973,7 +973,7 @@ export default function InstagramSchoolProfile({
           </div>
         )}
         <div 
-          className="overflow-hidden relative select-none"
+          className="h-[56dvh] sm:h-[68vh] w-full overflow-hidden relative select-none bg-[#0b1d3a] flex items-center"
           style={{ cursor: zoom > 1 ? (mousePanStart ? 'grabbing' : 'grab') : 'zoom-in' }}
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
@@ -986,7 +986,7 @@ export default function InstagramSchoolProfile({
           onDoubleClick={onDoubleClick}
         >
           <div 
-            className="flex"
+            className="flex h-full w-full items-center"
             style={{
               transform: zoom === 1 ? `translateX(calc(-${selectedMemoryIndex * 100}% + ${isDragging ? dragOffset : 0}px))` : `translateX(-${selectedMemoryIndex * 100}%)`,
               transition: isDragging || zoom > 1 ? 'none' : 'transform 0.3s ease-out'
@@ -995,13 +995,13 @@ export default function InstagramSchoolProfile({
             {allMemories.map((memory, index) => (
               <div
                 key={memory.id}
-                className="w-full flex-shrink-0"
+                className="flex h-full w-full flex-shrink-0 items-center justify-center"
                 style={{ width: '100%' }}
               >
                 <img
                   src={getPublicMemoryUrl(memory.imageUrl) || ''}
                   alt={memory.title}
-                  className="w-full h-auto max-h-[68vh] object-contain select-none"
+                  className="max-h-full max-w-full h-auto w-auto object-contain select-none"
                   draggable={false}
                   style={index === selectedMemoryIndex ? {
                     transform: `scale(${zoom}) translate(${panX}px, ${panY}px)`,
