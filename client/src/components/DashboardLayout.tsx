@@ -410,9 +410,11 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                         <h4 className="text-sm font-medium text-white">
                           {notification.title}
                         </h4>
-                        <p className="text-sm text-white/80 mt-1">
-                          {notification.message}
-                        </p>
+                        {notification.type !== "upload_code_created" && (
+                          <p className="text-sm text-white/80 mt-1">
+                            {notification.message}
+                          </p>
+                        )}
                       </div>
                       
                       {notification.type === 'upload_code_created' && notification.uploadCode && notification.expiresAt && (
