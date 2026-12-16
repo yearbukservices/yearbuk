@@ -6,13 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Settings, Award, Plus, Heart, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Settings, Award, Plus, Heart, Trash2 } from "lucide-react";
 import type { User as UserType, Memory, School } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import LoadingSplash from "@/components/LoadingSplash";
+import { MemoryImageDialog } from "@/components/MemoryImageDialog";
 
 type MemoryZoomState = {
   scale: number;
@@ -423,196 +423,111 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Posts Lightbox */}
-      <Dialog open={selectedPostIndex !== null} onOpenChange={() => setSelectedPostIndex(null)}>
-        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-0 text-white shadow-none backdrop-blur-xl [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/15 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0">
-          {selectedPostIndex !== null && publicMemories[selectedPostIndex] && (
-            <div className="relative">
-              {selectedPostIndex > 0 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={() => setSelectedPostIndex(selectedPostIndex - 1)}
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </Button>
-              )}
-              {selectedPostIndex < publicMemories.length - 1 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={() => setSelectedPostIndex(selectedPostIndex + 1)}
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </Button>
-              )}
-              <div
-                className="overflow-hidden bg-[#07152f] px-2 pt-2 sm:px-4 sm:pt-4"
-                style={{ touchAction: "none" }}
-                onTouchStart={handleMemoryTouchStart}
-                onTouchMove={handleMemoryTouchMove}
-                onTouchEnd={(event) => handleMemoryTouchEnd(event, "posts")}
-                onTouchCancel={resetMemoryInteraction}
-              >
-                <div
-                  className="flex transition-transform duration-300 ease-out"
-                  style={{ transform: `translateX(-${selectedPostIndex * 100}%)` }}
-                >
-                  {publicMemories.map((memory, index) => (
-                    <div key={memory.id} className="w-full flex-shrink-0">
-                      <img
-                        src={memory.imageUrl || ''}
-                        alt={memory.title}
-                        className="mx-auto w-full h-auto max-h-[68vh] object-contain select-none pointer-events-none"
-                        style={index === selectedPostIndex ? {
-                          transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
-                          transformOrigin: "center center",
-                          transition: memoryGestureActive ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
-                          willChange: "transform",
-                        } : undefined}
-                        draggable={false}
-                      />
-                    </div>
-                  ))}
-                </div>
+      {/* Shared memory image dialog for profile posts */}
+      <MemoryImageDialog
+        open={selectedPostIndex !== null && !!publicMemories[selectedPostIndex]}
+        onOpenChange={(open) => { if (!open) setSelectedPostIndex(null); }}
+        title={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.title || "" : ""}
+        schoolName={selectedPostIndex !== null ? getMemorySchoolName(publicMemories[selectedPostIndex]) : ""}
+        year={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.year : undefined}
+        category={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.category : undefined}
+        uploadedBy={selectedPostIndex !== null ? publicMemories[selectedPostIndex]?.uploadedBy : undefined}
+        hasPrevious={selectedPostIndex !== null && selectedPostIndex > 0}
+        hasNext={selectedPostIndex !== null && selectedPostIndex < publicMemories.length - 1}
+        onPrevious={() => setSelectedPostIndex(current => current === null ? current : Math.max(0, current - 1))}
+        onNext={() => setSelectedPostIndex(current => current === null ? current : Math.min(publicMemories.length - 1, current + 1))}
+        canDelete={selectedPostIndex !== null && !!publicMemories[selectedPostIndex] && canDeleteMemory(publicMemories[selectedPostIndex])}
+        onDelete={() => { if (selectedPostIndex !== null && publicMemories[selectedPostIndex]) requestDeleteMemory(publicMemories[selectedPostIndex], "posts"); }}
+        isDeleting={selectedPostIndex !== null && deletingMemoryId === publicMemories[selectedPostIndex]?.id}
+        deleteTestId={selectedPostIndex !== null ? `button-delete-memory-lightbox-${publicMemories[selectedPostIndex]?.id}` : undefined}
+        previousTestId="button-prev-post-image"
+        nextTestId="button-next-post-image"
+      >
+        <div
+          className="overflow-hidden bg-[#07152f] px-2 pt-2 sm:px-4 sm:pt-4"
+          style={{ touchAction: "none" }}
+          onTouchStart={handleMemoryTouchStart}
+          onTouchMove={handleMemoryTouchMove}
+          onTouchEnd={(event) => handleMemoryTouchEnd(event, "posts")}
+          onTouchCancel={resetMemoryInteraction}
+        >
+          <div
+            className="flex transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(-${selectedPostIndex * 100}%)` }}
+          >
+            {publicMemories.map((memory, index) => (
+              <div key={memory.id} className="w-full flex-shrink-0">
+                <img
+                  src={memory.imageUrl || ''}
+                  alt={memory.title}
+                  className="mx-auto w-full h-auto max-h-[68vh] object-contain select-none pointer-events-none"
+                  style={index === selectedPostIndex ? {
+                    transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
+                    transformOrigin: "center center",
+                    transition: memoryGestureActive ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    willChange: "transform",
+                  } : undefined}
+                  draggable={false}
+                />
               </div>
-              <div className="border-t border-white/10 bg-[#0b1d3a] p-5 sm:p-6">
-                <h3 className="font-semibold text-lg tracking-tight text-white">{publicMemories[selectedPostIndex].title}</h3>
-                {publicMemories[selectedPostIndex].description && (
-                  <p className="mt-2 text-sm leading-relaxed text-white/70">{publicMemories[selectedPostIndex].description}</p>
-                )}
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/60">
-                  {publicMemories[selectedPostIndex].eventDate && (
-                    <span>{publicMemories[selectedPostIndex].eventDate}</span>
-                  )}
-                  {publicMemories[selectedPostIndex].category && (
-                    <>
-                      <span>•</span>
-                      <span className="capitalize">{publicMemories[selectedPostIndex].category}</span>
-                    </>
-                  )}
-                </div>
-                <p className="mt-3 text-sm text-white/65">
-                  <span className="font-medium text-white">School:</span>{" "}
-                  {getMemorySchoolName(publicMemories[selectedPostIndex])}
-                </p>
-                {canDeleteMemory(publicMemories[selectedPostIndex]) && (
-                  <div className="mt-5 flex justify-end">
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      className="rounded-xl border border-red-400/20 bg-red-500/90 text-white shadow-none transition-colors hover:bg-red-500"
-                      onClick={() => requestDeleteMemory(publicMemories[selectedPostIndex], "posts")}
-                      disabled={deletingMemoryId === publicMemories[selectedPostIndex].id}
-                      data-testid={`button-delete-memory-lightbox-${publicMemories[selectedPostIndex].id}`}
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      {deletingMemoryId === publicMemories[selectedPostIndex].id ? "Deleting..." : "Delete memory"}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            ))}
+          </div>
+        </div>
 
-      {/* Tagged Lightbox */}
-      <Dialog open={selectedTaggedIndex !== null} onOpenChange={() => setSelectedTaggedIndex(null)}>
-        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-0 text-white shadow-none backdrop-blur-xl [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/15 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0">
-          {selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex] && (
-            <div className="relative">
-              {selectedTaggedIndex > 0 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={() => setSelectedTaggedIndex(selectedTaggedIndex - 1)}
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </Button>
-              )}
-              {selectedTaggedIndex < taggedMemories.length - 1 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 text-white hover:bg-white/20"
-                  onClick={() => setSelectedTaggedIndex(selectedTaggedIndex + 1)}
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </Button>
-              )}
-              <div
-                className="overflow-hidden"
-                style={{ touchAction: "none" }}
-                onTouchStart={handleMemoryTouchStart}
-                onTouchMove={handleMemoryTouchMove}
-                onTouchEnd={(event) => handleMemoryTouchEnd(event, "tagged")}
-                onTouchCancel={clearMemoryGesture}
-              >
-                <div
-                  className="flex transition-transform duration-300 ease-out"
-                  style={{ transform: `translateX(-${selectedTaggedIndex * 100}%)` }}
-                >
-                  {taggedMemories.map((memory, index) => (
-                    <div key={memory.id} className="w-full flex-shrink-0">
-                      <img
-                        src={memory.imageUrl || ''}
-                        alt={memory.title}
-                        className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
-                        style={index === selectedTaggedIndex ? {
-                          transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
-                          transformOrigin: "center center",
-                          transition: "transform 50ms linear",
-                          willChange: "transform",
-                        } : undefined}
-                        draggable={false}
-                      />
-                    </div>
-                  ))}
-                </div>
+      </MemoryImageDialog>
+
+      {/* Shared memory image dialog for tagged memories */}
+      <MemoryImageDialog
+        open={selectedTaggedIndex !== null && !!taggedMemories[selectedTaggedIndex]}
+        onOpenChange={(open) => { if (!open) setSelectedTaggedIndex(null); }}
+        title={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.title || "" : ""}
+        schoolName={selectedTaggedIndex !== null ? getMemorySchoolName(taggedMemories[selectedTaggedIndex]) : ""}
+        year={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.year : undefined}
+        category={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.category : undefined}
+        uploadedBy={selectedTaggedIndex !== null ? taggedMemories[selectedTaggedIndex]?.uploadedBy : undefined}
+        hasPrevious={selectedTaggedIndex !== null && selectedTaggedIndex > 0}
+        hasNext={selectedTaggedIndex !== null && selectedTaggedIndex < taggedMemories.length - 1}
+        onPrevious={() => setSelectedTaggedIndex(current => current === null ? current : Math.max(0, current - 1))}
+        onNext={() => setSelectedTaggedIndex(current => current === null ? current : Math.min(taggedMemories.length - 1, current + 1))}
+        canDelete={selectedTaggedIndex !== null && !!taggedMemories[selectedTaggedIndex] && canDeleteMemory(taggedMemories[selectedTaggedIndex])}
+        onDelete={() => { if (selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex]) requestDeleteMemory(taggedMemories[selectedTaggedIndex], "tagged"); }}
+        isDeleting={selectedTaggedIndex !== null && deletingMemoryId === taggedMemories[selectedTaggedIndex]?.id}
+        deleteTestId={selectedTaggedIndex !== null ? `button-delete-memory-tagged-lightbox-${taggedMemories[selectedTaggedIndex]?.id}` : undefined}
+        previousTestId="button-prev-tagged-image"
+        nextTestId="button-next-tagged-image"
+      >
+        <div
+          className="overflow-hidden"
+          style={{ touchAction: "none" }}
+          onTouchStart={handleMemoryTouchStart}
+          onTouchMove={handleMemoryTouchMove}
+          onTouchEnd={(event) => handleMemoryTouchEnd(event, "tagged")}
+          onTouchCancel={clearMemoryGesture}
+        >
+          <div
+            className="flex transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(-${selectedTaggedIndex * 100}%)` }}
+          >
+            {taggedMemories.map((memory, index) => (
+              <div key={memory.id} className="w-full flex-shrink-0">
+                <img
+                  src={memory.imageUrl || ''}
+                  alt={memory.title}
+                  className="w-full h-auto max-h-[70vh] object-contain select-none pointer-events-none"
+                  style={index === selectedTaggedIndex ? {
+                    transform: "translate(" + memoryZoom.offsetX + "px, " + memoryZoom.offsetY + "px) scale(" + memoryZoom.scale + ")",
+                    transformOrigin: "center center",
+                    transition: "transform 50ms linear",
+                    willChange: "transform",
+                  } : undefined}
+                  draggable={false}
+                />
               </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-lg text-white">{taggedMemories[selectedTaggedIndex].title}</h3>
-                {taggedMemories[selectedTaggedIndex].description && (
-                  <p className="text-sm text-white/70 mt-2">{taggedMemories[selectedTaggedIndex].description}</p>
-                )}
-                <div className="flex gap-2 mt-3 text-sm text-white/70">
-                  {taggedMemories[selectedTaggedIndex].eventDate && (
-                    <span>{taggedMemories[selectedTaggedIndex].eventDate}</span>
-                  )}
-                  {taggedMemories[selectedTaggedIndex].category && (
-                    <>
-                      <span>•</span>
-                      <span className="capitalize">{taggedMemories[selectedTaggedIndex].category}</span>
-                    </>
-                  )}
-                </div>
-                <p className="text-sm text-white/70 mt-2">
-                  <span className="font-medium text-white">School:</span>{" "}
-                  {getMemorySchoolName(taggedMemories[selectedTaggedIndex])}
-                </p>
-                {canDeleteMemory(taggedMemories[selectedTaggedIndex]) && (
-                  <div className="mt-4 flex justify-end">
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => requestDeleteMemory(taggedMemories[selectedTaggedIndex], "tagged")}
-                      disabled={deletingMemoryId === taggedMemories[selectedTaggedIndex].id}
-                      data-testid={`button-delete-memory-tagged-lightbox-${taggedMemories[selectedTaggedIndex].id}`}
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      {deletingMemoryId === taggedMemories[selectedTaggedIndex].id ? "Deleting..." : "Delete memory"}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            ))}
+          </div>
+        </div>
+
+      </MemoryImageDialog>
 
       <AlertDialog
         open={memoryPendingDeletion !== null}
