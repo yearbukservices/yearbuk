@@ -14,7 +14,7 @@ const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
 
 function readSearchProgress(key?: string): Record<string, any> {
   if (!key) return {};
-  try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
 }
 
 
@@ -42,7 +42,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
   useEffect(() => {
     if (!persistenceKey || organizationMode) return;
     try {
-      sessionStorage.setItem(persistenceKey, JSON.stringify({
+      localStorage.setItem(persistenceKey, JSON.stringify({
         activeSearchView, selectedSchoolUsername, selectedViewerUsername,
         selectedOrganization, profileTab, resetAlumniFilters, selectedOrganizationMemoryIndex,
       }));
