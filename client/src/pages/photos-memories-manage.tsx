@@ -910,13 +910,18 @@ export default function PhotosMemoriesManage() {
                 >
                   <Menu className="h-5 w-5" />
                 </Button>
-              </div      <NotificationCenter user={user} accountType={user?.userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
-
-          ))
-            )}
+              </div>
+            </div>
           </div>
         </div>
-      )}
+      </header>
+
+      <NotificationCenter
+        user={user}
+        accountType={user?.userType === "school" ? "organization" : "user"}
+        open={showNotifications}
+        onOpenChange={setShowNotifications}
+      />
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
