@@ -305,7 +305,16 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
         // so this is always a "reset" action — fully remount SearchPage
         setForcedProfile(undefined);
         setForcedViewerProfile(undefined);
-        if (searchProgressKey) { localStorage.removeItem(searchProgressKey); localStorage.removeItem(`${searchProgressKey}:advanced`); sessionStorage.removeItem("yearbook-return-context"); }
+        if (searchProgressKey) {
+          try {
+            const savedSearch = JSON.parse(localStorage.getItem(searchProgressKey) || "{}");
+            if (savedSearch.selectedSchoolUsername) localStorage.removeItem(`${searchProgressKey}:school:${savedSearch.selectedSchoolUsername}`);
+            if (savedSearch.selectedViewerUsername) localStorage.removeItem(`${searchProgressKey}:viewer:${savedSearch.selectedViewerUsername}`);
+          } catch {}
+          localStorage.removeItem(searchProgressKey);
+          localStorage.removeItem(`${searchProgressKey}:advanced`);
+        }
+        sessionStorage.removeItem("yearbook-return-context");
         setSearchResetKey(k => k + 1);
         setLocation("/search", { replace: true });
       }}
