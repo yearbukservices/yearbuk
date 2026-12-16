@@ -14,4 +14,4 @@ export const VIEWER_YEAR_PRICE = isServer ? parseFloat(process.env.VIEWER_YEAR_P
 export const MIN_FOUNDING_YEAR = 1800;
 
 // Beta version flag — when true, purchases are replaced with free unlocks (no payment)
-export const BETA_VERSION = true;
+export const BETA_VERSION = false;
