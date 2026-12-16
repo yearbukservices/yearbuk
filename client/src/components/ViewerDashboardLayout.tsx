@@ -135,8 +135,8 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative">
       {/* Header */}
-      <div className="fixed top-0 left-0 right-0 bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl z-30">
-        <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 h-20 flex items-center justify-between">
+      <div className="fixed top-0 left-0 right-0 z-30">
+        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 2xl:px-16 h-20 flex items-center justify-between">
           <div className="flex min-w-0 items-center gap-3">
             {onBack && (
               <Button
@@ -165,7 +165,7 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
             <Button 
               variant="ghost" 
               size="sm" 
-              className="relative text-white hover:bg-white/20"
+              className="relative text-white/80 hover:text-white hover:bg-white/[0.06]"
               onClick={() => { setShowNotifications((open) => !open); setShowHamburgerMenu(false); }}
               data-testid="button-notifications"
             >
@@ -180,7 +180,7 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
             <Button 
               variant="ghost" 
               size="sm" 
-              className="text-white hover:bg-white/20"
+              className="text-white/80 hover:text-white hover:bg-white/[0.06] p-2 rounded-lg border border-white/10"
               onClick={() => { setShowHamburgerMenu((open) => !open); setShowNotifications(false); }}
               data-testid="button-hamburger-menu"
             >
