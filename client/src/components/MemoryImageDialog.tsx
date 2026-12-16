@@ -47,7 +47,8 @@ export function MemoryImageDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-0 text-white shadow-none [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/15 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:ring-0 [&>button:last-child]:ring-offset-0">
-        <div className="relative">
+        <div>
+          <div className="relative bg-[#07152f] px-2 pt-2 sm:px-4 sm:pt-4">
           {hasPrevious && (
             <Button
               type="button"
@@ -74,7 +75,8 @@ export function MemoryImageDialog({
               <ChevronRight className="h-6 w-6" />
             </Button>
           )}
-          <div className="bg-[#07152f] px-2 pt-2 sm:px-4 sm:pt-4">{children}</div>
+          {children}
+          </div>
           <div className="border-t border-white/10 bg-[#0b1d3a] p-5 sm:p-6">
             <h3 className="text-lg font-semibold tracking-tight text-white">{title}</h3>
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
