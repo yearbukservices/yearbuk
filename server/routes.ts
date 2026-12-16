@@ -5987,7 +5987,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { schoolId, bookId } = req.params;
       const [school] = await db.select().from(schools).where(eq(schools.id, schoolId)).limit(1);
-      if (!school || school.approvalStatus !== "approved") return res.status(404).json({ message: "Yearbuk not found" });
+      if (!school) return res.status(404).json({ message: "Yearbuk not found" });
+      const [linkedOrganization] = school.organizationId
+        ? await db.select({ approvalStatus: organizations.approvalStatus }).from(organizations).where(eq(organizations.id, school.organizationId)).limit(1)
+        : [];
+      if (school.approvalStatus !== "approved" && linkedOrganization?.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Yearbuk not found" });
+      }
       const [book] = await db.select().from(organizationBooks).where(and(
         eq(organizationBooks.id, bookId),
         eq(organizationBooks.schoolId, schoolId),
