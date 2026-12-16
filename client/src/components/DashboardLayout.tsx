@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
+import { NotificationCenter } from "@/components/NotificationCenter";
 import { Bell, Menu, ShoppingCart, Settings, Home, LogOut, X, Library, User, Upload, Users, Search, BookOpen, Image as ImageIcon, Package, UserCheck, Trash2, Plus, PanelsTopLeft } from "lucide-react";
 import logoImage from "@assets/tab_logo_good.png";
 import type { Notification, User as UserType } from "@shared/schema";
@@ -349,114 +350,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
         </div>
       </header>
 
-      {/* Notifications Dropdown */}
-      {showNotifications && createPortal(
-        <div
-          ref={notificationDropdownRef}
-          className={`notification-dropdown fixed top-16 right-16 w-72 sm:w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] flex flex-col overflow-hidden overscroll-contain bg-[#07152f] rounded-lg shadow-xl border border-white/20 z-[999999] ${isNotificationsClosing ? "dropdown-exit" : "dropdown-enter"}`}
-          onAnimationEnd={(event) => { if (event.target === event.currentTarget && isNotificationsClosing) { setShowNotifications(false); setIsNotificationsClosing(false); } }}
-        >
-          <div className="p-4 border-b border-white/20">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">Notifications</h3>
-              <div className="flex items-center gap-2">
-                {notifications.length > 0 && (
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    onClick={() => clearAllNotificationsMutation.mutate()}
-                    className="text-white/80 hover:text-white text-xs"
-                    data-testid="button-clear-all-notifications"
-                  >
-                    Clear All
-                  </Button>
-                )}
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={closeNotifications}
-                  data-testid="button-close-notifications"
-                >
-                  <X className="h-4 w-4 text-white hover:text-red-500" />
-                </Button>
-              </div>
-            </div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-notification-scroll-area style={{ maxHeight: "min(24rem, calc(100vh - 9rem))", WebkitOverflowScrolling: "touch", overscrollBehaviorY: "contain", touchAction: "pan-y" }}>
-            {notifications.length === 0 ? (
-              <div className="p-4 text-center text-white/70">
-                No notifications yet
-              </div>
-            ) : (
-              notifications.map((notification) => (
-                <SwipeToDeleteNotification key={notification.id} onDelete={() => deleteNotificationMutation.mutate(notification.id)}>
-                <div 
-                  key={notification.id} 
-                  className={`p-4 border-b border-white/20 bg-[#07152f] hover:bg-[#102342] transition-colors ${
-                    !notification.isRead ? '!bg-[#102b52]' : ''
-                  }`}
-                  data-testid={`notification-${notification.id}`}
-                >
-                  <div className="flex items-start space-x-3">
-                    <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                      !notification.isRead ? 'bg-blue-500' : 'bg-gray-300'
-                    }`} />
-                    <div className="flex-1 min-w-0">
-                      <div onClick={() => {
-                        if (!notification.isRead) {
-                          markNotificationReadMutation.mutate(notification.id);
-                        }
-                      }} className="cursor-pointer">
-                        <h4 className="text-sm font-medium text-white">
-                          {notification.title}
-                        </h4>
-                        {notification.type !== "upload_code_created" && (
-                          <p className="text-sm text-white/80 mt-1">
-                            {notification.message}
-                          </p>
-                        )}
-                      </div>
-                      
-                      {notification.type === 'upload_code_created' && notification.uploadCode && notification.expiresAt && (
-                        <div className="mt-3 space-y-2">
-                          <div className="flex items-center gap-2">
-                            <code className="flex-1 bg-white/10 px-3 py-2 rounded text-white font-mono text-sm border border-white/20">
-                              {notification.uploadCode}
-                            </code>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigator.clipboard.writeText(notification.uploadCode!);
-                                toast({
-                                  className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-                                  title: "Copied!",
-                                  description: "Upload code copied to clipboard",
-                                });
-                              }}
-                              className="text-white hover:bg-white/20"
-                              data-testid={`button-copy-code-${notification.id}`}
-                            >
-                              <Copy className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          <ExpiryTimer expiresAt={new Date(notification.expiresAt)} />
-                        </div>
-                      )}
-                      
-                      <p className="text-xs text-white/60 mt-2">
-                        {formatRelativeTime(notification.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                </SwipeToDeleteNotification>
-              ))
-            )}
-          </div>
-        </div>
-        , document.body)}
+<NotificationCenter user={user} accountType={organizationMode || userType === "school" ? "organization" : "user"} open={showNotifications} onOpenChange={setShowNotifications} />
 
       {/* Hamburger Menu Dropdown */}
       {showHamburgerMenu && (
