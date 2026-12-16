@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, type TouchEvent as ReactTouchEvent } from "react";
+import { useState, useMemo, useRef, useEffect, type TouchEvent as ReactTouchEvent } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,16 +24,21 @@ interface PublicViewerProfileProps {
   username: string;
   onBack?: () => void;
   inDashboard?: boolean;
+  persistenceKey?: string;
 }
 
-export default function PublicViewerProfile({ username, onBack, inDashboard = false }: PublicViewerProfileProps) {
+function readPublicViewerProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(sessionStorage.getItem(key) || "{}"); } catch { return {}; } }
+
+export default function PublicViewerProfile({ username, onBack, inDashboard = false, persistenceKey }: PublicViewerProfileProps) {
   const [, setLocation] = useLocation();
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"posts" | "tagged">("posts");
-  const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(null);
-  const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<"posts" | "tagged">(() => readPublicViewerProgress(persistenceKey).activeTab || "posts");
+  const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(() => readPublicViewerProgress(persistenceKey).selectedPostIndex ?? null);
+  const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(() => readPublicViewerProgress(persistenceKey).selectedTaggedIndex ?? null);
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const touchStartX = useRef<number | null>(null);
+  useEffect(() => { if (!persistenceKey) return; try { sessionStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedPostIndex, selectedTaggedIndex })); } catch {} }, [persistenceKey, activeTab, selectedPostIndex, selectedTaggedIndex]);
+
   const currentUser = useMemo(() => {
     try {
       return JSON.parse(localStorage.getItem("user") || "null") as { id?: string; schoolId?: string; userType?: string } | null;
