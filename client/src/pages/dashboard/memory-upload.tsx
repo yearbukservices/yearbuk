@@ -502,13 +502,13 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open) { if (onClose) onClose(); else setLocation("/"); } }}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto p-3 sm:w-[calc(100%-1rem)] sm:p-6 bg-slate-950 border border-white/20 text-white">
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-0.5rem)] max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-[#0b1d3a] p-4 text-white shadow-none sm:w-[calc(100%-1rem)] sm:p-6">
         <DialogHeader>
-          <DialogTitle className="text-white">Contribute a Memory</DialogTitle>
-          <DialogDescription className="text-white/65">Every submission is reviewed by the school before it is published.</DialogDescription>
+          <DialogTitle className="text-xl font-semibold tracking-tight text-white">Contribute a Memory</DialogTitle>
+          <DialogDescription className="text-sm text-white/70">Share a photo or video with your school community. Every submission is reviewed before it is published.</DialogDescription>
         </DialogHeader>
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-        <CardContent className="p-3 sm:p-6">
+      <Card className="border border-white/10 bg-slate-950/40 text-white shadow-none">
+        <CardContent className="p-4 sm:p-6">
           {workflow !== "choose" && <div className="flex items-center space-x-3 mb-6">
             <Upload className="h-6 w-6 text-white" />
             <div>
@@ -520,39 +520,39 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
           </div>}
           {workflow === "choose" && !codeValidated && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <button type="button" onClick={() => setWorkflow("code")} className="rounded-xl border border-white/20 bg-white/10 p-5 text-left text-white transition-colors hover:bg-white/20" data-testid="button-use-upload-code">
-                <Upload className="mb-3 h-7 w-7 text-white" />
+              <button type="button" onClick={() => setWorkflow("code")} className="rounded-xl border border-white/15 bg-slate-950/40 p-5 text-left text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" data-testid="button-use-upload-code">
+                <Upload className="mb-3 h-7 w-7 text-blue-400" />
                 <h3 className="font-semibold text-white">Use upload code</h3>
                 <p className="mt-1 text-sm text-white/65">Enter the code provided by your school.</p>
               </button>
-              <button type="button" onClick={() => setWorkflow("organization")} className="rounded-xl border border-white/20 bg-white/5 p-5 text-left hover:bg-white/10" data-testid="button-upload-to-organization">
-                <UserCircle className="mb-3 h-7 w-7 text-white" />
+              <button type="button" onClick={() => setWorkflow("organization")} className="rounded-xl border border-white/15 bg-slate-950/40 p-5 text-left text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" data-testid="button-upload-to-organization">
+                <UserCircle className="mb-3 h-7 w-7 text-blue-400" />
                 <h3 className="font-semibold text-white">Upload to an organization</h3>
                 <p className="mt-1 text-sm text-white/65">Submit directly to a school you are affiliated with.</p>
               </button>
             </div>
           )}
           {workflow === "organization" && !codeValidated && (
-            <div className="space-y-4 rounded-lg border border-white/15 bg-white/5 p-4">
-              <div><Label className="text-white">School / Organization</Label>
-                <select value={selectedOrganizationId} onChange={(event) => { const item = uploadOrganizations.find(org => org.organizationId === event.target.value); setSelectedOrganizationId(event.target.value); if (item) setOrganizationEducationLevel(item.affiliationEducationLevel || item.educationLevels?.[0] || "secondary"); }} className="mt-1 w-full rounded-md border border-white/20 bg-slate-900 p-2.5 text-white" disabled={organizationsLoading || uploadOrganizations.length === 0}>
+            <div className="space-y-5 rounded-xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
+              <div><Label className="font-medium text-white">School / Organization</Label>
+                <select value={selectedOrganizationId} onChange={(event) => { const item = uploadOrganizations.find(org => org.organizationId === event.target.value); setSelectedOrganizationId(event.target.value); if (item) setOrganizationEducationLevel(item.affiliationEducationLevel || item.educationLevels?.[0] || "secondary"); }} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" disabled={organizationsLoading || uploadOrganizations.length === 0}>
                   <option value="">{organizationsLoading ? "Loading your schools..." : uploadOrganizations.length ? "Select a school" : "No approved school affiliations found"}</option>
                   {uploadOrganizations.map(item => <option key={item.schoolId} value={item.organizationId}>{item.organizationName}</option>)}
                 </select>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div><Label className="text-white">Education level</Label><select value={organizationEducationLevel} onChange={event => setOrganizationEducationLevel(event.target.value)} className="mt-1 w-full rounded-md border border-white/20 bg-slate-900 p-2.5 text-white">{(selectedOrganization?.educationLevels || ["secondary"]).map((level: string) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
-                <div><Label className="text-white">Category</Label><select value={organizationCategory} onChange={event => setOrganizationCategory(event.target.value)} className="mt-1 w-full rounded-md border border-white/20 bg-slate-900 p-2.5 text-white"><option value="graduation">Graduation</option><option value="sports">Sports</option><option value="arts">Arts</option><option value="field_trips">Field Trips</option><option value="academic">Academic</option><option value="others">Others</option></select></div>
-                <div><Label className="text-white">Academic year</Label><Input type="number" min="1900" max="2200" value={organizationYear} onChange={event => setOrganizationYear(event.target.value)} className="mt-1 bg-white/10 border-white/20 text-white" /></div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div><Label className="font-medium text-white">Education level</Label><select value={organizationEducationLevel} onChange={event => setOrganizationEducationLevel(event.target.value)} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30">{(selectedOrganization?.educationLevels || ["secondary"]).map((level: string) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
+                <div><Label className="font-medium text-white">Category</Label><select value={organizationCategory} onChange={event => setOrganizationCategory(event.target.value)} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"><option value="graduation">Graduation</option><option value="sports">Sports</option><option value="arts">Arts</option><option value="field_trips">Field Trips</option><option value="academic">Academic</option><option value="others">Others</option></select></div>
+                <div><Label className="font-medium text-white">Academic year</Label><Input type="number" min="1900" max="2200" value={organizationYear} onChange={event => setOrganizationYear(event.target.value)} className="mt-1.5 border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500" /></div>
               </div>
-              <div className="flex flex-wrap gap-2"><Button onClick={startOrganizationUpload} disabled={!selectedOrganization || !/^\d{4}$/.test(organizationYear) || Number(organizationYear) < 1900 || Number(organizationYear) > 2200} className="bg-yellow-500 text-black hover:bg-yellow-600">Continue to upload</Button><Button variant="outline" onClick={() => setWorkflow("choose")} className="bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white">Back</Button></div>
+              <div className="flex flex-wrap gap-2"><Button onClick={startOrganizationUpload} disabled={!selectedOrganization || !/^\d{4}$/.test(organizationYear) || Number(organizationYear) < 1900 || Number(organizationYear) > 2200} className="bg-blue-600 text-white hover:bg-blue-500">Continue to upload</Button><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/15 bg-white/[0.04] text-white hover:bg-white/10 hover:text-white">Back</Button></div>
             </div>
           )}
-          {workflow === "code" && !codeValidated && <div className="mb-4"><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white">Back to upload options</Button></div>}
+          {workflow === "code" && !codeValidated && <div className="mb-4"><Button variant="outline" onClick={() => setWorkflow("choose")} className="mb-1 border-white/15 bg-white/[0.04] text-white hover:bg-white/10 hover:text-white">Back to upload options</Button></div>}
           {workflow === "code" && !codeValidated ? (
             <div className="space-y-4">
               <div>
-                <Label className="text-white">Enter Upload Code</Label>
+                <Label className="font-medium text-white">Enter Upload Code</Label>
                 <p className="text-sm text-white/70 mb-2">
                   Enter the 16-character code provided by your school (XXXX-XXXX-XXXX-XXXX format)
                 </p>
@@ -567,13 +567,13 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                       setUploadCode(formatted);
                     }}
                     placeholder="XXXX-XXXX-XXXX-XXXX"
-                    className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50"
+                    className="border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500"
                     data-testid="input-upload-code"
                     maxLength={19}
                   />
                   <Button 
                     onClick={() => validateUploadCode()}
-                    className="bg-yellow-500 hover:bg-yellow-600 text-black"
+                    className="bg-blue-600 text-white hover:bg-blue-500"
                     data-testid="button-validate-code"
                   >
                     Validate
@@ -669,7 +669,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                       value={uploadForm.title}
                       onChange={(e) => setUploadForm({ ...uploadForm, title: e.target.value })}
                       placeholder="Enter a title for this memory"
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50"
+                      className="border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500"
                       data-testid="input-title"
                     />
                   </div>
@@ -680,7 +680,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                       value={uploadForm.description}
                       onChange={(e) => setUploadForm({ ...uploadForm, description: e.target.value })}
                       placeholder="Add a description..."
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50"
+                      className="border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500"
                       rows={3}
                       data-testid="textarea-description"
                     />
@@ -725,7 +725,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
                         tagDebounceRef.current = setTimeout(() => searchUsers(e.target.value), 300);
                       }}
                       placeholder="Search by name or @username..."
-                      className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50"
+                      className="border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500"
                       data-testid="input-tag-users"
                       autoComplete="off"
                     />
