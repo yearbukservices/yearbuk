@@ -662,7 +662,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 <span className="text-xs">Search</span>
               </button>
               <button
-                onClick={() => setLocation("/memory-upload")}
+                onClick={() => onMemoryUploadClick ? onMemoryUploadClick() : setLocation("/memory-upload")}
                 className="flex items-center justify-center h-12 w-12 rounded-full bg-blue-600 text-white hover:bg-blue-500 border border-blue-500/40 -mt-5"
                 aria-label="Add a memory"
                 data-testid="button-memory-upload-mobile"
