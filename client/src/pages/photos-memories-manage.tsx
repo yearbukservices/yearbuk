@@ -358,7 +358,8 @@ export default function PhotosMemoriesManage() {
     if (!grid) return;
     const updateColumns = () => {
       const width = grid.clientWidth;
-      setPendingGridColumns(Math.max(1, Math.floor((width + 8) / 168)));
+      const columnGap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      setPendingGridColumns(Math.max(1, Math.floor((width + columnGap) / (160 + columnGap))));
     };
     updateColumns();
     const observer = new ResizeObserver(updateColumns);
