@@ -1036,19 +1036,19 @@ export default function InstagramSchoolProfile({
       {/* Cart Popup */}
       {showCartPopup && selectedYearForCart && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg w-full max-w-md p-6">
+          <div className="bg-slate-950/40 border border-white/15 rounded-xl w-full max-w-md p-5 text-white shadow-none">
             <div className="text-center">
               <h3 className="text-lg font-semibold text-white mb-2">
                 {school.name} - {selectedYearForCart.year} Academic Yearbook
               </h3>
-              <p className="text-gray-50 mb-4">
-                Yearbook Price: <span className="font-semibold text-blue-600">{formatPrice(convertPrice(selectedYearForCart.price))}</span>
+              <p className="text-white/70 mb-4">
+                Yearbook Price: <span className="font-semibold text-blue-400">{formatPrice(convertPrice(selectedYearForCart.price))}</span>
               </p>
               
               <div className="flex flex-col space-y-3">
                 <Button 
                   onClick={handleAddToCart}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                  className="w-full bg-blue-600 hover:bg-blue-500 text-white"
                   data-testid="button-add-to-cart"
                 >
                   <ShoppingCart className="h-4 w-4 mr-2" />
@@ -1058,7 +1058,7 @@ export default function InstagramSchoolProfile({
                 <Button 
                   onClick={handleViewCart}
                   variant="outline"
-                  className="w-full"
+                  className="w-full border border-white/15 bg-white/[0.05] text-white hover:bg-white/10 hover:text-white"
                   data-testid="button-view-cart"
                 >
                   View Cart
@@ -1070,7 +1070,7 @@ export default function InstagramSchoolProfile({
                     setSelectedYearForCart(null);
                   }}
                   variant="ghost"
-                  className="w-full text-white"
+                  className="w-full text-white/70 hover:bg-white/10 hover:text-white"
                   data-testid="button-cancel-cart"
                 >
                   Cancel
