@@ -1042,7 +1042,7 @@ export default function PhotosMemoriesManage() {
                   </div>
                 ) : (
                   <>
-                    <div ref={pendingGridRef} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),220px))] justify-start gap-2 sm:gap-3">
+                    <div ref={pendingGridRef} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),220px))] justify-center sm:justify-start gap-2 sm:gap-3">
                       {pendingMemories.slice(0, pendingGridColumns * 2).map((memory: any) => (
                       <div key={memory.id} className="relative group w-full min-w-0 max-w-[220px]">
                         <Card className="bg-[#07152f]/45 border border-white/[0.08] rounded-lg shadow-none">
