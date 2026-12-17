@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "tsx server/index.ts",
     "build": "node esbuild.config.js && vite build",
-    "start": "tsx scripts/drop-legacy-interactive-yearbook-schema.ts && tsx scripts/ensure-publication-schema.ts && tsx scripts/migrate-legacy-schema.ts && node dist/index.js",
-    "start:replit": "tsx scripts/drop-legacy-interactive-yearbook-schema.ts && tsx scripts/ensure-publication-schema.ts && tsx scripts/migrate-legacy-schema.ts && pnpm run build && node dist/index.js",
+    "start": "tsx scripts/drop-legacy-interactive-yearbook-schema.ts && tsx scripts/bootstrap-database-schema.ts && tsx scripts/migrate-legacy-schema.ts && tsx scripts/ensure-publication-schema.ts && node dist/index.js",
+    "start:replit": "tsx scripts/drop-legacy-interactive-yearbook-schema.ts && tsx scripts/bootstrap-database-schema.ts && tsx scripts/migrate-legacy-schema.ts && tsx scripts/ensure-publication-schema.ts && pnpm run build && node dist/index.js",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
