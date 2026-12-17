@@ -208,7 +208,7 @@ export function ViewerDashboardLayout({ children, user, enabled = true, headerTi
               data-testid="menu-home"
             >
               <Home className="h-4 w-4 mr-3" />
-              Dashboard
+              Home
             </button>
             <button
               className="flex items-center w-full px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
