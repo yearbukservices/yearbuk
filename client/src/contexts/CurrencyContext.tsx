@@ -6,7 +6,6 @@ export type Currency = 'NGN';
 interface CurrencyContextType {
   userCurrency: Currency;
   exchangeRate: number;
-  setUserCurrency: (currency: Currency) => void;
   convertPrice: (baseAmount: number) => number;
   formatPrice: (amount: number, currency?: Currency) => string;
 }
@@ -40,12 +39,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     })}`;
   };
 
-  const setUserCurrency = (_currency: Currency) => {
-    // No-op retained for compatibility: NGN is the only supported display currency.
-  };
-
   return (
-    <CurrencyContext.Provider value={{ userCurrency: 'NGN', exchangeRate, setUserCurrency, convertPrice, formatPrice }}>
+    <CurrencyContext.Provider value={{ userCurrency: 'NGN', exchangeRate, convertPrice, formatPrice }}>
       {children}
     </CurrencyContext.Provider>
   );
