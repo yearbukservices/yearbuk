@@ -7215,7 +7215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       if (priceNum < 1.99 || priceNum > 49.99) {
-        return res.status(400).json({ message: "Price must be between $1.99 and $49.99" });
+        return res.status(400).json({ message: "Price is outside the supported range." });
       }
       
       const result = await storage.updateYearbookPrice(yearbookId, price, userId);
