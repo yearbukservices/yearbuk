@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, User, ShoppingCart, Bell, Settings, Menu, Eye, EyeOff, Edit, Check, X, LogOut, MenuIcon, Home, DollarSign, Building2, CheckCircle, AlertCircle, CreditCard, Monitor, Key, Copy, RefreshCw, Search, Upload, Receipt, Shield, Clock, Trash2, LifeBuoy, Mail } from "lucide-react";
+import { ArrowLeft, User, ShoppingCart, Bell, Settings, Menu, Eye, EyeOff, Edit, Check, X, LogOut, MenuIcon, Home, Wallet, Building2, CheckCircle, AlertCircle, CreditCard, Monitor, Key, Copy, RefreshCw, Search, Upload, Receipt, Shield, Clock, Trash2, LifeBuoy, Mail } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -34,7 +34,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import schoolAccountPrivacyPolicy from "@/content/school-account-privacy-policy.txt?raw";
-import { useCurrency, Currency } from "@/contexts/CurrencyContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import type { User as UserType, yearbookCodes, Notification } from "@shared/schema";
 import { CURRENT_YEAR, BETA_VERSION } from "@shared/constants";
 
@@ -118,7 +118,7 @@ export default function SchoolSettings() {
   const [deleteSchoolUsername, setDeleteSchoolUsername] = useState("");
   const [deleteSchoolPassword, setDeleteSchoolPassword] = useState("");
   const { toast } = useToast();
-  const { userCurrency, setUserCurrency, formatPrice, convertPrice } = useCurrency();
+  const { formatPrice, convertPrice } = useCurrency();
 
   // Set custom page title
   useEffect(() => {
@@ -1116,51 +1116,20 @@ export default function SchoolSettings() {
   const renderDisplayTab = () => {
     return (
       <div className="space-y-4 sm:space-y-6 max-w-4xl">
-        <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
+        <Card className="bg-[#0b1d3a] border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl text-white">Currency</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0">
-            {/* Currency Preference */}
-            <div className="grid gap-2">
-              <Label htmlFor="currency-preference" className="text-sm font-medium text-white" data-testid="label-currency-preference">
-                Preferred Currency Display
-              </Label>
-              <div className="space-y-2">
-                <Select value={userCurrency} onValueChange={(value: Currency) => setUserCurrency(value)} data-testid="select-currency">
-                  <SelectTrigger className="w-full bg-[#0b1d3a]  border border-white/10 text-white">
-                    <SelectValue placeholder="Select currency" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-blue-600  border border-white/10 text-white">
-                    <SelectItem value="USD" className="text-white hover:bg-blue-600/15" data-testid="option-usd">
-                      USD ($) - US Dollar
-                    </SelectItem>
-                    <SelectItem value="NGN" className="text-white hover:bg-blue-600/15" data-testid="option-ngn">
-                      NGN (₦) - Nigerian Naira
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-white/70">
-                  Choose how prices are displayed throughout the application. Online payments are not currently active.
-                </p>
-              </div>
+          <CardContent className="p-4 sm:p-6 pt-0">
+            <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3">
+              <span className="text-sm text-white/70">All Yearbuk prices and payments</span>
+              <span className="font-semibold text-white">Nigerian Naira (NGN · ₦)</span>
             </div>
-
-            {/* Currency Preview */}
-            <div className="grid gap-2">
+            <div className="mt-4 grid gap-2">
               <Label className="text-sm font-medium text-white">Price Preview</Label>
-              <div className="bg-white/[0.05]  border border-white/10 rounded-lg p-4 space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-white/80">Organization Year Access:</span>
-                  <span className="font-medium text-white">{formatPrice(16.99)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-white/80">Viewer Year Access:</span>
-                  <span className="font-medium text-white">{formatPrice(6.99)}</span>
-                </div>
-                <p className="text-xs text-white/60 mt-2">
-                  {userCurrency === 'NGN' ? 'Prices converted from USD at current exchange rate' : 'Base prices in USD'}
-                </p>
+              <div className="rounded-lg border border-white/10 bg-white/[0.05] p-4 space-y-2">
+                <div className="flex justify-between text-sm"><span className="text-white/80">Organization Year Access:</span><span className="font-medium text-white">{formatPrice(convertPrice(16.99))}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-white/80">User Year Access:</span><span className="font-medium text-white">{formatPrice(convertPrice(6.99))}</span></div>
               </div>
             </div>
           </CardContent>
@@ -2049,32 +2018,9 @@ export default function SchoolSettings() {
       }, 0);
     };
 
-    // Helper to convert amount based on its currency
-    const convertAmount = (amount: number, itemCurrency?: string) => {
-      // If item is already in NGN, don't convert
-      if (itemCurrency === 'NGN') {
-        // If user wants USD, convert NGN to USD
-        if (userCurrency === 'USD') {
-          return amount / (1650); // Convert NGN to USD (approximate)
-        }
-        return amount; // Keep as NGN
-      }
-      // If item is in USD, use normal conversion
-      return convertPrice(amount);
-    };
-
-    // Helper to format based on item's currency
-    const formatAmount = (amount: number, itemCurrency?: string) => {
-      if (itemCurrency === 'NGN') {
-        // Item is in NGN
-        if (userCurrency === 'USD') {
-          return formatPrice(amount / 1650, 'USD'); // Convert and format as USD
-        }
-        return formatPrice(amount, 'NGN'); // Format as NGN
-      }
-      // Item is in USD, convert based on user preference
-      return formatPrice(convertPrice(amount));
-    };
+    // Older purchase rows use the legacy base currency; Paystack sales are already in NGN.
+    const formatAmount = (amount: number, itemCurrency?: string) =>
+      formatPrice(itemCurrency === 'NGN' ? amount : convertPrice(amount));
 
     return (
       <div
@@ -2086,7 +2032,7 @@ export default function SchoolSettings() {
           <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-lg flex items-center text-white">
-                <DollarSign className="h-5 w-5 mr-2 text-red-400" />
+                <Wallet className="h-5 w-5 mr-2 text-red-400" />
                 Total Purchases
               </CardTitle>
             </CardHeader>
@@ -2103,7 +2049,7 @@ export default function SchoolSettings() {
           <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-lg flex items-center text-white">
-                <DollarSign className="h-5 w-5 mr-2 text-green-400" />
+                <Wallet className="h-5 w-5 mr-2 text-green-400" />
                 Total Sales
               </CardTitle>
             </CardHeader>
@@ -2176,7 +2122,7 @@ export default function SchoolSettings() {
         <Card className="bg-[#0b1d3a]  border border-white/10 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
-              <DollarSign className="h-5 w-5 mr-2 text-green-400" />
+              <Wallet className="h-5 w-5 mr-2 text-green-400" />
               Sales History
             </CardTitle>
             <p className="text-sm text-white/70">
@@ -2223,7 +2169,7 @@ export default function SchoolSettings() {
               </div>
             ) : (
               <div className="text-center py-8 text-white/60">
-                <DollarSign className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                <Wallet className="h-12 w-12 mx-auto mb-3 opacity-50" />
                 <p>No sales history</p>
               </div>
             )}
