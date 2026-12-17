@@ -202,6 +202,10 @@ export default function InstagramSchoolProfile({
     }
     
     setActiveTab(value as typeof activeTab);
+    if (value !== "yearbooks") {
+      setShowCartPopup(false);
+      setSelectedYearForCart(null);
+    }
     if (inDashboard) {
       if (value === "memories") {
         setLocation(`/${schoolUsername}`, { replace: true });
@@ -1034,7 +1038,7 @@ export default function InstagramSchoolProfile({
 
       </MemoryImageDialog>
       {/* Cart Popup */}
-      {showCartPopup && selectedYearForCart && (
+      {activeTab === "yearbooks" && showCartPopup && selectedYearForCart && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-[#0b1d3a]/90 border border-white/15 rounded-xl w-full max-w-md p-5 text-white shadow-none">
             <div className="text-center">
