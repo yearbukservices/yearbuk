@@ -995,6 +995,13 @@ export default function PhotosMemoriesManage() {
             </div>
           </section>
 
+          <nav aria-label="Memory workspace sections" className="flex items-center gap-2 overflow-x-auto border-b border-white/10 pb-3 text-sm">
+            <a href="#memory-upload" className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 transition-colors">Upload</a>
+            <a href="#memory-review" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Review queue</a>
+            <a href="#memory-gallery" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Gallery</a>
+            <a href="#memory-links" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Upload links</a>
+          </nav>
+
           {/* Constant Memory Upload Link */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-blue-400/20 bg-[#0b1d3a]/55 px-4 sm:px-5 py-3.5">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -1026,7 +1033,7 @@ export default function PhotosMemoriesManage() {
           </div>
           {/* Pending Memories Section */}
           {pendingMemories.length > 0 && (
-            <Card className="w-full bg-[#0b1d3a]/55 border border-white/10 text-white shadow-none rounded-2xl">
+            <Card id="memory-review" className="w-full bg-transparent border-0 border-t border-white/10 text-white shadow-none rounded-none">
               <CardHeader className="p-4 sm:p-5 pb-3">
                 <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
                   <Clock className="h-5 w-5 mr-2" />
@@ -1149,8 +1156,8 @@ export default function PhotosMemoriesManage() {
           )}
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)] gap-5 lg:gap-7 items-start">
           {/* Public Upload Link Section */}
-          <Card className="w-full xl:order-2 bg-[#0b1d3a]/45 border border-white/10 text-white shadow-none rounded-2xl">
-            <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
+          <Card id="memory-links" className="w-full xl:order-2 bg-transparent border border-white/10 text-white shadow-none rounded-2xl">
+            <CardHeader className="p-5 sm:p-7 border-b border-white/[0.06]">
               <CardTitle className="flex items-center justify-between gap-3 text-base sm:text-lg font-semibold tracking-tight text-white">
                 <div className="flex items-center">
                   <Share2 className="h-4 w-4 sm:h-5 sm:w-5 mr-2 shrink-0" />
@@ -1320,7 +1327,7 @@ export default function PhotosMemoriesManage() {
           </Card>
 
           {/* Upload Form with Tabs */}
-          <Card className="w-full xl:order-1 bg-[#0b1d3a]/65 border border-blue-400/20 text-white shadow-none rounded-2xl overflow-hidden">
+          <Card id="memory-upload" className="w-full xl:order-1 bg-[#0b1d3a]/55 border border-blue-400/20 text-white shadow-none rounded-2xl overflow-hidden">
             <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
               <CardTitle className="flex items-center text-base sm:text-lg font-semibold tracking-tight text-white">
                 <Upload className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
@@ -1329,10 +1336,10 @@ export default function PhotosMemoriesManage() {
             </CardHeader>
             <CardContent className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
               <Tabs value={uploadMode} onValueChange={setUploadMode} className="w-full">
-                <TabsList className="grid w-full grid-cols-2 bg-white/[0.03] border border-white/10">
+                <TabsList className="grid w-full max-w-sm grid-cols-2 rounded-xl bg-[#07152f] border border-white/10 p-1">
                   <TabsTrigger
                     value="single"
-                    className="text-white/60 data-[state=active]:text-white data-[state=active]:bg-blue-600"
+                    className="rounded-lg text-white/55 data-[state=active]:text-white data-[state=active]:bg-blue-600 data-[state=active]:shadow-none"
                     data-testid="tab-single-upload"
                   >
                     Single Upload
@@ -1674,7 +1681,7 @@ export default function PhotosMemoriesManage() {
 
           {/* Existing Memories */}
           {memoriesData.length > 0 && (
-            <Card className="w-full bg-[#0b1d3a]/55 border border-white/10 text-white shadow-none rounded-2xl">
+            <Card id="memory-gallery" className="w-full bg-transparent border-0 border-t border-white/10 text-white shadow-none rounded-none">
               <CardHeader className="space-y-4 p-5 sm:p-7 border-b border-white/[0.06]">
                 <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
                   <FolderOpen className="h-5 w-5 mr-2 text-blue-300" />
