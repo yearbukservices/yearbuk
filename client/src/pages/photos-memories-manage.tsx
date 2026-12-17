@@ -1003,35 +1003,6 @@ export default function PhotosMemoriesManage() {
             <a href="#memory-links" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Upload links</a>
           </nav>
 
-          {/* Constant Memory Upload Link */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-blue-400/20 bg-[#0b1d3a]/55 px-4 sm:px-5 py-3.5">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-300">
-                <Upload className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-white">Memory Upload Portal</h3>
-                <code className="block truncate text-xs text-white/45">{window.location.origin}/guest-upload</code>
-              </div>
-            </div>
-            <Button
-              onClick={() => {
-                const uploadUrl = `${window.location.origin}/guest-upload`;
-                navigator.clipboard.writeText(uploadUrl).then(() => {
-                  toast({
-                    className: "bg-[#0b1d3a] border border-white/15 text-white",
-                    title: "Link copied!",
-                    description: "Memory upload link has been copied to clipboard."
-                  });
-                });
-              }}
-              className="h-9 px-4 text-xs sm:text-sm bg-blue-600 hover:bg-blue-500 text-white shadow-none shrink-0"
-              data-testid="button-copy-memory-upload-link"
-            >
-              <Copy className="h-3.5 w-3.5 mr-1.5" />
-              Copy Link
-            </Button>
-          </div>
           {/* Pending Memories Section */}
           {pendingMemories.length > 0 && (
             <Card id="memory-review" className="w-full bg-transparent border-0 border-t border-white/10 text-white shadow-none rounded-none">
