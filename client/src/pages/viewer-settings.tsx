@@ -547,7 +547,7 @@ export default function ViewerSettings() {
 
   const renderProfileTab = () => (
     <div className="space-y-4 sm:space-y-6 max-w-4xl">
-      <Card className="bg-[#0b1d3a] border border-white/10 rounded-xl shadow-none">
+      <Card className="bg-slate-950/40 border border-white/15 shadow-none">
         <CardHeader className="p-4 sm:p-6">
           <CardTitle className="text-lg sm:text-xl text-white">Account Information</CardTitle>
         </CardHeader>
