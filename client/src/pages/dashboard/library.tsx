@@ -80,7 +80,7 @@ export default function LibraryPage({ persistenceKey }: { persistenceKey?: strin
               <div>
                 <h3 className="text-lg font-semibold text-white">My Library</h3>
                 <p className="text-sm text-white/70">
-                  {uniquePurchasedYearbooks.length} purchased yearbook{uniquePurchasedYearbooks.length !== 1 ? 's' : ''} from {schoolFolders.length} school{schoolFolders.length !== 1 ? 's' : ''}
+                  {uniquePurchasedYearbooks.length} book{uniquePurchasedYearbooks.length !== 1 ? 's' : ''} saved from {schoolFolders.length} school{schoolFolders.length !== 1 ? 's' : ''}
                 </p>
               </div>
             </div>
