@@ -21,6 +21,7 @@ import EnhancedImageViewer from "@/components/ui/enhanced-image-viewer";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { School, Notification } from "@shared/schema";
+import logoImage from "@assets/tab_logo_good.png";
 
 // Form schema for memory upload
 const memoryUploadSchema = z.object({
@@ -890,10 +891,9 @@ export default function PhotosMemoriesManage() {
                 <ArrowLeft className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Back</span>
               </Button>
-              <div className="min-w-0 flex-1">
-                <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-white truncate">
-                  {year ? `${year} Memories` : "Memories"}
-                </h1>
+              <div className="min-w-0 flex-1 flex items-center gap-2 sm:gap-3">
+                <img src={logoImage} alt="Yearbuk Logo" className="h-9 sm:h-10 w-auto shrink-0" />
+                <span className="text-xl sm:text-2xl font-bold tracking-tight text-white">Yearbuk</span>
               </div>
             </div>
 
