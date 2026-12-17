@@ -89,6 +89,8 @@ export default function PhotosMemoriesManage() {
   
   // State for see all memories dialog
   const [showAllMemoriesDialog, setShowAllMemoriesDialog] = useState(false);
+  const [pendingGridColumns, setPendingGridColumns] = useState(1);
+  const pendingGridRef = useRef<HTMLDivElement | null>(null);
   
   // State for filtering and search
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -350,6 +352,19 @@ export default function PhotosMemoriesManage() {
     },
     refetchInterval: 15000,
   });
+
+  useEffect(() => {
+    const grid = pendingGridRef.current;
+    if (!grid) return;
+    const updateColumns = () => {
+      const width = grid.clientWidth;
+      setPendingGridColumns(Math.max(1, Math.floor((width + 8) / 168)));
+    };
+    updateColumns();
+    const observer = new ResizeObserver(updateColumns);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [pendingMemories.length]);
 
   // Navigate within the list that the current preview came from.
   // Pending memories use their approval queue; other memories use the active filters.
@@ -1024,8 +1039,8 @@ export default function PhotosMemoriesManage() {
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),220px))] justify-start gap-2 sm:gap-3">
-                      {pendingMemories.slice(0, 5).map((memory: any) => (
+                    <div ref={pendingGridRef} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),220px))] justify-start gap-2 sm:gap-3">
+                      {pendingMemories.slice(0, pendingGridColumns * 2).map((memory: any) => (
                       <div key={memory.id} className="relative group w-full min-w-0 max-w-[220px]">
                         <Card className="bg-[#07152f]/45 border border-white/[0.08] rounded-lg shadow-none">
                           <CardContent className="p-2 sm:p-3">
@@ -1109,7 +1124,7 @@ export default function PhotosMemoriesManage() {
                     </div>
                     
                     {/* See All Button */}
-                    {pendingMemories.length > 5 && (
+                    {pendingMemories.length > pendingGridColumns * 2 && (
                       <div className="flex justify-center mt-6">
                         <Button
                           onClick={() => setShowAllMemoriesDialog(true)}
@@ -1117,7 +1132,7 @@ export default function PhotosMemoriesManage() {
                           className="bg-white/[0.04] border-white/10 text-white hover:bg-white/[0.08] hover:text-white"
                           data-testid="button-see-all-memories"
                         >
-                          See all {pendingMemories.length} memories
+                          Show More
                           <ArrowRight className="h-4 w-4 ml-2" />
                         </Button>
                       </div>
@@ -2268,6 +2283,7 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
   // State for delete link confirmation dialog
   const [linkToDelete, setLinkToDelete] = useState<string | null>(null);
   const [showDeleteLinkDialog, setShowDeleteLinkDialog] = useState(false);
+  const [showAllActiveLinksDialog, setShowAllActiveLinksDialog] = useState(false);
   
   // Fetch existing public upload links
   const { data: publicLinks = [], isLoading } = useQuery({
@@ -2332,6 +2348,50 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
     });
   };
 
+  const isLinkActive = (link: any) => link.isActive && new Date() <= new Date(link.expiresAt);
+  const activeLinks = publicLinks.filter(isLinkActive);
+  const linksToShow = publicLinks.filter((link: any) => !isLinkActive(link) || activeLinks.slice(0, 2).some((active: any) => active.id === link.id));
+
+  const renderLinkCard = (link: any) => {
+    const isExpired = new Date() > new Date(link.expiresAt);
+    const secureShareText = `Upload Code: ${link.linkCode}`;
+    return (
+      <div key={link.id} className="bg-white/[0.03] border border-white/10 rounded-lg p-4">
+        <div className="flex items-start justify-between">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-white font-medium">Code: {link.linkCode}</span>
+              <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-blue-300 hover:text-white" onClick={() => copyToClipboard(link.linkCode)} data-testid={`button-copy-code-${link.id}`}>
+                <Copy className="h-3 w-3" />
+              </Button>
+            </div>
+            <div className="space-y-1 text-sm">
+              <p className="text-white/70"><Calendar className="h-3 w-3 inline mr-1" />Category: <span className="capitalize">{link.category}</span></p>
+              <p className="text-white/70"><Clock className="h-3 w-3 inline mr-1" />Expires: {new Date(link.expiresAt).toLocaleString()}</p>
+              <p className="text-white/70">Uploads: {link.currentUploads}</p>
+              <div className="flex items-center gap-2 mt-2">
+                <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${isExpired ? 'bg-red-500/20 text-red-200' : link.isActive ? 'bg-green-500/20 text-green-200' : 'bg-gray-500/20 text-gray-200'}`}>
+                  {isExpired ? 'Expired' : link.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <Input value={secureShareText} readOnly className="bg-white/[0.05] text-white text-xs border-white/15 flex-1" />
+              <Button size="sm" variant="outline" onClick={() => copyToClipboard(link.linkCode)} data-testid={`button-copy-code-${link.id}`}>
+                <Copy className="h-3 w-3 mr-1" />Copy Code
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 ml-4">
+            <Button type="button" size="sm" variant="destructive" onClick={() => { setLinkToDelete(link.id); setShowDeleteLinkDialog(true); }} disabled={deleteLinkMutation.isPending} data-testid={`button-delete-${link.id}`}>
+              <X className="h-3 w-3" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   if (!schoolId || !year) {
     return (
       <p className="text-yellow-200 text-sm">
@@ -2358,87 +2418,26 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
         Manage your existing public upload links. You can view details, copy links, and activate/deactivate them.
       </p>
       
-      {publicLinks.map((link: any) => {
-        const isExpired = new Date() > new Date(link.expiresAt);
-        // Only show the code, not the full URL for security
-        const secureShareText = `Upload Code: ${link.linkCode}`;
-        
-        return (
-          <div key={link.id} className="bg-white/[0.03] border border-white/10 rounded-lg p-4">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-white font-medium">Code: {link.linkCode}</span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-6 w-6 p-0 text-blue-300 hover:text-white"
-                    onClick={() => copyToClipboard(link.linkCode)}
-                    data-testid={`button-copy-code-${link.id}`}
-                  >
-                    <Copy className="h-3 w-3" />
-                  </Button>
-                </div>
-                
-                <div className="space-y-1 text-sm">
-                  <p className="text-white/70">
-                    <Calendar className="h-3 w-3 inline mr-1" />
-                    Category: <span className="capitalize">{link.category}</span>
-                  </p>
-                  <p className="text-white/70">
-                    <Clock className="h-3 w-3 inline mr-1" />
-                    Expires: {new Date(link.expiresAt).toLocaleString()}
-                  </p>
-                  <p className="text-white/70">
-                    Uploads: {link.currentUploads}
-                  </p>
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
-                      isExpired ? 'bg-red-500/20 text-red-200' :
-                      link.isActive ? 'bg-green-500/20 text-green-200' : 'bg-gray-500/20 text-gray-200'
-                    }`}>
-                      {isExpired ? 'Expired' : link.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                </div>
-                
-                <div className="mt-3 flex items-center gap-2">
-                  <Input
-                    value={secureShareText}
-                    readOnly
-                    className="bg-white/[0.05] text-white text-xs border-white/15 flex-1"
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => copyToClipboard(link.linkCode)}
-                    data-testid={`button-copy-code-${link.id}`}
-                  >
-                    <Copy className="h-3 w-3 mr-1" />
-                    Copy Code
-                  </Button>
-                </div>
-              </div>
-              
-              <div className="flex flex-col gap-2 ml-4">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => {
-                    setLinkToDelete(link.id);
-                    setShowDeleteLinkDialog(true);
-                  }}
-                  disabled={deleteLinkMutation.isPending}
-                  data-testid={`button-delete-${link.id}`}
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
+      {linksToShow.map(renderLinkCard)}
+
+      {activeLinks.length > 2 && (
+        <div className="flex justify-center pt-1">
+          <Button type="button" variant="outline" onClick={() => setShowAllActiveLinksDialog(true)} className="bg-white/[0.04] border-white/10 text-white hover:bg-white/[0.08] hover:text-white" data-testid="button-show-more-upload-codes">
+            Show More <ArrowRight className="h-4 w-4 ml-2" />
+          </Button>
+        </div>
+      )}
+
+      <Dialog open={showAllActiveLinksDialog} onOpenChange={setShowAllActiveLinksDialog}>
+        <DialogContent className="w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-3xl max-h-[90dvh] overflow-hidden bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="text-white text-lg sm:text-xl font-semibold">All Active Upload Codes ({activeLinks.length})</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 overflow-y-auto max-h-[calc(90dvh-8rem)] pr-1 sm:pr-2">
+            {activeLinks.map(renderLinkCard)}
           </div>
-        );
-      })}
+        </DialogContent>
+      </Dialog>
       
       {/* Delete Link Confirmation Dialog */}
       <AlertDialog open={showDeleteLinkDialog} onOpenChange={setShowDeleteLinkDialog}>
