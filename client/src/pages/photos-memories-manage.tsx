@@ -692,7 +692,6 @@ export default function PhotosMemoriesManage() {
       toast({
         className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Memory approved",
-        description: "The memory has been approved and is now visible to all users."
       });
       
       // Refresh both pending and approved memories, and the nav badge count
