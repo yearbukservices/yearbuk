@@ -39,9 +39,13 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
     enabled: !!school?.id,
     queryFn: async () => {
       if (!school?.id) return [];
+      // Read the latest stored identity at request time. The component state is
+      // initialized in an effect, so it can still be null when this query first runs.
+      const currentUser = JSON.parse(localStorage.getItem("user") || "{}") as User;
+      if (!currentUser.id) throw new Error("Authentication required");
       const res = await fetch(`/api/memories/school/${school.id}/pending`, {
         headers: {
-          'Authorization': `Bearer ${user?.id}`
+          Authorization: `Bearer ${currentUser.id}`
         }
       });
       if (!res.ok) throw new Error("Failed to fetch pending memories");
