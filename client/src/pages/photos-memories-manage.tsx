@@ -980,47 +980,41 @@ export default function PhotosMemoriesManage() {
         <div className="space-y-5 sm:space-y-6">
 
           {/* Constant Memory Upload Link */}
-          <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
-            <CardContent className="p-4 sm:p-5">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0">
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  <Upload className="h-4 w-4 sm:h-5 sm:w-5 text-blue-300 flex-shrink-0" />
-                  <div className="min-w-0">
-                    <h3 className="text-sm sm:text-base text-white font-semibold truncate">Memory Upload Portal</h3>
-                  </div>
-                </div>
-                <Button
-                  onClick={() => {
-                    const uploadUrl = `${window.location.origin}/guest-upload`;
-                    navigator.clipboard.writeText(uploadUrl).then(() => {
-                      toast({
-                        className: "bg-[#0b1d3a] border border-white/15 text-white",
-                        title: "Link copied!",
-                        description: "Memory upload link has been copied to clipboard."
-                      });
-                    });
-                  }}
-                  className="h-8 sm:h-9 px-3 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto flex-shrink-0"
-                  data-testid="button-copy-memory-upload-link"
-                >
-                  <Copy className="h-3.5 w-3.5 mr-1.5" />
-                  Copy Link
-                </Button>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-white/10 bg-[#0b1d3a]/70 px-4 py-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-300">
+                <Upload className="h-4 w-4" />
               </div>
-              <div className="mt-2 p-1.5 sm:p-2 bg-white/10 rounded-lg">
-                <code className="text-[11px] sm:text-xs text-white/60 break-all">
-                  {window.location.origin}/guest-upload
-                </code>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold text-white">Memory Upload Portal</h3>
+                <code className="block truncate text-xs text-white/45">{window.location.origin}/guest-upload</code>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+            <Button
+              onClick={() => {
+                const uploadUrl = `${window.location.origin}/guest-upload`;
+                navigator.clipboard.writeText(uploadUrl).then(() => {
+                  toast({
+                    className: "bg-[#0b1d3a] border border-white/15 text-white",
+                    title: "Link copied!",
+                    description: "Memory upload link has been copied to clipboard."
+                  });
+                });
+              }}
+              className="h-9 px-4 text-xs sm:text-sm bg-blue-600 hover:bg-blue-500 text-white shadow-none shrink-0"
+              data-testid="button-copy-memory-upload-link"
+            >
+              <Copy className="h-3.5 w-3.5 mr-1.5" />
+              Copy Link
+            </Button>
+          </div>
           {/* Pending Memories Section */}
           {pendingMemories.length > 0 && (
             <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
               <CardHeader className="p-4 sm:p-5 pb-3">
                 <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
                   <Clock className="h-5 w-5 mr-2" />
-                  Pending Memories Sent by Others ({pendingMemories.length})
+                  Pending Memories ({pendingMemories.length})
                   <span className="ml-2 px-2 py-1 bg-orange-500/20 text-orange-300 text-xs rounded-full">
                     Awaiting Review
                   </span>
@@ -1034,10 +1028,10 @@ export default function PhotosMemoriesManage() {
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-3 gap-0">
+                    <div className="grid grid-cols-3 gap-1 sm:gap-2">
                       {pendingMemories.slice(0, 5).map((memory: any) => (
-                      <div key={memory.id} className="relative group w-full max-w-[220px]">
-                        <Card className="bg-[#07152f]/45 border border-white/[0.08] rounded-lg">
+                      <div key={memory.id} className="relative group w-full min-w-0 max-w-[220px]">
+                        <Card className="bg-[#07152f]/45 border border-white/[0.08] rounded-lg shadow-none">
                           <CardContent className="p-2 sm:p-3">
                             {/* Media Preview */}
                             <div 
@@ -1084,7 +1078,7 @@ export default function PhotosMemoriesManage() {
                               <Button
                                 size="sm"
                                 variant="destructive"
-                                className="shrink-0 px-3"
+                                className="h-8 flex-1 px-2"
                                 onClick={() => denyMemoryMutation.mutate(memory.id)}
                                 disabled={approveMemoryMutation.isPending || denyMemoryMutation.isPending}
                                 aria-label="Deny memory"
@@ -1099,7 +1093,7 @@ export default function PhotosMemoriesManage() {
 
                               <Button
                                 size="sm"
-                                className="shrink-0 px-3 bg-green-600 hover:bg-green-700 text-white border-green-700"
+                                className="h-8 flex-1 px-2 bg-green-600 hover:bg-green-500 text-white border-green-600 shadow-none"
                                 onClick={() => approveMemoryMutation.mutate(memory.id)}
                                 disabled={approveMemoryMutation.isPending || denyMemoryMutation.isPending}
                                 aria-label="Approve memory"
@@ -1137,7 +1131,7 @@ export default function PhotosMemoriesManage() {
               </CardContent>
             </Card>
           )}
-          {/* Public Upload Link Section */}
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.85fr)] gap-5 items-start">\n          {/* Public Upload Link Section */}
           <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
             <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
               <CardTitle className="flex items-center justify-between gap-3 text-base sm:text-lg font-semibold tracking-tight text-white">
@@ -1659,6 +1653,7 @@ export default function PhotosMemoriesManage() {
               </Tabs>
             </CardContent>
           </Card>
+          </div>
 
           {/* Existing Memories */}
           {memoriesData.length > 0 && (
@@ -1676,19 +1671,19 @@ export default function PhotosMemoriesManage() {
                     placeholder="Search memories..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 bg-white/[0.05] text-white placeholder:text-white/40 border-white/15 focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-0"
+                    className="pl-10 bg-[#07152f]/70 text-white placeholder:text-white/35 border-white/10 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-0"
                     data-testid="input-search-memories"
                   />
                 </div>
                 
                 {/* Category Filter Tabs */}
                 <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
-                  <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6 bg-white/[0.03] border border-white/10">
+                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
                     {availableCategories.map((category) => (
                       <TabsTrigger
                         key={category}
                         value={category}
-                        className="text-white/60 data-[state=active]:text-white data-[state=active]:bg-blue-600 text-xs px-2 py-1"
+                        className="h-8 rounded-md border border-white/10 bg-white/[0.03] px-3 text-xs text-white/55 data-[state=active]:border-blue-400/30 data-[state=active]:bg-blue-600/20 data-[state=active]:text-blue-100"
                         data-testid={`tab-category-${category}`}
                       >
                         {categoryDisplayNames[category] || category}
@@ -1744,7 +1739,7 @@ export default function PhotosMemoriesManage() {
                     )}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 sm:gap-3">
                     {filteredMemories.map((memory: any) => (
                     <div key={memory.id} className="min-w-0 w-full relative">
                       {memory.mediaType === 'image' ? (
