@@ -1041,14 +1041,14 @@ export default function PhotosMemoriesManage() {
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3">
                       {pendingMemories.slice(0, 5).map((memory: any) => (
                       <div key={memory.id} className="relative group">
                         <Card className="bg-white/[0.03] border border-white/10 rounded-lg">
-                          <CardContent className="p-3 sm:p-4">
+                          <CardContent className="p-2 sm:p-3">
                             {/* Media Preview */}
                             <div 
-                              className="h-28 sm:h-32 w-full mb-3 rounded-lg overflow-hidden bg-black/20 border border-white/10 cursor-pointer hover:bg-black/30 transition-colors"
+                              className="w-full aspect-square mb-2 sm:mb-3 rounded-lg overflow-hidden bg-black/20 border border-white/10 cursor-pointer hover:bg-black/30 transition-colors"
                               onClick={() => {
                                 setPreviewMemory(memory);
                                 setShowPreviewDialog(true);
