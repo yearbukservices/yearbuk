@@ -1170,7 +1170,7 @@ export default function PhotosMemoriesManage() {
                     </DialogHeader>
                     <div className="space-y-4">
                       <p className="text-sm text-white/70">
-                        Create a time-limited link for external users to upload photos to your memories.
+                        
                       </p>
                       
                       {!generatedLink ? (
