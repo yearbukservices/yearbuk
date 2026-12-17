@@ -21,7 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useCurrency, Currency } from "@/contexts/CurrencyContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import type { User as UserType, Notification } from "@shared/schema";
 import { BETA_VERSION } from "@shared/constants";
 
@@ -72,7 +72,7 @@ export default function ViewerSettings() {
   const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const notificationDropdownRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
-  const { userCurrency, setUserCurrency, formatPrice, convertPrice } = useCurrency();
+  const { formatPrice, convertPrice } = useCurrency();
 
   // Set custom page title
   useEffect(() => {
@@ -766,21 +766,12 @@ export default function ViewerSettings() {
 
       <Card className="bg-slate-950/40 border border-white/15 shadow-none">
         <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl text-white">Currency Preference</CardTitle>
+          <CardTitle className="text-lg sm:text-xl text-white">Currency</CardTitle>
         </CardHeader>
         <CardContent className="p-4 sm:p-6 pt-0">
-          <div className="grid gap-3">
-            <Label htmlFor="currency" className="text-sm font-medium text-white">Preferred Currency</Label>
-            <Select value={userCurrency} onValueChange={(value: Currency) => setUserCurrency(value)}>
-              <SelectTrigger className="h-10 sm:h-11 bg-slate-950/40 border border-white/10 text-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-blue-600/60 border border-white/10 text-white">
-                <SelectItem value="USD">USD ($)</SelectItem>
-                <SelectItem value="NGN">NGN (₦)</SelectItem>
-              </SelectContent>
-            </Select>
-            
+          <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3">
+            <span className="text-sm text-white/70">All Yearbuk prices</span>
+            <span className="font-semibold text-white">Nigerian Naira (NGN · ₦)</span>
           </div>
         </CardContent>
       </Card>
