@@ -109,7 +109,7 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
             placeholder="Search years"
             value={yearSearchTerm}
             onChange={(e) => setYearSearchTerm(e.target.value)}
-            className="pl-10 pr-4 py-2 w-full bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/60"
+            className="pl-10 pr-4 py-2 w-full rounded-md border border-white/15 bg-slate-950/40 text-white placeholder:text-white/45 shadow-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-0"
             data-testid="input-search-years"
           />
         </div>
