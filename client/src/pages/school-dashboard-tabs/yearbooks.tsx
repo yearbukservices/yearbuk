@@ -278,7 +278,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filteredBooks.map((book) => (
-            <Card key={book.id} className="overflow-hidden border-white/20 bg-white/10 text-white backdrop-blur-lg">
+            <Card key={book.id} className="overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-lg transition hover:bg-white/10">
               <CardContent className="space-y-4 p-4">
                 <div className="flex items-start gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
