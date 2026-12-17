@@ -1048,7 +1048,7 @@ export default function PhotosMemoriesManage() {
                           <CardContent className="p-3 sm:p-4">
                             {/* Media Preview */}
                             <div 
-                              className="aspect-square mb-4 rounded-xl overflow-hidden bg-black/20 border border-white/10 cursor-pointer hover:bg-black/30 transition-colors"
+                              className="h-28 sm:h-32 w-full mb-3 rounded-lg overflow-hidden bg-black/20 border border-white/10 cursor-pointer hover:bg-black/30 transition-colors"
                               onClick={() => {
                                 setPreviewMemory(memory);
                                 setShowPreviewDialog(true);
