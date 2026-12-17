@@ -547,7 +547,7 @@ export default function ViewerSettings() {
 
   const renderProfileTab = () => (
     <div className="space-y-4 sm:space-y-6 max-w-4xl">
-      <Card className="bg-slate-950/40 border border-white/15 shadow-none">
+      <Card className="bg-[#0b1d3a] border border-white/10 rounded-xl shadow-none">
         <CardHeader className="p-4 sm:p-6">
           <CardTitle className="text-lg sm:text-xl text-white">Account Information</CardTitle>
         </CardHeader>
@@ -562,7 +562,7 @@ export default function ViewerSettings() {
                     id="fullName"
                     value={tempValues.fullName}
                     onChange={(e) => setTempValues(prev => ({ ...prev, fullName: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/15 text-white placeholder:text-white/60"
+                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/10 text-white placeholder:text-white/60"
                     data-testid="input-full-name-edit"
                   />
                   <Button
@@ -592,7 +592,7 @@ export default function ViewerSettings() {
                     id="fullName"
                     value={profileForm.fullName}
                     readOnly
-                    className="flex-1 bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11"
+                    className="flex-1 bg-white/5 border border-white/10 text-white/70 h-10 sm:h-11"
                     data-testid="input-full-name"
                   />
                   <Button
@@ -619,7 +619,7 @@ export default function ViewerSettings() {
                     id="username"
                     value={tempValues.username}
                     onChange={(e) => setTempValues(prev => ({ ...prev, username: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/15 text-white placeholder:text-white/60"
+                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/10 text-white placeholder:text-white/60"
                     data-testid="input-username-edit"
                   />
                   <Button
@@ -649,7 +649,7 @@ export default function ViewerSettings() {
                     id="username"
                     value={profileForm.username}
                     readOnly
-                    className="flex-1 bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11"
+                    className="flex-1 bg-white/5 border border-white/10 text-white/70 h-10 sm:h-11"
                     data-testid="input-username"
                   />
                    {user?.lastUsernameChange && (
@@ -680,7 +680,7 @@ export default function ViewerSettings() {
               value={profileForm.email}
               readOnly
               disabled
-              className="bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11 cursor-not-allowed"
+              className="bg-white/5 border border-white/10 text-white/70 h-10 sm:h-11 cursor-not-allowed"
               data-testid="input-email"
             />
           </div>
@@ -696,7 +696,7 @@ export default function ViewerSettings() {
                     type="tel"
                     value={tempValues.phoneNumber}
                     onChange={(e) => setTempValues(prev => ({ ...prev, phoneNumber: e.target.value }))}
-                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/15 text-white placeholder:text-white/60"
+                    className="flex-1 h-10 sm:h-11 bg-slate-950/40 border border-white/10 text-white placeholder:text-white/60"
                     placeholder="(234)8012345678"
                     data-testid="input-phone-number-edit"
                   />
@@ -729,7 +729,7 @@ export default function ViewerSettings() {
                     value={profileForm.phoneNumber}
                     readOnly
                     placeholder="Not provided"
-                    className="flex-1 bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11"
+                    className="flex-1 bg-white/5 border border-white/10 text-white/70 h-10 sm:h-11"
                     data-testid="input-phone-number"
                   />
                   <Button
@@ -744,7 +744,6 @@ export default function ViewerSettings() {
                 </>
               )}
             </div>
-            <p className="text-xs text-white/60">Use the format (country code)(number).</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -756,10 +755,10 @@ export default function ViewerSettings() {
                 value={formatDateOfBirth(user.dateOfBirth)}
                 readOnly
                 disabled
-                className="bg-white/5 border border-white/15 text-white/70 h-10 sm:h-11 cursor-not-allowed"
+                className="bg-white/5 border border-white/10 text-white/70 h-10 sm:h-11 cursor-not-allowed"
                 data-testid="input-date-of-birth"
               />
-              <p className="text-xs text-white/60">Private account information.</p>
+              
             </div>
           </div>
         </CardContent>
@@ -773,17 +772,15 @@ export default function ViewerSettings() {
           <div className="grid gap-3">
             <Label htmlFor="currency" className="text-sm font-medium text-white">Preferred Currency</Label>
             <Select value={userCurrency} onValueChange={(value: Currency) => setUserCurrency(value)}>
-              <SelectTrigger className="h-10 sm:h-11 bg-slate-950/40 border border-white/15 text-white">
+              <SelectTrigger className="h-10 sm:h-11 bg-slate-950/40 border border-white/10 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-blue-600/60 border border-white/15 text-white">
+              <SelectContent className="bg-blue-600/60 border border-white/10 text-white">
                 <SelectItem value="USD">USD ($)</SelectItem>
                 <SelectItem value="NGN">NGN (₦)</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs sm:text-sm text-white/70">
-              Prices will be displayed in your preferred currency.
-            </p>
+            
           </div>
         </CardContent>
       </Card>
@@ -794,9 +791,7 @@ export default function ViewerSettings() {
             <Camera className="h-5 w-5 mr-2" />
             Profile Photo
           </CardTitle>
-          <p className="text-sm text-white/70 mt-1">
-            Choose from preset avatars to personalize your profile photo
-          </p>
+          
         </CardHeader>
         <CardContent className="p-4 sm:p-6 pt-0">
           <div className="space-y-4">
@@ -811,7 +806,7 @@ export default function ViewerSettings() {
               </div>
               <div>
                 <p className="text-white font-medium">Current Photo</p>
-                <p className="text-xs text-white/60">Click a preset below to change</p>
+                
               </div>
             </div>
 
@@ -912,9 +907,7 @@ export default function ViewerSettings() {
               <Key className="h-5 w-5 mr-2" />
               Unlock Yearbook Access
             </CardTitle>
-            <p className="text-sm text-white/70">
-              Enter a 12-digit access code to unlock a specific yearbook year.
-            </p>
+            
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
             <div className="space-y-4">
@@ -936,13 +929,11 @@ export default function ViewerSettings() {
                     setCodeInput(value);
                   }}
                   placeholder="XXXX-XXXX-XXXX"
-                  className="h-12 text-center font-mono text-lg bg-slate-950/40 border border-white/15 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                  className="h-12 text-center font-mono text-lg bg-slate-950/40 border border-white/10 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
                   maxLength={14}
                   data-testid="input-access-code"
                 />
-                <p className="text-xs text-white/60">
-                  Enter the 12-digit code provided by your school to unlock yearbook access.
-                </p>
+                
               </div>
               
               <Button
@@ -964,15 +955,7 @@ export default function ViewerSettings() {
                 )}
               </Button>
               
-              <div className="bg-blue-50/10 border border-blue-200/20 rounded-lg p-4">
-                <h3 className="font-medium text-white mb-2">How it works:</h3>
-                <ul className="text-sm text-white/70 space-y-1">
-                  <li>• Get a 12-digit access code from your school</li>
-                  <li>• Enter the code above to unlock specific yearbook years</li>
-                  <li>• Each code can only be used once</li>
-                  <li>• You cannot redeem codes for years you already have access to</li>
-                </ul>
-              </div>
+              
             </div>
           </CardContent>
         </Card>
@@ -989,9 +972,7 @@ export default function ViewerSettings() {
               <Receipt className="h-5 w-5 mr-2" />
               Payment History
             </CardTitle>
-            <p className="text-sm text-white/70">
-              View all your yearbook purchases and payment records.
-            </p>
+            
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
             {isLoadingPayments ? (
@@ -1000,14 +981,14 @@ export default function ViewerSettings() {
               <div className="text-center py-8 text-white/70">
                 <Receipt className="h-12 w-12 mx-auto mb-3 opacity-30" />
                 <p>No payment history found.</p>
-                <p className="text-sm mt-1">Your paid yearbook purchases will appear here.</p>
+                
               </div>
             ) : (
               <div className="space-y-3">
                 {paymentHistory.map((payment) => (
                   <div 
                     key={payment.id} 
-                    className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 hover:bg-white/10 transition-colors"
+                    className="bg-white/[0.035] border border-white/10 rounded-xl p-4 hover:bg-white/[0.06] transition-colors"
                     data-testid={`payment-item-${payment.id}`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -1058,25 +1039,25 @@ export default function ViewerSettings() {
               <Eye className="h-5 w-5 mr-2 text-green-400" />
               Privacy
             </CardTitle>
-            <p className="text-sm text-white/70 mt-2">Control how your personal information is shared across Yearbuk.</p>
+            
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
-            <p className="text-sm text-white/60">Your profile and contact details are private unless you choose to share them.</p>
+            
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-950/40 border border-white/15 shadow-none" data-testid="card-blocked-accounts">
+        <Card className="bg-[#0b1d3a] border border-white/10 rounded-xl shadow-none" data-testid="card-blocked-accounts">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
               <UserX className="h-5 w-5 mr-2 text-orange-300" />
               Blocked accounts
             </CardTitle>
-            <p className="text-sm text-white/70 mt-2">Manage the accounts you have blocked from interacting with you.</p>
+            
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0">
             <div className="rounded-lg border border-white/15 bg-white/5 p-4">
               <p className="font-medium text-white">No blocked accounts</p>
-              <p className="mt-1 text-sm text-white/60">Accounts you block will appear here.</p>
+              
             </div>
           </CardContent>
         </Card>
@@ -1096,9 +1077,7 @@ export default function ViewerSettings() {
           <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-medium text-white">Delete your account</p>
-              <p className="mt-1 max-w-2xl text-sm text-white/65">
-                Permanently remove your profile, memories, and account activity. Completed payment records are retained when required for accounting.
-              </p>
+              
             </div>
             <Button
               variant="outline"
@@ -1131,14 +1110,14 @@ export default function ViewerSettings() {
               <Shield className="h-5 w-5 mr-2 text-green-400" />
               Password &amp; Security
             </CardTitle>
-            <p className="text-sm text-white/70 mt-2">Manage your password and review the security state of your Yearbuk account.</p>
+            
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
             {/* Security overview */}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-white/15 bg-white/5 p-4">
                 <p className="text-xs uppercase tracking-wide text-white/50">Password</p>
-                <p className="mt-1 text-sm text-white/80">Password changes require your current password.</p>
+                
               </div>
               <div className="rounded-lg border border-white/15 bg-white/5 p-4">
                 <p className="text-xs uppercase tracking-wide text-white/50">Email</p>
@@ -1154,7 +1133,7 @@ export default function ViewerSettings() {
               <div className="flex flex-col gap-3 rounded-lg border border-amber-400/20 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-medium text-white">Verify your email</p>
-                  <p className="text-sm text-white/60">We will send a new verification link to your email address.</p>
+                  
                 </div>
                 <Button
                   type="button"
@@ -1178,7 +1157,7 @@ export default function ViewerSettings() {
               <Key className="h-5 w-5 mr-2 text-cyan-400" />
               Password Reset
             </CardTitle>
-            <p className="text-sm text-white/70 mt-2">We’ll send a secure password reset link to the email address used to create your account.</p>
+            
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
             <Button
@@ -1204,7 +1183,7 @@ export default function ViewerSettings() {
             <div className="flex flex-col gap-3 rounded-lg border border-white/15 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium text-white">Require two-factor authentication</p>
-                <p className="mt-1 text-sm text-white/60">When enabled, logins require a verification code sent to the user’s email mailbox. Changing this setting also requires a verification code.</p>
+                
               </div>
               <Switch
                 checked={isTwoFactorEnabled}
@@ -1335,52 +1314,8 @@ export default function ViewerSettings() {
   if (!user) return null;
 
   return (
-    <div className="viewer-settings-page min-h-screen bg-[#07152f] relative overflow-hidden">
-      <style>{`
-        @media (max-width: 640px) {
-          .viewer-settings-page .profile-color-grid {
-            grid-template-columns: repeat(3, 100px) !important;
-            gap: 0.75rem !important;
-            justify-content: start;
-          }
-          .viewer-settings-page .profile-color-grid > button {
-            width: 100px;
-            height: 100px;
-            aspect-ratio: auto;
-            border-radius: 0.5rem;
-          }
-          .viewer-settings-page .profile-color-grid > button svg {
-            width: 1rem;
-            height: 1rem;
-          }
-          .viewer-settings-page .mx-auto { max-width: 100%; }
-          .viewer-settings-page .p-6 { padding: 0.875rem !important; }
-          .viewer-settings-page .p-5 { padding: 0.75rem !important; }
-          .viewer-settings-page .p-4 { padding: 0.625rem !important; }
-          .viewer-settings-page .px-6 { padding-left: 0.875rem !important; padding-right: 0.875rem !important; }
-          .viewer-settings-page .py-6 { padding-top: 0.875rem !important; padding-bottom: 0.875rem !important; }
-          .viewer-settings-page .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem !important; }
-          .viewer-settings-page .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem !important; }
-          .viewer-settings-page .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem !important; }
-          .viewer-settings-page .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem !important; }
-          .viewer-settings-page .gap-6 { gap: 0.875rem !important; }
-          .viewer-settings-page .gap-5 { gap: 0.75rem !important; }
-          .viewer-settings-page .gap-4 { gap: 0.625rem !important; }
-          .viewer-settings-page .rounded-2xl { border-radius: 0.875rem !important; }
-          .viewer-settings-page .rounded-xl { border-radius: 0.75rem !important; }
-          .viewer-settings-page h2 { font-size: 1.125rem !important; line-height: 1.5rem !important; }
-          .viewer-settings-page h3 { font-size: 1rem !important; line-height: 1.375rem !important; }
-          .viewer-settings-page .text-2xl { font-size: 1.25rem !important; line-height: 1.75rem !important; }
-          .viewer-settings-page .text-xl { font-size: 1.0625rem !important; line-height: 1.5rem !important; }
-          .viewer-settings-page .text-lg { font-size: 0.9375rem !important; line-height: 1.375rem !important; }
-          .viewer-settings-page button:not([data-testid="button-back"]):not([data-testid="button-sidebar-toggle"]) { min-height: 2.25rem; }
-          .viewer-settings-page input, .viewer-settings-page select, .viewer-settings-page textarea { font-size: 0.875rem !important; }
-          .viewer-settings-page .h-12 { height: 2.5rem !important; }
-          .viewer-settings-page .w-12, .viewer-settings-page .h-12 { flex-shrink: 0; }
-          .viewer-settings-page .shadow-none { box-shadow: 0 8px 24px rgba(0,0,0,.18) !important; }
-        }
-      `}</style>
-      {/* Main Animated Background Pattern */}
+    <div className="viewer-settings-page min-h-screen bg-[#07152f] text-white relative">
+{/* Main Animated Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-full h-full">
           <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-20 animate-float"></div>
@@ -1546,16 +1481,16 @@ export default function ViewerSettings() {
       <div className="flex">
         {/* Left Sidebar - Desktop */}
         <div className="hidden lg:block w-64 min-h-screen bg-slate-950/40 border-r border-white/15 overflow-y-auto">
-          <div className="p-4 space-y-6">
+          <div className="sticky top-0 p-5 space-y-7">
             {/* Account Section */}
             <div>
               <nav className="space-y-1">
                 <button
                   onClick={() => setActiveTab("profile")}
-                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
+                  className={`flex items-center w-full px-3 py-2 text-sm rounded-lg transition-colors ${
                     activeTab === "profile"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-white/10 text-white font-medium"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                   }`}
                   data-testid="tab-profile"
                 >
@@ -1570,10 +1505,10 @@ export default function ViewerSettings() {
               <nav className="space-y-1">
                 <button
                   onClick={() => setActiveTab("unlock")}
-                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
+                  className={`flex items-center w-full px-3 py-2 text-sm rounded-lg transition-colors ${
                     activeTab === "unlock"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-white/10 text-white font-medium"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                   }`}
                   data-testid="tab-unlock"
                 >
@@ -1582,10 +1517,10 @@ export default function ViewerSettings() {
                 </button>
                 <button
                   onClick={() => setActiveTab("payments")}
-                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
+                  className={`flex items-center w-full px-3 py-2 text-sm rounded-lg transition-colors ${
                     activeTab === "payments"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-white/10 text-white font-medium"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                   }`}
                   data-testid="tab-payments"
                 >
@@ -1600,10 +1535,10 @@ export default function ViewerSettings() {
               <nav className="space-y-1">
                 <button
                   onClick={() => setActiveTab("security")}
-                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${
+                  className={`flex items-center w-full px-3 py-2 text-sm rounded-lg transition-colors ${
                     activeTab === "security"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-white/10 text-white font-medium"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                   }`}
                   data-testid="tab-security"
                 >
@@ -1618,7 +1553,7 @@ export default function ViewerSettings() {
               <nav className="space-y-1">
                 <button
                   onClick={() => setActiveTab("privacy")}
-                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${activeTab === "privacy" ? "bg-blue-600 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
+                  className={`flex items-center w-full px-3 py-2 text-sm rounded-lg transition-colors ${activeTab === "privacy" ? "bg-white/10 text-white font-medium" : "text-white/60 hover:text-white hover:bg-white/[0.06]"}`}
                   data-testid="tab-privacy"
                 >
                   <Eye className="h-4 w-4 mr-2 flex-shrink-0" />
@@ -1626,7 +1561,7 @@ export default function ViewerSettings() {
                 </button>
                 <button
                   onClick={() => setActiveTab("delete-account")}
-                  className={`flex items-center w-full px-3 py-2 text-sm rounded-md transition-colors ${activeTab === "delete-account" ? "bg-blue-600 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
+                  className={`flex items-center w-full px-3 py-2 text-sm rounded-lg transition-colors ${activeTab === "delete-account" ? "bg-white/10 text-white font-medium" : "text-white/60 hover:text-white hover:bg-white/[0.06]"}`}
                   data-testid="tab-delete-account"
                 >
                   <Trash2 className="h-4 w-4 mr-2 flex-shrink-0 text-red-300" />
@@ -1641,7 +1576,7 @@ export default function ViewerSettings() {
         <div className={`fixed top-0 left-0 h-full w-64 bg-[#07152f] border-r border-white/15 z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
           showSidebar ? 'translate-x-0' : '-translate-x-full'
         }`}>
-          <div className="p-4 pt-20 space-y-6">
+          <div className="p-5 pt-20 space-y-7">
             {/* Account Section */}
             <div>
               <nav className="space-y-1">
@@ -1650,10 +1585,10 @@ export default function ViewerSettings() {
                     setActiveTab("profile");
                     setShowSidebar(false);
                   }}
-                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
+                  className={`flex items-center w-full px-3 py-3 text-sm rounded-lg transition-colors touch-manipulation ${
                     activeTab === "profile"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-white/10 text-white font-medium"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                   }`}
                   data-testid="tab-profile-mobile"
                 >
@@ -1671,10 +1606,10 @@ export default function ViewerSettings() {
                     setActiveTab("unlock");
                     setShowSidebar(false);
                   }}
-                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
+                  className={`flex items-center w-full px-3 py-3 text-sm rounded-lg transition-colors touch-manipulation ${
                     activeTab === "unlock"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-white/10 text-white font-medium"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                   }`}
                   data-testid="tab-unlock-mobile"
                 >
@@ -1686,10 +1621,10 @@ export default function ViewerSettings() {
                     setActiveTab("payments");
                     setShowSidebar(false);
                   }}
-                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
+                  className={`flex items-center w-full px-3 py-3 text-sm rounded-lg transition-colors touch-manipulation ${
                     activeTab === "payments"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-white/10 text-white font-medium"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                   }`}
                   data-testid="tab-payments-mobile"
                 >
@@ -1707,10 +1642,10 @@ export default function ViewerSettings() {
                     setActiveTab("security");
                     setShowSidebar(false);
                   }}
-                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${
+                  className={`flex items-center w-full px-3 py-3 text-sm rounded-lg transition-colors touch-manipulation ${
                     activeTab === "security"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-white/10 text-white font-medium"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                   }`}
                   data-testid="tab-security-mobile"
                 >
@@ -1728,7 +1663,7 @@ export default function ViewerSettings() {
                     setActiveTab("privacy");
                     setShowSidebar(false);
                   }}
-                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${activeTab === "privacy" ? "bg-blue-600 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
+                  className={`flex items-center w-full px-3 py-3 text-sm rounded-lg transition-colors touch-manipulation ${activeTab === "privacy" ? "bg-white/10 text-white font-medium" : "text-white/60 hover:text-white hover:bg-white/[0.06]"}`}
                   data-testid="tab-privacy-mobile"
                 >
                   <Eye className="h-5 w-5 mr-3 flex-shrink-0" />
@@ -1739,7 +1674,7 @@ export default function ViewerSettings() {
                     setActiveTab("delete-account");
                     setShowSidebar(false);
                   }}
-                  className={`flex items-center w-full px-3 py-3 text-sm rounded-md transition-colors touch-manipulation ${activeTab === "delete-account" ? "bg-blue-600 text-white font-medium" : "text-white/70 hover:text-white hover:bg-white/10"}`}
+                  className={`flex items-center w-full px-3 py-3 text-sm rounded-lg transition-colors touch-manipulation ${activeTab === "delete-account" ? "bg-white/10 text-white font-medium" : "text-white/60 hover:text-white hover:bg-white/[0.06]"}`}
                   data-testid="tab-delete-account-mobile"
                 >
                   <Trash2 className="h-5 w-5 mr-3 flex-shrink-0 text-red-300" />
