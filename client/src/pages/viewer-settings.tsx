@@ -1086,7 +1086,7 @@ export default function ViewerSettings() {
         <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
-              <Shield className="h-5 w-5 mr-2 text-green-400" />
+              <Shield className="h-5 w-5 mr-2 text-blue-400" />
               Password &amp; Security
             </CardTitle>
             
@@ -1133,7 +1133,7 @@ export default function ViewerSettings() {
         <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
-              <Key className="h-5 w-5 mr-2 text-cyan-400" />
+              <Key className="h-5 w-5 mr-2 text-blue-400" />
               Password Reset
             </CardTitle>
             
@@ -1154,7 +1154,7 @@ export default function ViewerSettings() {
         <Card className="bg-slate-950/40 border border-white/15 shadow-none">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl flex items-center text-white">
-              <Shield className="h-5 w-5 mr-2 text-purple-400" />
+              <Shield className="h-5 w-5 mr-2 text-blue-400" />
               Two-factor authentication
             </CardTitle>
           </CardHeader>
