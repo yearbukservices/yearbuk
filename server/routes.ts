@@ -4244,7 +4244,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = authHeader.substring(7); // Remove 'Bearer ' prefix
       
       // Validate currency value
-      if (!preferredCurrency || !['USD', 'NGN'].includes(preferredCurrency)) {
+      if (!preferredCurrency || preferredCurrency !== 'NGN') {
         return res.status(400).json({ error: "Invalid currency preference" });
       }
 
@@ -9525,7 +9525,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: p.id,
           year: p.year,
           amount: parseFloat(p.price || "0"),
-          currency: "USD", // Base currency
+          currency: "USD", // Legacy stored price; displayed as its naira equivalent
           date: p.purchaseDate,
           type: "purchase",
           description: `Year ${p.year} Access`,
