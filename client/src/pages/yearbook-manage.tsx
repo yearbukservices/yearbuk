@@ -13,7 +13,8 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { createImageThumbnailUrl, getSecureImageUrl } from "@/lib/secure-image";
-import { ArrowLeft, Upload, Plus, Trash2, Settings, Eye, BookOpen, FileText, Layers, Send as Publish, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Edit, Menu, ShoppingCart, LogOut, Home, Undo2, GripVertical, DollarSign, Check, X, AlertCircle, Bell, ScanLine } from "lucide-react";
+import { useCurrency } from "@/contexts/CurrencyContext";
+import { ArrowLeft, Upload, Plus, Trash2, Settings, Eye, BookOpen, FileText, Layers, Send as Publish, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Edit, Menu, ShoppingCart, LogOut, Home, Undo2, GripVertical, Wallet, Check, X, AlertCircle, Bell, ScanLine } from "lucide-react";
 import type { Notification } from "@shared/schema";
 import { BETA_VERSION } from "@shared/constants";
 import {
@@ -120,6 +121,7 @@ interface Yearbook {
 }
 
 export default function YearbookManage() {
+  const { exchangeRate, formatPrice, convertPrice } = useCurrency();
   const [, params] = useRoute("/yearbook-manage/:year");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -592,9 +594,9 @@ export default function YearbookManage() {
   // Initialize price input when yearbook loads
   useEffect(() => {
     if (yearbook?.price) {
-      setPriceInput(yearbook.price);
+      setPriceInput(convertPrice(Number(yearbook.price)).toFixed(2));
     }
-  }, [yearbook?.price]);
+  }, [yearbook?.price, exchangeRate]);
 
   // Sync settingsAspectRatio with loaded yearbook data
   useEffect(() => {
@@ -691,7 +693,7 @@ export default function YearbookManage() {
       toast({ 
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Price updated successfully",
-        description: `Yearbook price is now $${priceInput}`,
+        description: `Yearbook price is now ${formatPrice(Number(priceInput))}`,
       });
     },
     onError: (error: any) => {
@@ -3276,7 +3278,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </div>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-white flex items-center gap-2">
-                  <DollarSign className="h-4 w-4" />
+                  <Wallet className="h-4 w-4" />
                   Pricing
                 </h3>
               </div>
@@ -3286,16 +3288,16 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   <div className="space-y-3">
                     <div>
                       <Label htmlFor="price-input" className="text-white/80 text-xs">
-                        Price (USD)
+                        Price (NGN)
                       </Label>
                       <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60">$</span>
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60">₦</span>
                         <Input
                           id="price-input"
                           type="number"
                           step="0.01"
-                          min="1.99"
-                          max="49.99"
+                          min={(1.99 * exchangeRate).toFixed(2)}
+                          max={(49.99 * exchangeRate).toFixed(2)}
                           value={priceInput}
                           onChange={(e) => setPriceInput(e.target.value)}
                           className="pl-7 bg-white/10 border-white/30 text-white"
@@ -3303,7 +3305,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         />
                       </div>
                       <p className="text-xs text-white/60 mt-1">
-                        Range: $1.99 - $49.99
+                        Range: {formatPrice(1.99 * exchangeRate)} – {formatPrice(49.99 * exchangeRate)}
                       </p>
                     </div>
 
@@ -3321,17 +3323,17 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         size="sm"
                         onClick={() => {
                           const price = parseFloat(priceInput);
-                          if (isNaN(price) || price < 1.99 || price > 49.99) {
+                          if (isNaN(price) || price < 1.99 * exchangeRate || price > 49.99 * exchangeRate) {
                             toast({
                               className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
                               title: "Invalid price",
-                              description: "Price must be between $1.99 and $49.99",
+                              description: `Price must be between ${formatPrice(1.99 * exchangeRate)} and ${formatPrice(49.99 * exchangeRate)}`,
                               variant: "destructive",
                             });
                             return;
                           }
                           
-                          const currentPrice = yearbook?.price ? parseFloat(yearbook.price) : 0;
+                          const currentPrice = yearbook?.price ? convertPrice(parseFloat(yearbook.price)) : 0;
                           const isIncrease = price > currentPrice;
                           
                           // Check if trying to increase within cooldown period
@@ -3359,7 +3361,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          setPriceInput(yearbook?.price || "");
+                          setPriceInput(yearbook?.price ? convertPrice(Number(yearbook.price)).toFixed(2) : "");
                           setIsEditingPrice(false);
                         }}
                         className="flex-1"
@@ -3373,7 +3375,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   <div>
                     <div className="flex items-baseline justify-between mb-3">
                       <span className="text-2xl font-bold text-white">
-                        {yearbook?.price ? `$${yearbook.price}` : "Not Set"}
+                        {yearbook?.price ? formatPrice(convertPrice(Number(yearbook.price))) : "Not Set"}
                       </span>
                       <Button
                         size="sm"
@@ -3393,7 +3395,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           {priceHistory.slice(0, 3).map((history: any, index: number) => (
                             <div key={index} className="text-xs text-white/70">
                               <div className="flex justify-between">
-                                <span>${history.oldPrice} → ${history.newPrice}</span>
+                                <span>{formatPrice(convertPrice(Number(history.oldPrice)))} → {formatPrice(convertPrice(Number(history.newPrice)))}</span>
                               </div>
                               <div className="text-white/50">
                                 {new Date(history.changedAt).toLocaleDateString()}
@@ -4375,11 +4377,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             </p>
             <div className="flex items-center justify-between p-3 bg-white/10 rounded">
               <span className="text-white/80">Current Price:</span>
-              <span className="font-semibold text-lg">{yearbook?.price ? `$${yearbook.price}` : "Not Set"}</span>
+              <span className="font-semibold text-lg">{yearbook?.price ? formatPrice(convertPrice(Number(yearbook.price))) : "Not Set"}</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-blue-500/20 rounded">
               <span className="text-white/80">New Price:</span>
-              <span className="font-semibold text-lg">${priceInput}</span>
+              <span className="font-semibold text-lg">{formatPrice(Number(priceInput))}</span>
             </div>
             <div className="flex gap-3 mt-6">
               <Button
@@ -4387,7 +4389,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   if (yearbook?.id) {
                     updatePriceMutation.mutate({
                       yearbookId: yearbook.id,
-                      price: parseFloat(priceInput).toFixed(2),
+                      price: (parseFloat(priceInput) / exchangeRate).toFixed(2),
                     });
                   }
                   setShowPriceConfirmDialog(false);
