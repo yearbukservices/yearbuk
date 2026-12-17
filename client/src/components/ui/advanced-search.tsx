@@ -353,8 +353,8 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                               <p className="font-medium text-white truncate">{s.name}</p>
                               <p className="text-xs text-white/50">@{s.username}</p>
                             </div>
-                            <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue-500/30 text-blue-200 border border-blue-400/30">
-                              School
+                            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center text-white/65" aria-label="School" title="School">
+                              <Building2 className="h-5 w-5" />
                             </span>
                           </button>
                         );
