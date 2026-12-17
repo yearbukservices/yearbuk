@@ -17,7 +17,7 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   dateOfBirth: date("date_of_birth").notNull(),
   email: text("email"),
   phoneNumber: text("phone_number"), // Format: (country code)(number)
-  preferredCurrency: text("preferred_currency").default("USD"), // User's preferred currency: USD or NGN
+  preferredCurrency: text("preferred_currency").default("NGN"), // User's preferred currency: USD or NGN
   profileImage: text("profile_image"),
   schoolId: varchar("school_id").references((): any => schools.id), // For school admin users
   isEmailVerified: boolean("is_email_verified").default(false),
@@ -286,7 +286,7 @@ export const yearbooks = pgTable("yearbooks", {
   orientation: text("orientation"), // 'portrait', 'landscape', null (not selected)
   uploadType: text("upload_type"), // 'image', 'pdf', null (not selected)
   detectedAspectRatio: text("detected_aspect_ratio"), // Auto-detected aspect ratio from front cover (e.g., "3/4", "9/16")
-  price: text("price"), // School-set price, min: $1.99, max: $49.99 (must be set by school before publishing)
+  price: text("price"), // Legacy base-currency storage; user-facing prices are displayed in NGN
   lastPriceIncrease: timestamp("last_price_increase"), // Track when price was last increased (for 30-day cooldown)
   hasUnsavedDrafts: boolean("has_unsaved_drafts").default(false), // Track if there are unsaved draft changes
   lastDraftSaved: timestamp("last_draft_saved"), // Last time draft was manually saved
