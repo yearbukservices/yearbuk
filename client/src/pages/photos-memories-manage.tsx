@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Upload, FolderOpen, HardDrive, X, FileImage, Menu, Home, Settings, ShoppingCart, LogOut, Share2, Copy, Calendar, Clock, Check, XCircle, AlertTriangle, Edit2, Trash2, Search, Filter, Bell } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Upload, FolderOpen, HardDrive, X, FileImage, Menu, Home, Settings, ShoppingCart, LogOut, Share2, Copy, Calendar, Clock, Check, XCircle, AlertTriangle, Edit2, Trash2, Search, Filter, Bell, Plus } from "lucide-react";
 import EnhancedImageViewer from "@/components/ui/enhanced-image-viewer";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -72,6 +72,7 @@ export default function PhotosMemoriesManage() {
   const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const [showPublicLinkDialog, setShowPublicLinkDialog] = useState(false);
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<{ code: string; expiresAt: string } | null>(null);
   const [previewMemory, setPreviewMemory] = useState<any>(null);
   const [showPreviewDialog, setShowPreviewDialog] = useState(false);
@@ -1326,8 +1327,21 @@ export default function PhotosMemoriesManage() {
             </div>
           </Card>
 
-          {/* Upload Form with Tabs */}
-          <Card id="memory-upload" className="w-full xl:order-1 bg-[#0b1d3a]/55 border border-blue-400/20 text-white shadow-none rounded-2xl overflow-hidden">
+          {/* Compact upload entry point; the full form opens on demand. */}
+          <div id="memory-upload" className="flex justify-end">
+            <Button
+              type="button"
+              onClick={() => setShowUploadDialog(true)}
+              className="h-10 rounded-lg bg-blue-600 px-4 text-white shadow-none hover:bg-blue-500"
+              data-testid="button-open-memory-upload"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add Memories
+            </Button>
+          </div>
+          <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+            <DialogContent className="w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-0 text-white shadow-none">
+              <Card className="w-full border-0 bg-transparent text-white shadow-none">
             <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
               <CardTitle className="flex items-center text-base sm:text-lg font-semibold tracking-tight text-white">
                 <Upload className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
@@ -1676,7 +1690,9 @@ export default function PhotosMemoriesManage() {
                 </TabsContent>
               </Tabs>
             </CardContent>
-          </Card>
+              </Card>
+            </DialogContent>
+          </Dialog>
           </div>
 
           {/* Existing Memories */}
