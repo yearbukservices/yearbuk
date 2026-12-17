@@ -1254,6 +1254,7 @@ export default function PhotosMemoriesManage() {
                                   <Button
                                     size="sm"
                                     variant="outline"
+                                    className="border-white/20 bg-white/[0.05] text-white hover:bg-white/[0.10] hover:text-white"
                                     onClick={() => copyToClipboard(generatedLink.code)}
                                     data-testid="button-copy-code"
                                   >
