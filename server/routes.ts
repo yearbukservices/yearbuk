@@ -9525,7 +9525,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: p.id,
           year: p.year,
           amount: parseFloat(p.price || "0"),
-          currency: "USD", // Legacy stored price; displayed as its naira equivalent
+          currency: "LEGACY_BASE", // Legacy stored price; displayed as its naira equivalent
           date: p.purchaseDate,
           type: "purchase",
           description: `Year ${p.year} Access`,
