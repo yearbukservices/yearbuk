@@ -115,7 +115,7 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
         </div>
       </div>
 
-      <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-lg transition hover:bg-white/10">
+      <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-white">
             <span>Available Years</span>
