@@ -94,11 +94,6 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <h2 className="text-xl sm:text-2xl font-bold text-white">Photos & Memories</h2>
-        {pendingMemories.length > 0 && (
-          <div className="bg-orange-500/20 text-orange-200 px-3 py-1 rounded-full text-sm">
-            {pendingMemories.length} pending approval
-          </div>
-        )}
       </div>
 
       <div className="mb-6">
