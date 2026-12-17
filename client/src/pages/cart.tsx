@@ -541,7 +541,7 @@ export default function Cart() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="font-medium text-white">{`${getSchoolName(item.schoolId || "")} — ${item.year} ${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}`}</h4>
-                          <p className="mt-1 text-sm text-slate-400">{"Digital yearbook access"}</p>
+                          <p className="mt-1 text-sm text-slate-400">Yearbook Softcopy</p>
                           <span className="mt-2 inline-flex rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">{`${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"} Yearbook`}</span>
                         </div>
                       </div>
