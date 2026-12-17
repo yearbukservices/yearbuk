@@ -980,7 +980,7 @@ export default function PhotosMemoriesManage() {
         <div className="space-y-5 sm:space-y-7">
 
           {/* Constant Memory Upload Link */}
-          <Card className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6">
+          <Card className="w-full bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl">
             <CardContent className="p-3 sm:p-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0">
                 <div className="flex items-center space-x-2.5 min-w-0">
@@ -1020,7 +1020,7 @@ export default function PhotosMemoriesManage() {
           </Card>
           {/* Pending Memories Section */}
           {pendingMemories.length > 0 && (
-            <Card className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6">
+            <Card className="w-full bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl">
               <CardHeader>
                 <CardTitle className="flex items-center text-white">
                   <Clock className="h-5 w-5 mr-2" />
@@ -1145,7 +1145,7 @@ export default function PhotosMemoriesManage() {
             </Card>
           )}
           {/* Public Upload Link Section */}
-          <Card className="w-full max-w-4xl mx-auto w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6">
+          <Card className="w-full max-w-4xl mx-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl">
             <CardHeader className="p-4 sm:p-5">
               <CardTitle className="flex items-center justify-between gap-3 text-base sm:text-lg font-semibold text-white">
                 <div className="flex items-center">
@@ -1185,7 +1185,7 @@ export default function PhotosMemoriesManage() {
                                   <FormLabel className="text-white/70">Memory Category</FormLabel>
                                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl>
-                                      <SelectTrigger className="placeholder:text-white w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6 text-white" data-testid="select-public-category">
+                                      <SelectTrigger className="bg-[#0b1d3a] border border-white/15 text-white" data-testid="select-public-category">
                                         <SelectValue placeholder="Select category" />
                                       </SelectTrigger>
                                     </FormControl>
@@ -1211,7 +1211,7 @@ export default function PhotosMemoriesManage() {
                                   <FormLabel className="text-white">Link Valid For</FormLabel>
                                   <Select onValueChange={field.onChange} value={field.value || "24"}>
                                     <FormControl>
-                                      <SelectTrigger className="placeholder:text-white w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6 text-white" data-testid="select-validity-period">
+                                      <SelectTrigger className="bg-[#0b1d3a] border border-white/15 text-white" data-testid="select-validity-period">
                                         <SelectValue placeholder="Select validity period" />
                                       </SelectTrigger>
                                     </FormControl>
@@ -1230,7 +1230,7 @@ export default function PhotosMemoriesManage() {
 
                             <Button 
                               type="submit" 
-                              className="w-full w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6 cursor-pointer transition-all hover:bg-white/15 hover:scale-105  hover:shadow-blue-500/50 hover:shadow-lg hover:scale-105 transition-all duration-200"
+                              className="w-full bg-[#0b1d3a] border border-white/15 text-white cursor-pointer transition-colors hover:bg-white/10"
                               disabled={generatePublicLinkMutation.isPending}
                               data-testid="button-create-link"
                             >
@@ -1270,7 +1270,7 @@ export default function PhotosMemoriesManage() {
 
                           <div className="flex justify-between">
                             <Button
-                              className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6 cursor-pointer transition-all hover:bg-white/15 hover:scale-105  hover:shadow-blue-500/5 text-white"
+                              className="w-full bg-[#0b1d3a] border border-white/15 text-white cursor-pointer transition-colors hover:bg-white/10"
                               variant="outline"
                               onClick={() => {
                                 setGeneratedLink(null);
@@ -1320,7 +1320,7 @@ export default function PhotosMemoriesManage() {
           </Card>
 
           {/* Upload Form with Tabs */}
-          <Card className="w-full max-w-4xl mx-auto w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6">
+          <Card className="w-full max-w-4xl mx-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl">
             <CardHeader className="p-4 sm:p-5">
               <CardTitle className="flex items-center text-base sm:text-lg font-semibold text-white">
                 <Upload className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
@@ -1673,7 +1673,7 @@ export default function PhotosMemoriesManage() {
 
           {/* Existing Memories */}
           {memoriesData.length > 0 && (
-            <Card className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6">
+            <Card className="w-full bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl">
               <CardHeader className="space-y-4">
                 <CardTitle className="flex items-center text-white">
                   <FolderOpen className="h-5 w-5 mr-2" />
@@ -2003,7 +2003,7 @@ export default function PhotosMemoriesManage() {
       
       {/* Edit Memory Dialog */}
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-        <DialogContent className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6">
+        <DialogContent className="w-full bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl">
           <DialogHeader>
             <DialogTitle className="text-white text-lg font-semibold">Edit Memory</DialogTitle>
           </DialogHeader>
@@ -2088,7 +2088,7 @@ export default function PhotosMemoriesManage() {
       
       {/* Delete Confirmation Dialog */}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6">
+        <DialogContent className="w-full bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center text-red-400">
               <AlertTriangle className="h-5 w-5 mr-2" />
@@ -2447,7 +2447,7 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
       
       {/* Delete Link Confirmation Dialog */}
       <AlertDialog open={showDeleteLinkDialog} onOpenChange={setShowDeleteLinkDialog}>
-        <AlertDialogContent data-testid="dialog-delete-link-confirm" className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6">
+        <AlertDialogContent data-testid="dialog-delete-link-confirm" className="w-full bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl">
           <AlertDialogHeader className="text-white space-y-2">
             <AlertDialogTitle>Delete Upload Link</AlertDialogTitle>
             <AlertDialogDescription className="text-white/65">
