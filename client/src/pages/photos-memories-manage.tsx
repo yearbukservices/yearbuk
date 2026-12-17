@@ -2370,7 +2370,7 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
             </div>
             <div className="mt-3 flex items-center gap-2">
               <Input value={secureShareText} readOnly className="bg-white/[0.05] text-white text-xs border-white/15 flex-1" />
-              <Button size="sm" variant="outline" onClick={() => copyToClipboard(link.linkCode)} data-testid={`button-copy-code-${link.id}`}>
+              <Button size="sm" variant="outline" className="border-white/20 bg-white/[0.05] text-white hover:bg-white/[0.10] hover:text-white" onClick={() => copyToClipboard(link.linkCode)} data-testid={`button-copy-code-${link.id}`}>
                 <Copy className="h-3 w-3 mr-1" />Copy Code
               </Button>
             </div>
