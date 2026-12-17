@@ -97,24 +97,6 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     },
     onError: (error: Error) => toast({ title: "Could not send invitation", description: error.message, variant: "destructive" }),
   });
-  const addDirect = useMutation({
-    mutationFn: async () => {
-      if (!invitee) throw new Error("Select a user first");
-      return apiRequest("POST", `/api/organizations/${organizationId}/affiliations`, {
-        userId: invitee.id, relationshipType: section, educationLevel: inviteLevel,
-        admissionYear: inviteAdmission ? Number(inviteAdmission) : null,
-        graduationYear: section === "alumni" && inviteGraduation ? Number(inviteGraduation) : null,
-        expectedGraduationYear: section === "student" && inviteGraduation ? Number(inviteGraduation) : null,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliations"] });
-      setInvitee(null); setInviteSearch(""); setInviteAdmission(""); setInviteGraduation("");
-      toast({ title: "Person added to school list" });
-    },
-    onError: (error: Error) => toast({ title: "Could not add person", description: error.message, variant: "destructive" }),
-  });
-
   const requests = useMemo(() => (data?.requests || []).filter(item =>
     item.request.relationshipType === section && item.request.initiatedBy === "user"
   ), [data, section]);
@@ -147,10 +129,10 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
           <div className="space-y-1"><Label className="text-xs">{section === "alumni" ? "Graduation year" : "Expected graduation"} <span className="text-red-500">*</span></Label><select required disabled={!inviteAdmission} className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)}><option value="">{inviteAdmission ? "Select graduation year" : "Select admission year first"}</option>{graduationYears.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" className="h-9 px-3 text-xs sm:text-sm" onClick={() => invite.mutate()} disabled={!invitee || !inviteAdmission || !inviteGraduation || invite.isPending || addDirect.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Invite and request acceptance</Button>
-          <Button size="sm" variant="outline" onClick={() => addDirect.mutate()} disabled={!invitee || !inviteAdmission || !inviteGraduation || addDirect.isPending || invite.isPending} className="h-9 border-white/20 bg-white/5 px-3 text-xs text-white hover:bg-white/10 hover:text-white sm:text-sm">{addDirect.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Add directly</Button>
+          <Button size="sm" className="h-9 px-3 text-xs sm:text-sm" onClick={() => invite.mutate()} disabled={!invitee || !inviteAdmission || !inviteGraduation || invite.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Invite and request acceptance</Button>
+
         </div>
-        <p className="text-[11px] leading-relaxed text-white/60">Invitations require the person's response and your school's final approval. Add directly when the school has already confirmed the person's details.</p>
+        <p className="text-[11px] leading-relaxed text-white/60">The person must accept the invitation before the school can approve the affiliation. No one is added to your alumni or student records without their consent.</p>
       </CardContent>
     </Card>
     <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none">
