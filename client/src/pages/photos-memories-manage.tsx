@@ -1012,12 +1012,17 @@ export default function PhotosMemoriesManage() {
             </div>
           </section>
 
-          <nav aria-label="Memory workspace sections" className="flex items-center gap-2 overflow-x-auto border-b border-white/10 pb-3 text-sm">
-            <a href="#memory-upload" className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 transition-colors">Upload</a>
-            <a href="#memory-review" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Review queue</a>
-            <a href="#memory-gallery" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Gallery</a>
-            <a href="#memory-links" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Upload links</a>
-          </nav>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              onClick={() => setShowUploadDialog(true)}
+              className="h-10 rounded-lg bg-blue-600 px-4 text-white shadow-none hover:bg-blue-500"
+              data-testid="button-open-memory-upload"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              New Memories
+            </Button>
+          </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)] gap-5 lg:gap-7 items-start">
           {/* Pending Memories Section */}
@@ -1449,18 +1454,7 @@ export default function PhotosMemoriesManage() {
               </CardContent>
             </Card>
           )}
-          {/* Compact upload entry point; the full form opens on demand. */}
-          <div id="memory-upload" className="flex justify-end">
-            <Button
-              type="button"
-              onClick={() => setShowUploadDialog(true)}
-              className="h-10 rounded-lg bg-blue-600 px-4 text-white shadow-none hover:bg-blue-500"
-              data-testid="button-open-memory-upload"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add Memories
-            </Button>
-          </div>
+          <div id="memory-upload" />
           <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
             <DialogContent className="w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1d3a] p-0 text-white shadow-none">
               <Card className="w-full border-0 bg-transparent text-white shadow-none">
