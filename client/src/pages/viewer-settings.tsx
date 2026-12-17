@@ -571,7 +571,7 @@ export default function ViewerSettings() {
                     onClick={() => handleSaveField("fullName")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-full-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 border border-emerald-300/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 hover:text-white"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -581,7 +581,7 @@ export default function ViewerSettings() {
                     onClick={() => handleCancelEdit("fullName")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-full-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 border border-red-300/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -600,7 +600,7 @@ export default function ViewerSettings() {
                     variant="ghost"
                     onClick={() => startEditing("fullName")}
                     data-testid="button-edit-full-name"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation border border-white/20 bg-white/10 text-blue-200 hover:bg-white/20 hover:text-white"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -628,7 +628,7 @@ export default function ViewerSettings() {
                     onClick={() => handleSaveField("username")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 border border-emerald-300/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 hover:text-white"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -638,7 +638,7 @@ export default function ViewerSettings() {
                     onClick={() => handleCancelEdit("username")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 border border-red-300/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -662,7 +662,7 @@ export default function ViewerSettings() {
                     variant="ghost"
                     onClick={() => startEditing("username")}
                     data-testid="button-edit-username"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation border border-white/20 bg-white/10 text-blue-200 hover:bg-white/20 hover:text-white"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -706,7 +706,7 @@ export default function ViewerSettings() {
                     onClick={() => handleSaveField("phoneNumber")}
                     disabled={isUpdatingProfile}
                     data-testid="button-save-phone-number"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 border border-emerald-300/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 hover:text-white"
                   >
                     <Check className="h-4 w-4" />
                   </Button>
@@ -716,7 +716,7 @@ export default function ViewerSettings() {
                     onClick={() => handleCancelEdit("phoneNumber")}
                     disabled={isUpdatingProfile}
                     data-testid="button-cancel-phone-number"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 border border-red-300/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-white"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -737,7 +737,7 @@ export default function ViewerSettings() {
                     variant="ghost"
                     onClick={() => startEditing("phoneNumber")}
                     data-testid="button-edit-phone-number"
-                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation"
+                    className="h-10 w-10 sm:h-11 sm:w-11 flex-shrink-0 touch-manipulation border border-white/20 bg-white/10 text-blue-200 hover:bg-white/20 hover:text-white"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
