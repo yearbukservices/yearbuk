@@ -1131,7 +1131,8 @@ export default function PhotosMemoriesManage() {
               </CardContent>
             </Card>
           )}
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.85fr)] gap-5 items-start">\n          {/* Public Upload Link Section */}
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.85fr)] gap-5 items-start">
+          {/* Public Upload Link Section */}
           <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
             <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
               <CardTitle className="flex items-center justify-between gap-3 text-base sm:text-lg font-semibold tracking-tight text-white">
