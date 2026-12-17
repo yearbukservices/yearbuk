@@ -97,6 +97,7 @@ export default function InstagramSchoolProfile({
   persistenceKey
 }: InstagramSchoolProfileProps) {
   const { user } = useAuth();
+  const { formatPrice, convertPrice } = useCurrency();
   const [location, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState(() => readSchoolProfileProgress(persistenceKey).activeTab || (initialTab === "alumni" ? "connections" : initialTab));
   const [showLoginDialog, setShowLoginDialog] = useState(false);
