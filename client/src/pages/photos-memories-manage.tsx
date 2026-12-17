@@ -976,11 +976,27 @@ export default function PhotosMemoriesManage() {
         </div>
       )}
 
-      <div className="max-w-screen-2xl mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 py-6 sm:py-8">
-        <div className="space-y-5 sm:space-y-6">
+      <div className="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-14 py-5 sm:py-8 lg:py-10">
+        <div className="space-y-8 sm:space-y-10">
+          {/* Workspace masthead */}
+          <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0b1d3a] px-5 py-6 sm:px-8 sm:py-8">
+            <div className="absolute inset-y-0 right-0 w-1/3 bg-blue-600/[0.07] blur-3xl pointer-events-none" />
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-300"><span className="h-1.5 w-1.5 rounded-full bg-blue-400" /> Yearbuk archive</div>
+                <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-white">{year ? `${year} memories` : "Memories"}</h2>
+                <p className="mt-2 text-sm text-white/55">Collect, review and manage this year’s moments.</p>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:min-w-[390px]">
+                <div className="rounded-xl border border-white/10 bg-[#07152f]/65 px-3 py-3"><div className="text-2xl font-semibold tabular-nums text-white">{memoriesData.length}</div><div className="mt-1 text-[10px] sm:text-xs text-white/45">Published</div></div>
+                <div className="rounded-xl border border-white/10 bg-[#07152f]/65 px-3 py-3"><div className="text-2xl font-semibold tabular-nums text-white">{pendingMemories.length}</div><div className="mt-1 text-[10px] sm:text-xs text-white/45">To review</div></div>
+                <div className="rounded-xl border border-white/10 bg-[#07152f]/65 px-3 py-3"><div className="text-2xl font-semibold tabular-nums text-white">{availableCategories.length - 1}</div><div className="mt-1 text-[10px] sm:text-xs text-white/45">Categories</div></div>
+              </div>
+            </div>
+          </section>
 
           {/* Constant Memory Upload Link */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-white/10 bg-[#0b1d3a]/70 px-4 py-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-blue-400/20 bg-[#0b1d3a]/55 px-4 sm:px-5 py-3.5">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-300">
                 <Upload className="h-4 w-4" />
@@ -1010,7 +1026,7 @@ export default function PhotosMemoriesManage() {
           </div>
           {/* Pending Memories Section */}
           {pendingMemories.length > 0 && (
-            <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
+            <Card className="w-full bg-[#0b1d3a]/55 border border-white/10 text-white shadow-none rounded-2xl">
               <CardHeader className="p-4 sm:p-5 pb-3">
                 <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
                   <Clock className="h-5 w-5 mr-2" />
@@ -1020,7 +1036,7 @@ export default function PhotosMemoriesManage() {
                   </span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 sm:p-5">
+              <CardContent className="p-5 sm:p-7">
                 {pendingLoading ? (
                   <div className="text-center py-8">
                     <Clock className="h-12 w-12 text-blue-400 mx-auto mb-4 animate-spin" />
@@ -1131,9 +1147,9 @@ export default function PhotosMemoriesManage() {
               </CardContent>
             </Card>
           )}
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.85fr)] gap-5 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)] gap-5 lg:gap-7 items-start">
           {/* Public Upload Link Section */}
-          <Card className="w-full xl:order-2 bg-[#0b1d3a]/70 border border-white/10 text-white shadow-none rounded-xl">
+          <Card className="w-full xl:order-2 bg-[#0b1d3a]/45 border border-white/10 text-white shadow-none rounded-2xl">
             <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
               <CardTitle className="flex items-center justify-between gap-3 text-base sm:text-lg font-semibold tracking-tight text-white">
                 <div className="flex items-center">
@@ -1304,7 +1320,7 @@ export default function PhotosMemoriesManage() {
           </Card>
 
           {/* Upload Form with Tabs */}
-          <Card className="w-full xl:order-1 bg-[#0b1d3a]/85 border border-blue-400/15 text-white shadow-none rounded-xl">
+          <Card className="w-full xl:order-1 bg-[#0b1d3a]/65 border border-blue-400/20 text-white shadow-none rounded-2xl overflow-hidden">
             <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
               <CardTitle className="flex items-center text-base sm:text-lg font-semibold tracking-tight text-white">
                 <Upload className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
@@ -1658,8 +1674,8 @@ export default function PhotosMemoriesManage() {
 
           {/* Existing Memories */}
           {memoriesData.length > 0 && (
-            <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
-              <CardHeader className="space-y-4 p-4 sm:p-5 border-b border-white/[0.06]">
+            <Card className="w-full bg-[#0b1d3a]/55 border border-white/10 text-white shadow-none rounded-2xl">
+              <CardHeader className="space-y-4 p-5 sm:p-7 border-b border-white/[0.06]">
                 <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
                   <FolderOpen className="h-5 w-5 mr-2 text-blue-300" />
                   Uploaded Memories <span className="ml-2 text-sm font-medium text-white/45">{memoriesData.length}</span>
@@ -1740,7 +1756,7 @@ export default function PhotosMemoriesManage() {
                     )}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 sm:gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
                     {filteredMemories.map((memory: any) => (
                     <div key={memory.id} className="min-w-0 w-full relative">
                       {memory.mediaType === 'image' ? (
