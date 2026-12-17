@@ -126,25 +126,25 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     ["pending", "awaiting_school_approval"].includes(item.request.status)
   ), [data, section]);
 
-  if (!organizationId) return <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardContent className="p-6 text-sm text-white/60">This school is not yet linked to an organization. Its affiliation workspace will appear after the organization link is configured.</CardContent></Card>;
+  if (!organizationId) return <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none"><CardContent className="p-6 text-sm text-white/60">This school is not yet linked to an organization. Its affiliation workspace will appear after the organization link is configured.</CardContent></Card>;
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-2">
       <Button variant={section === "alumni" ? "default" : "outline"} onClick={() => setSection("alumni")}><GraduationCap className="h-4 w-4 mr-2"/>Alumni</Button>
       <Button variant={section === "student" ? "default" : "outline"} onClick={() => setSection("student")}><Users className="h-4 w-4 mr-2"/>Students</Button>
     </div>
     <div className="grid gap-2 sm:grid-cols-3">
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Pending applications</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{requests.filter(x => x.request.status === "pending").length}</CardContent></Card>
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Active {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{active.length}</CardContent></Card>
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Pending invitations</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{pendingInvites.length}</CardContent></Card>
+      <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Pending applications</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{requests.filter(x => x.request.status === "pending").length}</CardContent></Card>
+      <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Active {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{active.length}</CardContent></Card>
+      <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Pending invitations</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{pendingInvites.length}</CardContent></Card>
     </div>
-    <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
+    <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none">
       <CardHeader className="p-3 pb-1"><CardTitle className="text-base text-white">Invite a {section === "alumni" ? "former student" : "current student"}</CardTitle></CardHeader>
       <CardContent className="space-y-2 px-3 pb-3 pt-0">
-        {invitee ? <div className="flex items-center justify-between rounded-md border border-white/20 bg-white/5 p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-white/60">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)} className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white">Change</Button></div> : <div className="space-y-1.5"><Input className="h-9 text-sm" value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{inviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-md border p-2 text-left text-sm hover:bg-white/10"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-white/60">@{person.username}</span></button>)}</div>}
+        {invitee ? <div className="flex items-center justify-between rounded-lg border border-white/15 bg-white/5 p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-white/60">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)} className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white">Change</Button></div> : <div className="space-y-1.5"><Input className="h-9 border-white/15 bg-white/[0.05] text-sm text-white placeholder:text-white/40 focus-visible:ring-blue-400" value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{inviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-lg border border-white/15 bg-white/5 p-2 text-left text-sm text-white transition hover:bg-white/10"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-white/60">@{person.username}</span></button>)}</div>}
         <div className="grid gap-2 sm:grid-cols-3">
-          <div className="space-y-1"><Label className="text-xs">Education level</Label><select className="h-9 w-full rounded-md border bg-background px-2.5 text-sm" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}>{availableLevels.map(level => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
-          <div className="space-y-1"><Label className="text-xs">Admission year <span className="text-red-500">*</span></Label><select required className="h-9 w-full rounded-md border bg-background px-2.5 text-sm" value={inviteAdmission} onChange={event => { setInviteAdmission(event.target.value); setInviteGraduation(""); }}><option value="">Select admission year</option>{admissionYears.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
-          <div className="space-y-1"><Label className="text-xs">{section === "alumni" ? "Graduation year" : "Expected graduation"} <span className="text-red-500">*</span></Label><select required disabled={!inviteAdmission} className="h-9 w-full rounded-md border bg-background px-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)}><option value="">{inviteAdmission ? "Select graduation year" : "Select admission year first"}</option>{graduationYears.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
+          <div className="space-y-1"><Label className="text-xs">Education level</Label><select className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}>{availableLevels.map(level => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
+          <div className="space-y-1"><Label className="text-xs">Admission year <span className="text-red-500">*</span></Label><select required className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white" value={inviteAdmission} onChange={event => { setInviteAdmission(event.target.value); setInviteGraduation(""); }}><option value="">Select admission year</option>{admissionYears.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
+          <div className="space-y-1"><Label className="text-xs">{section === "alumni" ? "Graduation year" : "Expected graduation"} <span className="text-red-500">*</span></Label><select required disabled={!inviteAdmission} className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)}><option value="">{inviteAdmission ? "Select graduation year" : "Select admission year first"}</option>{graduationYears.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" className="h-9 px-3 text-xs sm:text-sm" onClick={() => invite.mutate()} disabled={!invitee || !inviteAdmission || !inviteGraduation || invite.isPending || addDirect.isPending}>{invite.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}Invite and request acceptance</Button>
@@ -153,7 +153,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
         <p className="text-[11px] leading-relaxed text-white/60">Invitations require the person's response and your school's final approval. Add directly when the school has already confirmed the person's details.</p>
       </CardContent>
     </Card>
-    <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
+    <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none">
       <CardHeader className="p-4 pb-2"><CardTitle className="flex items-center gap-2 text-lg text-white"><Clock className="h-5 w-5"/>Applications to review</CardTitle></CardHeader>
       <CardContent className="space-y-3 px-4 pb-4 pt-0">
         {isLoading ? <div className="flex justify-center p-6"><Loader2 className="animate-spin"/></div> :
@@ -171,16 +171,16 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
           </div>)}
       </CardContent>
     </Card>
-    <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
+    <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none">
       <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">School invitations and responses</CardTitle></CardHeader>
       <CardContent className="space-y-2 px-4 pb-4 pt-0">
-        {pendingInvites.length === 0 ? <p className="text-sm text-white/60">No outstanding invitations or responses.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/20 bg-white/5 p-3">
+        {pendingInvites.length === 0 ? <p className="text-sm text-white/60">No outstanding invitations or responses.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/5 p-3">
           <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · invited as {request.relationshipType} · {(request.educationLevel || "level not specified").toUpperCase()}</p></div>
           {request.status === "awaiting_school_approval" ? <div className="flex flex-wrap items-center gap-2"><Badge>Accepted by user — your approval needed</Badge><Button size="sm" onClick={() => review.mutate({id: request.id, status: "approved"})} disabled={review.isPending}>Approve</Button><Button size="sm" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => review.mutate({id: request.id, status: "rejected"})} disabled={review.isPending}>Reject</Button></div> : <Badge>Awaiting user response</Badge>}
         </div>)}
       </CardContent>
     </Card>
-    <Card className="bg-white/10 backdrop-blur-lg border border-white/20 text-white shadow-lg">
+    <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none">
       <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">Current {section === "alumni" ? "alumni" : "students"}</CardTitle></CardHeader>
       <CardContent className="space-y-3 px-4 pb-4 pt-0">
         {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : (
@@ -190,7 +190,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
                 ? affiliation.expectedGraduationYear
                 : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
               return (
-                <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/5 p-3 shadow-lg">
+                <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-3">
                   {user.profileImage ? (
                     <img
                       src={/^(https?:|data:|blob:)/i.test(user.profileImage) ? user.profileImage : `/public${user.profileImage}`}
