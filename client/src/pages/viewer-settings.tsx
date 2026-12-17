@@ -1638,7 +1638,7 @@ export default function ViewerSettings() {
         </div>
 
         {/* Mobile Sidebar */}
-        <div className={`fixed top-0 left-0 h-full w-64 bg-slate-950/40 border-r border-white/15 z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
+        <div className={`fixed top-0 left-0 h-full w-64 bg-[#07152f] border-r border-white/15 z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
           showSidebar ? 'translate-x-0' : '-translate-x-full'
         }`}>
           <div className="p-4 pt-20 space-y-6">
