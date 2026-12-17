@@ -11,7 +11,7 @@ import { CreditCard, ShoppingCart, CheckCircle, Loader2, Package, Truck, Refresh
 import type { CartItem } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { getUSDToNGNRate, convertUSDToNGN, formatNGN, formatUSD } from "@/lib/utils";
+import { getUSDToNGNRate, convertUSDToNGN, formatNGN } from "@/lib/utils";
 import { useCurrency } from "@/contexts/CurrencyContext";
 
 interface CheckoutSectionProps {
@@ -194,7 +194,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
     toast({
       className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
       title: "Payment successful!",
-      description: `Your payment of ${formatNGN(finalTotalNGN)} (${formatUSD(finalTotalUSD)}) has been processed successfully.`
+      description: `Your payment of ${formatNGN(finalTotalNGN)} has been processed successfully.`
     });
 
     // Auto-close and reload after success
@@ -378,7 +378,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
       setExchangeRate(rate);
       toast({
         title: "Exchange rate updated",
-        description: `Current rate: 1 USD = ${formatNGN(rate)}`
+        description: `Naira pricing rate updated: ${formatNGN(rate)} per base unit.`
       });
     } catch (error) {
       toast({
