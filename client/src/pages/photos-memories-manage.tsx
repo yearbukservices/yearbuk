@@ -1043,7 +1043,7 @@ export default function PhotosMemoriesManage() {
                   <>
                     <div className="grid grid-cols-3 gap-2 sm:gap-3">
                       {pendingMemories.slice(0, 5).map((memory: any) => (
-                      <div key={memory.id} className="relative group">
+                      <div key={memory.id} className="relative group w-full max-w-[220px] mx-auto">
                         <Card className="bg-white/[0.03] border border-white/10 rounded-lg">
                           <CardContent className="p-2 sm:p-3">
                             {/* Media Preview */}
