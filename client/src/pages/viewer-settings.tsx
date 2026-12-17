@@ -766,18 +766,6 @@ export default function ViewerSettings() {
 
       <Card className="bg-slate-950/40 border border-white/15 shadow-none">
         <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl text-white">Currency</CardTitle>
-        </CardHeader>
-        <CardContent className="p-4 sm:p-6 pt-0">
-          <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3">
-            <span className="text-sm text-white/70">All Yearbuk prices</span>
-            <span className="font-semibold text-white">Nigerian Naira (NGN · ₦)</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="bg-slate-950/40 border border-white/15 shadow-none">
-        <CardHeader className="p-4 sm:p-6">
           <CardTitle className="text-lg sm:text-xl text-white flex items-center">
             <Camera className="h-5 w-5 mr-2" />
             Profile Photo
