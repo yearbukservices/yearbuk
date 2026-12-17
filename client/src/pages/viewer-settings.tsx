@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import type { User as UserType, Notification } from "@shared/schema";
 import { BETA_VERSION } from "@shared/constants";
+import logoImage from "@assets/tab_logo_good.png";
 
 
 function SwipeToDeleteNotification({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
@@ -1555,7 +1556,12 @@ export default function ViewerSettings() {
         <div className={`fixed top-0 left-0 h-full w-64 bg-[#07152f] border-r border-white/15 z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
           showSidebar ? 'translate-x-0' : '-translate-x-full'
         }`}>
-          <div className="p-5 pt-20 space-y-7">
+          <div className="p-5 pt-6 space-y-7">
+            {/* Yearbuk Brand */}
+            <div className="flex items-center gap-3 px-2 pb-5 border-b border-white/10">
+              <img src={logoImage} alt="Yearbuk logo" className="h-10 w-10 rounded-lg object-contain flex-shrink-0" />
+              <span className="text-xl font-semibold tracking-tight text-white">Yearbuk</span>
+            </div>
             {/* Account Section */}
             <div>
               <nav className="space-y-1">
