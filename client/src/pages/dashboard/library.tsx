@@ -33,11 +33,13 @@ export default function LibraryPage({ persistenceKey }: { persistenceKey?: strin
     },
   });
 
-  // A library contains one entry per school/year, even if historical purchase
-  // records contain repeated successful transactions.
+  // Traditional Yearbooks are unique by school/year. Interactive Yearbuks
+  // are separate publications and must remain unique by organization book ID.
   const uniquePurchasedYearbooks = Array.from(
     purchasedYearbooks.reduce((unique: Map<string, any>, yearbook: any) => {
-      const key = `${yearbook.schoolId}:${yearbook.year}`;
+      const key = yearbook.publicationType === "yearbuk" && yearbook.organizationBookId
+        ? `yearbuk:${yearbook.organizationBookId}`
+        : `yearbook:${yearbook.schoolId}:${yearbook.year}:${yearbook.educationLevel || "secondary"}`;
       if (!unique.has(key)) {
         unique.set(key, yearbook);
       }
@@ -159,9 +161,15 @@ export default function LibraryPage({ persistenceKey }: { persistenceKey?: strin
                       .sort((a: any, b: any) => b.year - a.year)
                       .map((yearbook: any) => (
                         <button
-                          key={`${schoolName}-${yearbook.year}`}
+                          key={yearbook.publicationType === "yearbuk"
+                            ? `${schoolName}-yearbuk-${yearbook.organizationBookId}`
+                            : `${schoolName}-yearbook-${yearbook.year}-${yearbook.educationLevel || "secondary"}`}
                           onClick={() => {
-                            setLocation(`/yearbook/${schoolInfo?.id}/${yearbook.year}`);
+                            if (yearbook.publicationType === "yearbuk" && yearbook.organizationBookId) {
+                              setLocation(`/yearbuk/${schoolInfo?.id}/${yearbook.organizationBookId}`);
+                            } else {
+                              setLocation(`/yearbook/${schoolInfo?.id}/${yearbook.year}`);
+                            }
                           }}
                           className="w-full flex items-center justify-between p-3 rounded-xl border border-white/15 bg-slate-950/40 text-white transition-colors hover:bg-white/10"
                           data-testid={`button-library-year-${yearbook.year}`}
@@ -169,7 +177,9 @@ export default function LibraryPage({ persistenceKey }: { persistenceKey?: strin
                           <div className="flex items-center space-x-3">
                             <BookOpen className="h-4 w-4 text-blue-300" />
                             <span className="text-sm font-medium text-white">
-                              {yearbook.year} Academic Year
+                              {yearbook.publicationType === "yearbuk"
+                                ? (yearbook.bookTitle || "Interactive Yearbuk")
+                                : `${yearbook.year} Academic Year`}
                             </span>
                           </div>
                           <span className="text-xs text-white/60">
