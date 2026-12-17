@@ -902,9 +902,9 @@ export default function InstagramSchoolProfile({
                             </div>
                           ) : <div className="w-full h-20 sm:h-24 flex items-center justify-center bg-[#0b1d3a]"><BookOpen className="h-8 w-8 sm:h-10 sm:w-10 text-white/30" /></div>}
                           <div className="p-2 sm:p-3 w-full text-center">
-                            <span className={"text-base sm:text-lg font-bold block " + (accessible ? "text-cyan-400" : "text-white")}>{yearbook.year}</span>
-                            <span className="text-xs mt-1 flex items-center justify-center text-center text-white/60">
-                              {accessible ? <><Eye className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="hidden sm:inline text-cyan-400">View Yearbook</span><span className="sm:hidden text-cyan-400">View</span></> : canPurchase ? <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatPrice(convertPrice(parseFloat(yearbook.price || "0")))}</span></> : null}
+                            <span className={"text-base sm:text-lg font-bold block " + "text-white"}>{yearbook.year}</span>
+                            <span className="text-xs mt-1 flex items-center justify-center text-center text-white">
+                              {accessible ? <><Eye className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="hidden sm:inline text-white">View Yearbook</span><span className="sm:hidden text-white">View</span></> : canPurchase ? <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatPrice(convertPrice(parseFloat(yearbook.price || "0")))}</span></> : null}
                             </span>
                           </div>
                         </Button>
@@ -938,7 +938,7 @@ export default function InstagramSchoolProfile({
                       </div>
                       <div className="p-2 sm:p-3 w-full text-center">
                         <span className="block text-sm sm:text-base font-semibold line-clamp-2">{book.title}</span>
-                        <span className="mt-1 block text-xs text-white/60">
+                        <span className="mt-1 block text-xs text-white">
                           {book.bookType === "yearbuk" ? "Interactive Yearbuk" : book.category === "custom" ? (book.customCategory || "Publication") : ({ magazine: "Magazine", newsletter: "Newsletter", journal: "Journal", anniversary: "Anniversary book", event: "Event publication", special_edition: "Special edition" } as Record<string, string>)[book.category] || "Publication"}
                           {book.publicationYear ? " · " + book.publicationYear : ""}
                         </span>
