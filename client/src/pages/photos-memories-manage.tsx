@@ -2417,7 +2417,7 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
   return (
     <div className="space-y-4">
       <p className="text-white/70 text-sm mb-4 px-6">
-        Manage your existing public upload links. You can view details, copy links, and activate/deactivate them.
+        
       </p>
       
       {linksToShow.map(renderLinkCard)}
