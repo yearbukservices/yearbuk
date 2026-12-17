@@ -1103,50 +1103,50 @@ export default function PhotosMemoriesManage() {
                     )}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),220px))] justify-start gap-2 sm:gap-3">
                     {filteredMemories.map((memory: any) => (
-                    <div key={memory.id} className="min-w-0 w-full relative">
-                      {memory.mediaType === 'image' ? (
-                        <div
-                          className="group relative cursor-pointer"
-                          onClick={() => {
-                            setPreviewMemory(memory);
-                            setShowPreviewDialog(true);
-                          }}
-                        >
-                          <EnhancedImageViewer
-                            src={memory.imageUrl}
-                            alt={memory.title}
-                        
-                            squarePreview={true}
-                            className="border bg-white/5 hover:bg-white/10 transition-colors"
-                          />
-                          {/* Footer showing Title and Category */}
-                          
-                        </div>
-                      ) : (
-                        <div className="group relative bg-white/[0.03] hover:bg-white/[0.06] transition-colors rounded-lg border border-white/10 cursor-pointer"
-                             onClick={() => {
-                               setPreviewMemory(memory);
-                               setShowPreviewDialog(true);
-                             }}
-                             data-testid={`memory-preview-${memory.id}`}
-                        >
-                          <EnhancedVideoPlayer
-                            src={memory.videoUrl || ''}
-                            title={memory.title}
-                            className="w-full"
-                            muted={true}
-                            onVideoClick={() => {
-                              setPreviewMemory(memory);
-                              setShowPreviewDialog(true);
-                            }}
-                          />
-                          {/* Footer showing Title and Category */}
-                          
-                        </div>
-                      )}
-                    </div>
+                      <div key={memory.id} className="relative group w-full min-w-0 max-w-[220px]">
+                        <Card className="bg-[#07152f]/45 border border-white/[0.08] rounded-lg shadow-none">
+                          <CardContent className="p-2 sm:p-3">
+                            {memory.mediaType === 'image' ? (
+                              <div
+                                className="w-full"
+                                onClick={() => {
+                                  setPreviewMemory(memory);
+                                  setShowPreviewDialog(true);
+                                }}
+                              >
+                                <EnhancedImageViewer
+                                  src={memory.imageUrl}
+                                  alt={memory.title}
+                                  squarePreview={true}
+                                  className="rounded-md overflow-hidden bg-black/20 border border-white/10 cursor-pointer hover:opacity-90 transition-opacity"
+                                />
+                              </div>
+                            ) : (
+                              <div
+                                className="w-full aspect-square rounded-md overflow-hidden bg-black/20 border border-white/10 cursor-pointer hover:opacity-90 transition-opacity"
+                                onClick={() => {
+                                  setPreviewMemory(memory);
+                                  setShowPreviewDialog(true);
+                                }}
+                                data-testid={`memory-preview-${memory.id}`}
+                              >
+                                <EnhancedVideoPlayer
+                                  src={memory.videoUrl || ''}
+                                  title={memory.title}
+                                  className="w-full h-full"
+                                  muted={true}
+                                  onVideoClick={() => {
+                                    setPreviewMemory(memory);
+                                    setShowPreviewDialog(true);
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      </div>
                     ))}
                   </div>
                 )}
