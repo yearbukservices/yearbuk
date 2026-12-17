@@ -253,7 +253,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
           placeholder="Search books by title, category or year"
-          className="border-white/20 bg-white/10 pl-10 text-white placeholder:text-white/50"
+          className="rounded-md border border-white/15 bg-slate-950/40 px-3 py-2 pl-10 text-white placeholder:text-white/45 shadow-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-0"
           data-testid="input-search-books"
         />
       </div>
