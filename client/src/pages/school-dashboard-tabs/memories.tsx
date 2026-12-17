@@ -115,7 +115,7 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
         </div>
       </div>
 
-      <Card className="bg-white/10 backdrop-blur-lg border border-white/20">
+      <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-lg transition hover:bg-white/10">
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-white">
             <span>Available Years</span>
@@ -138,7 +138,7 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
                 (memory) => memory.year?.toString() === year.year?.toString(),
               ).length;
               return (
-              <div key={year.year || 'unknown'} className="flex items-center justify-between p-4 bg-white/5 backdrop-blur border border-white/20 rounded-lg hover:bg-white/10">
+              <div key={year.year || 'unknown'} className="flex items-center justify-between rounded-xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg transition hover:bg-white/10">
                 <div className="flex-1">
                   <div className="flex items-center space-x-3">
                     <div className="flex flex-col">
@@ -160,9 +160,9 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
                     <Button 
                       variant="outline"
                       onClick={() => setLocation(`/photos-memories-manage?year=${year.year || 'unknown'}&school=${school?.id}`)}
-                      data-testid={`button-manage-memories-${year.year || 'unknown'}`} className="text-sm text-white border-white bg-black/20 hover:bg-blue-300/20 transition-colors hover:text-blue-600 border-white/20"
+                      data-testid={`button-manage-memories-${year.year || 'unknown'}`} className="text-sm text-white border-white/15 bg-white/5 hover:bg-white/10 hover:text-white transition-colors"
                     >
-                      <Settings className="h-4 w-4 mr-1 text-white-100" />
+                      <Settings className="h-4 w-4 mr-1 text-blue-400" />
                       
                       Manage
                     </Button>
