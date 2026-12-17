@@ -1036,7 +1036,7 @@ export default function InstagramSchoolProfile({
       {/* Cart Popup */}
       {showCartPopup && selectedYearForCart && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0b1d3a] border border-white/15 rounded-xl w-full max-w-md p-5 text-white shadow-none">
+          <div className="bg-[#0b1d3a]/90 border border-white/15 rounded-xl w-full max-w-md p-5 text-white shadow-none">
             <div className="text-center">
               <h3 className="text-lg font-semibold text-white mb-2">
                 {school.name} - {selectedYearForCart.year} Academic Yearbook
