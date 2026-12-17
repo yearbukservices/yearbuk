@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -78,14 +79,28 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
             <Checkbox className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white" id="join-current-student" checked={isCurrentStudent} onCheckedChange={(checked) => setIsCurrentStudent(checked === true)} />
             <Label htmlFor="join-current-student" className="leading-5 text-white">Are you currently a student of {school.name}?</Label>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="join-admission-year" className="text-white">Year of admission</Label>
-              <Input id="join-admission-year" type="number" min="1900" max="2200" value={admissionYear} onChange={(event) => setAdmissionYear(event.target.value)} className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
+              <Label htmlFor="join-admission-year" className="text-xs font-medium text-white/80">Admission year <span className="text-red-400">*</span></Label>
+              <Select value={admissionYear} onValueChange={(value) => { setAdmissionYear(value); if (graduationYear && Number(graduationYear) < Number(value)) setGraduationYear(""); }}>
+                <SelectTrigger id="join-admission-year" className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white shadow-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-0 data-[placeholder]:text-white/45">
+                  <SelectValue placeholder="Select admission year" />
+                </SelectTrigger>
+                <SelectContent className="max-h-60 border border-white/15 bg-[#0b1d3a] text-white">
+                  {admissionYears.map((year) => <SelectItem key={year} value={year} className="focus:bg-white/10 focus:text-white">{year}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="join-graduation-year" className="text-white">{isCurrentStudent ? "Expected year of graduation" : "Year of graduation"}</Label>
-              <Input id="join-graduation-year" type="number" min={admissionYear || "1900"} max="2200" value={graduationYear} onChange={(event) => setGraduationYear(event.target.value)} disabled={!isCurrentStudent && didNotGraduate} className="bg-white/10 border-white/20 text-white placeholder:text-white/50 disabled:bg-white/5 disabled:text-white/40" />
+              <Label htmlFor="join-graduation-year" className="text-xs font-medium text-white/80">{isCurrentStudent ? "Expected graduation year" : "Graduation year"} <span className="text-red-400">*</span></Label>
+              <Select value={graduationYear} onValueChange={setGraduationYear} disabled={!admissionYear || (!isCurrentStudent && didNotGraduate)}>
+                <SelectTrigger id="join-graduation-year" className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white shadow-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-0 data-[placeholder]:text-white/45 disabled:cursor-not-allowed disabled:opacity-50">
+                  <SelectValue placeholder={!admissionYear ? "Select admission year first" : didNotGraduate && !isCurrentStudent ? "Graduation year not applicable" : "Select graduation year"} />
+                </SelectTrigger>
+                <SelectContent className="max-h-60 border border-white/15 bg-[#0b1d3a] text-white">
+                  {graduationYears.map((year) => <SelectItem key={year} value={year} className="focus:bg-white/10 focus:text-white">{year}</SelectItem>)}
+                </SelectContent>
+              </Select>
               {!isCurrentStudent && (
                 <div className="mt-2 flex items-center gap-2">
                   <Checkbox className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white" id="join-did-not-graduate" checked={didNotGraduate} onCheckedChange={(checked) => setDidNotGraduate(checked === true)} />
