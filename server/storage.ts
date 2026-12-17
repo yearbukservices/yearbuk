@@ -2852,7 +2852,7 @@ export class DatabaseStorage implements IStorage {
             dateOfBirth: "1970-01-01",
             email: anonymizedEmail,
             phoneNumber: null,
-            preferredCurrency: "USD",
+            preferredCurrency: "NGN",
             profileImage: null,
               isEmailVerified: false,
             emailVerificationToken: null,
