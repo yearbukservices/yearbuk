@@ -219,16 +219,16 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
   }
 
   return (
-    <div className={inDashboard ? "min-h-screen pb-2" : "min-h-screen pt-24 pb-2"}>
+    <div className={inDashboard ? "min-h-screen py-8" : "min-h-screen pt-24 pb-8"}>
       {navigation}
-      <div className="max-w-3xl mx-auto px-4">
+      <div className="w-full max-w-4xl mx-auto px-0 sm:px-4">
         {/* Header Section */}
-        <div className="text-center mb-12 space-y-5">
+        <div className="text-center mb-6 sm:mb-8 space-y-3 sm:space-y-4 [@media(orientation:landscape)_and_(min-width:1024px)]:mb-8 [@media(orientation:landscape)_and_(min-width:1024px)]:space-y-5">
           {/* Profile Picture */}
           <div className="flex justify-center">
-            <Avatar className="h-32 w-32">
+            <Avatar className="h-20 w-20 sm:h-24 sm:w-24 [@media(orientation:landscape)_and_(min-width:1024px)]:h-36 [@media(orientation:landscape)_and_(min-width:1024px)]:w-36">
               <AvatarImage src={profileUser.profileImage || undefined} />
-              <AvatarFallback className="text-2xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
+              <AvatarFallback className="text-xl sm:text-2xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white [@media(orientation:landscape)_and_(min-width:1024px)]:text-4xl">
                 {getInitials(profileUser.fullName || profileUser.username)}
               </AvatarFallback>
             </Avatar>
@@ -236,34 +236,35 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
 
           {/* Name & Username */}
           <div>
-            <h1 className="text-3xl font-bold text-white mb-2">{profileUser.fullName}</h1>
-            <p className="text-lg text-cyan-300">@{profileUser.username}</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-4xl">{profileUser.fullName}</h1>
+            <p className="text-base text-cyan-300 [@media(orientation:landscape)_and_(min-width:1024px)]:text-xl">@{profileUser.username}</p>
           </div>
 
           {/* Stats Row */}
-          <div className="flex justify-center gap-12 mt-8">
+          <div className="flex justify-center gap-10 mt-4 [@media(orientation:landscape)_and_(min-width:1024px)]:gap-14 [@media(orientation:landscape)_and_(min-width:1024px)]:mt-6">
             <div className="text-center">
-              <div className="text-3xl font-bold text-white">{publicMemories.length}</div>
-              <div className="text-sm text-white/60 mt-1">Posts</div>
+              <div className="text-xl sm:text-2xl font-bold text-white [@media(orientation:landscape)_and_(min-width:1024px)]:text-3xl">{publicMemories.length}</div>
+              <div className="text-sm text-white/60 mt-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-lg">Posts</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-white">{taggedMemories.length}</div>
-              <div className="text-sm text-white/60 mt-1">Tagged</div>
+              <div className="text-xl sm:text-2xl font-bold text-white">{taggedMemories.length}</div>
+              <div className="text-sm text-white/60 mt-1 [@media(orientation:landscape)_and_(min-width:1024px)]:text-lg">Tagged</div>
             </div>
           </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex justify-center gap-8 mb-12 border-b border-white/10">
+        <div className="flex justify-center gap-8 mb-3 sm:mb-4 border-b border-white/10">
           {(["posts", "tagged"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`py-4 px-2 font-medium transition-colors relative capitalize ${
+              className={`py-3 px-3 font-medium transition-colors relative capitalize ${
                 activeTab === tab
                   ? "text-white"
                   : "text-white/50 hover:text-white/70"
               }`}
+              data-testid={`tab-${tab}`}
             >
               {tab}
               {activeTab === tab && (
@@ -280,7 +281,6 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
             <div>
               {publicMemories.length === 0 ? (
                 <div className="text-center py-12">
-                  <Heart className="h-12 w-12 text-white/30 mx-auto mb-4" />
                   <p className="text-white/60">No posts yet</p>
                 </div>
               ) : (
@@ -290,6 +290,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
                       key={memory.id}
                       className="rounded-none border-0 bg-transparent shadow-none overflow-hidden cursor-pointer"
                       onClick={() => setSelectedPostIndex(index)}
+                      data-testid={`card-memory-${memory.id}`}
                     >
                       <CardContent className="p-0 aspect-square">
                         {memory.imageUrl ? (
@@ -316,16 +317,16 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
             <div>
               {taggedMemories.length === 0 ? (
                 <div className="text-center py-12">
-                  <Heart className="h-12 w-12 text-white/30 mx-auto mb-4" />
                   <p className="text-white/60">No tagged memories yet</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-[2px] sm:gap-1">
                   {taggedMemories.map((memory, index) => (
                     <Card
                       key={memory.id}
-                      className="bg-white/5 border-white/10 overflow-hidden cursor-pointer hover:bg-white/10 transition-all"
+                      className="rounded-none border-0 bg-transparent shadow-none overflow-hidden cursor-pointer"
                       onClick={() => setSelectedTaggedIndex(index)}
+                      data-testid={`card-tagged-${memory.id}`}
                     >
                       <CardContent className="p-0 aspect-square">
                         {memory.imageUrl ? (
