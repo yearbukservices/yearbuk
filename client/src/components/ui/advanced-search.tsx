@@ -388,8 +388,8 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                               <p className="font-medium text-white truncate">{u.fullName || u.username}</p>
                               <p className="text-xs text-white/50">@{u.username}</p>
                             </div>
-                            <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                              {organizationMode ? "User" : "Viewer"}
+                            <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center text-white/65" aria-label={organizationMode ? "User" : "Viewer"} title={organizationMode ? "User" : "Viewer"}>
+                              <UserRound className="h-5 w-5" />
                             </span>
                           </button>
                         );
