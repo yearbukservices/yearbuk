@@ -1481,7 +1481,7 @@ export default function ViewerDashboard() {
               <div className="space-y-1">
                 <Label className="text-white/70 text-sm">Preferred Currency</Label>
                 <div className="bg-white/5 p-3 rounded-lg border border-white/10">
-                  <p className="text-white" data-testid="text-currency">{user?.preferredCurrency || 'USD'}</p>
+                  <p className="text-white" data-testid="text-currency">NGN · ₦</p>
                 </div>
               </div>
 
