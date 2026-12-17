@@ -529,7 +529,7 @@ export default function Cart() {
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
               <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d1b31] shadow-xl shadow-black/10">
                 <div className="flex flex-col gap-3 border-b border-white/10 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                  <div><h3 className="text-base font-semibold text-white">Cart items</h3><p className="mt-1 text-xs text-slate-400">Your selected digital yearbook access</p></div>
+                  <div><h3 className="text-base font-semibold text-white">Cart items</h3></div>
                   <Button onClick={handleClearCart} variant="ghost" size="sm" className="w-fit text-slate-400 hover:bg-red-500/10 hover:text-red-300" data-testid="button-clear-cart"><Trash2 className="mr-2 h-4 w-4" />Clear cart</Button>
                 </div>
                 <div className="divide-y divide-white/15">
@@ -555,16 +555,12 @@ export default function Cart() {
               </section>
               <aside className="rounded-2xl border border-white/10 bg-[#0d1b31] p-5 shadow-xl shadow-black/10 sm:p-6 lg:sticky lg:top-6">
                 <h3 className="text-base font-semibold text-white">Order summary</h3>
-                <p className="mt-1 text-xs text-slate-400">A clear breakdown before checkout</p>
                 <div className="mt-6 space-y-3 text-sm">
                   <div className="flex justify-between gap-3 text-slate-400"><span>Items ({cartItems.length})</span><span className="font-medium tabular-nums text-slate-200">{formatPrice(convertPrice(calculateTotal()))}</span></div>
-                  <div className="flex justify-between gap-3 text-slate-400"><span>Delivery</span><span className="font-medium text-slate-200">Digital access</span></div>
                 </div>
                 <div className="my-5 border-t border-white/10" />
                 <div className="flex items-end justify-between gap-3"><span className="text-sm font-medium text-slate-300">Total</span><span className="text-2xl font-semibold tracking-tight tabular-nums text-white">{formatPrice(convertPrice(calculateTotal()))}</span></div>
-                <p className="mt-2 text-xs leading-5 text-slate-500">Final payment is securely processed through Paystack.</p>
                 <div className="mt-6"><CheckoutSection cartItems={cartItems} total={calculateTotal()} userType={user?.userType || "viewer"} onContinueShopping={handleContinueShopping} getCurrentPrice={getCurrentPrice} /></div>
-                <div className="mt-5 flex items-center justify-center gap-2 border-t border-white/10 pt-4 text-xs text-slate-500"><ShoppingCart className="h-3.5 w-3.5" />Secure checkout</div>
               </aside>
             </div>
           )}
