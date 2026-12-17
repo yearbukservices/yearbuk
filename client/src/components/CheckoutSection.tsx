@@ -397,7 +397,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
       <div className="flex flex-col sm:flex-row gap-3">
         <Button 
           onClick={() => setShowCheckout(true)}
-          className="w-full min-h-[56px] flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 text-base font-semibold text-white shadow-lg shadow-blue-950/30 transition-all duration-200 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl active:scale-[0.99]"
+          className="w-full min-h-[56px] flex-1 rounded-xl bg-blue-600 px-6 py-4 text-base font-semibold text-white transition-colors duration-200 hover:bg-blue-500 active:bg-blue-700"
           size="lg"
           data-testid="button-checkout"
         >
