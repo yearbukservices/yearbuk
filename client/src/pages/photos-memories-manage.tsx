@@ -2126,7 +2126,7 @@ export default function PhotosMemoriesManage() {
               
               <div className="flex justify-end space-x-2 pt-4 border-t">
                 <Button
-                  className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6 text-white"
+                  className="h-10 px-4 text-white border-white/20 bg-white/5 hover:bg-white/10 shadow-none"
                   variant="outline"
                   onClick={() => {
                     setShowDeleteDialog(false);
