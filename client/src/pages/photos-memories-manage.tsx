@@ -1019,6 +1019,141 @@ export default function PhotosMemoriesManage() {
             <a href="#memory-links" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Upload links</a>
           </nav>
 
+          {/* Existing Memories */}
+          {memoriesData.length > 0 && (
+            <Card id="memory-gallery" className="w-full bg-transparent border-0 border-t border-white/10 text-white shadow-none rounded-none">
+              <CardHeader className="space-y-4 p-5 sm:p-7 border-b border-white/[0.06]">
+                <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
+                  <FolderOpen className="h-5 w-5 mr-2 text-blue-300" />
+                  Uploaded Memories <span className="ml-2 text-sm font-medium text-white/45">{memoriesData.length}</span>
+                </CardTitle>
+                
+                {/* Search Bar */}
+                <div className="relative max-w-md">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-white/45" />
+                  <Input
+                    placeholder="Search memories..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 bg-[#07152f]/70 text-white placeholder:text-white/35 border-white/10 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-0"
+                    data-testid="input-search-memories"
+                  />
+                </div>
+                
+                {/* Category Filter Tabs */}
+                <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
+                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
+                    {availableCategories.map((category) => (
+                      <TabsTrigger
+                        key={category}
+                        value={category}
+                        className="h-8 rounded-md border border-white/10 bg-white/[0.03] px-3 text-xs text-white/55 data-[state=active]:border-blue-400/30 data-[state=active]:bg-blue-600/20 data-[state=active]:text-blue-100"
+                        data-testid={`tab-category-${category}`}
+                      >
+                        {categoryDisplayNames[category] || category}
+                        {category !== "all" && (
+                          <span className="ml-1 text-xs opacity-70">
+                            ({memoriesData.filter((m: any) => m.category === category).length})
+                          </span>
+                        )}
+                        {category === "all" && (
+                          <span className="ml-1 text-xs opacity-70">
+                            ({memoriesData.length})
+                          </span>
+                        )}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-5">
+                {/* Show filtered results count */}
+                {filteredMemories.length !== memoriesData.length && (
+                  <div className="mb-4 text-center">
+                    <p className="text-white/70 text-sm">
+                      Showing {filteredMemories.length} of {memoriesData.length} memories
+                      {searchTerm && (
+                        <span className="ml-1">matching "{searchTerm}"</span>
+                      )}
+                    </p>
+                  </div>
+                )}
+                
+                {filteredMemories.length === 0 ? (
+                  <div className="text-center py-8">
+                    <p className="text-white/70">
+                      {searchTerm || selectedCategory !== "all" ? 
+                        "No memories match your current filters." : 
+                        "No memories uploaded yet."
+                      }
+                    </p>
+                    {(searchTerm || selectedCategory !== "all") && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setSearchTerm("");
+                          setSelectedCategory("all");
+                        }}
+                        className="mt-2 text-white/70 hover:text-white"
+                        data-testid="button-clear-filters"
+                      >
+                        Clear filters
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
+                    {filteredMemories.map((memory: any) => (
+                    <div key={memory.id} className="min-w-0 w-full relative">
+                      {memory.mediaType === 'image' ? (
+                        <div
+                          className="group relative cursor-pointer"
+                          onClick={() => {
+                            setPreviewMemory(memory);
+                            setShowPreviewDialog(true);
+                          }}
+                        >
+                          <EnhancedImageViewer
+                            src={memory.imageUrl}
+                            alt={memory.title}
+                        
+                            squarePreview={true}
+                            className="border bg-white/5 hover:bg-white/10 transition-colors"
+                          />
+                          {/* Footer showing Title and Category */}
+                          
+                        </div>
+                      ) : (
+                        <div className="group relative bg-white/[0.03] hover:bg-white/[0.06] transition-colors rounded-lg border border-white/10 cursor-pointer"
+                             onClick={() => {
+                               setPreviewMemory(memory);
+                               setShowPreviewDialog(true);
+                             }}
+                             data-testid={`memory-preview-${memory.id}`}
+                        >
+                          <EnhancedVideoPlayer
+                            src={memory.videoUrl || ''}
+                            title={memory.title}
+                            className="w-full"
+                            muted={true}
+                            onVideoClick={() => {
+                              setPreviewMemory(memory);
+                              setShowPreviewDialog(true);
+                            }}
+                          />
+                          {/* Footer showing Title and Category */}
+                          
+                        </div>
+                      )}
+                    </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)] gap-5 lg:gap-7 items-start">
           {/* Pending Memories Section */}
           {pendingMemories.length > 0 && (
@@ -1682,140 +1817,7 @@ export default function PhotosMemoriesManage() {
             </DialogContent>
           </Dialog>
 
-          {/* Existing Memories */}
-          {memoriesData.length > 0 && (
-            <Card id="memory-gallery" className="w-full bg-transparent border-0 border-t border-white/10 text-white shadow-none rounded-none">
-              <CardHeader className="space-y-4 p-5 sm:p-7 border-b border-white/[0.06]">
-                <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
-                  <FolderOpen className="h-5 w-5 mr-2 text-blue-300" />
-                  Uploaded Memories <span className="ml-2 text-sm font-medium text-white/45">{memoriesData.length}</span>
-                </CardTitle>
-                
-                {/* Search Bar */}
-                <div className="relative max-w-md">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-white/45" />
-                  <Input
-                    placeholder="Search memories..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 bg-[#07152f]/70 text-white placeholder:text-white/35 border-white/10 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-0"
-                    data-testid="input-search-memories"
-                  />
-                </div>
-                
-                {/* Category Filter Tabs */}
-                <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
-                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
-                    {availableCategories.map((category) => (
-                      <TabsTrigger
-                        key={category}
-                        value={category}
-                        className="h-8 rounded-md border border-white/10 bg-white/[0.03] px-3 text-xs text-white/55 data-[state=active]:border-blue-400/30 data-[state=active]:bg-blue-600/20 data-[state=active]:text-blue-100"
-                        data-testid={`tab-category-${category}`}
-                      >
-                        {categoryDisplayNames[category] || category}
-                        {category !== "all" && (
-                          <span className="ml-1 text-xs opacity-70">
-                            ({memoriesData.filter((m: any) => m.category === category).length})
-                          </span>
-                        )}
-                        {category === "all" && (
-                          <span className="ml-1 text-xs opacity-70">
-                            ({memoriesData.length})
-                          </span>
-                        )}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-              </CardHeader>
-              <CardContent className="p-4 sm:p-5">
-                {/* Show filtered results count */}
-                {filteredMemories.length !== memoriesData.length && (
-                  <div className="mb-4 text-center">
-                    <p className="text-white/70 text-sm">
-                      Showing {filteredMemories.length} of {memoriesData.length} memories
-                      {searchTerm && (
-                        <span className="ml-1">matching "{searchTerm}"</span>
-                      )}
-                    </p>
-                  </div>
-                )}
-                
-                {filteredMemories.length === 0 ? (
-                  <div className="text-center py-8">
-                    <p className="text-white/70">
-                      {searchTerm || selectedCategory !== "all" ? 
-                        "No memories match your current filters." : 
-                        "No memories uploaded yet."
-                      }
-                    </p>
-                    {(searchTerm || selectedCategory !== "all") && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setSearchTerm("");
-                          setSelectedCategory("all");
-                        }}
-                        className="mt-2 text-white/70 hover:text-white"
-                        data-testid="button-clear-filters"
-                      >
-                        Clear filters
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
-                    {filteredMemories.map((memory: any) => (
-                    <div key={memory.id} className="min-w-0 w-full relative">
-                      {memory.mediaType === 'image' ? (
-                        <div
-                          className="group relative cursor-pointer"
-                          onClick={() => {
-                            setPreviewMemory(memory);
-                            setShowPreviewDialog(true);
-                          }}
-                        >
-                          <EnhancedImageViewer
-                            src={memory.imageUrl}
-                            alt={memory.title}
-                        
-                            squarePreview={true}
-                            className="border bg-white/5 hover:bg-white/10 transition-colors"
-                          />
-                          {/* Footer showing Title and Category */}
-                          
-                        </div>
-                      ) : (
-                        <div className="group relative bg-white/[0.03] hover:bg-white/[0.06] transition-colors rounded-lg border border-white/10 cursor-pointer"
-                             onClick={() => {
-                               setPreviewMemory(memory);
-                               setShowPreviewDialog(true);
-                             }}
-                             data-testid={`memory-preview-${memory.id}`}
-                        >
-                          <EnhancedVideoPlayer
-                            src={memory.videoUrl || ''}
-                            title={memory.title}
-                            className="w-full"
-                            muted={true}
-                            onVideoClick={() => {
-                              setPreviewMemory(memory);
-                              setShowPreviewDialog(true);
-                            }}
-                          />
-                          {/* Footer showing Title and Category */}
-                          
-                        </div>
-                      )}
-                    </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
+
 
         </div>
       </div>
