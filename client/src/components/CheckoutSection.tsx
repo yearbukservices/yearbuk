@@ -442,9 +442,6 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                   <CreditCard className="h-5 w-5" />
                   <span>Checkout</span>
                 </DialogTitle>
-                <DialogDescription className="text-slate-300" >
-                  Complete your purchase for {cartItems.length} yearbook{cartItems.length > 1 ? 's' : ''}
-                </DialogDescription>
               </DialogHeader>
 
               <div className="grid md:grid-cols-2 gap-6">
