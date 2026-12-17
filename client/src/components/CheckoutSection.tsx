@@ -410,7 +410,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
 
       {/* Checkout Dialog */}
       <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900/95 backdrop-blur-xl border border-white/20 text-white shadow-2xl p-4 sm:w-full sm:p-6 [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/25 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:backdrop-blur-xl [&>button:last-child]:shadow-lg [&>button:last-child]:transition-all [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:hover:border-white/40 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-blue-300" data-testid="checkout-dialog">
+        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-[#0b1d3a]/95 border border-white/15 text-white shadow-none p-4 sm:w-full sm:p-6 [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/25 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:backdrop-blur-xl [&>button:last-child]:shadow-lg [&>button:last-child]:transition-all [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:hover:border-white/40 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-blue-300" data-testid="checkout-dialog">
           {purchaseComplete ? (
             // Success State
             <div className="text-center space-y-4 py-8">
@@ -452,7 +452,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-white">Order Summary</h3>
                   
-                  <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-xl
+                  <Card className="bg-[#07152f]/60 border border-white/10 shadow-none
 ">
                     <CardContent className="p-4 space-y-3">
                       {cartItems.map((item, index) => (
@@ -491,8 +491,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                   
                   <div className="space-y-4">
                     {/* Customer Information Summary - Read Only */}
-                    <div className="bg-[#13243b] border border-white/10 shadow-xl
- rounded-lg p-4 text-slate-300">
+                    <div className="bg-[#07152f]/60 border border-white/10 rounded-lg p-4 text-white/70">
                       <h4 className="font-medium text-white mb-3">Customer Information</h4>
                       <div className="space-y-2 text-sm">
                         {user.userType === 'school' ? (
@@ -515,18 +514,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                         To change this information, please update your account settings.
                       </p>
                     </div>
-                    
-                    <div className="bg-blue-500/20 backdrop-blur-lg border border-blue-300/30 shadow-none
- rounded-lg p-4">
-                      <h4 className="font-medium text-white mb-2">Secure payment with Paystack</h4>
-                      <ul className="text-sm text-slate-300 space-y-1">
-                        <li>• Your payment is processed securely by Paystack</li>
-                        <li>• We accept Visa, Mastercard, and local bank transfers</li>
-                        <li>• All transactions are encrypted and secure</li>
-                        <li>• You'll be redirected to complete your payment</li>
-                      </ul>
-                    </div>
-                  </div>
+</div>
                 </div>
               </div>
 
@@ -536,7 +524,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                   variant="outline" 
                   onClick={() => setShowCheckout(false)} 
                   disabled={isProcessing || isCheckingPayment}
-                  className="w-full min-w-0 flex-1 rounded-xl border border-white/25 bg-white/10 text-white shadow-lg shadow-black/10 backdrop-blur-xl transition-all duration-200 hover:border-white/40 hover:bg-white/20 hover:text-white active:bg-white/15 disabled:opacity-50"
+                  className="w-full min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] text-white transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:opacity-50"
                   data-testid="button-cancel-checkout"
                 >
                   Cancel
@@ -567,7 +555,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                 <Button 
                   onClick={handleProcessPayment}
                   disabled={isProcessing || isLoadingRate || isCheckingPayment}
-                  className="w-full min-w-0 flex-1 whitespace-normal bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700"
+                  className="w-full min-w-0 flex-1 whitespace-normal bg-blue-600 text-white transition-colors duration-200 hover:bg-blue-500"
                   data-testid="button-process-payment"
                 >
                   {isProcessing ? (
@@ -588,10 +576,6 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                   )}
                 </Button>
               </div>
-
-              <p className="text-xs text-slate-500 text-center">
-                * Secure payment processing powered by Paystack
-              </p>
             </div>
           )}
         </DialogContent>
