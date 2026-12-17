@@ -1012,7 +1012,7 @@ export default function PhotosMemoriesManage() {
             </div>
           </section>
 
-          <div className="flex justify-end">
+          <div className="flex justify-start">
             <Button
               type="button"
               onClick={() => setShowUploadDialog(true)}
