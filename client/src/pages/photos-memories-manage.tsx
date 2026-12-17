@@ -179,7 +179,7 @@ export default function PhotosMemoriesManage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/notifications', user?.id] });
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "All notifications cleared",
         description: "Your notification history has been cleared.",
       });
@@ -466,7 +466,7 @@ export default function PhotosMemoriesManage() {
 
       // Show immediate success feedback
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Uploading memory...",
         description: "Your photo is being added to the memories...",
       });
@@ -483,7 +483,7 @@ export default function PhotosMemoriesManage() {
       queryClient.setQueryData(['/api/memories/school', schoolId, year], context?.previousMemories || []);
       
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600 border border-red-400/30 text-white",
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Failed to upload memory. Please try again.",
         variant: "destructive"
@@ -492,7 +492,7 @@ export default function PhotosMemoriesManage() {
     onSuccess: () => {
       // Show final success message
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Memory uploaded successfully",
         description: "Your photo has been added to the memories."
       });
@@ -553,7 +553,7 @@ export default function PhotosMemoriesManage() {
       queryClient.invalidateQueries({ queryKey: ['/api/memories/school', schoolId, year] });
       
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Upload successful",
         description: `${results.length} memories uploaded successfully.`
       });
@@ -564,7 +564,7 @@ export default function PhotosMemoriesManage() {
     },
     onError: (error) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600 border border-red-400/30 text-white",
         title: "Upload failed",
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive"
@@ -612,7 +612,7 @@ export default function PhotosMemoriesManage() {
       queryClient.invalidateQueries({ queryKey: ['/api/public-upload-links/school', schoolId, year] });
       
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Public upload link generated",
         description: "Share this link with external contributors to collect photos."
       });
@@ -620,14 +620,14 @@ export default function PhotosMemoriesManage() {
     onError: (error: any) => {
       if (error.message && error.message.includes("active upload link")) {
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600 border border-red-400/30 text-white",
           title: "Duplicate Link Exists",
           description: error.message,
           variant: "destructive"
         });
       } else {
         toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          className: "bg-red-600 border border-red-400/30 text-white",
           title: "Failed to generate link",
           description: error instanceof Error ? error.message : "Please try again.",
           variant: "destructive"
@@ -672,7 +672,7 @@ export default function PhotosMemoriesManage() {
     },
     onSuccess: () => {
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Memory approved",
         description: "The memory has been approved and is now visible to all users."
       });
@@ -684,7 +684,7 @@ export default function PhotosMemoriesManage() {
     },
     onError: (error) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600 border border-red-400/30 text-white",
         title: "Failed to approve memory",
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive"
@@ -714,7 +714,7 @@ export default function PhotosMemoriesManage() {
     },
     onSuccess: () => {
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Memory denied",
         description: "The memory has been denied and removed."
       });
@@ -725,7 +725,7 @@ export default function PhotosMemoriesManage() {
     },
     onError: (error) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600 border border-red-400/30 text-white",
         title: "Failed to deny memory",
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive"
@@ -757,7 +757,7 @@ export default function PhotosMemoriesManage() {
     },
     onSuccess: () => {
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Memory updated",
         description: "Memory has been updated successfully."
       });
@@ -768,7 +768,7 @@ export default function PhotosMemoriesManage() {
     },
     onError: (error) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600 border border-red-400/30 text-white",
         title: "Failed to update title",
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive"
@@ -798,7 +798,7 @@ export default function PhotosMemoriesManage() {
     },
     onSuccess: () => {
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Memory deleted",
         description: "The memory has been permanently deleted."
       });
@@ -808,7 +808,7 @@ export default function PhotosMemoriesManage() {
     },
     onError: (error) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600 border border-red-400/30 text-white",
         title: "Failed to delete memory",
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive"
@@ -819,7 +819,7 @@ export default function PhotosMemoriesManage() {
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text).then(() => {
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Copied to clipboard",
         description: "The upload code has been copied to your clipboard."
       });
@@ -830,7 +830,7 @@ export default function PhotosMemoriesManage() {
     // Only copy the code for security - not the full URL
     navigator.clipboard.writeText(code).then(() => {
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Code copied to clipboard",
         description: "Share this upload code with people to upload photos."
       });
@@ -995,7 +995,7 @@ export default function PhotosMemoriesManage() {
                     const uploadUrl = `${window.location.origin}/guest-upload`;
                     navigator.clipboard.writeText(uploadUrl).then(() => {
                       toast({
-                        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+                        className: "bg-[#0b1d3a] border border-white/15 text-white",
                         title: "Link copied!",
                         description: "Memory upload link has been copied to clipboard."
                       });
@@ -1241,11 +1241,11 @@ export default function PhotosMemoriesManage() {
                       ) : (
                         <div className="space-y-4">
                           <div className="p-4 bg-blue-600/15 border border-blue-400/20 rounded-lg">
-                            <h3 className="font-medium text-blue-100 mb-2">Upload Link Generated!</h3>
+                            <h3 className="font-medium text-white/70 mb-2">Upload Link Generated!</h3>
                             
                             <div className="space-y-3">
                               <div>
-                                <label className="text-sm font-medium text-blue-100">Upload Code:</label>
+                                <label className="text-sm font-medium text-white/70">Upload Code:</label>
                                 <div className="flex items-center space-x-2 mt-1">
                                   <code className="px-3 py-2 bg-[#07152f] border border-white/15 rounded-md text-lg text-white font-mono font-bold tracking-wider flex-1" data-testid="text-upload-code">
                                     {generatedLink.code}
@@ -1261,7 +1261,7 @@ export default function PhotosMemoriesManage() {
                                 </div>
                               </div>
 
-                              <p className="text-sm text-blue-100 flex items-center">
+                              <p className="text-sm text-white/70 flex items-center">
                                 <Calendar className="h-4 w-4 mr-1" />
                                 Expires: {generatedLink.expiresAt}
                               </p>
@@ -1833,7 +1833,7 @@ export default function PhotosMemoriesManage() {
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="hidden sm:flex shrink-0 bg-white/[0.07] text-white hover:bg-white/10"
+                      className="hidden sm:flex shrink-0 bg-white/[0.05] border border-white/15 text-white hover:bg-white/10"
                       onClick={() => navigatePreviewMemory("previous")}
                       disabled={previewMemoryIndex === 0}
                       aria-label="Previous pending memory"
@@ -1875,7 +1875,7 @@ export default function PhotosMemoriesManage() {
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="hidden sm:flex shrink-0 bg-white/[0.07] text-white hover:bg-white/10"
+                      className="hidden sm:flex shrink-0 bg-white/[0.05] border border-white/15 text-white hover:bg-white/10"
                       onClick={() => navigatePreviewMemory("next")}
                       disabled={previewMemoryIndex === previewMemories.length - 1}
                       aria-label="Next pending memory"
@@ -2059,7 +2059,7 @@ export default function PhotosMemoriesManage() {
                 </Button>
                 
                 <Button
-                  className="bg-blue-600/50 backdrop-blur-lg border border-white/20 shadow-2xl text-white"
+                  className="bg-blue-600 border border-blue-500 text-white"
                   onClick={() => {
                     const hasChanges = editTitle.trim() !== editMemory.title || editCategory !== editMemory.category;
                     if (editTitle.trim() && hasChanges) {
@@ -2312,14 +2312,14 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
       );
       queryClient.invalidateQueries({ queryKey: ['/api/public-upload-links/school', schoolId, year] });
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Link deleted",
         description: "Upload link has been deleted successfully."
       });
     },
     onError: (error: any) => {
       toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-red-600 border border-red-400/30 text-white",
         title: "Delete failed",
         description: error.message || "Failed to delete the upload link.",
         variant: "destructive"
@@ -2330,7 +2330,7 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text).then(() => {
       toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        className: "bg-[#0b1d3a] border border-white/15 text-white",
         title: "Copied!",
         description: "Link has been copied to clipboard."
       });
