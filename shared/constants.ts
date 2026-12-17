@@ -4,7 +4,7 @@
 // Current academic year - change this value to update the current year throughout the entire app
 export const CURRENT_YEAR = 2027;
 
-// Default prices (in USD - base currency) - now from environment variables with fallback values
+// Legacy base prices retained for existing records; all customer-facing prices are shown in NGN.
 // Check if we're in a server environment (Node.js) before accessing process.env
 const isServer = typeof process !== 'undefined' && process.env;
 export const SCHOOL_YEAR_PRICE = isServer ? parseFloat(process.env.SCHOOL_YEAR_PRICE || '16.99') : 16.99;
