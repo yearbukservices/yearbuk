@@ -2187,7 +2187,7 @@ export class DatabaseStorage implements IStorage {
     if (priceNum < 1.99 || priceNum > 49.99) {
       return { 
         success: false, 
-        message: 'Price must be between $1.99 and $49.99' 
+        message: 'Price is outside the supported range.' 
       };
     }
 
@@ -2234,8 +2234,8 @@ export class DatabaseStorage implements IStorage {
 
     // Create notification for school with appropriate message
     const notificationMessage = isFirstTimePrice 
-      ? `${yearbook.title} price set to $${newPrice}`
-      : `${yearbook.title} price updated from $${oldPrice} to $${newPrice}`;
+      ? `${yearbook.title} price set successfully.`
+      : `${yearbook.title} price updated successfully.`;
 
     await this.createNotification({
       userId: changedBy,
@@ -2731,7 +2731,7 @@ export class DatabaseStorage implements IStorage {
           dateOfBirth: "1970-01-01",
           email: anonymizedEmail,
           phoneNumber: null,
-          preferredCurrency: "USD",
+          preferredCurrency: "NGN",
           profileImage: null,
           schoolId: null,
           isEmailVerified: false,
