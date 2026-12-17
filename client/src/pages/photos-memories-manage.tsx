@@ -1032,9 +1032,6 @@ export default function PhotosMemoriesManage() {
                 <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
                   <Clock className="h-5 w-5 mr-2" />
                   Pending Memories ({pendingMemories.length})
-                  <span className="ml-2 px-2 py-1 bg-orange-500/20 text-orange-300 text-xs rounded-full">
-                    Awaiting Review
-                  </span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-5 sm:p-7">
