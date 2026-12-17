@@ -45,7 +45,3 @@ export function convertUSDToNGN(usdAmount: number, exchangeRate: number): number
 export function formatNGN(amount: number): string {
   return `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
-
-export function formatUSD(amount: number): string {
-  return `$${amount.toFixed(2)}`;
-}
