@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
 import YearbookPhotoSelectionDialog from "@/components/YearbookPhotoSelectionDialog";
+import logoImage from "@assets/tab_logo_good.png";
 
 
 function SwipeToDeleteNotification({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
@@ -1858,7 +1859,12 @@ export default function ViewerSettings() {
         <div className={`fixed top-0 left-0 h-full w-64 bg-white/10 backdrop-blur-lg border-r border-white/20 z-50 transform transition-transform duration-300 ease-in-out overflow-y-auto lg:hidden ${
           showSidebar ? 'translate-x-0' : '-translate-x-full'
         }`}>
-          <div className="p-4 pt-20 space-y-6">
+          <div className="p-5 pt-8 space-y-7">
+            {/* Yearbuk brand */}
+            <div className="flex items-center gap-3 border-b border-white/10 px-1 pb-5">
+              <img src={logoImage} alt="Yearbuk logo" className="h-10 w-10 object-contain flex-shrink-0" />
+              <span className="text-xl font-semibold tracking-tight text-white">Yearbuk</span>
+            </div>
             {/* Account Section */}
             <div>
               <nav className="space-y-1">
