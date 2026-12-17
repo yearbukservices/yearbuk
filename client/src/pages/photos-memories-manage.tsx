@@ -2443,7 +2443,7 @@ function PublicUploadLinksManager({ schoolId, year }: { schoolId: string; year: 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-2">
-            <AlertDialogCancel type="button" data-testid="button-cancel-delete" className="w-[calc(100%-1rem)] sm:w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0b1d3a] border border-white/15 text-white shadow-none rounded-xl p-5 sm:p-6 text-white">Cancel</AlertDialogCancel>
+            <AlertDialogCancel type="button" data-testid="button-cancel-delete" className="h-10 px-4 bg-white/[0.05] border border-white/15 text-white hover:bg-white/10 hover:text-white shadow-none rounded-md">Cancel</AlertDialogCancel>
             <AlertDialogAction
               type="button"
               data-testid="button-confirm-delete"
