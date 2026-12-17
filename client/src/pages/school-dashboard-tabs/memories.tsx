@@ -138,7 +138,7 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
                 (memory) => memory.year?.toString() === year.year?.toString(),
               ).length;
               return (
-              <div key={year.year || 'unknown'} className="flex items-center justify-between rounded-xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg transition hover:bg-white/10">
+              <div key={year.year || 'unknown'} className="flex items-center justify-between rounded-xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
                 <div className="flex-1">
                   <div className="flex items-center space-x-3">
                     <div className="flex flex-col">
