@@ -17,7 +17,7 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   dateOfBirth: date("date_of_birth").notNull(),
   email: text("email"),
   phoneNumber: text("phone_number"), // Format: (country code)(number)
-  preferredCurrency: text("preferred_currency").default("NGN"), // User's preferred currency: USD or NGN
+  preferredCurrency: text("preferred_currency").default("NGN"), // Yearbuk display currency is Nigerian Naira
   profileImage: text("profile_image"),
   schoolId: varchar("school_id").references((): any => schools.id), // For school admin users
   isEmailVerified: boolean("is_email_verified").default(false),
