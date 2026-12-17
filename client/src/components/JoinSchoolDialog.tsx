@@ -30,6 +30,12 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
   const [studentNumber, setStudentNumber] = useState("");
   const [additionalInformation, setAdditionalInformation] = useState("");
 
+  const currentYear = new Date().getFullYear();
+  const admissionYears = Array.from({ length: currentYear - 1899 }, (_, index) => currentYear - index);
+  const graduationYears = admissionYear
+    ? Array.from({ length: Math.max(0, currentYear - Number(admissionYear) + 1) }, (_, index) => Number(admissionYear) + index)
+    : [];
+
   const submit = useMutation({
     mutationFn: async () => {
       if (!school.organizationId) throw new Error("This school is not yet available for affiliation requests.");
