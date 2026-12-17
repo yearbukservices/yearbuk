@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { LoginDialog } from "@/components/LoginDialog";
 import logoImage from "@assets/logo_background_null.png";
@@ -36,6 +37,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
   const [selectedPostIndex, setSelectedPostIndex] = useState<number | null>(() => readPublicViewerProgress(persistenceKey).selectedPostIndex ?? null);
   const [selectedTaggedIndex, setSelectedTaggedIndex] = useState<number | null>(() => readPublicViewerProgress(persistenceKey).selectedTaggedIndex ?? null);
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
+  const [memoryPendingDeletion, setMemoryPendingDeletion] = useState<{ memory: MemoryWithPermissions; collection: "posts" | "tagged" } | null>(null);
   const touchStartX = useRef<number | null>(null);
   useEffect(() => { if (!persistenceKey) return; try { localStorage.setItem(persistenceKey, JSON.stringify({ activeTab, selectedPostIndex, selectedTaggedIndex })); } catch {} }, [persistenceKey, activeTab, selectedPostIndex, selectedTaggedIndex]);
 
@@ -126,7 +128,6 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
 
   const handleDeleteMemory = async (memory: MemoryWithPermissions, collection: "posts" | "tagged") => {
     if (!canDeleteMemory(memory) || deletingMemoryId || !currentUser?.id) return;
-    if (!window.confirm("Delete this memory? This cannot be undone.")) return;
     setDeletingMemoryId(memory.id);
     try {
       const response = await fetch("/api/memories/" + memory.id, {
@@ -361,7 +362,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         onPrevious={() => setSelectedPostIndex(current => current === null ? current : Math.max(0, current - 1))}
         onNext={() => setSelectedPostIndex(current => current === null ? current : Math.min(publicMemories.length - 1, current + 1))}
         canDelete={selectedPostIndex !== null && !!publicMemories[selectedPostIndex] && canDeleteMemory(publicMemories[selectedPostIndex])}
-        onDelete={() => { if (selectedPostIndex !== null && publicMemories[selectedPostIndex]) void handleDeleteMemory(publicMemories[selectedPostIndex], "posts"); }}
+        onDelete={() => { if (selectedPostIndex !== null && publicMemories[selectedPostIndex]) setMemoryPendingDeletion({ memory: publicMemories[selectedPostIndex], collection: "posts" }); }}
         isDeleting={selectedPostIndex !== null && deletingMemoryId === publicMemories[selectedPostIndex]?.id}
         deleteTestId={selectedPostIndex !== null ? `button-delete-memory-${publicMemories[selectedPostIndex]?.id}` : undefined}
         previousTestId="button-prev-post-image"
@@ -405,7 +406,7 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         onPrevious={() => setSelectedTaggedIndex(current => current === null ? current : Math.max(0, current - 1))}
         onNext={() => setSelectedTaggedIndex(current => current === null ? current : Math.min(taggedMemories.length - 1, current + 1))}
         canDelete={selectedTaggedIndex !== null && !!taggedMemories[selectedTaggedIndex] && canDeleteMemory(taggedMemories[selectedTaggedIndex])}
-        onDelete={() => { if (selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex]) void handleDeleteMemory(taggedMemories[selectedTaggedIndex], "tagged"); }}
+        onDelete={() => { if (selectedTaggedIndex !== null && taggedMemories[selectedTaggedIndex]) setMemoryPendingDeletion({ memory: taggedMemories[selectedTaggedIndex], collection: "tagged" }); }}
         isDeleting={selectedTaggedIndex !== null && deletingMemoryId === taggedMemories[selectedTaggedIndex]?.id}
         deleteTestId={selectedTaggedIndex !== null ? `button-delete-memory-tagged-${taggedMemories[selectedTaggedIndex]?.id}` : undefined}
         previousTestId="button-prev-tagged-image"
@@ -435,6 +436,49 @@ export default function PublicViewerProfile({ username, onBack, inDashboard = fa
         </div>
 
       </MemoryImageDialog>
+
+      <AlertDialog
+        open={memoryPendingDeletion !== null}
+        onOpenChange={(open) => {
+          if (!open && !deletingMemoryId) setMemoryPendingDeletion(null);
+        }}
+      >
+        <AlertDialogContent className="rounded-2xl border border-white/15 bg-[#0b1d3a] text-white shadow-none backdrop-blur-xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete memory?</AlertDialogTitle>
+            <AlertDialogDescription className="text-white/70">
+              Are you sure you want to delete this memory? This action cannot be undone.
+              {memoryPendingDeletion && (
+                <span className="mt-2 block font-medium text-white">
+                  “{memoryPendingDeletion.memory.title}”
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              className="mt-2 rounded-xl border border-white/15 bg-white/[0.05] text-white hover:bg-white/10 sm:mt-0"
+              data-testid="button-cancel-delete-memory"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete-memory"
+              disabled={!!deletingMemoryId}
+              onClick={() => {
+                if (!memoryPendingDeletion) return;
+                const pending = memoryPendingDeletion;
+                setMemoryPendingDeletion(null);
+                void handleDeleteMemory(pending.memory, pending.collection);
+              }}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Delete memory
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
