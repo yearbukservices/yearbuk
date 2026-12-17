@@ -1133,7 +1133,7 @@ export default function PhotosMemoriesManage() {
           )}
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.85fr)] gap-5 items-start">
           {/* Public Upload Link Section */}
-          <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
+          <Card className="w-full xl:order-2 bg-[#0b1d3a]/70 border border-white/10 text-white shadow-none rounded-xl">
             <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
               <CardTitle className="flex items-center justify-between gap-3 text-base sm:text-lg font-semibold tracking-tight text-white">
                 <div className="flex items-center">
@@ -1304,7 +1304,7 @@ export default function PhotosMemoriesManage() {
           </Card>
 
           {/* Upload Form with Tabs */}
-          <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
+          <Card className="w-full xl:order-1 bg-[#0b1d3a]/85 border border-blue-400/15 text-white shadow-none rounded-xl">
             <CardHeader className="p-4 sm:p-5 border-b border-white/[0.06]">
               <CardTitle className="flex items-center text-base sm:text-lg font-semibold tracking-tight text-white">
                 <Upload className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
@@ -1661,13 +1661,13 @@ export default function PhotosMemoriesManage() {
             <Card className="w-full bg-[#0b1d3a]/80 border border-white/10 text-white shadow-none rounded-xl">
               <CardHeader className="space-y-4 p-4 sm:p-5 border-b border-white/[0.06]">
                 <CardTitle className="flex items-center text-white text-base sm:text-lg font-semibold tracking-tight">
-                  <FolderOpen className="h-5 w-5 mr-2" />
-                  Uploaded Memories ({memoriesData.length})
+                  <FolderOpen className="h-5 w-5 mr-2 text-blue-300" />
+                  Uploaded Memories <span className="ml-2 text-sm font-medium text-white/45">{memoriesData.length}</span>
                 </CardTitle>
                 
                 {/* Search Bar */}
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-white/60" />
+                <div className="relative max-w-md">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-white/45" />
                   <Input
                     placeholder="Search memories..."
                     value={searchTerm}
