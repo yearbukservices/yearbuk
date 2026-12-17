@@ -1357,87 +1357,68 @@ export default function ViewerSettings() {
     const emailIsVerified = user.isEmailVerified === true;
 
     return (
-      <div className="space-y-4 sm:space-y-6 max-w-4xl">
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-lg sm:text-xl flex items-center text-white">
-              <Shield className="h-5 w-5 mr-2 text-green-400" />
-              Password &amp; Security
-            </CardTitle>
-            <p className="text-sm text-white/70 mt-2">Manage your password and review the security state of your Yearbuk account.</p>
-          </CardHeader>
-          <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
-            {/* Security overview */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border border-white/15 bg-white/5 p-4">
-                <p className="text-xs uppercase tracking-wide text-white/50">Password</p>
-                <p className="mt-1 text-sm text-white/80">Password changes require your current password.</p>
-              </div>
-              <div className="rounded-lg border border-white/15 bg-white/5 p-4">
-                <p className="text-xs uppercase tracking-wide text-white/50">Email</p>
-                <p className="mt-1 break-words text-sm text-white">{user.email || "No email address"}</p>
-                <div className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${emailIsVerified ? "border-green-400/30 bg-green-500/20 text-green-200" : "border-amber-400/30 bg-amber-500/20 text-amber-200"}`}>
-                  {emailIsVerified ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
-                  {emailIsVerified ? "Email verified" : "Email not verified"}
-                </div>
-              </div>
-            </div>
+      <div className="max-w-4xl space-y-5 text-white">
+        <div className="space-y-1">
+          <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-white">
+            <Shield className="h-5 w-5 text-blue-400" />
+            Password &amp; Security
+          </h2>
+          <p className="text-sm text-white/60">Manage your sign-in details and account protection.</p>
+        </div>
 
-            {!emailIsVerified && user.email && (
-              <div className="flex flex-col gap-3 rounded-lg border border-amber-400/20 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="font-medium text-white">Verify your email</p>
-                  <p className="text-sm text-white/60">We will send a new verification link to your email address.</p>
+        <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none">
+          <CardContent className="divide-y divide-white/10 p-0">
+            <section className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-medium uppercase tracking-wide text-white/40">Email address</p>
+                <p className="break-all text-sm font-medium text-white">{user.email || "No email address"}</p>
+                <div className={`inline-flex items-center gap-1.5 pt-1 text-xs font-medium ${emailIsVerified ? "text-green-300" : "text-amber-300"}`}>
+                  {emailIsVerified ? <Check className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                  {emailIsVerified ? "Verified" : "Not verified"}
                 </div>
+              </div>
+              {!emailIsVerified && user.email && (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => resendVerificationMutation.mutate()}
                   disabled={resendVerificationMutation.isPending}
-                  className="w-full border-white/20 text-white sm:w-auto"
+                  className="w-full border-white/15 bg-white/[0.04] text-white hover:bg-white/10 hover:text-white sm:w-auto"
                   data-testid="button-verify-email"
                 >
-                  {resendVerificationMutation.isPending ? "Sending..." : "Verify Email"}
+                  {resendVerificationMutation.isPending ? "Sending..." : "Verify email"}
                 </Button>
+              )}
+            </section>
+
+            <section className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-white">Password reset</p>
+                <p className="text-sm text-white/55">Receive a secure link to create a new password.</p>
               </div>
-            )}
-          </CardContent>
-        </Card>
+              <Button
+                type="button"
+                onClick={() => requestPasswordResetMutation.mutate()}
+                disabled={requestPasswordResetMutation.isPending || !user.email}
+                className="w-full bg-blue-600 text-white hover:bg-blue-500 sm:w-auto"
+                data-testid="button-request-password-reset"
+              >
+                {requestPasswordResetMutation.isPending ? "Sending..." : "Send reset link"}
+              </Button>
+            </section>
 
-        {/* Password reset */}
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-lg sm:text-xl flex items-center text-white">
-              <Key className="h-5 w-5 mr-2 text-cyan-400" />
-              Password Reset
-            </CardTitle>
-            <p className="text-sm text-white/70 mt-2">We’ll send a secure password reset link to the email address used to create your account.</p>
-          </CardHeader>
-          <CardContent className="p-4 sm:p-6 pt-0 space-y-4">
-            <Button
-              type="button"
-              onClick={() => requestPasswordResetMutation.mutate()}
-              disabled={requestPasswordResetMutation.isPending || !user.email}
-              className="w-full sm:w-auto"
-              data-testid="button-request-password-reset"
-            >
-              {requestPasswordResetMutation.isPending ? "Sending reset email..." : "Send Password Reset Email"}
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-lg sm:text-xl flex items-center text-white">
-              <Shield className="h-5 w-5 mr-2 text-purple-400" />
-              Two-factor authentication
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 sm:p-6 pt-0">
-            <div className="flex flex-col gap-3 rounded-lg border border-white/15 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="font-medium text-white">Require two-factor authentication</p>
-                <p className="mt-1 text-sm text-white/60">When enabled, logins require a verification code sent to the user’s email mailbox. Changing this setting also requires a verification code.</p>
+            <section className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-blue-400/20 bg-blue-500/10">
+                  <Shield className="h-4 w-4 text-blue-300" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-white">Two-factor authentication</p>
+                  <p className="text-sm text-white/55">Add an extra layer of protection with a code sent to your email when signing in.</p>
+                  <p className={`text-xs font-medium ${isTwoFactorEnabled ? "text-green-300" : "text-white/40"}`}>
+                    {isTwoFactorEnabled ? "Currently enabled" : "Currently disabled"}
+                  </p>
+                </div>
               </div>
               <Switch
                 checked={isTwoFactorEnabled}
@@ -1446,9 +1427,10 @@ export default function ViewerSettings() {
                 aria-label="Require two-factor authentication"
                 data-testid="switch-two-factor-authentication"
               />
-            </div>
+            </section>
           </CardContent>
         </Card>
+      </div>
       <Dialog
         open={showTwoFactorConfirmDialog}
         onOpenChange={(open) => {
