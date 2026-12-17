@@ -1003,6 +1003,7 @@ export default function PhotosMemoriesManage() {
             <a href="#memory-links" className="shrink-0 rounded-lg px-4 py-2 text-white/65 hover:bg-white/[0.06] hover:text-white transition-colors">Upload links</a>
           </nav>
 
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)] gap-5 lg:gap-7 items-start">
           {/* Pending Memories Section */}
           {pendingMemories.length > 0 && (
             <Card id="memory-review" className="w-full bg-transparent border-0 border-t border-white/10 text-white shadow-none rounded-none">
@@ -1126,9 +1127,8 @@ export default function PhotosMemoriesManage() {
               </CardContent>
             </Card>
           )}
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)] gap-5 lg:gap-7 items-start">
           {/* Public Upload Link Section */}
-          <Card id="memory-links" className="w-full xl:order-2 bg-transparent border border-white/10 text-white shadow-none rounded-2xl">
+          <Card id="memory-links" className="w-full min-w-0 bg-transparent border border-white/10 text-white shadow-none rounded-2xl">
             <CardHeader className="p-5 sm:p-7 border-b border-white/[0.06]">
               <CardTitle className="flex items-center justify-between gap-3 text-base sm:text-lg font-semibold tracking-tight text-white">
                 <div className="flex items-center">
@@ -1297,6 +1297,7 @@ export default function PhotosMemoriesManage() {
               </div>
             </div>
           </Card>
+          </div>
 
           {/* Compact upload entry point; the full form opens on demand. */}
           <div id="memory-upload" className="flex justify-end">
@@ -1664,7 +1665,6 @@ export default function PhotosMemoriesManage() {
               </Card>
             </DialogContent>
           </Dialog>
-          </div>
 
           {/* Existing Memories */}
           {memoriesData.length > 0 && (
