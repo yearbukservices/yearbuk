@@ -510,9 +510,6 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                           <span className="font-medium">Phone:</span> {getCustomerData().phone}
                         </div>
                       </div>
-                      <p className="text-xs text-white/50 mt-2">
-                        To change this information, please update your account settings.
-                      </p>
                     </div>
 </div>
                 </div>
