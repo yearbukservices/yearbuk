@@ -733,12 +733,12 @@ export default function DynamicYearbookViewer() {
 
     if (viewMode === 'cover') {
       return (
-        <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
+        <div className="flex justify-center items-center min-h-[calc(100svh-8.5rem)] sm:min-h-[70vh] relative">
           <div 
             ref={viewportRef}
             className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
-              maxWidth: isPortrait ? 'min(420px, 90vw)' : '100%',
+              maxWidth: isPortrait ? 'min(520px, calc(100vw - 20px))' : '100%',
               aspectRatio: pageAspectRatioStr
             }}
           >
@@ -799,7 +799,7 @@ export default function DynamicYearbookViewer() {
             ref={viewportRef}
             className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
-              maxWidth: isPortrait ? 'min(420px, 90vw)' : 'min(1040px, 90vw)',
+              maxWidth: isPortrait ? 'min(520px, calc(100vw - 20px))' : 'min(1040px, 96vw)',
               aspectRatio: pageAspectRatioStr
             }}
           >
@@ -1245,28 +1245,34 @@ export default function DynamicYearbookViewer() {
             </div>
           )}
 
-          <div className="w-full max-w-none mx-auto px-2 sm:px-4 lg:px-8 2xl:px-10 py-3 sm:py-6">
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 sm:gap-6">
+          <div className="w-full max-w-none mx-auto px-1 sm:px-4 lg:px-8 2xl:px-10 py-2 sm:py-6">
+            {isMobile && isNavigationOpen && (
+              <button type="button" aria-label="Close navigation menu" onClick={() => setIsNavigationOpen(false)} className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-[2px]" data-testid="navigation-backdrop" />
+            )}
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 sm:gap-6">
               {/* Left Column - Navigation */}
               {hasContent && (
                 <div
                   className={isMobile
-                    ? "fixed left-0 top-1/2 z-[100] -translate-y-1/2 w-[min(20rem,85vw)] pointer-events-none"
+                    ? "fixed left-0 top-0 bottom-0 z-[100] w-[min(20rem,88vw)] pointer-events-none"
                     : "lg:col-span-1 order-2 lg:order-1"
                   }
                 >
                   <div
                     className={isMobile
-                      ? `relative w-full transition-transform duration-300 ease-out ${isNavigationOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"}`
+                      ? `relative h-full w-full transition-transform duration-300 ease-out ${isNavigationOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"}`
                       : ""
                     }
                   >
                   <Card className={isMobile
-                    ? "w-[min(20rem,85vw)] h-screen max-h-screen overflow-y-auto !rounded-none !bg-[#0b1d3a] border-r border-white/10 shadow-none"
+                    ? "w-full h-full min-h-0 overflow-y-auto overscroll-contain !rounded-none !bg-[#0b1d3a] border-r border-white/10 shadow-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
                     : "sticky top-3 lg:top-6 bg-slate-950/40 border border-white/15 shadow-none"
                   }>
-                    <CardContent className="p-3 sm:p-4">
-                      <h3 className="font-semibold text-white mb-3 sm:mb-4 text-sm sm:text-base">Navigation</h3>
+                    <CardContent className="p-4 sm:p-4">
+                      <div className="mb-4 flex items-center justify-between">
+                        <h3 className="font-semibold text-white text-base">Navigation</h3>
+                        {isMobile && <Button type="button" variant="ghost" size="icon" onClick={() => setIsNavigationOpen(false)} className="h-9 w-9 text-white hover:bg-white/10" aria-label="Close navigation"><X className="h-5 w-5" /></Button>}
+                      </div>
                       
                       {/* Page Controls */}
                       <div className="space-y-3 sm:space-y-4 mb-4 sm:mb-6">
@@ -1367,7 +1373,7 @@ export default function DynamicYearbookViewer() {
                     <button
                       type="button"
                       onClick={() => setIsNavigationOpen((open) => !open)}
-                      className={`pointer-events-auto absolute top-1/2 ${isNavigationOpen ? "left-full" : "left-0"} flex h-20 w-10 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-white/15 bg-[#0b1d3a] text-white transition-colors hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400/60`}
+                      className={`pointer-events-auto absolute top-1/2 ${isNavigationOpen ? "left-full" : "left-0"} flex h-14 w-9 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-white/15 bg-[#0b1d3a] text-white shadow-lg transition-colors hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400/60`}
                       aria-label={isNavigationOpen ? "Close navigation menu" : "Open navigation menu"}
                       data-testid={isNavigationOpen ? "button-close-navigation" : "button-open-navigation"}
                     >
@@ -1385,7 +1391,7 @@ export default function DynamicYearbookViewer() {
               <div className={hasContent && !isMobile ? "lg:col-span-3 order-1 lg:order-2" : "lg:col-span-4 order-1"}>
                 <Card
                   className="bg-slate-950/40 border border-white/15 shadow-none">
-                  <div className="border-b border-white/20 p-3 sm:p-4">
+                  <div className="border-b border-white/10 p-2.5 sm:p-4">
                     <Button
                       onClick={handleReturnToSchoolPage}
                       variant="ghost"
@@ -1397,7 +1403,7 @@ export default function DynamicYearbookViewer() {
                       Return
                     </Button>
                   </div>
-                  <CardContent className="p-2 sm:p-4">
+                  <CardContent className="p-1.5 sm:p-4">
                     {renderPageView()}
                     {renderPageSelector()}
                   </CardContent>
