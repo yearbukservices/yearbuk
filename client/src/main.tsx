@@ -17,7 +17,11 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
 
   const requestHeaders = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
   const authToken = localStorage.getItem("authToken");
-  if (requestHeaders.has("Authorization") && storedUser?.id && authToken) {
+  const requestUrl = input instanceof Request ? input.url : String(input);
+  const isApiRequest = requestUrl.includes("/api/");
+  const isPublicAuthRequest = /\/api\/auth\/(login|verify-2fa|resend-2fa)(?:\?|$)/.test(requestUrl);
+
+  if (storedUser?.id && authToken && isApiRequest && !isPublicAuthRequest) {
     requestHeaders.set("Authorization", `Bearer ${authToken}`);
     requestHeaders.delete("X-Auth-Version");
   }
