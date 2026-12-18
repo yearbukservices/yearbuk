@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Mail, CheckCircle, Clock } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/logo_background_null.png";
 
 export default function EmailVerificationPage() {
@@ -29,7 +28,7 @@ export default function EmailVerificationPage() {
     const params = new URLSearchParams(window.location.search);
     const emailParam = params.get("email");
     const userIdParam = params.get("userId");
-    
+
     if (emailParam) setUserEmail(emailParam);
     if (userIdParam) setUserId(userIdParam);
   }, []);
@@ -83,32 +82,31 @@ export default function EmailVerificationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#07152f] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
-        {/* Logo */}
-        <div className="flex justify-center mb-8">
-          <img 
-            src={logoImage} 
-            alt="Yearbuk Logo" 
-            className="h-20 w-auto"
+        <div className="flex justify-center">
+          <img
+            src={logoImage}
+            alt="Yearbuk Logo"
+            className="h-16 w-auto"
           />
         </div>
 
-        <Card className="border-white/10 bg-black/50 backdrop-blur-lg shadow-2xl">
-          <CardHeader className="space-y-1 text-center">
-            <div className="flex justify-center mb-4">
-              <div className="rounded-full bg-blue-500/10 p-3">
-                <Mail className="h-8 w-8 text-blue-400" />
+        <Card className="rounded-xl border border-white/15 bg-[#0b1d3a] text-white shadow-none">
+          <CardHeader className="space-y-2 text-center">
+            <div className="flex justify-center pb-2">
+              <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3">
+                <Mail className="h-7 w-7 text-blue-400" />
               </div>
             </div>
-            <CardTitle className="text-2xl font-bold text-white">
+            <CardTitle className="text-2xl font-semibold text-white">
               Email Verification
             </CardTitle>
-            <CardDescription className="text-gray-300">
+            <CardDescription className="text-sm leading-6 text-white/70">
               A verification link was sent to{" "}
-               <span className="font-semibold text-blue-300">
-                 {userEmail ? maskEmail(userEmail) : "your email"}
-               </span>.
+              <span className="font-semibold text-blue-300">
+                {userEmail ? maskEmail(userEmail) : "your email"}
+              </span>.
               <br />
               Please check your inbox to continue.
             </CardDescription>
@@ -116,25 +114,25 @@ export default function EmailVerificationPage() {
 
           <CardContent className="space-y-4">
             {error && (
-              <Alert variant="destructive" className="border-red-500/50 bg-red-500/10">
+              <Alert variant="destructive" className="border-red-400/20 bg-red-500/10">
                 <AlertDescription className="text-red-200">{error}</AlertDescription>
               </Alert>
             )}
 
             {success && (
-              <Alert className="border-green-500/50 bg-green-500/10">
-                <CheckCircle className="h-4 w-4 text-green-400" />
-                <AlertDescription className="text-green-200">
-                  Verification email sent successfully! Please check your inbox.
+              <Alert className="border-blue-400/20 bg-blue-500/10">
+                <CheckCircle className="h-4 w-4 text-blue-400" />
+                <AlertDescription className="text-blue-100">
+                  Verification email sent successfully. Please check your inbox.
                 </AlertDescription>
               </Alert>
             )}
 
-            <div className="space-y-4 pt-4">
+            <div className="space-y-3 pt-2">
               <Button
                 onClick={handleResendVerification}
                 disabled={isResending || cooldownTime > 0}
-                className="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white"
+                className="h-11 w-full bg-[#2563eb] text-white hover:bg-[#3b82f6]"
                 data-testid="button-resend-verification"
               >
                 {isResending ? (
@@ -164,11 +162,10 @@ export default function EmailVerificationPage() {
               </div>
             </div>
 
-            <div className="mt-6 p-4 bg-blue-500/5 rounded-lg border border-blue-500/20">
-              <p className="text-sm text-gray-300 text-center">
-                <strong className="text-white">Tip:</strong> Check your spam folder if you don't see the email.
-              </p>
-            </div>
+            <p className="pt-2 text-center text-sm leading-5 text-white/60">
+              <strong className="font-medium text-white/80">Tip:</strong>{" "}
+              Check your spam folder if you don't see the email.
+            </p>
           </CardContent>
         </Card>
       </div>
