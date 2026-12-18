@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, ArrowRight, School, CheckCircle, Loader2, Search, Copy, Download, Upload, Check, Mail } from "lucide-react";
-import { countries, statesByCountry, getCountryByCode, Country, State } from "@/lib/countries";
+
+
 import { apiRequest } from "@/lib/queryClient";
 import { CURRENT_YEAR, BETA_VERSION } from "@shared/constants";
 
@@ -25,10 +25,6 @@ export default function OrganizationSignup() {
   const [error, setError] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [selectedState, setSelectedState] = useState<State | null>(null);
-  const [countrySearch, setCountrySearch] = useState("");
-  const [stateSearch, setStateSearch] = useState("");
-  const [isCountryOpen, setIsCountryOpen] = useState(false);
-  const [isStateOpen, setIsStateOpen] = useState(false);
   
   // Phone number state
   const [selectedPhoneCountry, setSelectedPhoneCountry] = useState<Country | null>(null);
@@ -262,29 +258,6 @@ export default function OrganizationSignup() {
     }
   };
 
-  // Load initial search state for countries
-  useEffect(() => {
-    if (selectedCountry && !countrySearch) {
-      setCountrySearch(selectedCountry.name);
-    }
-  }, [selectedCountry, countrySearch]);
-
-  useEffect(() => {
-    if (selectedState && !stateSearch) {
-      setStateSearch(selectedState.name);
-    }
-  }, [selectedState, stateSearch]);
-
-  // Filtered countries and states
-  const filteredCountries = countries.filter(country =>
-    country.name.toLowerCase().includes(countrySearch.toLowerCase())
-  );
-
-  const availableStates = selectedCountry ? statesByCountry[selectedCountry.code] || [] : [];
-  const filteredStates = availableStates.filter(state =>
-    state.name.toLowerCase().includes(stateSearch.toLowerCase())
-  );
-
   // Step Progress Component
   const steps = BETA_VERSION ? [1, 2, 3, 5] : [1, 2, 3, 4, 5];
   const totalSteps = steps.length;
@@ -451,86 +424,52 @@ export default function OrganizationSignup() {
                 {/* Country Selection */}
                 <div>
                   <Label className="text-sm font-medium text-white">Country</Label><Label className="text-sm font-medium text-red-500"> *</Label>
-                  <div className="relative mt-1">
-                    <div
-                      className="flex items-center w-full px-3 py-2 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 rounded-md cursor-pointer hover:border-white/40"
-                      onClick={() => setIsCountryOpen(!isCountryOpen)}
-                      data-testid="select-country"
-                    >
-                      <Search className="w-4 h-4 text-gray-400 mr-2" />
-                      <input
-                        type="text"
-                        value={countrySearch}
-                        onChange={(e) => setCountrySearch(e.target.value)}
-                        placeholder="Search countries..."
-                        className="flex-1 outline-none bg-transparent"
-                        onFocus={() => setIsCountryOpen(true)}
-                      />
-                    </div>
-                    
-                    {isCountryOpen && (
-                      <div className="absolute z-10 w-full mt-1 bg-[#0b1d3a] border border-white/10 rounded-md shadow-lg max-h-60 overflow-auto text-white">
-                        {filteredCountries.map((country) => (
-                          <div
-                            key={country.code}
-                            className="px-3 py-2 hover:bg-white/10 cursor-pointer"
-                            onClick={() => {
-                              setSelectedCountry(country);
-                              setCountrySearch(country.name);
-                              setIsCountryOpen(false);
-                              setSelectedState(null);
-                              setStateSearch("");
-                              handleFormChange('country', country.name);
-                            }}
-                          >
-                            {country.name}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <select
+                    value={selectedCountry?.code || ""}
+                    onChange={(e) => {
+                      const country = countries.find((item) => item.code === e.target.value) || null;
+                      setSelectedCountry(country);
+                      setSelectedState(null);
+                      handleFormChange("country", country?.name || "");
+                      handleFormChange("state", "");
+                    }}
+                    required
+                    aria-label="Country"
+                    className="mt-1 h-10 w-full rounded-md border border-white/15 bg-[#10264a] px-3 text-sm text-white outline-none transition-colors hover:border-white/25 focus:border-blue-300 focus:ring-2 focus:ring-blue-400/20"
+                    data-testid="select-country"
+                  >
+                    <option value="" disabled>Select country</option>
+                    {countries.map((country) => (
+                      <option key={country.code} value={country.code}>
+                        {country.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 {/* State Selection */}
-                {selectedCountry && availableStates.length > 0 && (
+                {selectedCountry && (statesByCountry[selectedCountry.code] || []).length > 0 && (
                   <div>
                     <Label className="text-sm font-medium text-white">State/Province</Label><Label className="text-sm font-medium text-red-500"> *</Label>
-                    <div className="relative mt-1">
-                      <div
-                        className="flex items-center w-full px-3 py-2 bg-white/[0.05] border border-white/15 text-white placeholder:text-white/35 focus-visible:border-blue-300 focus-visible:ring-2 focus-visible:ring-blue-400/20 rounded-md cursor-pointer hover:border-white/40"
-                        onClick={() => setIsStateOpen(!isStateOpen)}
-                        data-testid="select-state"
-                      >
-                        <Search className="w-4 h-4 text-gray-400 mr-2" />
-                        <input
-                          type="text"
-                          value={stateSearch}
-                          onChange={(e) => setStateSearch(e.target.value)}
-                          placeholder=""
-                          className="flex-1 outline-none bg-transparent"
-                          onFocus={() => setIsStateOpen(true)}
-                        />
-                      </div>
-                      
-                      {isStateOpen && (
-                        <div className="absolute z-10 w-full mt-1 bg-[#0b1d3a] border border-white/10 text-white rounded-md shadow-lg max-h-60 overflow-auto">
-                          {filteredStates.map((state) => (
-                            <div
-                              key={state.code}
-                              className="px-3 py-2 hover:bg-white/10 cursor-pointer"
-                              onClick={() => {
-                                setSelectedState(state);
-                                setStateSearch(state.name);
-                                setIsStateOpen(false);
-                                handleFormChange('state', state.name);
-                              }}
-                            >
-                              {state.name}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <select
+                      value={selectedState?.code || ""}
+                      onChange={(e) => {
+                        const state = (statesByCountry[selectedCountry.code] || []).find((item) => item.code === e.target.value) || null;
+                        setSelectedState(state);
+                        handleFormChange("state", state?.name || "");
+                      }}
+                      required
+                      aria-label="State or province"
+                      className="mt-1 h-10 w-full rounded-md border border-white/15 bg-[#10264a] px-3 text-sm text-white outline-none transition-colors hover:border-white/25 focus:border-blue-300 focus:ring-2 focus:ring-blue-400/20"
+                      data-testid="select-state"
+                    >
+                      <option value="" disabled>Select state/province</option>
+                      {(statesByCountry[selectedCountry.code] || []).map((state) => (
+                        <option key={state.code} value={state.code}>
+                          {state.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 )}
 
