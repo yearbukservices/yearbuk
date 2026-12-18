@@ -1,6 +1,6 @@
 /**
- * Liquid Glass Email Template System
- * Beautiful, modern email templates matching the Waibuk app design
+ * Yearbuk transactional email templates.
+ * Minimal dark-navy styling aligned with the application design system.
  */
 
 interface EmailButton {
@@ -19,9 +19,15 @@ interface EmailTemplateOptions {
   showLogo?: boolean;
 }
 
-/**
- * Base email template with liquid glass theme
- */
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] || character);
+
 export function createEmailTemplate(options: EmailTemplateOptions): string {
   const {
     title,
@@ -29,281 +35,127 @@ export function createEmailTemplate(options: EmailTemplateOptions): string {
     greeting = '',
     body,
     button,
-    footer = 'This is an automated message, please do not reply.',
-    showLogo = true
+    footer = 'This is an automated message. Please do not reply.',
+    showLogo = true,
   } = options;
 
   const buttonHtml = button ? `
-    <div style="margin: 30px 0; text-align: center;">
-      <a href="${button.url}" 
-         style="
-           display: inline-block;
-           background: ${getButtonGradient(button.color || 'blue')};
-           color: white;
-           padding: 14px 32px;
-           text-decoration: none;
-           border-radius: 12px;
-           font-weight: 600;
-           font-size: 16px;
-           box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.5), 0 8px 10px -6px rgba(59, 130, 246, 0.5);
-           transition: all 0.3s ease;
-         ">
-        ${button.text}
-      </a>
-    </div>
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:28px 0 8px;">
+      <tr>
+        <td align="center" bgcolor="#2563eb" style="border-radius:8px;">
+          <a href="${escapeHtml(button.url)}"
+             style="display:inline-block;padding:13px 24px;color:#ffffff;text-decoration:none;font-family:Arial,sans-serif;font-size:15px;font-weight:600;border-radius:8px;">
+            ${escapeHtml(button.text)}
+          </a>
+        </td>
+      </tr>
+    </table>
   ` : '';
 
   return `
     <!DOCTYPE html>
     <html lang="en">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta http-equiv="X-UA-Compatible" content="IE=edge">
-      <title>${title}</title>
-      ${preheader ? `<meta name="description" content="${preheader}">` : ''}
-    </head>
-    <body style="
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #312e81 100%);
-      min-height: 100vh;
-    ">
-      <!-- Email Container -->
-      <div style="
-        max-width: 600px;
-        margin: 40px auto;
-        background: rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-radius: 24px;
-        overflow: hidden;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      ">
-        ${showLogo ? createLogoHeader() : ''}
-        
-        <!-- Main Content -->
-        <div style="padding: 40px 32px;">
-          ${greeting ? `<p style="color: #e0e7ff; font-size: 16px; margin-bottom: 24px;">${greeting}</p>` : ''}
-          
-          <div style="
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 16px;
-            padding: 28px;
-            margin: 24px 0;
-          ">
-            ${body}
-          </div>
-          
-          ${buttonHtml}
-        </div>
-        
-        <!-- Footer -->
-        <div style="
-          padding: 24px 32px;
-          background: rgba(0, 0, 0, 0.2);
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
-        ">
-          <p style="
-            color: rgba(255, 255, 255, 0.6);
-            font-size: 13px;
-            line-height: 1.6;
-            margin: 0;
-            text-align: center;
-          ">
-            ${footer}
-          </p>
-          <p style="
-            color: rgba(255, 255, 255, 0.4);
-            font-size: 12px;
-            margin: 12px 0 0 0;
-            text-align: center;
-          ">
-            © ${new Date().getFullYear()} Yearbuk. Where School Memories Live Forever.
-          </p>
-        </div>
-      </div>
-    </body>
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>${escapeHtml(title)}</title>
+        ${preheader ? `<meta name="description" content="${escapeHtml(preheader)}">` : ''}
+      </head>
+      <body style="margin:0;padding:0;background-color:#07152f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#ffffff;">
+        ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(preheader)}</div>` : ''}
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#07152f" style="background-color:#07152f;">
+          <tr>
+            <td align="center" style="padding:32px 16px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#0b1d3a;border:1px solid rgba(255,255,255,0.15);border-radius:12px;">
+                ${showLogo ? `
+                  <tr>
+                    <td style="padding:24px 28px;border-bottom:1px solid rgba(255,255,255,0.10);">
+                      <div style="font-size:23px;line-height:1.2;font-weight:700;letter-spacing:-0.4px;color:#ffffff;">Yearbuk</div>
+                      <div style="margin-top:5px;font-size:12px;line-height:1.5;color:#93c5fd;">Where School Memories Live Forever</div>
+                    </td>
+                  </tr>
+                ` : ''}
+                <tr>
+                  <td style="padding:30px 28px 32px;">
+                    ${greeting ? `<p style="margin:0 0 18px;color:#ffffff;font-size:17px;line-height:1.5;font-weight:600;">${greeting}</p>` : ''}
+                    <div style="color:#cbd5e1;font-size:15px;line-height:1.7;">
+                      ${body}
+                    </div>
+                    ${buttonHtml}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:18px 28px;border-top:1px solid rgba(255,255,255,0.10);">
+                    <p style="margin:0;color:#94a3b8;font-size:12px;line-height:1.6;">${footer}</p>
+                    <p style="margin:10px 0 0;color:#64748b;font-size:11px;line-height:1.5;">© ${new Date().getFullYear()} Yearbuk</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
     </html>
   `;
 }
 
-function createLogoHeader(): string {
-  return `
-    <!-- Header with Logo -->
-    <div style="
-      padding: 32px 32px 24px;
-      text-align: center;
-      background: rgba(255, 255, 255, 0.05);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    ">
-      <h1 style="
-        color: white;
-        font-size: 32px;
-        font-weight: 700;
-        margin: 0;
-        letter-spacing: -0.5px;
-      ">
-        Yearbuk
-      </h1>
-      <p style="
-        color: #93c5fd;
-        font-size: 14px;
-        margin: 8px 0 0 0;
-        font-weight: 500;
-      ">
-        Where School Memories Live Forever
-      </p>
-    </div>
-  `;
-}
-
-function getButtonGradient(color: 'blue' | 'green' | 'purple'): string {
-  const gradients = {
-    blue: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
-    green: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-    purple: 'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)',
-  };
-  return gradients[color];
-}
-
-/**
- * Password Reset Email Template
- */
 export function createPasswordResetEmail(resetLink: string): string {
   return createEmailTemplate({
     title: 'Reset Your Yearbuk Password',
     preheader: 'Reset your password to regain access to your account',
     greeting: 'Hello,',
     body: `
-      <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
-        We received a request to reset your password for your Yearbuk account.
-      </p>
-      <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">
-        Click the button below to create a new password:
-      </p>
+      <p style="margin:0 0 14px;">We received a request to reset the password for your Yearbuk account.</p>
+      <p style="margin:0;">Use the button below to create a new password. If you did not request this, you can ignore this email.</p>
     `,
-    button: {
-      text: 'Reset Your Password',
-      url: resetLink,
-      color: 'blue'
-    },
-    footer: `
-      <strong style="color: rgba(255, 255, 255, 0.8);">Security Note:</strong><br>
-      • This link will expire in 30 minutes<br>
-      • If you didn't request this, you can safely ignore this email<br>
-      • Your password remains secure and unchanged
-    `
+    button: { text: 'Reset Password', url: resetLink },
+    footer: 'This password reset link will expire in 30 minutes. Your password will remain unchanged unless you complete the reset.',
   });
 }
 
-/**
- * Password Changed Confirmation Email Template
- */
 export function createPasswordChangedEmail(): string {
   return createEmailTemplate({
     title: 'Password Changed Successfully',
-    preheader: 'Your password has been updated',
-    greeting: 'Hello,',
+    preheader: 'Your Yearbuk password has been updated',
+    greeting: 'Password updated',
     body: `
-      <div style="text-align: center; margin: 16px 0;">
-        <div style="
-          display: inline-block;
-          width: 56px;
-          height: 56px;
-          background: rgba(16, 185, 129, 0.2);
-          border-radius: 50%;
-          padding: 12px;
-          margin-bottom: 16px;
-        ">
-          <div style="
-            width: 32px;
-            height: 32px;
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            border-radius: 50%;
-            margin: 0 auto;
-          "></div>
-        </div>
-      </div>
-      <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0; text-align: center;">
-        <strong>Your Yearbuk password was successfully changed.</strong>
-      </p>
-      <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0; text-align: center;">
-        If you didn't make this change, please contact our support team immediately.
-      </p>
+      <p style="margin:0 0 14px;">Your Yearbuk password was successfully changed.</p>
+      <p style="margin:0;">If you did not make this change, please contact our support team immediately.</p>
     `,
-    footer: 'This is a security notification. Please do not reply to this email.'
+    footer: 'This is a security notification. Please do not reply to this email.',
   });
 }
 
-/**
- * Account Verification Email Template
- */
 export function createVerificationEmail(verificationLink: string): string {
   return createEmailTemplate({
     title: 'Verify Your Yearbuk Account',
     preheader: 'Complete your registration by verifying your email',
     greeting: 'Welcome to Yearbuk!',
     body: `
-      <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
-        Thank you for creating your account. We're excited to have you join our community of schools and alumni!
-      </p>
-      <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0;">
-        To complete your registration and start exploring yearbooks and memories, please verify your email address:
-      </p>
+      <p style="margin:0 0 14px;">Thank you for creating your account. We’re glad to have you join Yearbuk.</p>
+      <p style="margin:0;">To complete your registration and start exploring yearbooks and memories, verify your email address using the button below.</p>
     `,
-    button: {
-      text: 'Verify My Email',
-      url: verificationLink,
-      color: 'blue'
-    },
-    footer: 'This verification link will expire in 24 hours. If you didn\'t create this account, you can safely ignore this email.'
+    button: { text: 'Verify Email Address', url: verificationLink },
+    footer: 'This verification link will expire in 24 hours. If you did not create this account, you can safely ignore this email.',
   });
 }
 
-/**
- * Organization Registration Verification Email Template
- */
 export function createSchoolVerificationEmail(verificationLink: string, schoolName: string): string {
   return createEmailTemplate({
     title: 'Verify Your Organization Registration',
     preheader: 'Complete your organization registration',
-    greeting: `Hello from ${schoolName}!`,
+    greeting: `Hello from ${escapeHtml(schoolName)},`,
     body: `
-      <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
-        Thank you for registering <strong>${schoolName}</strong> with Yearbuk!
-      </p>
-      <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">
-        To complete your organization registration, please verify your email address:
-      </p>
-      <div style="
-        background: rgba(59, 130, 246, 0.1);
-        border-left: 3px solid #3b82f6;
-        padding: 12px 16px;
-        border-radius: 8px;
-        margin: 16px 0;
-      ">
-        <p style="color: #93c5fd; font-size: 14px; margin: 0;">
-          <strong>Next Steps:</strong><br>
-          1. Verify your email<br>
-          2. Your registration will be reviewed by our team<br>
-          3. You'll receive approval notification within 24-48 hours
-        </p>
-      </div>
+      <p style="margin:0 0 14px;">Thank you for registering <strong style="color:#ffffff;">${escapeHtml(schoolName)}</strong> with Yearbuk.</p>
+      <p style="margin:0 0 14px;">Verify your email address to complete your organization registration.</p>
+      <p style="margin:0;">After verification, our team will review your registration. You’ll receive an update when the review is complete.</p>
     `,
-    button: {
-      text: 'Verify Organization Email',
-      url: verificationLink,
-      color: 'purple'
-    }
+    button: { text: 'Verify Organization Email', url: verificationLink },
+    footer: 'If you did not submit this organization registration, you can ignore this email.',
   });
 }
 
-/**
- * Organization Approval Email Template
- */
 export function createSchoolApprovalEmail(
   schoolName: string,
   adminUsername: string,
@@ -311,50 +163,21 @@ export function createSchoolApprovalEmail(
   loginUrl: string
 ): string {
   return createEmailTemplate({
-    title: 'Organization Registration Approved!',
+    title: 'Organization Registration Approved',
     preheader: 'Your organization has been approved on Yearbuk',
-    greeting: 'Congratulations!',
+    greeting: 'Your organization is approved',
     body: `
-      <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
-        <strong>${schoolName}</strong> has been approved and is now active on Yearbuk!
-      </p>
-      <div style="
-        background: rgba(59, 130, 246, 0.1);
-        border: 1px solid rgba(59, 130, 246, 0.3);
-        border-radius: 12px;
-        padding: 20px;
-        margin: 20px 0;
-      ">
-        <p style="color: #93c5fd; font-size: 14px; font-weight: 600; margin: 0 0 12px 0;">
-          YOUR ADMIN CREDENTIALS
-        </p>
-        <div style="background: rgba(0, 0, 0, 0.3); border-radius: 8px; padding: 16px;">
-          <p style="color: white; font-size: 14px; margin: 0 0 8px 0;">
-            <strong>Username:</strong> <span style="color: #60a5fa;">${adminUsername}</span>
-          </p>
-          <p style="color: white; font-size: 14px; margin: 0;">
-            <strong>Temporary Password:</strong> <span style="color: #60a5fa;">${adminPassword}</span>
-          </p>
-        </div>
-        <p style="color: #fbbf24; font-size: 13px; margin: 12px 0 0 0;">
-          ⚠️ Please change this password immediately after your first login
-        </p>
-      </div>
-      <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 16px 0 0 0;">
-        You can now log in and start managing your yearbooks and memories!
-      </p>
+      <p style="margin:0 0 16px;"><strong style="color:#ffffff;">${escapeHtml(schoolName)}</strong> has been approved and is now active on Yearbuk.</p>
+      <p style="margin:0 0 10px;color:#ffffff;font-weight:600;">Administrator sign-in details</p>
+      <p style="margin:0 0 6px;">Username: <strong style="color:#ffffff;">${escapeHtml(adminUsername)}</strong></p>
+      <p style="margin:0 0 14px;">Temporary password: <strong style="color:#ffffff;">${escapeHtml(adminPassword)}</strong></p>
+      <p style="margin:0;">Please change the temporary password immediately after your first login.</p>
     `,
-    button: {
-      text: 'Log In to Dashboard',
-      url: loginUrl,
-      color: 'green'
-    }
+    button: { text: 'Open Yearbuk', url: loginUrl },
+    footer: 'Keep your administrator credentials private. Yearbuk support will never ask you to share your password.',
   });
 }
 
-/**
- * Organization Registration Update/Rejection Email Template
- */
 export function createSchoolRejectionEmail(
   schoolName: string,
   rejectionReason: string
@@ -362,138 +185,56 @@ export function createSchoolRejectionEmail(
   return createEmailTemplate({
     title: 'Organization Registration Update',
     preheader: 'Update regarding your organization registration',
-    greeting: 'Hello,',
+    greeting: 'An update on your registration',
     body: `
-      <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
-        Thank you for your interest in registering <strong>${schoolName}</strong> with Yearbuk.
-      </p>
-      <div style="
-        background: rgba(239, 68, 68, 0.1);
-        border-left: 3px solid #ef4444;
-        padding: 16px;
-        border-radius: 8px;
-        margin: 20px 0;
-      ">
-        <p style="color: #fca5a5; font-size: 14px; font-weight: 600; margin: 0 0 8px 0;">
-          Registration Status: Needs Review
-        </p>
-        <p style="color: #fecaca; font-size: 14px; margin: 0;">
-          ${rejectionReason}
-        </p>
-      </div>
-      <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0;">
-        If you have any questions or would like to discuss this further, please contact our support team.
-      </p>
+      <p style="margin:0 0 14px;">Thank you for your interest in registering <strong style="color:#ffffff;">${escapeHtml(schoolName)}</strong> with Yearbuk.</p>
+      <p style="margin:0 0 8px;color:#ffffff;font-weight:600;">Registration requires further review</p>
+      <p style="margin:0 0 14px;">${escapeHtml(rejectionReason)}</p>
+      <p style="margin:0;">If you have questions or would like to discuss this further, please contact our support team.</p>
     `,
-    footer: 'We appreciate your understanding. Our team is here to help if you need assistance.'
+    footer: 'We appreciate your understanding. Our team is here to help if you need assistance.',
   });
 }
 
-/**
- * Test Email Template
- */
 export function createTestEmail(): string {
   return createEmailTemplate({
     title: 'Yearbuk Email System Test',
     preheader: 'Testing email delivery',
-    greeting: 'Email Test Successful!',
+    greeting: 'Email delivery test',
     body: `
-      <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
-        This is a test email from Yearbuk's automated email system.
-      </p>
-      <div style="
-        background: rgba(16, 185, 129, 0.1);
-        border: 1px solid rgba(16, 185, 129, 0.3);
-        border-radius: 12px;
-        padding: 20px;
-        margin: 20px 0;
-        text-align: center;
-      ">
-        <p style="color: #6ee7b7; font-size: 48px; margin: 0;">✅</p>
-        <p style="color: #10b981; font-size: 18px; font-weight: 600; margin: 12px 0 0 0;">
-          Email System Working Perfectly!
-        </p>
-      </div>
-      <p style="color: #cbd5e1; font-size: 14px; line-height: 1.6; margin: 0; text-align: center;">
-        All email templates are using the liquid glass theme
-      </p>
+      <p style="margin:0 0 12px;">This is a test email from Yearbuk’s automated email system.</p>
+      <p style="margin:0;">If you received this message, email delivery is working.</p>
     `,
-    footer: 'This is an automated test message.'
+    footer: 'This is an automated test message.',
   });
 }
 
-/**
- * Two-Factor Authentication Code Email
- */
 export function createTwoFactorAuthEmail(code: string): string {
   return createEmailTemplate({
     title: 'Your Security Code - Yearbuk',
     preheader: 'Your two-factor authentication code',
-    greeting: 'Security Verification Required',
+    greeting: 'Security verification',
     body: `
-      <p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">
-        A login attempt to your Yearbuk account requires verification. Use the code below to complete your sign-in:
-      </p>
-      <div style="
-        background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(99, 102, 241, 0.15) 100%);
-        border: 2px solid rgba(59, 130, 246, 0.3);
-        border-radius: 16px;
-        padding: 30px;
-        margin: 30px 0;
-        text-align: center;
-      ">
-        <p style="color: #93c5fd; font-size: 14px; font-weight: 600; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 1px;">
-          Verification Code
-        </p>
-        <p style="color: white; font-size: 48px; font-weight: 700; margin: 0; letter-spacing: 8px; font-family: 'Courier New', monospace;">
-          ${code}
-        </p>
-        <p style="color: #cbd5e1; font-size: 14px; margin: 16px 0 0 0;">
-          Code expires in 5 minutes
-        </p>
-      </div>
-      <div style="
-        background: rgba(245, 158, 11, 0.1);
-        border: 1px solid rgba(245, 158, 11, 0.3);
-        border-radius: 12px;
-        padding: 16px;
-        margin: 20px 0;
-      ">
-        <p style="color: #fcd34d; font-size: 14px; font-weight: 600; margin: 0 0 8px 0;">
-          🔒 Security Notice
-        </p>
-        <p style="color: #fde68a; font-size: 13px; margin: 0; line-height: 1.5;">
-          If you didn't request this code, someone may be trying to access your account. Please secure your account immediately.
-        </p>
-      </div>
-      <p style="color: #cbd5e1; font-size: 14px; line-height: 1.6; margin: 0;">
-        This code can only be used once and will expire in 5 minutes for your security.
-      </p>
+      <p style="margin:0 0 16px;">A login attempt to your Yearbuk account requires verification. Enter this code to complete your sign-in:</p>
+      <p style="margin:0 0 16px;padding:18px;background-color:#07152f;border:1px solid rgba(255,255,255,0.15);border-radius:8px;text-align:center;color:#ffffff;font-family:'Courier New',monospace;font-size:32px;font-weight:700;letter-spacing:7px;">${escapeHtml(code)}</p>
+      <p style="margin:0 0 14px;">This code expires in 5 minutes and can only be used once.</p>
+      <p style="margin:0;">If you did not request this code, someone may be trying to access your account. Please secure your account immediately.</p>
     `,
-    footer: 'This is an automated security message. Never share your verification codes with anyone.'
+    footer: 'This is an automated security message. Never share your verification codes with anyone.',
   });
 }
 
-
-/**
- * Two-Factor Authentication Settings Change Email
- */
 export function createTwoFactorSettingChangeEmail(code: string, enabled: boolean): string {
-  const action = enabled ? "turn on" : "turn off";
+  const action = enabled ? 'turn on' : 'turn off';
   return createEmailTemplate({
-    title: enabled ? "Confirm Two-Factor Authentication" : "Confirm Two-Factor Authentication Change",
-    preheader: "Confirm your Yearbuk security setting",
-    greeting: "Confirm Security Setting Change",
-    body: [
-      '<p style="color: white; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">',
-      "You requested to " + action + " two-factor authentication for your Yearbuk account. Enter the code below to confirm this change:",
-      "</p>",
-      '<div style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(99, 102, 241, 0.15) 100%); border: 2px solid rgba(59, 130, 246, 0.3); border-radius: 16px; padding: 30px; margin: 30px 0; text-align: center;">',
-      '<p style="color: white; font-size: 48px; font-weight: 700; margin: 0; letter-spacing: 8px; font-family: Courier New, monospace;">' + code + "</p>",
-      '<p style="color: #cbd5e1; font-size: 14px; margin: 16px 0 0 0;">Code expires in 5 minutes</p>',
-      "</div>",
-      '<p style="color: #cbd5e1; font-size: 14px; line-height: 1.6; margin: 0;">This code can only be used once. If you did not request this change, secure your account immediately.</p>'
-    ].join(""),
-    footer: "This is an automated security message. Never share your verification codes with anyone."
+    title: 'Confirm Two-Factor Authentication Change',
+    preheader: 'Confirm your Yearbuk security setting',
+    greeting: 'Confirm security setting change',
+    body: `
+      <p style="margin:0 0 16px;">You requested to ${action} two-factor authentication for your Yearbuk account. Enter this code to confirm the change:</p>
+      <p style="margin:0 0 16px;padding:18px;background-color:#07152f;border:1px solid rgba(255,255,255,0.15);border-radius:8px;text-align:center;color:#ffffff;font-family:'Courier New',monospace;font-size:32px;font-weight:700;letter-spacing:7px;">${escapeHtml(code)}</p>
+      <p style="margin:0;">This code expires in 5 minutes and can only be used once. If you did not request this change, secure your account immediately.</p>
+    `,
+    footer: 'This is an automated security message. Never share your verification codes with anyone.',
   });
 }
