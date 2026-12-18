@@ -165,7 +165,6 @@ export default function Signup() {
               Back to Login
             </Button>
             <h1 className="text-3xl font-semibold tracking-tight text-white mb-2">Create Your Account</h1>
-            <p className="text-sm text-blue-100/65">Choose the type of account you'd like to create</p>
           </div>
 
           {/* Account Type Selection */}
