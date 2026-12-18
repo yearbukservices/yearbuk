@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { initializeDatabase } from "./initialize-database";
 import { testCloudinaryConnection, deleteFromCloudinary } from "./cloudinary-config";
 import { sendEmail } from "./utils/sendEmail";
+import { verifyAuthToken } from "./auth-token";
 
 //CONSTANTS
 
@@ -31,29 +32,36 @@ app.use('/public', (req, res, next) => {
 app.use('/uploads/memories', express.static('public/uploads/memories'));
 
 
-// Reject authenticated requests from sessions created before a security change.
-// Legacy versionless requests remain valid until the account's first invalidation.
+// All authenticated API requests must carry a signed, expiring token.
+// The database ID is deliberately never accepted as a bearer credential.
 app.use(async (req, res, next) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) return next();
+  if (!authHeader) return next();
+  if (!authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "Invalid authentication token" });
+  }
 
-  const userId = authHeader.substring(7);
+  const token = authHeader.slice(7).trim();
+  const claims = verifyAuthToken(token);
+  if (!claims) {
+    return res.status(401).json({ message: "Session expired or invalid. Please log in again." });
+  }
+
   try {
-    const user = await storage.getUserById(userId);
-    if (!user) return next();
+    const user = await storage.getUserById(claims.userId);
+    if (!user || user.userType === "deleted" || user.role === "deleted") {
+      return res.status(401).json({ message: "This account is no longer available" });
+    }
 
-    const rawVersion = req.headers["x-auth-version"];
-    const suppliedVersion = Array.isArray(rawVersion) ? rawVersion[0] : rawVersion;
     const currentVersion = Number(user.authVersion ?? 0);
-
-    if (suppliedVersion === undefined) {
-      if (currentVersion > 0) {
-        return res.status(401).json({ message: "Session expired. Please log in again." });
-      }
-    } else if (!/^\d+$/.test(suppliedVersion) || Number(suppliedVersion) !== currentVersion) {
+    if (currentVersion !== claims.authVersion) {
       return res.status(401).json({ message: "Session expired. Please log in again." });
     }
 
+    // Existing route handlers still consume an internal user ID. Only this
+    // trusted middleware may translate a verified token into that legacy form.
+    req.headers.authorization = `Bearer ${claims.userId}`;
+    req.headers["x-auth-version"] = String(currentVersion);
     next();
   } catch (error) {
     console.error("Auth session validation error:", error);
