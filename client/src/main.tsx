@@ -7,7 +7,7 @@ import logoImage from "@assets/tab_logo_good.png";
 // feature-specific fetches that do not go through apiRequest.
 const originalFetch = window.fetch.bind(window);
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-  let storedUser: { authVersion?: number } | null = null;
+  let storedUser: { id?: string } | null = null;
   try {
     const userData = localStorage.getItem("user");
     storedUser = userData ? JSON.parse(userData) : null;
@@ -16,8 +16,10 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   }
 
   const requestHeaders = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
-  if (requestHeaders.has("Authorization") && storedUser?.authVersion !== undefined) {
-    requestHeaders.set("X-Auth-Version", String(storedUser.authVersion));
+  const authToken = localStorage.getItem("authToken");
+  if (requestHeaders.has("Authorization") && storedUser?.id && authToken) {
+    requestHeaders.set("Authorization", `Bearer ${authToken}`);
+    requestHeaders.delete("X-Auth-Version");
   }
 
   return originalFetch(input, { ...init, headers: requestHeaders });
