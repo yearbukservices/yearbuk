@@ -325,7 +325,7 @@ export default function OrganizationSignup() {
               <Button 
                 onClick={() => setLocation("/")}
                 variant="outline"
-                className="w-full"
+                className="w-full border border-white/15 bg-white/[0.05] text-white hover:border-white/25 hover:bg-white/10 hover:text-white"
                 data-testid="button-return-home"
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
