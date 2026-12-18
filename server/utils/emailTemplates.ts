@@ -145,7 +145,7 @@ export function createSchoolVerificationEmail(verificationLink: string, schoolNa
   return createEmailTemplate({
     title: 'Verify Your Organization Registration',
     preheader: 'Complete your organization registration',
-    greeting: `Hello from ${escapeHtml(schoolName)},`,
+    greeting: 'Hello from Yearbuk,',
     body: `
       <p style="margin:0 0 14px;">Thank you for registering <strong style="color:#ffffff;">${escapeHtml(schoolName)}</strong> with Yearbuk.</p>
       <p style="margin:0 0 14px;">Verify your email address to complete your organization registration.</p>
