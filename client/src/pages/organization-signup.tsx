@@ -7,7 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ArrowRight, School, CheckCircle, Loader2, Search, Copy, Download, Upload, Check, Mail } from "lucide-react";
-import { countries, statesByCountry, getCountryByCode, Country, State } from "@/lib/countries";
+import * as countryData from "@/lib/countryData.countries";
+import type { Country, State } from "@/lib/countryData.countries";
 import { apiRequest } from "@/lib/queryClient";
 import { CURRENT_YEAR, BETA_VERSION } from "@shared/constants";
 
@@ -79,8 +80,8 @@ export default function OrganizationSignup() {
     };
   }, []);
 
-  // Filter countries based on search for phone
-  const filteredPhoneCountries = countries.filter(country =>
+  // Filter countryData.countries based on search for phone
+  const filteredPhoneCountries = countryData.countries.filter(country =>
     country.name.toLowerCase().includes(phoneCountrySearch.toLowerCase()) ||
     (country.dialCode && country.dialCode.includes(phoneCountrySearch))
   );
@@ -119,7 +120,7 @@ export default function OrganizationSignup() {
           return false;
         }
         // Validate state if required
-        if (selectedCountry && statesByCountry[selectedCountry.code] && !selectedState) {
+        if (selectedCountry && countryData.statesByCountry[selectedCountry.code] && !selectedState) {
           setError("Please select a state/province");
           return false;
         }
@@ -427,7 +428,7 @@ export default function OrganizationSignup() {
                   <select
                     value={selectedCountry?.code || ""}
                     onChange={(e) => {
-                      const country = countries.find((item) => item.code === e.target.value) || null;
+                      const country = countryData.countries.find((item) => item.code === e.target.value) || null;
                       setSelectedCountry(country);
                       setSelectedState(null);
                       handleFormChange("country", country?.name || "");
@@ -439,7 +440,7 @@ export default function OrganizationSignup() {
                     data-testid="select-country"
                   >
                     <option value="" disabled>Select country</option>
-                    {countries.map((country) => (
+                    {countryData.countries.map((country) => (
                       <option key={country.code} value={country.code}>
                         {country.name}
                       </option>
@@ -448,13 +449,13 @@ export default function OrganizationSignup() {
                 </div>
 
                 {/* State Selection */}
-                {selectedCountry && (statesByCountry[selectedCountry.code] || []).length > 0 && (
+                {selectedCountry && (countryData.statesByCountry[selectedCountry.code] || []).length > 0 && (
                   <div>
                     <Label className="text-sm font-medium text-white">State/Province</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                     <select
                       value={selectedState?.code || ""}
                       onChange={(e) => {
-                        const state = (statesByCountry[selectedCountry.code] || []).find((item) => item.code === e.target.value) || null;
+                        const state = (countryData.statesByCountry[selectedCountry.code] || []).find((item) => item.code === e.target.value) || null;
                         setSelectedState(state);
                         handleFormChange("state", state?.name || "");
                       }}
@@ -464,7 +465,7 @@ export default function OrganizationSignup() {
                       data-testid="select-state"
                     >
                       <option value="" disabled>Select state/province</option>
-                      {(statesByCountry[selectedCountry.code] || []).map((state) => (
+                      {(countryData.statesByCountry[selectedCountry.code] || []).map((state) => (
                         <option key={state.code} value={state.code}>
                           {state.name}
                         </option>
