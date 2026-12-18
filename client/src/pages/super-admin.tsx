@@ -68,8 +68,8 @@ export default function SuperAdmin() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#07152f] px-4">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-blue-400" aria-label="Loading super admin dashboard" />
       </div>
     );
   }
