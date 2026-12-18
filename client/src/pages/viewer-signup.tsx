@@ -323,7 +323,6 @@ export default function ViewerSignup() {
                 <div className="space-y-6">
                   <div className="text-center">
                     <h3 className="text-lg font-semibold text-white mb-2">Personal Information</h3>
-                    <p className="text-sm text-white/80">Tell us about yourself</p>
                   </div>
                   
                   {/* Name Fields */}
