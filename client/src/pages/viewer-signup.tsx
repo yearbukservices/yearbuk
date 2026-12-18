@@ -30,7 +30,6 @@ export default function ViewerSignup() {
   
   // Phone number state
   const [selectedPhoneCountry, setSelectedPhoneCountry] = useState<Country | null>(null);
-  const [phoneCountrySearch, setPhoneCountrySearch] = useState("");
   const [isPhoneCountryOpen, setIsPhoneCountryOpen] = useState(false);
   
   // Ref for phone country dropdown
@@ -68,12 +67,6 @@ export default function ViewerSignup() {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
-
-  // Filter countries based on search
-  const filteredPhoneCountries = countries.filter(country =>
-    country.name.toLowerCase().includes(phoneCountrySearch.toLowerCase()) ||
-    (country.dialCode && country.dialCode.includes(phoneCountrySearch))
-  );
 
   // Form handlers
   const handleFormChange = (field: string, value: string) => {
@@ -402,22 +395,12 @@ export default function ViewerSignup() {
                           data-testid="button-country-code"
                         >
                           {selectedPhoneCountry ? selectedPhoneCountry.dialCode : "Code"}
-                          <Search className="h-3 w-3 sm:h-4 sm:w-4" />
                         </Button>
                         
                         {isPhoneCountryOpen && (
                           <div className="absolute left-0 right-0 top-full z-50 max-h-60 overflow-auto rounded-md border border-white/10 bg-[#10264a] text-white shadow-xl">
-                            <div className="border-b border-white/10 p-2">
-                              <Input
-                                type="text"
-                                placeholder="Search"
-                                value={phoneCountrySearch}
-                                onChange={(e) => setPhoneCountrySearch(e.target.value)}
-                                className="h-8 border-2 border-gray-200 hover:border-blue-300 focus:border-blue-500 transition-colors duration-200 rounded-lg text-sm sm:text-base bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/60"
-                              />
-                            </div>
                             <div className="py-1">
-                              {filteredPhoneCountries.map((country) => (
+                              {countries.map((country) => (
                                 <button
                                   key={country.code}
                                   type="button"
@@ -426,7 +409,6 @@ export default function ViewerSignup() {
                                     setSelectedPhoneCountry(country);
                                     handleFormChange("countryCode", country.dialCode || "");
                                     setIsPhoneCountryOpen(false);
-                                    setPhoneCountrySearch("");
                                   }}
                                 >
                                   <span className="font-medium">{country.dialCode}</span> {country.name}
