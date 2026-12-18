@@ -72,9 +72,11 @@ export default function TwoFactorAuthPage() {
       // Clear any existing user data before storing new user
       localStorage.removeItem("user");
       localStorage.removeItem("superAdminToken");
+      localStorage.removeItem("authToken");
       
       // Store user data in localStorage
       localStorage.setItem("user", JSON.stringify(data.user));
+      if (data.authToken) localStorage.setItem("authToken", data.authToken);
       if (data.user.userType === "super_admin" || data.user.role === "super_admin") {
         localStorage.setItem("superAdminToken", data.user.id);
       }
