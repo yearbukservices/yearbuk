@@ -64,7 +64,7 @@ export default function PendingApprovalPage() {
     <main className="min-h-screen bg-[#07152f] flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="flex justify-center">
-          <img src={logoImage} alt="Yearbuk" className="h-14 w-auto" />
+          <img src={logoImage} alt="Yearbuk" className="h-18 w-auto" />
         </div>
 
         <Card className="border-white/10 bg-slate-950/40 shadow-none">
