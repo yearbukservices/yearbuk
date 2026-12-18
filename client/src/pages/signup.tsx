@@ -179,7 +179,7 @@ export default function Signup() {
                 <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
                   <Eye className="w-7 h-7 text-blue-300" />
                 </div>
-                <CardTitle className="text-xl font-semibold text-white">User/Alumni</CardTitle>
+                <CardTitle className="text-xl font-semibold text-white">User</CardTitle>
                 <CardDescription className="text-sm leading-relaxed text-white/65">
                   Explore yearbooks and memories as a parent, alumnus, or community member
                 </CardDescription>
@@ -239,7 +239,7 @@ export default function Signup() {
             {selectedAccountType === "school" && <School className="text-white text-lg" />}
           </div>
           <CardTitle className="text-2xl font-semibold tracking-tight text-white">
-            Create {selectedAccountType === "viewer" ? "User/Alumni" : "Organization Administrator"} Account
+            Create {selectedAccountType === "viewer" ? "User" : "Organization Administrator"} Account
           </CardTitle>
           <CardDescription className="text-sm text-blue-100/65">
             Fill in the details below to create your account
