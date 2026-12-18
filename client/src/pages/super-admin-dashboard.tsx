@@ -386,28 +386,11 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-20 left-20 w-32 h-32 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute top-60 right-40 w-24 h-24 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-          <div className="absolute bottom-40 left-40 w-20 h-20 bg-white rounded-full opacity-20 animate-float"></div>
-          <div className="absolute bottom-20 right-20 w-16 h-16 bg-white rounded-full opacity-20 animate-float-delayed"></div>
-        </div>
-      </div>
-      
-      <div className="relative z-10 min-h-screen">
-        <header className="bg-white/10 backdrop-blur-lg border-b border-white/20 shadow-2xl relative overflow-hidden" data-testid="header-dashboard">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-0 left-0 w-full h-full">
-              <div className="absolute top-2 left-10 w-8 h-8 bg-white rounded-full opacity-5 animate-float"></div>
-              <div className="absolute top-3 right-20 w-6 h-6 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-              <div className="absolute bottom-2 left-20 w-5 h-5 bg-white rounded-full opacity-5 animate-float"></div>
-              <div className="absolute bottom-1 right-10 w-4 h-4 bg-white rounded-full opacity-5 animate-float-delayed"></div>
-            </div>
-          </div>
-          <div className="px-6 py-4 flex items-center justify-between relative z-10">
-            <div className="flex items-center space-x-3">
+    <div className="min-h-screen bg-[#07152f] text-white">
+      <div className="min-h-screen">
+        <header className="border-b border-white/10 bg-[#07152f] sm:bg-[#07152f]/95" data-testid="header-dashboard">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
               <img 
                 src={logoImage} 
                 alt="Logo" 
@@ -415,10 +398,10 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                 data-testid="logo-header"
               />
               <div>
-                <h1 className="text-xl font-bold text-white" data-testid="text-title-header">
+                <h1 className="text-lg font-semibold tracking-tight text-white sm:text-xl" data-testid="text-title-header">
                   Super Admin Dashboard
                 </h1>
-                <p className="text-sm text-blue-200" data-testid="text-subtitle">
+                <p className="mt-0.5 text-xs text-white/60 sm:text-sm" data-testid="text-subtitle">
                   Welcome back, {user.fullName}
                 </p>
               </div>
@@ -427,7 +410,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
               variant="outline" 
               onClick={onLogout} 
               data-testid="button-logout"
-              className="bg-white/10 backdrop-blur-lg border border-white/20 text-white hover:bg-white/20"
+              className="w-full border border-white/15 bg-white/[0.04] text-white hover:bg-white/10 sm:w-auto"
             >
               <LogOut className="w-4 h-4 mr-2" />
               Logout
@@ -435,30 +418,30 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
           </div>
         </header>
 
-      <main className="p-6" data-testid="main-dashboard">
+      <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-5 sm:py-6 lg:px-6" data-testid="main-dashboard">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6" data-testid="tabs-dashboard">
-          <TabsList className="grid w-full grid-cols-6" data-testid="tabs-list">
-            <TabsTrigger value="overview" data-testid="tab-overview">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-xl border border-white/10 bg-slate-950/40 p-1 sm:grid-cols-3 lg:grid-cols-6" data-testid="tabs-list">
+            <TabsTrigger value="overview" data-testid="tab-overview" className="min-w-0 justify-center px-2 py-2 text-xs text-white/70 data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:text-sm">
               <BarChart3 className="w-4 h-4 mr-2" />
               Overview
             </TabsTrigger>
-            <TabsTrigger value="viewers" data-testid="tab-viewers">
+            <TabsTrigger value="viewers" data-testid="tab-viewers" className="min-w-0 justify-center px-2 py-2 text-xs text-white/70 data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:text-sm">
               <Users className="w-4 h-4 mr-2" />
               Viewers
             </TabsTrigger>
-            <TabsTrigger value="schools" data-testid="tab-schools">
+            <TabsTrigger value="schools" data-testid="tab-schools" className="min-w-0 justify-center px-2 py-2 text-xs text-white/70 data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:text-sm">
               <School className="w-4 h-4 mr-2" />
               Schools
             </TabsTrigger>
-            <TabsTrigger value="pending-schools" data-testid="tab-pending-schools">
+            <TabsTrigger value="pending-schools" data-testid="tab-pending-schools" className="min-w-0 justify-center px-2 py-2 text-xs text-white/70 data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:text-sm">
               <AlertTriangle className="w-4 h-4 mr-2" />
               Pending {pendingSchools.length > 0 && <Badge variant="destructive" className="ml-1">{pendingSchools.length}</Badge>}
             </TabsTrigger>
-            <TabsTrigger value="yearbooks" data-testid="tab-yearbooks">
+            <TabsTrigger value="yearbooks" data-testid="tab-yearbooks" className="min-w-0 justify-center px-2 py-2 text-xs text-white/70 data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:text-sm">
               <BookOpen className="w-4 h-4 mr-2" />
               Yearbooks
             </TabsTrigger>
-            <TabsTrigger value="logs" data-testid="tab-logs">
+            <TabsTrigger value="logs" data-testid="tab-logs" className="min-w-0 justify-center px-2 py-2 text-xs text-white/70 data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:text-sm">
               <Activity className="w-4 h-4 mr-2" />
               Activity Logs
             </TabsTrigger>
@@ -467,7 +450,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
           {/* Overview Tab */}
           <TabsContent value="overview" data-testid="content-overview">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-              <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl" data-testid="card-total-schools">
+              <Card className="bg-slate-950/40 border border-white/10 shadow-none" data-testid="card-total-schools">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-white">Registered Schools</CardTitle>
                   <School className="h-4 w-4 text-blue-200" />
@@ -478,7 +461,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                 </CardContent>
               </Card>
 
-              <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl" data-testid="card-total-viewers">
+              <Card className="bg-slate-950/40 border border-white/10 shadow-none" data-testid="card-total-viewers">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-white">Total Viewers</CardTitle>
                   <Users className="h-4 w-4 text-blue-200" />
@@ -489,7 +472,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                 </CardContent>
               </Card>
 
-              <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl" data-testid="card-pending-schools">
+              <Card className="bg-slate-950/40 border border-white/10 shadow-none" data-testid="card-pending-schools">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-white">Pending Schools</CardTitle>
                   <AlertTriangle className="h-4 w-4 text-yellow-400" />
@@ -504,23 +487,24 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
 
           {/* Viewers Tab */}
           <TabsContent value="viewers" data-testid="content-viewers">
-            <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+            <Card className="bg-slate-950/40 border border-white/10 shadow-none">
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <CardTitle className="text-white">Viewer Accounts</CardTitle>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                     <Search className="w-4 h-4 text-blue-200" />
                     <Input
                       placeholder="Search viewers..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-64 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-blue-200"
+                      className="w-full min-w-0 bg-white/[0.04] border-white/10 text-white placeholder:text-white/40 sm:w-64"
                       data-testid="input-search-viewers"
                     />
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
+                <div className="w-full overflow-x-auto rounded-lg">
                 <Table data-testid="table-viewers">
                   <TableHeader>
                     <TableRow>
@@ -543,29 +527,31 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                     ))}
                   </TableBody>
                 </Table>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
 
           {/* Schools Tab */}
           <TabsContent value="schools" data-testid="content-schools">
-            <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+            <Card className="bg-slate-950/40 border border-white/10 shadow-none">
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <CardTitle className="text-white">Registered Schools</CardTitle>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                     <Search className="w-4 h-4 text-blue-200" />
                     <Input
                       placeholder="Search schools..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-64 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-blue-200"
+                      className="w-full min-w-0 bg-white/[0.04] border-white/10 text-white placeholder:text-white/40 sm:w-64"
                       data-testid="input-search-schools"
                     />
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
+                <div className="w-full overflow-x-auto rounded-lg">
                 <Table data-testid="table-schools">
                   <TableHeader>
                     <TableRow>
@@ -603,23 +589,24 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                     ))}
                   </TableBody>
                 </Table>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
 
           {/* Pending Schools Tab */}
           <TabsContent value="pending-schools" data-testid="content-pending-schools">
-            <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+            <Card className="bg-slate-950/40 border border-white/10 shadow-none">
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <CardTitle className="text-white">School Registration Requests</CardTitle>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                     <Search className="w-4 h-4 text-blue-200" />
                     <Input
                       placeholder="Search pending schools..."
                       value={pendingSchoolsSearch}
                       onChange={(e) => setPendingSchoolsSearch(e.target.value)}
-                      className="w-64 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-blue-200"
+                      className="w-full min-w-0 bg-white/[0.04] border-white/10 text-white placeholder:text-white/40 sm:w-64"
                       data-testid="input-search-pending-schools"
                     />
                   </div>
@@ -636,9 +623,9 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                 ) : (
                   <div className="space-y-4" data-testid="list-pending-schools">
                     {filteredPendingSchools.map((school) => (
-                      <Card key={school.id} className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl border-l-4 border-l-yellow-500" data-testid={`card-pending-school-${school.id}`}>
+                      <Card key={school.id} className="bg-slate-950/40 border border-white/10 shadow-none border-l-4 border-l-yellow-500" data-testid={`card-pending-school-${school.id}`}>
                         <CardContent className="p-6">
-                          <div className="flex justify-between items-start mb-4">
+                          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                               <div className="flex items-center gap-2 mb-1">
                                 <h3 className="text-lg font-semibold text-white">
@@ -655,7 +642,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                                 Submitted on {new Date(school.createdAt).toLocaleDateString()}
                               </p>
                             </div>
-                            <div className="flex space-x-2">
+                            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                               <Button 
                                 size="sm" 
                                 onClick={() => handleApproveClick(school.id, school.name)}
@@ -675,7 +662,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                          <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2 lg:grid-cols-3">
                             <div>
                               <h4 className="font-medium text-white mb-1">School Information</h4>
                               <div className="space-y-1">
@@ -721,7 +708,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                                   <p className="text-white"><span className="text-blue-200">Reg. Number:</span> <span className="text-blue-200">Not provided</span></p>
                                 )}
                                 {school.accreditationDocument ? (
-                                  <div className="flex items-center space-x-2">
+                                  <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                                     <span className="text-blue-200">Approval Document:</span>
                                     <Button
                                       size="sm"
@@ -778,7 +765,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
           <TabsContent value="yearbooks" data-testid="content-yearbooks">
             <div className="space-y-6">
               {!selectedSchoolForYears ? (
-                <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+                <Card className="bg-slate-950/40 border border-white/10 shadow-none">
                   <CardHeader>
                     <CardTitle className="text-white">Yearbook Management</CardTitle>
                     <p className="text-sm text-blue-200">
@@ -787,24 +774,24 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
-                      <div className="flex items-center space-x-2 mb-4">
+                      <div className="mb-4 flex w-full min-w-0 items-center gap-2">
                         <Search className="w-4 h-4 text-blue-200" />
                         <Input
                           placeholder="Search schools..."
                           value={searchTerm}
                           onChange={(e) => setSearchTerm(e.target.value)}
-                          className="w-64 bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-blue-200"
+                          className="w-full min-w-0 bg-white/[0.04] border-white/10 text-white placeholder:text-white/40 sm:w-64"
                           data-testid="input-search-schools-yearbooks"
                         />
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredSchools.map((school) => (
-                          <Card key={school.id} className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl hover-elevate active-elevate-2 cursor-pointer transition-colors" data-testid={`card-school-yearbook-${school.id}`}>
+                          <Card key={school.id} className="bg-slate-950/40 border border-white/10 shadow-none hover-elevate active-elevate-2 cursor-pointer transition-colors" data-testid={`card-school-yearbook-${school.id}`}>
                             <CardContent className="p-4" onClick={() => {
                               setSelectedSchoolForYears(school);
                               fetchSchoolYears(school.id);
                             }}>
-                              <div className="flex items-center space-x-3">
+                              <div className="flex min-w-0 items-center gap-3">
                                 <Avatar className="h-10 w-10 flex-shrink-0">
                                   <AvatarImage src={school.logo || undefined} alt={school.name} />
                                   <AvatarFallback className="bg-white/10 text-blue-200 font-semibold">
@@ -826,10 +813,10 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                 </Card>
               ) : (
                 <div className="space-y-4">
-                  <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+                  <Card className="bg-slate-950/40 border border-white/10 shadow-none">
                     <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-center gap-3">
                           <Avatar className="h-12 w-12 flex-shrink-0">
                             <AvatarImage src={selectedSchoolForYears.logo || undefined} alt={selectedSchoolForYears.name} />
                             <AvatarFallback className="bg-white/10 text-blue-200 font-semibold">
@@ -856,23 +843,23 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                   </Card>
 
                   {yearLoading ? (
-                    <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+                    <Card className="bg-slate-950/40 border border-white/10 shadow-none">
                       <CardContent className="p-8 text-center">
                         <div className="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
                         <p className="text-blue-200">Loading school years...</p>
                       </CardContent>
                     </Card>
                   ) : schoolYears ? (
-                    <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+                    <Card className="bg-slate-950/40 border border-white/10 shadow-none">
                       <CardHeader>
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <div>
                             <CardTitle className="text-white">Year Access Management</CardTitle>
                             <p className="text-sm text-blue-200">
                               Control which years {selectedSchoolForYears.name} has access to. Green = Unlocked, Red = Locked
                             </p>
                           </div>
-                          <div className="flex items-center space-x-2">
+                          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                             <Button
                               variant={yearsViewMode === 'grid' ? 'default' : 'outline'}
                               size="sm"
@@ -896,9 +883,9 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                         {yearsViewMode === 'grid' ? (
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
                             {schoolYears.years.map((yearData: any) => (
-                              <Card key={yearData.year} className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl" data-testid={`card-year-${yearData.year}`}>
+                              <Card key={yearData.year} className="bg-slate-950/40 border border-white/10 shadow-none" data-testid={`card-year-${yearData.year}`}>
                                 <CardContent className="p-3 text-center">
-                                  <div className="flex items-center justify-center mb-2">
+                                  <div className="mb-2 flex items-center justify-center">
                                     {yearData.purchased ? (
                                       <Calendar className="w-5 h-5 text-green-400" />
                                     ) : (
@@ -931,10 +918,10 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                         ) : (
                           <div className="space-y-2">
                             {schoolYears.years.map((yearData: any) => (
-                              <Card key={yearData.year} className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl" data-testid={`card-year-list-${yearData.year}`}>
+                              <Card key={yearData.year} className="bg-slate-950/40 border border-white/10 shadow-none" data-testid={`card-year-list-${yearData.year}`}>
                                 <CardContent className="p-4">
-                                  <div className="flex items-center justify-between">
-                                    <div className="flex items-center space-x-4">
+                                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="flex min-w-0 items-center gap-3">
                                       {yearData.purchased ? (
                                         <Unlock className="w-5 h-5 text-green-400" />
                                       ) : (
@@ -977,12 +964,13 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
 
           {/* Activity Logs Tab */}
           <TabsContent value="logs" data-testid="content-logs">
-            <Card className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+            <Card className="bg-slate-950/40 border border-white/10 shadow-none">
               <CardHeader>
                 <CardTitle className="text-white">Super Admin Login Activity</CardTitle>
                 <p className="text-sm text-blue-200">Recent login sessions and activity for your account</p>
               </CardHeader>
               <CardContent>
+                <div className="w-full overflow-x-auto rounded-lg">
                 <Table data-testid="table-logs">
                   <TableHeader>
                     <TableRow>
@@ -1015,6 +1003,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                     )}
                   </TableBody>
                 </Table>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -1022,7 +1011,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
 
         {/* Confirmation Dialog */}
         <AlertDialog open={confirmationDialogOpen} onOpenChange={setConfirmationDialogOpen}>
-          <AlertDialogContent data-testid="dialog-confirm-unlock" className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white max-w-md">
+          <AlertDialogContent data-testid="dialog-confirm-unlock" className="bg-slate-950/40 border border-white/10 shadow-none text-white max-w-md">
             <AlertDialogHeader>
               <AlertDialogTitle>Configure Yearbook Unlock</AlertDialogTitle>
               <AlertDialogDescription className="text-gray-100">
@@ -1034,7 +1023,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
               <div className="space-y-2">
                 <Label htmlFor="orientation" className="text-white">Yearbook Orientation *</Label>
                 <Select value={unlockOrientation} onValueChange={(value: 'portrait' | 'landscape') => setUnlockOrientation(value)}>
-                  <SelectTrigger id="orientation" data-testid="select-orientation" className="bg-white/10 border-white/20 text-white">
+                  <SelectTrigger id="orientation" data-testid="select-orientation" className="bg-[#0b1d3a] border-white/10 text-white">
                     <SelectValue placeholder="Select orientation" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1047,7 +1036,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
               <div className="space-y-2">
                 <Label htmlFor="uploadType" className="text-white">Upload Type *</Label>
                 <Select value={unlockUploadType} onValueChange={(value: 'image' | 'pdf') => setUnlockUploadType(value)}>
-                  <SelectTrigger id="uploadType" data-testid="select-upload-type" className="bg-white/10 border-white/20 text-white">
+                  <SelectTrigger id="uploadType" data-testid="select-upload-type" className="bg-[#0b1d3a] border-white/10 text-white">
                     <SelectValue placeholder="Select upload type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1063,7 +1052,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
             </div>
 
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={cancelAction} data-testid="button-cancel-unlock" className="text-white bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+              <AlertDialogCancel onClick={cancelAction} data-testid="button-cancel-unlock" className="text-white bg-slate-950/40 border border-white/10 shadow-none">
                 Cancel
               </AlertDialogCancel>
               <AlertDialogAction onClick={handleConfirmUnlock} data-testid="button-confirm-unlock">
@@ -1075,7 +1064,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
 
         {/* Password Verification Dialog */}
         <AlertDialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
-          <AlertDialogContent data-testid="dialog-password-verification" className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+          <AlertDialogContent data-testid="dialog-password-verification" className="bg-slate-950/40 border border-white/10 shadow-none text-white">
             <AlertDialogHeader className="text-white">
               <AlertDialogTitle>Enter Super Admin Password</AlertDialogTitle>
               <AlertDialogDescription className="text-white">
@@ -1093,7 +1082,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
                 onChange={(e) => setAdminPassword(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handlePasswordSubmit()}
                 data-testid="input-admin-password"
-                className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-gray-200"
+                className="bg-white/[0.04] border-white/10 text-white placeholder:text-white/40"
               />
               {passwordError && (
                 <p className="text-sm text-red-400 mt-2" data-testid="text-password-error">
@@ -1102,7 +1091,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
               )}
             </div>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={cancelAction} data-testid="button-cancel-password" className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+              <AlertDialogCancel onClick={cancelAction} data-testid="button-cancel-password" className="bg-slate-950/40 border border-white/10 shadow-none">
                 Cancel
               </AlertDialogCancel>
               <AlertDialogAction onClick={handlePasswordSubmit} data-testid="button-submit-password">
