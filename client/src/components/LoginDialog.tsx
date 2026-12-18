@@ -56,7 +56,9 @@ export function LoginDialog({ children, open, onOpenChange, redirectContext }: L
       
       localStorage.removeItem("user");
       localStorage.removeItem("superAdminToken");
+      localStorage.removeItem("authToken");
       localStorage.setItem("user", JSON.stringify(data.user));
+      if (data.authToken) localStorage.setItem("authToken", data.authToken);
       window.dispatchEvent(new Event('userChanged'));
 
       if (data.redirectTo) {
