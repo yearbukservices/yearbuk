@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, ArrowRight, School, CheckCircle, Loader2, Search, Copy, Download, Upload, Check, Mail } from "lucide-react";
@@ -43,7 +42,6 @@ export default function OrganizationSignup() {
   const [form, setForm] = useState({
     // Step 1: Organization Info
     schoolName: "",
-    organizationType: "secondary_school",
     yearFounded: "",
     website: "",
     
@@ -219,7 +217,6 @@ export default function OrganizationSignup() {
       formData.append('username', form.adminUsername);
       formData.append('password', form.adminPassword);
       formData.append('schoolName', form.schoolName);
-      formData.append('organizationType', form.organizationType);
       formData.append('country', selectedCountry?.name || "");
       formData.append('state', selectedState?.name || "");
       formData.append('city', form.city);
@@ -404,23 +401,6 @@ export default function OrganizationSignup() {
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-white border-b border-white/20 pb-2">Organization Information</h3>
                 
-                <div>
-                  <Label className="text-sm font-medium text-white">Organization Type</Label>
-                  <Select value={form.organizationType} onValueChange={(value) => handleFormChange("organizationType", value)}>
-                    <SelectTrigger className="mt-1 bg-white/10 border border-white/20 text-white">
-                      <SelectValue placeholder="Select organization type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="primary_school">Primary School</SelectItem>
-                      <SelectItem value="secondary_school">Secondary School</SelectItem>
-                      <SelectItem value="combined_school">Primary + Secondary School</SelectItem>
-                      <SelectItem value="university">University / Tertiary Institution</SelectItem>
-                      <SelectItem value="nysc">NYSC</SelectItem>
-                      <SelectItem value="other">Other Organization</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
                 <div>
                   <Label className="text-sm font-medium text-white">Organization Name</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                   <Input
