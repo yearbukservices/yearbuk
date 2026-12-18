@@ -378,7 +378,6 @@ export default function ViewerSignup() {
                 <div className="space-y-6">
                   <div className="text-center">
                     <h3 className="text-lg font-semibold text-white mb-2">Contact Information</h3>
-                    <p className="text-sm text-white/80">How can we reach you?</p>
                   </div>
                   
                   {/* Phone Number with Country Code */}
@@ -444,7 +443,6 @@ export default function ViewerSignup() {
                       value={form.email}
                       onChange={(e) => handleFormChange("email", e.target.value)}
                       required
-                      placeholder="your.email@example.com"
                       className="mt-1 h-10 rounded-md border border-white/15 bg-white/[0.05] text-sm text-white placeholder:text-white/35 transition-colors hover:border-white/25 focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/20"
                       data-testid="input-email"
                     />
