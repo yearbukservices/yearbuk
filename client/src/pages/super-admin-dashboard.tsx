@@ -505,7 +505,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
               </CardHeader>
               <CardContent>
                 <div className="w-full overflow-x-auto rounded-lg">
-                <Table data-testid="table-viewers">
+                <Table data-testid="table-viewers" className="min-w-[640px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-white">Username</TableHead>
@@ -552,7 +552,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
               </CardHeader>
               <CardContent>
                 <div className="w-full overflow-x-auto rounded-lg">
-                <Table data-testid="table-schools">
+                <Table data-testid="table-schools" className="min-w-[640px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-white">Username</TableHead>
@@ -971,7 +971,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
               </CardHeader>
               <CardContent>
                 <div className="w-full overflow-x-auto rounded-lg">
-                <Table data-testid="table-logs">
+                <Table data-testid="table-logs" className="min-w-[640px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-white">Timestamp</TableHead>
@@ -1011,7 +1011,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
 
         {/* Confirmation Dialog */}
         <AlertDialog open={confirmationDialogOpen} onOpenChange={setConfirmationDialogOpen}>
-          <AlertDialogContent data-testid="dialog-confirm-unlock" className="bg-slate-950/40 border border-white/10 shadow-none text-white max-w-md">
+          <AlertDialogContent data-testid="dialog-confirm-unlock" className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto border-white/10 bg-[#0b1d3a] text-white">
             <AlertDialogHeader>
               <AlertDialogTitle>Configure Yearbook Unlock</AlertDialogTitle>
               <AlertDialogDescription className="text-gray-100">
@@ -1064,7 +1064,7 @@ export default function SuperAdminDashboard({ user, onLogout }: SuperAdminDashbo
 
         {/* Password Verification Dialog */}
         <AlertDialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
-          <AlertDialogContent data-testid="dialog-password-verification" className="bg-slate-950/40 border border-white/10 shadow-none text-white">
+          <AlertDialogContent data-testid="dialog-password-verification" className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto border-white/10 bg-[#0b1d3a] text-white">
             <AlertDialogHeader className="text-white">
               <AlertDialogTitle>Enter Super Admin Password</AlertDialogTitle>
               <AlertDialogDescription className="text-white">
