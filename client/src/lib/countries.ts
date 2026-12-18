@@ -261,7 +261,7 @@ export const countries: Country[] = [
   { code: "ZA", name: "South Africa", flag: "🇿🇦" },
   { code: "ZM", name: "Zambia", flag: "🇿🇲" },
   { code: "ZW", name: "Zimbabwe", flag: "🇿🇼" }
-];
+].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
 export const statesByCountry: { [countryCode: string]: State[] } = {
   "US": [
