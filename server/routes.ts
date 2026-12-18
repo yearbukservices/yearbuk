@@ -19,6 +19,7 @@ import {
   passwordResetTokens,
   users,
   schools,
+  cartItems,
   organizations,
   organizationMemberships,
   organizationAffiliationRequests,
@@ -5449,10 +5450,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Viewer year purchase routes
-  app.get("/api/viewer-year-purchases/:userId/:schoolId", async (req, res) => {
+  app.get("/api/viewer-year-purchases/:userId/:schoolId", requireAuth, async (req: any, res) => {
     try {
       const { userId, schoolId } = req.params;
-      const purchases = await storage.getViewerYearPurchases(userId, schoolId);
+      if (userId !== req.user.id) return res.status(403).json({ message: "You can only view your own purchases" });
+      const purchases = await storage.getViewerYearPurchases(req.user.id, schoolId);
       res.json(purchases);
     } catch (error) {
       console.error("Error fetching viewer year purchases:", error);
@@ -5461,11 +5463,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all purchased yearbooks for a user (for Library feature)
-  app.get("/api/library/:userId", async (req, res) => {
+  app.get("/api/library/:userId", requireAuth, async (req: any, res) => {
     try {
       const { userId } = req.params;
-      console.log(`📚 Library API called for userId: ${userId}`);
-      const purchases = await storage.getAllViewerYearPurchases(userId);
+      if (userId !== req.user.id) return res.status(403).json({ message: "You can only view your own Library" });
+      console.log(`📚 Library API called for userId: ${req.user.id}`);
+      const purchases = await storage.getAllViewerYearPurchases(req.user.id);
       console.log(`📚 Found ${purchases.length} purchased yearbooks`);
       res.json(purchases);
     } catch (error) {
@@ -5515,55 +5518,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/viewer-year-purchases", async (req, res) => {
-    try {
-      const purchaseData = req.body;
-      
-      // Convert purchaseDate string to Date object if needed
-      if (purchaseData.purchaseDate && typeof purchaseData.purchaseDate === 'string') {
-        purchaseData.purchaseDate = new Date(purchaseData.purchaseDate);
-      }
-      
-      const purchase = await storage.createViewerYearPurchase(purchaseData);
-      res.status(201).json(purchase);
-    } catch (error) {
-      console.error("Error creating viewer year purchase:", error);
-      res.status(500).json({ message: "Failed to create viewer year purchase" });
-    }
+  // Entitlements are created only by verified payment callbacks or atomic code redemption.
+  // Browser clients must never be able to mint or promote a purchase record.
+  app.post("/api/viewer-year-purchases", (_req, res) => {
+    return res.status(410).json({ message: "Purchases can only be created after verified payment or valid code redemption." });
   });
 
-  app.patch("/api/viewer-year-purchases/:purchaseId", async (req, res) => {
-    try {
-      const { purchaseId } = req.params;
-      const { purchased } = req.body;
-      const updatedPurchase = await storage.updateViewerYearPurchase(purchaseId, purchased);
-      
-      if (!updatedPurchase) {
-        return res.status(404).json({ message: "Viewer year purchase not found" });
-      }
-      
-      res.json(updatedPurchase);
-    } catch (error) {
-      console.error("Error updating viewer year purchase:", error);
-      res.status(500).json({ message: "Failed to update viewer year purchase" });
-    }
+  app.patch("/api/viewer-year-purchases/:purchaseId", (_req, res) => {
+    return res.status(410).json({ message: "Purchase status can only be changed by verified payment processing." });
   });
 
   // Cart routes
-  app.get("/api/cart/:userId", async (req, res) => {
+  app.get("/api/cart/:userId", requireAuth, async (req: any, res) => {
     try {
       const { userId } = req.params;
-      const cartItems = await storage.getCartItems(userId);
-      res.json(cartItems.filter((item) => item.itemType !== "badge_slot"));
+      if (userId !== req.user.id) return res.status(403).json({ message: "You can only view your own cart" });
+      const userCartItems = await storage.getCartItems(req.user.id);
+      res.json(userCartItems.filter((item) => item.itemType !== "badge_slot"));
     } catch (error) {
       console.error("Error fetching cart items:", error);
       res.status(500).json({ message: "Failed to get cart items" });
     }
   });
 
-  app.post("/api/cart", async (req, res) => {
+  app.post("/api/cart", requireAuth, async (req: any, res) => {
     try {
-      const cartItemData = req.body;
+      const cartItemData = { ...req.body, userId: req.user.id };
       
       // Alumni badge slots are retired; only yearbook products can be added.
       if (cartItemData.itemType === "badge_slot") return res.status(400).json({ message: "Alumni badge slots are no longer available" });
@@ -5597,9 +5577,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/cart/:cartItemId", async (req, res) => {
+  app.delete("/api/cart/:cartItemId", requireAuth, async (req: any, res) => {
     try {
       const { cartItemId } = req.params;
+      const [ownedItem] = await db.select({ id: cartItems.id })
+        .from(cartItems)
+        .where(and(eq(cartItems.id, cartItemId), eq(cartItems.userId, req.user.id)))
+        .limit(1);
+      if (!ownedItem) return res.status(404).json({ message: "Cart item not found" });
       const success = await storage.removeCartItem(cartItemId);
       
       if (!success) {
@@ -5613,10 +5598,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/cart/clear/:userId", async (req, res) => {
+  app.delete("/api/cart/clear/:userId", requireAuth, async (req: any, res) => {
     try {
       const { userId } = req.params;
-      await storage.clearCart(userId);
+      if (userId !== req.user.id) return res.status(403).json({ message: "You can only clear your own cart" });
+      await storage.clearCart(req.user.id);
       res.json({ message: "Cart cleared" });
     } catch (error) {
       console.error("Error clearing cart:", error);
@@ -9106,11 +9092,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get payment history for a viewer
-  app.get("/api/payment-history/:userId", async (req, res) => {
+  app.get("/api/payment-history/:userId", requireAuth, async (req: any, res) => {
     const { userId } = req.params;
     
     try {
-      const paymentHistory = await storage.getViewerPaymentHistory(userId);
+      if (userId !== req.user.id) return res.status(403).json({ message: "You can only view your own payment history" });
+      const paymentHistory = await storage.getViewerPaymentHistory(req.user.id);
       res.json(paymentHistory);
     } catch (error) {
       console.error('Error fetching payment history:', error);
