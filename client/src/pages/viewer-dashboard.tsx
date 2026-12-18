@@ -1145,19 +1145,19 @@ export default function ViewerDashboard() {
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-              <div className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10">
+              <div className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl p-6">
                 <BookOpen className="h-12 w-12 text-purple-400 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-white mb-2">Library</h3>
                 <p className="text-blue-200">Access your purchased yearbooks</p>
               </div>
               
-              <div className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10">
+              <div className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl p-6">
                 <Search className="h-12 w-12 text-cyan-400 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-white mb-2">Search</h3>
                 <p className="text-blue-200">Discover schools and memories</p>
               </div>
               
-              <div className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10">
+              <div className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl p-6">
                 <Users className="h-12 w-12 text-green-400 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold text-white mb-2">Connect</h3>
                 <p className="text-blue-200">Network with fellow alumni</p>
@@ -1338,7 +1338,7 @@ export default function ViewerDashboard() {
                     )}
                   </div>
                 ) : (
-                  <div className="text-center py-12 bg-white/5 backdrop-blur-lg rounded-lg border-2 border-dashed border-white/20">
+                  <div className="text-center py-12 bg-slate-950/40 border border-white/15 shadow-none rounded-xl">
                     <Images className="mx-auto h-12 w-12 text-white/40 mb-4" />
                     <p className="text-white/60 text-lg font-medium mb-2">No memories found</p>
                     <p className="text-white/40 text-sm">
@@ -1730,7 +1730,7 @@ export default function ViewerDashboard() {
       {selectedSchool && (
         <div className="space-y-6">
           {/* Gallery Header with Stats */}
-          <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-6">
+          <div className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl p-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
                 <h3 className="text-xl font-bold text-white mb-2">
@@ -1761,7 +1761,7 @@ export default function ViewerDashboard() {
           </div>
 
           {/* Enhanced Filter Controls */}
-          <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4">
+          <div className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl p-4">
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
               <div className="flex flex-wrap gap-2">
                 <Label className="text-sm font-medium text-white mr-2">Filter by category:</Label>
@@ -1800,7 +1800,7 @@ export default function ViewerDashboard() {
               onImageClick={handleImageClick}
             />
           ) : (
-            <div className="text-center py-12 bg-white/10 backdrop-blur-lg rounded-lg border-2 border-dashed border-white/20">
+            <div className="text-center py-12 bg-slate-950/40 border border-white/15 shadow-none rounded-xl">
               <Images className="mx-auto h-12 w-12 text-white/60 mb-4" />
               <h3 className="text-lg font-medium text-white mb-2">No memories found</h3>
               <p className="text-white/80">
