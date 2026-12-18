@@ -93,9 +93,9 @@ export default function LibraryPage({ persistenceKey }: { persistenceKey?: strin
         <Card className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl">
           <CardContent className="p-8 text-center">
             <Library className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">No Yearbooks Yet</h3>
+            <h3 className="text-lg font-semibold text-white mb-2">No Books Yet</h3>
             <p className="text-white/70 mb-4">
-              Start building your collection by purchasing yearbooks from schools you're interested in.
+              Start building your collection by purchasing books from schools you're interested in.
             </p>
             <Button 
               onClick={() => setLocation("/search")}
@@ -103,7 +103,7 @@ export default function LibraryPage({ persistenceKey }: { persistenceKey?: strin
               data-testid="button-browse-yearbooks"
             >
               <BookOpen className="h-4 w-4 mr-2" />
-              Browse Yearbooks
+              Browse Books
             </Button>
           </CardContent>
         </Card>
