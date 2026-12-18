@@ -131,85 +131,52 @@ export default function TwoFactorAuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
-      {/* Left Panel - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 p-12 flex-col justify-center items-center text-white">
-        <div className="max-w-md space-y-8">
-          <div className="flex items-center gap-3 mb-8">
-            <img src={logoImage} alt="Yearbuk Logo" className="h-16 w-16" />
-            <h1 className="text-4xl font-bold text-white">Yearbuk</h1>
-          </div>
-          
-          <div className="space-y-6">
-            <div className="flex items-start gap-4">
-              <Shield className="h-8 w-8 text-blue-300 flex-shrink-0 mt-1" />
-              <div>
-                <h3 className="text-xl font-semibold mb-2">Two-Factor Authentication</h3>
-                <p className="text-blue-200">
-                  Enhanced security for super admin access. Your account is protected with an additional verification step.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <Mail className="h-8 w-8 text-blue-300 flex-shrink-0 mt-1" />
-              <div>
-                <h3 className="text-xl font-semibold mb-2">Email Verification</h3>
-                <p className="text-blue-200">
-                  A secure 6-digit code has been sent to your registered email address.
-                </p>
-              </div>
-            </div>
-          </div>
+    <main className="min-h-screen bg-[#07152f] flex items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-6">
+        <div className="flex justify-center">
+          <img src={logoImage} alt="Yearbuk" className="h-14 w-auto" />
         </div>
-      </div>
 
-      {/* Right Panel - 2FA Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 bg-white bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-        <div className="w-full max-w-md space-y-8">
-          <div className="text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 dark:bg-blue-900 rounded-full mb-4">
-              <Shield className="h-8 w-8 text-blue-600 dark:text-blue-300" />
+        <section className="rounded-xl border border-white/10 bg-slate-950/40 px-6 py-8 shadow-none">
+          <div className="mb-7 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-blue-400/20 bg-blue-400/10">
+              <Shield className="h-6 w-6 text-blue-300" />
             </div>
-            <h2 className="text-3xl font-bold text-white">Verify Your Identity</h2>
-            <p className="mt-2 text-white">
-              A 6-digit verification code has been sent to
+            <h2 className="text-2xl font-semibold text-white">Verify your identity</h2>
+            <p className="mt-2 text-sm leading-relaxed text-white/60">
+              Enter the 6-digit code sent to
             </p>
-            <p className="font-semibold text-white mt-1">
-              {maskedEmail}
-            </p>
+            <p className="mt-1 font-medium text-white">{maskedEmail}</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <Label htmlFor="code" className="text-white">
-                Verification Code
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="code" className="text-sm font-medium text-white/80">
+                Verification code
               </Label>
               <Input
                 id="code"
                 data-testid="input-2fa-code"
                 type="text"
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                onChange={(e) => setCode(e.target.value.replace(/\\D/g, "").slice(0, 6))}
                 placeholder="Enter 6-digit code"
                 maxLength={6}
                 required
-                className="mt-1 text-center text-2xl tracking-widest"
+                className="h-12 border-white/15 bg-white/[0.05] text-center text-2xl tracking-[0.35em] text-white placeholder:text-white/30 focus-visible:ring-blue-500"
                 autoFocus
               />
-              <p className="text-xs text-white">
-                Code expires in 5 minutes
-              </p>
+              <p className="text-xs text-white/45">Code expires in 5 minutes.</p>
             </div>
 
             {error && (
-              <Alert variant="destructive" data-testid="alert-error">
+              <Alert variant="destructive" data-testid="alert-error" className="border-red-400/20 bg-red-500/[0.08] text-red-200">
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             {success && (
-              <Alert className="bg-green-50 dark:bg-green-900/20 text-green-800 border-green-200" data-testid="alert-success">
+              <Alert className="border-emerald-400/20 bg-emerald-500/[0.08] text-emerald-200" data-testid="alert-success">
                 <AlertDescription>{success}</AlertDescription>
               </Alert>
             )}
@@ -217,7 +184,7 @@ export default function TwoFactorAuthPage() {
             <Button
               type="submit"
               data-testid="button-verify-2fa"
-              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+              className="w-full bg-blue-600 text-white hover:bg-blue-500"
               disabled={isLoading || code.length !== 6}
             >
               {isLoading ? (
@@ -226,7 +193,7 @@ export default function TwoFactorAuthPage() {
                   Verifying...
                 </>
               ) : (
-                "Verify Code"
+                "Verify code"
               )}
             </Button>
 
@@ -237,7 +204,7 @@ export default function TwoFactorAuthPage() {
                 variant="link"
                 onClick={handleResendCode}
                 disabled={isResending || cooldownSeconds > 0}
-                className="text-blue-600 dark:text-blue-400"
+                className="text-blue-300 hover:text-blue-200 disabled:text-white/30"
               >
                 {isResending ? (
                   <>
@@ -245,14 +212,14 @@ export default function TwoFactorAuthPage() {
                     Resending...
                   </>
                 ) : cooldownSeconds > 0 ? (
-                  `Resend Code (${cooldownSeconds}s)`
+                  `Resend code (${cooldownSeconds}s)`
                 ) : (
-                  "Resend Code"
+                  "Resend code"
                 )}
               </Button>
             </div>
 
-            <div className="text-center">
+            <div className="border-t border-white/10 pt-3 text-center">
               <Button
                 type="button"
                 data-testid="link-back-to-login"
@@ -263,14 +230,14 @@ export default function TwoFactorAuthPage() {
                   sessionStorage.removeItem("pending2FARedirectTo");
                   setLocation("/login");
                 }}
-                className="text-white"
+                className="text-sm text-white/55 hover:text-white"
               >
-                Back to Login
+                Back to login
               </Button>
             </div>
           </form>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }
