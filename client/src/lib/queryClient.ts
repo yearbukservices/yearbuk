@@ -29,7 +29,7 @@ export async function apiRequest(
   if (data) {
     headers["Content-Type"] = "application/json";
   }
-  const isPublicAuthRequest = url === "/api/auth/login";
+  const isPublicAuthRequest = ["/api/auth/login", "/api/auth/verify-2fa", "/api/auth/resend-2fa"].includes(url.split("?")[0]);
   if (userId && authToken && !isPublicAuthRequest) {
     headers["Authorization"] = `Bearer ${authToken}`;
   }
