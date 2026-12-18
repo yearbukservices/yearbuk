@@ -162,10 +162,6 @@ export default function EmailVerificationPage() {
               </div>
             </div>
 
-            <p className="pt-2 text-center text-sm leading-5 text-white/60">
-              <strong className="font-medium text-white/80">Tip:</strong>{" "}
-              Check your spam folder if you don't see the email.
-            </p>
           </CardContent>
         </Card>
       </div>
