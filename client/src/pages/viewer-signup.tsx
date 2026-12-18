@@ -384,38 +384,27 @@ export default function ViewerSignup() {
                   <div>
                     <Label className="text-sm font-medium text-white/85">Phone Number</Label><Label className="text-sm font-medium text-red-500"> *</Label>
                     <div className="flex gap-2 mt-1">
-                      {/* Country Code Dropdown */}
-                      <div className="relative w-24 sm:w-32" ref={phoneCountryDropdownRef}>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setIsPhoneCountryOpen(!isPhoneCountryOpen)}
-                          className="h-10 w-full justify-between border-white/15 bg-white/[0.05] text-xs text-white hover:border-white/25 hover:bg-white/10 sm:text-sm"
-                          data-testid="button-country-code"
+                      {/* Native Country Code Dropdown */}
+                      <div className="w-24 sm:w-32">
+                        <select
+                          value={selectedPhoneCountry?.code || ""}
+                          onChange={(e) => {
+                            const country = countries.find((item) => item.code === e.target.value) || null;
+                            setSelectedPhoneCountry(country);
+                            handleFormChange("countryCode", country?.dialCode || "");
+                          }}
+                          required
+                          aria-label="Country calling code"
+                          className="h-10 w-full rounded-md border border-white/15 bg-[#10264a] px-2 text-xs text-white outline-none transition-colors hover:border-white/25 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/20 sm:text-sm"
+                          data-testid="select-country-code"
                         >
-                          {selectedPhoneCountry ? selectedPhoneCountry.dialCode : "Code"}
-                        </Button>
-                        
-                        {isPhoneCountryOpen && (
-                          <div className="absolute left-0 right-0 top-full z-50 max-h-60 overflow-auto rounded-md border border-white/10 bg-[#10264a] text-white shadow-xl">
-                            <div className="py-1">
-                              {countries.map((country) => (
-                                <button
-                                  key={country.code}
-                                  type="button"
-                                  className="w-full px-3 py-2 text-left text-sm text-white hover:bg-white/10"
-                                  onClick={() => {
-                                    setSelectedPhoneCountry(country);
-                                    handleFormChange("countryCode", country.dialCode || "");
-                                    setIsPhoneCountryOpen(false);
-                                  }}
-                                >
-                                  <span className="font-medium">{country.dialCode}</span> {country.name}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                          <option value="" disabled>Code</option>
+                          {countries.map((country) => (
+                            <option key={country.code} value={country.code}>
+                              {country.dialCode ? `${country.dialCode} ${country.name}` : country.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       
                       {/* Phone Number Input */}
