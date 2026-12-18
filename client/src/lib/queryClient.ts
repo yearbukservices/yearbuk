@@ -23,16 +23,15 @@ export async function apiRequest(
   const userData = localStorage.getItem("user");
   const storedUser = userData ? JSON.parse(userData) : null;
   const userId = storedUser?.id || null;
-  const authVersion = storedUser?.authVersion;
+  const authToken = localStorage.getItem("authToken");
   
   const headers: Record<string, string> = {};
   if (data) {
     headers["Content-Type"] = "application/json";
   }
   const isPublicAuthRequest = url === "/api/auth/login";
-  if (userId && !isPublicAuthRequest) {
-    headers["Authorization"] = `Bearer ${userId}`;
-    if (authVersion !== undefined) headers["X-Auth-Version"] = String(authVersion);
+  if (userId && authToken && !isPublicAuthRequest) {
+    headers["Authorization"] = `Bearer ${authToken}`;
   }
 
   const res = await fetch(url, {
@@ -55,12 +54,11 @@ export const getQueryFn: <T>(options: {
     const userData = localStorage.getItem("user");
     const storedUser = userData ? JSON.parse(userData) : null;
     const userId = storedUser?.id || null;
-    const authVersion = storedUser?.authVersion;
+    const authToken = localStorage.getItem("authToken");
     
     const headers: Record<string, string> = {};
-    if (userId) {
-      headers["Authorization"] = `Bearer ${userId}`;
-      if (authVersion !== undefined) headers["X-Auth-Version"] = String(authVersion);
+    if (userId && authToken) {
+      headers["Authorization"] = `Bearer ${authToken}`;
     }
 
     const res = await fetch(queryKey.join("/") as string, {
