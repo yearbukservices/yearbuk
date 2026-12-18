@@ -41,6 +41,7 @@ const queryClient = postgres(connectionString);
 const db = drizzle(queryClient);
 import { CURRENT_YEAR, BETA_VERSION } from "@shared/constants";
 import { hashPassword, comparePassword } from "./password-utils";
+import { issueAuthToken } from "./auth-token";
 import { sendEmail } from "./utils/sendEmail";
 import {
   createPasswordResetEmail,
@@ -712,7 +713,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Return user info (excluding password and 2FA secrets) with redirect
       const { password: _, twoFactorCode: __, twoFactorCodeExpiresAt: ___, twoFactorCodeSentAt: ____, twoFactorCodePurpose: _____, ...userInfo } = user;
-      res.json({ user: userInfo, redirectTo });
+      res.json({ user: userInfo, authToken: issueAuthToken(user), redirectTo });
     } catch (error) {
       console.error("Login failed:", error);
       res.status(500).json({ message: "Login failed" });
@@ -780,6 +781,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { password: _, twoFactorCode: __, twoFactorCodeExpiresAt: ___, twoFactorCodeSentAt: ____, twoFactorCodePurpose: _____, ...userInfo } = user;
       res.json({ 
         user: userInfo, 
+        authToken: issueAuthToken(user),
         redirectTo: isSuperAdmin ? "/super-admin" : "/" 
       });
     } catch (error) {
