@@ -22,7 +22,7 @@ type Affiliation = {
   admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null;
   didNotGraduate?: boolean; currentClass?: string | null; customDetails?: Record<string, unknown>; status: string;
 };
-type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null };
+type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null; userType?: string | null };
 
 export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels, schoolName, schoolLogo, foundingYear }: { organizationId?: string; initialSection?: Relationship; educationLevels?: Array<"primary" | "secondary">; schoolName?: string; schoolLogo?: string | null; foundingYear?: number | null }) {
   const { toast } = useToast();
@@ -42,7 +42,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   }, [availableLevels.join(","), inviteLevel]);
   const auth = () => ({ Authorization: `Bearer ${JSON.parse(localStorage.getItem("user") || "{}").id || ""}` });
   const { data: inviteResults = [] } = useQuery<Person[]>({
-    queryKey: ["/api/search", inviteSearch],
+    queryKey: ["/api/organizations", organizationId, "invite-user-search", inviteSearch],
     enabled: inviteSearch.trim().length >= 2 && !invitee,
     queryFn: async () => {
       const response = await fetch(`/api/users/search?q=${encodeURIComponent(inviteSearch)}`);
@@ -50,6 +50,24 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       return response.json();
     },
   });
+  const eligibleInviteResults = useMemo(() => {
+    const affiliatedUserIds = new Set(
+      (affiliationData?.affiliations || [])
+        .filter(item => item.affiliation.status === "active")
+        .map(item => item.affiliation.userId)
+    );
+    const pendingUserIds = new Set(
+      (data?.requests || [])
+        .filter(item => ["pending", "awaiting_school_approval"].includes(item.request.status))
+        .map(item => item.request.userId)
+    );
+    return inviteResults.filter(person =>
+      person.userType !== "school" &&
+      !affiliatedUserIds.has(person.id) &&
+      !pendingUserIds.has(person.id)
+    );
+  }, [inviteResults, affiliationData, data]);
+
   const { data, isLoading } = useQuery<{ requests: Array<{ request: AffiliationRequest; user: Person }> }>({
     queryKey: ["/api/organizations", organizationId, "affiliation-requests"],
     enabled: !!organizationId,
@@ -122,7 +140,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none">
       <CardHeader className="p-3 pb-1"><CardTitle className="text-base text-white">Invite a {section === "alumni" ? "former student" : "current student"}</CardTitle></CardHeader>
       <CardContent className="space-y-2 px-3 pb-3 pt-0">
-        {invitee ? <div className="flex items-center justify-between rounded-lg border border-white/15 bg-white/5 p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-white/60">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)} className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white">Change</Button></div> : <div className="space-y-1.5"><Input className="h-9 border-white/15 bg-white/[0.05] text-sm text-white placeholder:text-white/40 focus-visible:ring-blue-400" value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{inviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-lg border border-white/15 bg-white/5 p-2 text-left text-sm text-white transition hover:bg-white/10"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-white/60">@{person.username}</span></button>)}</div>}
+        {invitee ? <div className="flex items-center justify-between rounded-lg border border-white/15 bg-white/5 p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-white/60">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)} className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white">Change</Button></div> : <div className="space-y-1.5"><Input className="h-9 border-white/15 bg-white/[0.05] text-sm text-white placeholder:text-white/40 focus-visible:ring-blue-400" value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{eligibleInviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-lg border border-white/15 bg-transparent p-2 text-left text-sm text-white transition hover:bg-white/[0.03]"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-white/60">@{person.username}</span></button>)}</div>}
         <div className="grid gap-2 sm:grid-cols-3">
           <div className="space-y-1"><Label className="text-xs">Education level</Label><select className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}>{availableLevels.map(level => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
           <div className="space-y-1"><Label className="text-xs">Admission year <span className="text-red-500">*</span></Label><select required className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white" value={inviteAdmission} onChange={event => { setInviteAdmission(event.target.value); setInviteGraduation(""); }}><option value="">Select admission year</option>{admissionYearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
