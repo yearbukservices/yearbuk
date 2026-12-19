@@ -265,7 +265,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       ) : isError ? (
         <Card className="border-white/20 bg-white/10"><CardContent className="p-6 text-center text-white">Could not load Books. Please refresh and try again.</CardContent></Card>
       ) : filteredBooks.length === 0 ? (
-        <Card className="flex min-h-[420px] flex-1 flex-col border-dashed border-white/25 bg-white/5">
+        <Card className="flex min-h-[420px] flex-1 flex-col border-dashed border-white/25 bg-transparent backdrop-blur-none">
           <CardContent className="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center">
             <BookOpen className="mb-4 h-10 w-10 text-blue-200" />
             <h3 className="text-lg font-semibold text-white">{books.length ? "No matching books" : "Your Collection starts here"}</h3>
