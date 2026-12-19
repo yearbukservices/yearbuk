@@ -29,17 +29,12 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   const [section, setSection] = useState<Relationship>(initialSection);
   const [inviteSearch, setInviteSearch] = useState("");
   const [invitee, setInvitee] = useState<Person | null>(null);
-  const [inviteLevel, setInviteLevel] = useState<"primary" | "secondary">("secondary");
   const [inviteAdmission, setInviteAdmission] = useState("");
   const [inviteGraduation, setInviteGraduation] = useState("");
-  const availableLevels = educationLevels?.length ? educationLevels : ["secondary" as const];
   const currentYear = new Date().getFullYear();
   const firstAdmissionYear = Math.min(currentYear, Math.max(1800, Number(foundingYear) || 1800));
   const admissionYearOptions = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => firstAdmissionYear + index);
   const graduationYearOptions = inviteAdmission ? Array.from({ length: Math.max(0, currentYear - Number(inviteAdmission) + 1) }, (_, index) => Number(inviteAdmission) + index) : [];
-  useEffect(() => {
-    if (!availableLevels.includes(inviteLevel)) setInviteLevel(availableLevels[0]);
-  }, [availableLevels.join(","), inviteLevel]);
   const auth = () => ({ Authorization: `Bearer ${JSON.parse(localStorage.getItem("user") || "{}").id || ""}` });
   const { data: inviteResults = [] } = useQuery<Person[]>({
     queryKey: ["/api/organizations", organizationId, "invite-user-search", inviteSearch],
@@ -102,7 +97,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       if (!invitee) throw new Error("Select a user first");
       if (!inviteAdmission || !inviteGraduation) throw new Error("Admission year and graduation year are required.");
       return apiRequest("POST", `/api/organizations/${organizationId}/affiliation-invitations`, {
-        userId: invitee.id, relationshipType: section, educationLevel: inviteLevel,
+        userId: invitee.id, relationshipType: section,
         admissionYear: Number(inviteAdmission),
         graduationYear: section === "alumni" ? Number(inviteGraduation) : null,
         expectedGraduationYear: section === "student" ? Number(inviteGraduation) : null,
@@ -142,7 +137,6 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <CardContent className="space-y-2 px-3 pb-3 pt-0">
         {invitee ? <div className="flex items-center justify-between rounded-lg border border-white/15 bg-white/5 p-3"><div><p className="font-medium">{invitee.fullName}</p><p className="text-sm text-white/60">@{invitee.username}</p></div><Button size="sm" variant="outline" onClick={() => setInvitee(null)} className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white">Change</Button></div> : <div className="space-y-1.5"><Input className="h-9 border-white/15 bg-white/[0.05] text-sm text-white placeholder:text-white/40 focus-visible:ring-blue-400" value={inviteSearch} onChange={event => setInviteSearch(event.target.value)} placeholder="Search existing Yearbuk users by name or username"/>{eligibleInviteResults.map(person => <button type="button" key={person.id} onClick={() => {setInvitee(person);setInviteSearch(person.fullName);}} className="block w-full rounded-lg border border-white/15 bg-transparent p-2 text-left text-sm text-white transition hover:bg-white/[0.03]"><span className="font-medium">{person.fullName}</span><span className="ml-2 text-xs text-white/60">@{person.username}</span></button>)}</div>}
         <div className="grid gap-2 sm:grid-cols-3">
-          <div className="space-y-1"><Label className="text-xs">Education level</Label><select className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white" value={inviteLevel} onChange={event => setInviteLevel(event.target.value as any)}>{availableLevels.map(level => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}</select></div>
           <div className="space-y-1"><Label className="text-xs">Admission year <span className="text-red-500">*</span></Label><select required className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white" value={inviteAdmission} onChange={event => { setInviteAdmission(event.target.value); setInviteGraduation(""); }}><option value="">Select admission year</option>{admissionYearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
           <div className="space-y-1"><Label className="text-xs">{section === "alumni" ? "Graduation year" : "Expected graduation"} <span className="text-red-500">*</span></Label><select required disabled={!inviteAdmission} className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50" value={inviteGraduation} onChange={event => setInviteGraduation(event.target.value)}><option value="">{inviteAdmission ? "Select graduation year" : "Select admission year first"}</option>{graduationYearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select></div>
         </div>
