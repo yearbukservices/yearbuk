@@ -397,7 +397,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                 { value: "other", label: "Others", note: "Magazines and more", icon: Newspaper },
               ] as const).map((item) => {
                 const Icon = item.icon;
-                return <button key={item.value} type="button" aria-pressed={bookType === item.value} onClick={() => setBookType(item.value)} className={`rounded-lg border p-2.5 sm:p-3 text-left transition-[transform,border-color,background-color] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none ${bookType === item.value ? "-translate-y-0.5 border-blue-400 bg-blue-500/20" : "border-white/15 bg-white/5 hover:bg-white/10"}`}>
+                return <button key={item.value} type="button" aria-pressed={bookType === item.value} onClick={() => setBookType(item.value)} className={`rounded-lg border p-2.5 sm:p-3 text-left transition-[transform,border-color,background-color] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none backdrop-blur-none ${bookType === item.value ? "-translate-y-0.5 border-blue-400 bg-transparent" : "border-white/15 bg-transparent hover:bg-transparent"}`}>
                   <Icon className={`mb-1.5 h-4 w-4 text-blue-200 transition-transform duration-150 sm:mb-2 sm:h-5 sm:w-5 motion-reduce:transition-none ${bookType === item.value ? "scale-110" : "scale-100"}`} />
                   <span className="block text-xs font-semibold text-white sm:text-sm">{item.label}</span>
                   <span className="mt-0.5 block text-[10px] leading-tight text-white/60 sm:mt-1 sm:text-[11px]">{item.note}</span>
