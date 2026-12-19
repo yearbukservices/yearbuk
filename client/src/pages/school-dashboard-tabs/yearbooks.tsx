@@ -236,7 +236,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     type === "yearbook" ? "Yearbook" : type === "yearbuk" ? "Interactive yearbook" : "Other publication";
 
   return (
-    <div className="space-y-6">
+    <div className="flex min-h-[calc(100dvh-14rem)] flex-col space-y-6 lg:min-h-[calc(100dvh-11rem)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-white">Books</h2>
@@ -265,8 +265,8 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       ) : isError ? (
         <Card className="border-white/20 bg-white/10"><CardContent className="p-6 text-center text-white">Could not load Books. Please refresh and try again.</CardContent></Card>
       ) : filteredBooks.length === 0 ? (
-        <Card className="border-dashed border-white/25 bg-white/5">
-          <CardContent className="flex flex-col items-center px-6 py-14 text-center">
+        <Card className="flex min-h-[420px] flex-1 flex-col border-dashed border-white/25 bg-white/5">
+          <CardContent className="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center">
             <BookOpen className="mb-4 h-10 w-10 text-blue-200" />
             <h3 className="text-lg font-semibold text-white">{books.length ? "No matching books" : "Your Collection starts here"}</h3>
             <p className="mt-2 max-w-md text-sm text-blue-200">
@@ -381,7 +381,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
 
       {showCreate && (
         <div className="create-book-dialog-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-2 sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) resetForm(); }}>
-          <form onSubmit={createBook} className="create-book-dialog-content my-0 h-[calc(100dvh-1rem)] w-full max-w-none overflow-y-auto space-y-5 rounded-xl border border-white/20 bg-slate-900 p-5 shadow-2xl sm:h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-10 lg:p-12" role="dialog" aria-modal="true" aria-labelledby="create-book-title">
+          <form onSubmit={createBook} className="create-book-dialog-content my-3 w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto space-y-3 sm:my-8 sm:max-h-[calc(100dvh-4rem)] sm:space-y-5 rounded-xl border border-white/20 bg-slate-900 p-3 shadow-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="create-book-title">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 id="create-book-title" className="text-lg font-semibold text-white sm:text-xl">Create a Book</h3>
