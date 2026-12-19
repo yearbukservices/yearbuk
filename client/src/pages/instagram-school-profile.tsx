@@ -776,7 +776,7 @@ export default function InstagramSchoolProfile({
                 ))}
               </div>
             ) : allMemories.length === 0 ? (
-              <Card className="p-12 text-center bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+              <Card className="p-12 text-center bg-transparent backdrop-blur-none border border-white/20 shadow-none text-white">
                 <ImageIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4 text-white" />
                 <p className="text-muted-foreground text-white">No memories available yet</p>
                 {isSchoolOwner && (
