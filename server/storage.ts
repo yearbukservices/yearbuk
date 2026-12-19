@@ -1515,7 +1515,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.username, username.toLowerCase())).limit(1);
+    const normalizedUsername = username.trim().toLowerCase();
+    const result = await db.select().from(users).where(sql`LOWER(${users.username}) = ${normalizedUsername}`).limit(1);
     if (result[0]) return result[0];
     // Fallback to memory storage for users created in memory
     return this.memStorage.getUserByUsername(username.toLowerCase());
