@@ -381,7 +381,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
 
       {showCreate && (
         <div className="create-book-dialog-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-2 sm:p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) resetForm(); }}>
-          <form onSubmit={createBook} className="create-book-dialog-content my-3 w-full max-w-4xl min-h-[min(680px,calc(100dvh-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto space-y-4 sm:my-8 sm:min-h-[min(720px,calc(100dvh-4rem))] sm:max-h-[calc(100dvh-4rem)] sm:space-y-5 rounded-xl border border-white/20 bg-slate-900 p-4 shadow-2xl sm:p-8" role="dialog" aria-modal="true" aria-labelledby="create-book-title">
+          <form onSubmit={createBook} className="create-book-dialog-content my-0 h-[calc(100dvh-1rem)] w-full max-w-none overflow-y-auto space-y-5 rounded-xl border border-white/20 bg-slate-900 p-5 shadow-2xl sm:h-[calc(100dvh-2rem)] sm:space-y-6 sm:p-10 lg:p-12" role="dialog" aria-modal="true" aria-labelledby="create-book-title">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 id="create-book-title" className="text-lg font-semibold text-white sm:text-xl">Create a Book</h3>
