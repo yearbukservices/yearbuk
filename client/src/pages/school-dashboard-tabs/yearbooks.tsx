@@ -268,7 +268,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
         <Card className="border-dashed border-white/25 bg-white/5">
           <CardContent className="flex flex-col items-center px-6 py-14 text-center">
             <BookOpen className="mb-4 h-10 w-10 text-blue-200" />
-            <h3 className="text-lg font-semibold text-white">{books.length ? "No matching books" : "Your Books collection starts here"}</h3>
+            <h3 className="text-lg font-semibold text-white">{books.length ? "No matching books" : "Your Collection starts here"}</h3>
             <p className="mt-2 max-w-md text-sm text-blue-200">
               {books.length ? "Try a different search." : "Create a traditional Yearbook, an interactive Yearbuk, or another publication such as a magazine or newsletter."}
             </p>
