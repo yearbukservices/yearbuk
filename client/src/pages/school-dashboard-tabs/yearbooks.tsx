@@ -422,7 +422,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
 
             <div className="space-y-2">
               <label htmlFor="book-description" className="text-sm font-medium text-white">Description <span className="font-normal text-white/50">(optional)</span></label>
-              <textarea id="book-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={2} placeholder="What is this publication about?" className="w-full rounded-md border border-white/20 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/45" />
+              <textarea id="book-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={2} placeholder="What is this publication about?" className="w-full rounded-md border border-white/20 bg-transparent px-3 py-2 text-sm text-white placeholder:text-white/45" />
             </div>
 
             {bookType !== "other" && (
@@ -434,7 +434,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                     value={publicationYear}
                     onChange={(event) => setPublicationYear(event.target.value)}
                     required
-                    className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                    className="h-10 w-full rounded-md border border-white/20 bg-transparent px-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
                   >
                     <option value="" disabled>Select publication year</option>
                     {publicationYears.map((year) => (
@@ -458,7 +458,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                   id="other-book-year"
                   value={publicationYear}
                   onChange={(event) => setPublicationYear(event.target.value)}
-                  className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                  className="h-10 w-full rounded-md border border-white/20 bg-transparent px-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
                 >
                   <option value="">Select publication year (optional)</option>
                   {publicationYears.map((year) => (
