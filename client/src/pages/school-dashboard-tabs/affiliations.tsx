@@ -50,24 +50,6 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       return response.json();
     },
   });
-  const eligibleInviteResults = useMemo(() => {
-    const affiliatedUserIds = new Set(
-      (affiliationData?.affiliations || [])
-        .filter(item => item.affiliation.status === "active")
-        .map(item => item.affiliation.userId)
-    );
-    const pendingUserIds = new Set(
-      (data?.requests || [])
-        .filter(item => ["pending", "awaiting_school_approval"].includes(item.request.status))
-        .map(item => item.request.userId)
-    );
-    return inviteResults.filter(person =>
-      person.userType !== "school" &&
-      !affiliatedUserIds.has(person.id) &&
-      !pendingUserIds.has(person.id)
-    );
-  }, [inviteResults, affiliationData, data]);
-
   const { data, isLoading } = useQuery<{ requests: Array<{ request: AffiliationRequest; user: Person }> }>({
     queryKey: ["/api/organizations", organizationId, "affiliation-requests"],
     enabled: !!organizationId,
@@ -87,6 +69,24 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       return response.json();
     },
   });
+  const eligibleInviteResults = useMemo(() => {
+    const affiliatedUserIds = new Set(
+      (affiliationData?.affiliations || [])
+        .filter(item => item.affiliation.status === "active")
+        .map(item => item.affiliation.userId)
+    );
+    const pendingUserIds = new Set(
+      (data?.requests || [])
+        .filter(item => ["pending", "awaiting_school_approval"].includes(item.request.status))
+        .map(item => item.request.userId)
+    );
+    return inviteResults.filter(person =>
+      person.userType !== "school" &&
+      !affiliatedUserIds.has(person.id) &&
+      !pendingUserIds.has(person.id)
+    );
+  }, [inviteResults, affiliationData, data]);
+
   const review = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: "approved" | "rejected" }) =>
       apiRequest("PATCH", `/api/organizations/${organizationId}/affiliation-requests/${id}`, { status }),
