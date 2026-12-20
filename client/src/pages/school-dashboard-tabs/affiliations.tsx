@@ -51,8 +51,8 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   const admissionYearOptions = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => firstAdmissionYear + index);
   const graduationYearOptions = inviteAdmission
     ? Array.from(
-        { length: Math.max(0, (section === "student" ? currentYear + 40 : currentYear) - Number(inviteAdmission) + 1) },
-        (_, index) => Number(inviteAdmission) + index
+        { length: Math.max(0, (section === "student" ? currentYear + 40 : currentYear) - (section === "student" ? currentYear : Number(inviteAdmission)) + 1) },
+        (_, index) => (section === "student" ? currentYear : Number(inviteAdmission)) + index
       )
     : [];
   const auth = () => ({ Authorization: `Bearer ${JSON.parse(localStorage.getItem("user") || "{}").id || ""}` });
