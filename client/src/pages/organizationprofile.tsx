@@ -725,7 +725,7 @@ export default function InstagramSchoolProfile({
           {/* Connections uses only approved student/alumni affiliations, never legacy alumni verification. */}
           <TabsContent value="connections" className="mt-6">
             {!user ? (
-              <Card className="p-8 text-center bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+              <Card className="p-8 text-center bg-transparent border border-white/20 shadow-2xl text-white">
                 <Users className="h-10 w-10 mx-auto mb-3 text-white/70" />
                 <p className="text-white/80">Log in to view your verified connections to {school.name}.</p>
               </Card>
@@ -838,7 +838,7 @@ export default function InstagramSchoolProfile({
                   />
                 </div>
                 <Select value={yearbookSortBy} onValueChange={(value: any) => setYearbookSortBy(value)}>
-                  <SelectTrigger className="w-full sm:w-[200px] bg-white/10 backdrop-blur-lg border border-white/20 text-white" data-testid="select-sort">
+                  <SelectTrigger className="w-full sm:w-[200px] bg-transparent border border-white/20 text-white" data-testid="select-sort">
                     <ArrowUpDown className="h-4 w-4 mr-2" />
                     <SelectValue />
                   </SelectTrigger>
@@ -857,7 +857,7 @@ export default function InstagramSchoolProfile({
                 {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-64" />)}
               </div>
             ) : allYearbooks.length === 0 && !publicBooks.some((book) => book.bookType !== "yearbook") ? (
-              <Card className="p-12 text-center bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+              <Card className="p-12 text-center bg-transparent border border-white/20 shadow-2xl text-white">
                 <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-4 text-white" />
                 <p className="text-muted-foreground text-white">No books published yet</p>
                 {isSchoolOwner && <Button onClick={() => setLocation("/yearbooks")} className="mt-4"><Plus className="h-4 w-4 mr-2" />Create Your First Book</Button>}
