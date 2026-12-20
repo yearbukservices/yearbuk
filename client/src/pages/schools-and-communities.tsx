@@ -36,6 +36,8 @@ type AlumniMember = {
   educationLevel?: string | null;
   admissionYear?: number | null;
   graduationYear?: number | null;
+  expectedGraduationYear?: number | null;
+  didNotGraduate?: boolean;
 };
 
 function readOrganizationsProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } }
@@ -44,12 +46,13 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
   const { user } = useAuth();
   const [schoolSearch, setSchoolSearch] = useState(() => readOrganizationsProgress(persistenceKey).schoolSearch || "");
   const [selectedSchool, setSelectedSchool] = useState<SchoolRecord | null>(() => readOrganizationsProgress(persistenceKey).selectedSchool || null);
+  const [directoryType, setDirectoryType] = useState<"alumni" | "student">(() => readOrganizationsProgress(persistenceKey).directoryType === "student" ? "student" : "alumni");
   const [alumniSearch, setAlumniSearch] = useState(() => readOrganizationsProgress(persistenceKey).alumniSearch || "");
   const [admissionYearFilter, setAdmissionYearFilter] = useState(() => readOrganizationsProgress(persistenceKey).admissionYearFilter || "");
   const [graduationYearFilter, setGraduationYearFilter] = useState(() => readOrganizationsProgress(persistenceKey).graduationYearFilter || "");
   const [didNotGraduateOnly, setDidNotGraduateOnly] = useState(() => readOrganizationsProgress(persistenceKey).didNotGraduateOnly || false);
 
-  useEffect(() => { if (!persistenceKey) return; try { localStorage.setItem(persistenceKey, JSON.stringify({ schoolSearch, selectedSchool, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly })); } catch {} }, [persistenceKey, schoolSearch, selectedSchool, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
+  useEffect(() => { if (!persistenceKey) return; try { localStorage.setItem(persistenceKey, JSON.stringify({ schoolSearch, selectedSchool, directoryType, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly })); } catch {} }, [persistenceKey, schoolSearch, selectedSchool, directoryType, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
 
   const { data: schools = [], isLoading: schoolsLoading } = useQuery<SchoolRecord[]>({
     queryKey: ["/api/schools"],
@@ -85,15 +88,15 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
       queryClient.invalidateQueries({ queryKey: ["/api/me/affiliations"] });
     },
   });
-  const { data: alumniData = { alumni: [] }, isLoading: alumniLoading } =
-    useQuery<{ alumni: AlumniMember[] }>({
-      queryKey: ["/api/schools", selectedSchool?.id, "alumni"],
+  const { data: directoryData = { members: [] }, isLoading: directoryLoading } =
+    useQuery<{ members: AlumniMember[] }>({
+      queryKey: ["/api/schools", selectedSchool?.id, "directory", directoryType],
       enabled: !!selectedSchool,
       queryFn: async () => {
-        const response = await fetch(`/api/schools/${selectedSchool!.id}/alumni`, {
+        const response = await fetch(`/api/schools/${selectedSchool!.id}/alumni?type=${directoryType}`, {
           headers: { Authorization: `Bearer ${user?.id || ""}` },
         });
-        if (!response.ok) throw new Error("Could not load this school's alumni list");
+        if (!response.ok) throw new Error(`Could not load this school's ${directoryType === "student" ? "member" : "alumni"} list`);
         return response.json();
       },
     });
@@ -104,7 +107,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
   const affiliationRecords = Array.isArray(affiliationData?.affiliations)
     ? affiliationData.affiliations
     : [];
-  const alumniRecords = Array.isArray(alumniData?.alumni) ? alumniData.alumni : [];
+  const alumniRecords = Array.isArray(directoryData?.members) ? directoryData.members : [];
 
   const activeAffiliations = affiliationRecords.filter(
     ({ affiliation }) => affiliation?.status === "active"
@@ -160,17 +163,17 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
         String(person.admissionYear ?? "") === admissionYearFilter;
       const matchesGraduationYear = didNotGraduateOnly
         ? person.graduationYear == null
-        : (!graduationYearFilter || String(person.graduationYear ?? "") === graduationYearFilter);
+        : (!graduationYearFilter || String((directoryType === "student" ? person.expectedGraduationYear : person.graduationYear) ?? "") === graduationYearFilter);
       return matchesSearch && matchesAdmissionYear && matchesGraduationYear;
     });
-  }, [alumniRecords, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly]);
+  }, [alumniRecords, alumniSearch, admissionYearFilter, graduationYearFilter, didNotGraduateOnly, directoryType]);
 
   const admissionYears = useMemo(() =>
     [...new Set(alumniRecords.map((person) => person.admissionYear).filter((year): year is number => year != null))]
       .sort((a, b) => b - a),
-  [alumniData.alumni]);
+  [directoryData.members]);
   const graduationYears = useMemo(() =>
-    [...new Set(alumniRecords.map((person) => person.graduationYear).filter((year): year is number => year != null))]
+    [...new Set(alumniRecords.map((person) => directoryType === "student" ? person.expectedGraduationYear : person.graduationYear).filter((year): year is number => year != null))]
       .sort((a, b) => b - a),
   [alumniData.alumni]);
 
@@ -280,13 +283,17 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-transparent p-3">
               <div className="flex items-center gap-3">
                 {imageUrl(selectedSchool.logo) ? <img src={imageUrl(selectedSchool.logo)!} alt="" className="h-10 w-10 rounded-full object-cover" /> : <School className="h-8 w-8 text-blue-200" />}
-                <div><p className="font-semibold">{selectedSchool.name}</p><p className="text-xs text-slate-400">Alumni directory</p></div>
+                <div><p className="font-semibold">{selectedSchool.name}</p><p className="text-xs text-slate-400">{directoryType === "student" ? "Members directory" : "Alumni directory"}</p></div>
               </div>
               <button type="button" onClick={() => { setSelectedSchool(null); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className="text-sm text-blue-200 underline">Choose another school</button>
             </div>
+            <div className="inline-flex rounded-lg border border-white/15 bg-transparent p-1" role="tablist" aria-label="School directory">
+              <button type="button" role="tab" aria-selected={directoryType === "alumni"} onClick={() => { setDirectoryType("alumni"); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className={`rounded-md px-4 py-2 text-sm font-medium transition ${directoryType === "alumni" ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-white/10"}`}>Alumni</button>
+              <button type="button" role="tab" aria-selected={directoryType === "student"} onClick={() => { setDirectoryType("student"); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className={`rounded-md px-4 py-2 text-sm font-medium transition ${directoryType === "student" ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-white/10"}`}>Members</button>
+            </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-              <input value={alumniSearch} onChange={(event) => setAlumniSearch(event.target.value)} placeholder="Search alumni by name or username…" className="w-full rounded-lg border border-white/15 bg-white/10 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-400" />
+              <input value={alumniSearch} onChange={(event) => setAlumniSearch(event.target.value)} placeholder={`Search ${directoryType === "student" ? "members" : "alumni"} by name or username…`} className="w-full rounded-lg border border-white/15 bg-white/10 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-400" />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-sm">
@@ -297,7 +304,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
                 </select>
               </label>
               <label className="space-y-1 text-sm">
-                <span className="text-slate-300">Graduation Year</span>
+                <span className="text-slate-300">{directoryType === "student" ? "Expected Graduation Year" : "Graduation Year"}</span>
                 <select value={graduationYearFilter} onChange={(event) => setGraduationYearFilter(event.target.value)} disabled={didNotGraduateOnly} className="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2.5 text-white disabled:cursor-not-allowed disabled:opacity-50">
                   <option value="">All graduation years</option>
                   {graduationYears.map((year) => <option key={year} value={String(year)}>{year}</option>)}
@@ -308,8 +315,8 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
                 Did not graduate
               </label>
             </div>
-            {alumniLoading ? <div className="flex items-center gap-2 py-6 text-slate-300"><Loader2 className="h-5 w-5 animate-spin" />Loading alumni…</div> : matchingAlumni.length === 0 ? (
-              <p className="py-5 text-sm text-slate-400">No alumni found for this school{alumniSearch ? " matching your search" : ""}.</p>
+            {directoryLoading ? <div className="flex items-center gap-2 py-6 text-slate-300"><Loader2 className="h-5 w-5 animate-spin" />Loading {directoryType === "student" ? "members" : "alumni"}…</div> : matchingAlumni.length === 0 ? (
+              <p className="py-5 text-sm text-slate-400">No {directoryType === "student" ? "members" : "alumni"} found for this school{alumniSearch ? " matching your search" : ""}.</p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
                 {matchingAlumni.map((person) => (
