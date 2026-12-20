@@ -106,14 +106,18 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
             </div>
             <div className="space-y-1">
               <Label htmlFor="join-graduation-year" className="text-xs font-medium text-white/80">{isCurrentStudent ? "Expected graduation year" : "Graduation year"} <span className="text-red-400">*</span></Label>
-              <Select value={graduationYear} onValueChange={setGraduationYear} disabled={!admissionYear || (!isCurrentStudent && didNotGraduate)}>
-                <SelectTrigger id="join-graduation-year" className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white shadow-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-0 data-[placeholder]:text-white/45 disabled:cursor-not-allowed disabled:opacity-50">
-                  <SelectValue placeholder={!admissionYear ? "Select admission year first" : didNotGraduate && !isCurrentStudent ? "Graduation year not applicable" : "Select graduation year"} />
-                </SelectTrigger>
-                <SelectContent className="max-h-60 border border-white/15 bg-[#0b1d3a] text-white">
-                  {graduationYears.map((year) => <SelectItem key={year} value={year} className="focus:bg-white/10 focus:text-white">{year}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <select
+                id="join-graduation-year"
+                value={graduationYear}
+                onChange={(event) => setGraduationYear(event.target.value)}
+                disabled={!admissionYear || (!isCurrentStudent && didNotGraduate)}
+                className="h-10 w-full appearance-auto rounded-md border border-white/15 bg-[#0b1d3a] px-3 text-base text-white shadow-none focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:text-sm"
+              >
+                <option value="" disabled>
+                  {!admissionYear ? "Select admission year first" : didNotGraduate && !isCurrentStudent ? "Graduation year not applicable" : "Select graduation year"}
+                </option>
+                {graduationYears.map((year) => <option key={year} value={year} className="bg-white text-slate-950">{year}</option>)}
+              </select>
               {!isCurrentStudent && (
                 <div className="mt-2 flex items-center gap-2">
                   <Checkbox className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white" id="join-did-not-graduate" checked={didNotGraduate} onCheckedChange={(checked) => setDidNotGraduate(checked === true)} />
