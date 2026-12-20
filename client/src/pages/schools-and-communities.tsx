@@ -171,11 +171,11 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
   const admissionYears = useMemo(() =>
     [...new Set(alumniRecords.map((person) => person.admissionYear).filter((year): year is number => year != null))]
       .sort((a, b) => b - a),
-  [directoryData.members]);
+  [alumniRecords]);
   const graduationYears = useMemo(() =>
     [...new Set(alumniRecords.map((person) => directoryType === "student" ? person.expectedGraduationYear : person.graduationYear).filter((year): year is number => year != null))]
       .sort((a, b) => b - a),
-  [alumniData.alumni]);
+  [alumniRecords, directoryType]);
 
   const imageUrl = (logo?: string | null) => {
     if (!logo) return null;
