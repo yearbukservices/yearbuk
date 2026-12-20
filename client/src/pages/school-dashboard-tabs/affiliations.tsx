@@ -53,7 +53,8 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       if (!response.ok) throw new Error("Could not load affiliation requests");
       return response.json();
     },
-    refetchInterval: 15000,
+    refetchInterval: 2000,
+    refetchOnWindowFocus: true,
   });
   const { data: affiliationData } = useQuery<{ affiliations: Array<{ affiliation: Affiliation; user: Person }> }>({
     queryKey: ["/api/organizations", organizationId, "affiliations"],
