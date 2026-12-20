@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Users, GraduationCap, Clock, CheckCircle, XCircle, Loader2, School } from "lucide-react";
+import { CURRENT_YEAR } from "@shared/constants";
 
 type Relationship = "student" | "alumni";
 type AffiliationRequest = {
@@ -26,15 +27,34 @@ type Person = { id: string; username: string; fullName: string; email?: string |
 
 export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels, schoolName, schoolLogo, foundingYear }: { organizationId?: string; initialSection?: Relationship; educationLevels?: Array<"primary" | "secondary">; schoolName?: string; schoolLogo?: string | null; foundingYear?: number | null }) {
   const { toast } = useToast();
-  const [section, setSection] = useState<Relationship>(initialSection);
+  const sectionStorageKey = organizationId ? `yearbuk:organization:${organizationId}:affiliations-section` : null;
+  const [section, setSection] = useState<Relationship>(() => {
+    if (typeof window === "undefined" || !organizationId) return initialSection;
+    const saved = window.localStorage.getItem(`yearbuk:organization:${organizationId}:affiliations-section`);
+    return saved === "alumni" || saved === "student" ? saved : initialSection;
+  });
+  useEffect(() => {
+    if (!sectionStorageKey) return;
+    const saved = window.localStorage.getItem(sectionStorageKey);
+    if (saved === "alumni" || saved === "student") setSection(saved);
+  }, [sectionStorageKey]);
+  const changeSection = (nextSection: Relationship) => {
+    setSection(nextSection);
+    if (sectionStorageKey) window.localStorage.setItem(sectionStorageKey, nextSection);
+  };
   const [inviteSearch, setInviteSearch] = useState("");
   const [invitee, setInvitee] = useState<Person | null>(null);
   const [inviteAdmission, setInviteAdmission] = useState("");
   const [inviteGraduation, setInviteGraduation] = useState("");
-  const currentYear = new Date().getFullYear();
+  const currentYear = CURRENT_YEAR;
   const firstAdmissionYear = Math.min(currentYear, Math.max(1800, Number(foundingYear) || 1800));
   const admissionYearOptions = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => firstAdmissionYear + index);
-  const graduationYearOptions = inviteAdmission ? Array.from({ length: Math.max(0, currentYear - Number(inviteAdmission) + 1) }, (_, index) => Number(inviteAdmission) + index) : [];
+  const graduationYearOptions = inviteAdmission
+    ? Array.from(
+        { length: Math.max(0, (section === "student" ? currentYear + 40 : currentYear) - Number(inviteAdmission) + 1) },
+        (_, index) => Number(inviteAdmission) + index
+      )
+    : [];
   const auth = () => ({ Authorization: `Bearer ${JSON.parse(localStorage.getItem("user") || "{}").id || ""}` });
   const { data: inviteResults = [] } = useQuery<Person[]>({
     queryKey: ["/api/organizations", organizationId, "invite-user-search", inviteSearch],
@@ -125,8 +145,8 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
   if (!organizationId) return <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none"><CardContent className="p-6 text-sm text-white/60">This school is not yet linked to an organization. Its affiliation workspace will appear after the organization link is configured.</CardContent></Card>;
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-2">
-      <Button variant={section === "alumni" ? "default" : "outline"} onClick={() => setSection("alumni")}><GraduationCap className="h-4 w-4 mr-2"/>Alumni</Button>
-      <Button variant={section === "student" ? "default" : "outline"} onClick={() => setSection("student")}><Users className="h-4 w-4 mr-2"/>Members</Button>
+      <Button variant={section === "alumni" ? "default" : "outline"} onClick={() => changeSection("alumni")}><GraduationCap className="h-4 w-4 mr-2"/>Alumni</Button>
+      <Button variant={section === "student" ? "default" : "outline"} onClick={() => changeSection("student")}><Users className="h-4 w-4 mr-2"/>Members</Button>
     </div>
     <div className="grid gap-2 sm:grid-cols-3">
       <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none"><CardHeader className="p-3 pb-1"><CardTitle className="text-xs sm:text-sm text-white">Pending applications</CardTitle></CardHeader><CardContent className="px-3 pb-3 pt-0 text-lg font-semibold text-white">{requests.filter(x => x.request.status === "pending").length}</CardContent></Card>
