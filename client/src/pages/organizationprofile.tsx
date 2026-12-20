@@ -599,9 +599,8 @@ export default function InstagramSchoolProfile({
             </Avatar>
             {isSchoolOwner && (
               <Button
-                variant="secondary"
                 size="sm"
-                className="absolute bottom-0 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#0b1d3a] border border-white/15 text-white hover:bg-blue-600"
+                className="absolute bottom-0 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-blue-600 hover:bg-blue-700 text-white"
                 onClick={() => setLocation("/orgsettings?tab=profile")}
                 data-testid="button-edit-logo"
               >
@@ -636,8 +635,7 @@ export default function InstagramSchoolProfile({
                 <Button 
                   onClick={() => setLocation("/orgsettings?tab=profile")}
                   data-testid="button-edit-school-info"
-                  className="shrink-0 bg-white/5 border border-white/15 text-white hover:bg-white/10"
-                  variant="secondary"
+                  className="shrink-0 bg-blue-600 hover:bg-blue-700 text-white"
                 >
                   <Settings className="h-4 w-4 mr-2" />
                   Edit School Info
