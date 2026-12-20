@@ -12,7 +12,7 @@ import SchoolMemories from "@/pages/school-dashboard-tabs/memories";
 import SchoolOrders from "@/pages/school-dashboard-tabs/orders";
 import SchoolSettingsTab from "@/pages/school-dashboard-tabs/settings";
 import SchoolAffiliations from "@/pages/school-dashboard-tabs/affiliations";
-import InstagramSchoolProfile from "@/pages/instagram-school-profile";
+import InstagramSchoolProfile from "@/pages/organizationprofile";
 import { useQuery } from "@tanstack/react-query";
 import LoadingSplash from "@/components/LoadingSplash";
 import SchoolsAndCommunitiesPage from "@/pages/schools-and-communities";
