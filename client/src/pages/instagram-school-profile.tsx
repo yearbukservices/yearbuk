@@ -760,7 +760,7 @@ export default function InstagramSchoolProfile({
             {isSchoolOwner && (
               <div className="mb-4 flex justify-end">
                 <Button
-                  className="bg-blue-700/50 backdrop-blur-lg border border-blue-500/50 shadow-2xl hover:bg-blue-700/60"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
                   onClick={() => setLocation("/memories")}
                   data-testid="button-manage-memories"
                 >
@@ -782,7 +782,7 @@ export default function InstagramSchoolProfile({
                 {isSchoolOwner && (
                   <Button
                     onClick={() => setLocation("/memories")}
-                    className="mt-4 bg-blue-700/50 backdrop-blur-lg border border-blue-500/50 shadow-2xl hover:bg-blue-700/60"
+                    className="mt-4 bg-blue-600 hover:bg-blue-700 text-white"
                     data-testid="button-add-first-memory"
                   >
                     <Plus className="h-4 w-4 mr-2" />
