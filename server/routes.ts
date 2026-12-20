@@ -1865,29 +1865,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(organizationAffiliationRequests.initiatedBy, "organization"),
           eq(organizationAffiliationRequests.status, "pending"))).limit(1);
       if (!invitation) return res.status(404).json({ message: "Pending invitation not found" });
-      const nextStatus = status === "approved" ? "awaiting_school_approval" : "rejected";
-      const [updated] = await db.update(organizationAffiliationRequests)
-        .set({ status: nextStatus, reviewedAt: new Date() })
-        .where(and(eq(organizationAffiliationRequests.id, requestId),
-          eq(organizationAffiliationRequests.status, "pending"))).returning();
-      if (!updated) return res.status(409).json({ message: "Invitation is no longer awaiting your response" });
+
+      // An organization has already approved this proposed affiliation by sending
+      // the invitation. The user's acceptance is the only remaining consent step.
+      // Do not send accepted organization invitations back for a second review.
+      const result = await db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT id FROM users WHERE id = ${req.user.id} FOR UPDATE`);
+        const [updated] = await tx.update(organizationAffiliationRequests)
+          .set({ status: status === "approved" ? "approved" : "rejected", reviewedAt: new Date() })
+          .where(and(eq(organizationAffiliationRequests.id, requestId),
+            eq(organizationAffiliationRequests.status, "pending"))).returning();
+        if (!updated) throw new Error("Invitation is no longer awaiting your response");
+
+        const movedStudentAffiliations: any[] = [];
+        if (status === "approved") {
+          if (invitation.relationshipType === "student") {
+            const activeStudents = await tx.select().from(organizationAffiliations).where(and(
+              eq(organizationAffiliations.userId, req.user.id),
+              eq(organizationAffiliations.relationshipType, "student"),
+              eq(organizationAffiliations.status, "active")
+            ));
+            if (activeStudents.some((item: any) => item.organizationId === invitation.organizationId)) {
+              throw new Error("You already have an active student affiliation with this organization");
+            }
+            for (const previous of activeStudents) {
+              const [moved] = await tx.update(organizationAffiliations).set({
+                relationshipType: "alumni",
+                graduationYear: null,
+                expectedGraduationYear: null,
+              }).where(and(eq(organizationAffiliations.id, previous.id),
+                eq(organizationAffiliations.status, "active"))).returning();
+              if (moved) movedStudentAffiliations.push(moved);
+            }
+          }
+          await tx.insert(organizationAffiliations).values({
+            organizationId: invitation.organizationId,
+            userId: req.user.id,
+            relationshipType: invitation.relationshipType,
+            educationLevel: invitation.educationLevel,
+            admissionYear: invitation.admissionYear,
+            graduationYear: invitation.graduationYear,
+            expectedGraduationYear: invitation.expectedGraduationYear,
+            didNotGraduate: invitation.didNotGraduate,
+            currentClass: invitation.currentClass,
+            customDetails: invitation.customDetails,
+            status: "active",
+            verifiedBy: req.user.id,
+            verifiedAt: new Date(),
+            sourceRequestId: invitation.id,
+          });
+        }
+        return { invitation: updated, movedStudentAffiliations };
+      });
+
       const [organization] = await db.select().from(organizations)
         .where(eq(organizations.id, invitation.organizationId)).limit(1);
       const managers = await db.select().from(organizationMemberships)
         .where(and(eq(organizationMemberships.organizationId, invitation.organizationId),
           eq(organizationMemberships.status, "active")));
-      for (const manager of managers.filter((item: any) => ["owner", "admin"].includes(item.role))) {
+      for (const manager of managers.filter((item: any) => ["owner", "admin", "yearbook_manager"].includes(item.role))) {
         await storage.createNotification({
           userId: manager.userId, type: "affiliation_invitation_response",
-          title: "Affiliation invitation response",
-          message: `${req.user.fullName || "A user"} ${status === "approved" ? "accepted; awaiting school approval" : "declined"} the invitation to join ${organization?.name || "your organization"} as ${invitation.relationshipType}.`,
+          title: status === "approved" ? "Organization invitation accepted" : "Organization invitation declined",
+          message: status === "approved"
+            ? `${req.user.fullName || "A user"} accepted your invitation and is now affiliated with ${organization?.name || "your organization"} as ${invitation.relationshipType}.`
+            : `${req.user.fullName || "A user"} declined your invitation to join ${organization?.name || "your organization"} as ${invitation.relationshipType}.`,
           isRead: false, relatedId: invitation.id,
         });
       }
-      res.json({ invitation: updated });
+      await storage.createNotification({
+        userId: req.user.id,
+        type: status === "approved" ? "affiliation_approved" : "affiliation_rejected",
+        title: status === "approved" ? "Organization invitation accepted" : "Organization invitation declined",
+        message: status === "approved"
+          ? `You are now affiliated with ${organization?.name || "the organization"} as ${invitation.relationshipType}.`
+          : `You declined the invitation to join ${organization?.name || "the organization"}.`,
+        isRead: false, relatedId: invitation.id,
+      });
+      res.json({ invitation: result.invitation, movedStudentAffiliations: result.movedStudentAffiliations });
     } catch (error) {
       console.error("Error responding to affiliation invitation:", error);
-      res.status(500).json({ message: "Could not respond to invitation" });
+      const message = error instanceof Error ? error.message : "Could not respond to invitation";
+      res.status(/already have an active student affiliation|no longer awaiting/i.test(message) ? 409 : 500).json({ message });
     }
   });
 
