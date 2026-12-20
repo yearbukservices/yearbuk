@@ -13,7 +13,7 @@ type SchoolRecord = {
   state?: string | null;
   educationLevels?: Array<"primary" | "secondary">;
 };
-type AffiliationInvitation = { invitation: { id: string; status: string; relationshipType: "student" | "alumni"; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null }; organization: { id: string; name: string } };
+type AffiliationInvitation = { invitation: { id: string; status: string; relationshipType: "student" | "alumni"; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null }; organization: { id: string; name: string; logo?: string | null } };
 type Affiliation = {
   affiliation: {
     id: string;
@@ -234,10 +234,13 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
           <div className="space-y-3">
             {invitationData.invitations.map(({ invitation, organization }) => (
               <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/15 bg-transparent p-3">
-                <div>
-                  <p className="font-medium">{organization.name}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  {imageUrl(organization.logo) ? <img src={imageUrl(organization.logo)!} alt="" className="h-10 w-10 shrink-0 rounded-full border border-white/20 object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10"><School className="h-5 w-5 text-blue-200" /></div>}
+                  <div className="min-w-0">
+                  <p className="truncate font-medium">{organization.name}</p>
                   <p className="text-sm text-white/60 capitalize">Invited as {invitation.relationshipType}</p>
                   <p className="mt-1 text-xs text-white/60">{invitation.relationshipType === "student" ? `Admission ${invitation.admissionYear || "—"} · Expected graduation ${invitation.expectedGraduationYear || "—"}` : `Admission ${invitation.admissionYear || "—"} · Graduation ${invitation.graduationYear || "—"}`}</p>
+                  </div>
                 </div>
                 {invitation.status === "awaiting_school_approval" ? (
                   <span className="text-sm text-blue-200">Accepted · Awaiting school approval</span>
