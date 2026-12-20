@@ -730,7 +730,7 @@ export default function InstagramSchoolProfile({
                 <p className="text-white/80">Log in to view your verified connections to {school.name}.</p>
               </Card>
             ) : verifiedSchoolConnections.length === 0 ? (
-              <Card className="p-8 text-center bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl text-white">
+              <Card className="p-8 text-center bg-transparent border border-white/20 shadow-2xl text-white">
                 <Users className="h-10 w-10 mx-auto mb-3 text-white/70" />
                 <p className="text-white/80">You do not have any verified connections to {school.name}.</p>
               </Card>
