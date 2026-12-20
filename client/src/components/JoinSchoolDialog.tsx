@@ -34,9 +34,11 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
   const foundingYear = Number(school.yearFounded);
   const firstAdmissionYear = Number.isFinite(foundingYear) && foundingYear >= 1900 && foundingYear <= currentYear ? foundingYear : currentYear;
   const admissionYears = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => firstAdmissionYear + index);
-  const graduationYears = admissionYear
-    ? Array.from({ length: Math.max(0, currentYear - Number(admissionYear) + 1) }, (_, index) => Number(admissionYear) + index)
-    : [];
+  const graduationYears = isCurrentStudent
+    ? Array.from({ length: 41 }, (_, index) => currentYear + index)
+    : admissionYear
+      ? Array.from({ length: Math.max(0, currentYear - Number(admissionYear) + 1) }, (_, index) => Number(admissionYear) + index)
+      : [];
 
   const submit = useMutation({
     mutationFn: async () => {
