@@ -1,6 +1,6 @@
 import { useLocation } from "wouter";
 import { useEffect } from "react";
-import InstagramSchoolProfile from "./instagram-school-profile";
+import InstagramSchoolProfile from "./organizationprofile";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/logo_background_null.png";
 
