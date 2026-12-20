@@ -2963,8 +2963,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authenticated viewers can browse alumni only for schools where they have
   // an active, school-approved (verified) affiliation.
   // Only public profile fields are returned; private contact details are never exposed.
+  // Authenticated members can browse the alumni or current-member directory
+  // only for schools where they have an active, school-approved affiliation.
   app.get("/api/schools/:schoolId/alumni", requireAuth, async (req: any, res) => {
     try {
+      const relationshipType = req.query.type === "student" ? "student" : "alumni";
       const [school] = await db.select({
         id: schools.id,
         organizationId: schools.organizationId,
@@ -2973,7 +2976,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!school || school.approvalStatus !== "approved") {
         return res.status(404).json({ message: "Approved school not found" });
       }
-      if (!school.organizationId) return res.json({ alumni: [] });
+      if (!school.organizationId) return res.json({ members: [] });
 
       const [viewerAffiliation] = await db.select({ id: organizationAffiliations.id })
         .from(organizationAffiliations)
@@ -2984,10 +2987,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ))
         .limit(1);
       if (!viewerAffiliation) {
-        return res.status(403).json({ message: "An approved affiliation with this school is required to browse its alumni" });
+        return res.status(403).json({ message: "An approved affiliation with this school is required to browse its directory" });
       }
 
-      const alumni = await db.select({
+      const members = await db.select({
         id: users.id,
         username: users.username,
         fullName: users.fullName,
@@ -2995,17 +2998,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         educationLevel: organizationAffiliations.educationLevel,
         admissionYear: organizationAffiliations.admissionYear,
         graduationYear: organizationAffiliations.graduationYear,
+        expectedGraduationYear: organizationAffiliations.expectedGraduationYear,
+        didNotGraduate: organizationAffiliations.didNotGraduate,
       }).from(organizationAffiliations)
         .innerJoin(users, eq(organizationAffiliations.userId, users.id))
         .where(and(
           eq(organizationAffiliations.organizationId, school.organizationId),
-          eq(organizationAffiliations.relationshipType, "alumni"),
+          eq(organizationAffiliations.relationshipType, relationshipType),
           eq(organizationAffiliations.status, "active"),
         ));
-      res.json({ alumni });
+      res.json({ members });
     } catch (error) {
-      console.error("Error fetching public school alumni directory:", error);
-      res.status(500).json({ message: "Could not load this school's alumni" });
+      console.error("Error fetching public school directory:", error);
+      res.status(500).json({ message: "Could not load this school's directory" });
     }
   });
 
