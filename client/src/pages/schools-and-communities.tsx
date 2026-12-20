@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Search, School, GraduationCap, Users, Loader2 } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Search, School, GraduationCap, Users, Loader2, CheckCircle, XCircle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 type SchoolRecord = {
@@ -13,6 +13,7 @@ type SchoolRecord = {
   state?: string | null;
   educationLevels?: Array<"primary" | "secondary">;
 };
+type AffiliationInvitation = { invitation: { id: string; status: string; relationshipType: "student" | "alumni"; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null }; organization: { id: string; name: string } };
 type Affiliation = {
   affiliation: {
     id: string;
@@ -58,6 +59,32 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
       queryKey: ["/api/me/affiliations"],
       enabled: !!user,
     });
+  const queryClient = useQueryClient();
+  const { data: invitationData = { invitations: [] }, isLoading: invitationsLoading } =
+    useQuery<{ invitations: AffiliationInvitation[] }>({
+      queryKey: ["/api/me/affiliation-invitations"],
+      enabled: !!user,
+      queryFn: async () => {
+        const response = await fetch("/api/me/affiliation-invitations", { headers: { Authorization: `Bearer ${user?.id || ""}` } });
+        if (!response.ok) throw new Error("Could not load school invitations");
+        return response.json();
+      },
+    });
+  const respondToInvitation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "approved" | "rejected" }) => {
+      const response = await fetch(`/api/me/affiliation-invitations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${user?.id || ""}` },
+        body: JSON.stringify({ status }),
+      });
+      if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.message || "Could not respond to invitation"); }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/me/affiliation-invitations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/me/affiliations"] });
+    },
+  });
   const { data: alumniData = { alumni: [] }, isLoading: alumniLoading } =
     useQuery<{ alumni: AlumniMember[] }>({
       queryKey: ["/api/schools", selectedSchool?.id, "alumni"],
@@ -189,6 +216,38 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
                   <p className="mt-1 text-sm">{badge.years}</p>
                 </div>
               </a>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-white/15 bg-slate-950/40 p-5 text-white shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold">School invitations</h2>
+          <span className="rounded-full border border-white/20 px-3 py-1 text-sm">{invitationData.invitations.length} pending</span>
+        </div>
+        {invitationsLoading ? (
+          <div className="flex items-center gap-2 py-4 text-blue-100"><Loader2 className="h-5 w-5 animate-spin" />Loading invitations…</div>
+        ) : invitationData.invitations.length === 0 ? (
+          <p className="rounded-lg border border-white/10 bg-transparent p-4 text-sm text-blue-100">You have no pending school invitations.</p>
+        ) : (
+          <div className="space-y-3">
+            {invitationData.invitations.map(({ invitation, organization }) => (
+              <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/15 bg-transparent p-3">
+                <div>
+                  <p className="font-medium">{organization.name}</p>
+                  <p className="text-sm text-white/60 capitalize">Invited as {invitation.relationshipType}</p>
+                  <p className="mt-1 text-xs text-white/60">{invitation.relationshipType === "student" ? `Admission ${invitation.admissionYear || "—"} · Expected graduation ${invitation.expectedGraduationYear || "—"}` : `Admission ${invitation.admissionYear || "—"} · Graduation ${invitation.graduationYear || "—"}`}</p>
+                </div>
+                {invitation.status === "awaiting_school_approval" ? (
+                  <span className="text-sm text-blue-200">Accepted · Awaiting school approval</span>
+                ) : (
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => respondToInvitation.mutate({ id: invitation.id, status: "approved" })} disabled={respondToInvitation.isPending} className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"><CheckCircle className="h-4 w-4" />Accept</button>
+                    <button type="button" onClick={() => respondToInvitation.mutate({ id: invitation.id, status: "rejected" })} disabled={respondToInvitation.isPending} className="inline-flex items-center gap-1 rounded-md border border-white/20 px-3 py-2 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-50"><XCircle className="h-4 w-4" />Decline</button>
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         )}
