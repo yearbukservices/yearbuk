@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { CURRENT_YEAR } from "@shared/constants";
 
 type JoinSchoolDialogProps = {
   open: boolean;
@@ -30,7 +31,7 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
   const [studentNumber, setStudentNumber] = useState("");
   const [additionalInformation, setAdditionalInformation] = useState("");
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = CURRENT_YEAR;
   const foundingYear = Number(school.yearFounded);
   const firstAdmissionYear = Number.isFinite(foundingYear) && foundingYear >= 1900 && foundingYear <= currentYear ? foundingYear : currentYear;
   const admissionYears = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => firstAdmissionYear + index);
