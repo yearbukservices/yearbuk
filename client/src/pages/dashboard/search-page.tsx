@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AdvancedSearch from "@/components/ui/advanced-search";
 import type { School, User, Memory } from "@shared/schema";
-import InstagramSchoolProfile from "../instagram-school-profile";
+import InstagramSchoolProfile from "../organizationprofile";
 import PublicViewerProfile from "../public-viewer-profile";
 
 const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
