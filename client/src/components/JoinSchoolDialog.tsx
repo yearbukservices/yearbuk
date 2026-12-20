@@ -14,7 +14,7 @@ import { Loader2 } from "lucide-react";
 type JoinSchoolDialogProps = {
   open: boolean;
   onClose: () => void;
-  school: { id: string; organizationId?: string | null; name: string };
+  school: { id: string; organizationId?: string | null; name: string; yearFounded?: number | string | null };
   registeredName?: string | null;
 };
 
@@ -31,7 +31,9 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
   const [additionalInformation, setAdditionalInformation] = useState("");
 
   const currentYear = new Date().getFullYear();
-  const admissionYears = Array.from({ length: currentYear - 1899 }, (_, index) => currentYear - index);
+  const foundingYear = Number(school.yearFounded);
+  const firstAdmissionYear = Number.isFinite(foundingYear) && foundingYear >= 1900 && foundingYear <= currentYear ? foundingYear : currentYear;
+  const admissionYears = Array.from({ length: currentYear - firstAdmissionYear + 1 }, (_, index) => firstAdmissionYear + index);
   const graduationYears = admissionYear
     ? Array.from({ length: Math.max(0, currentYear - Number(admissionYear) + 1) }, (_, index) => Number(admissionYear) + index)
     : [];
@@ -88,14 +90,19 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
             <div className="space-y-1">
               <Label htmlFor="join-admission-year" className="text-xs font-medium text-white/80">Admission year <span className="text-red-400">*</span></Label>
-              <Select value={admissionYear} onValueChange={(value) => { setAdmissionYear(value); if (graduationYear && Number(graduationYear) < Number(value)) setGraduationYear(""); }}>
-                <SelectTrigger id="join-admission-year" className="h-9 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-2.5 text-sm text-white shadow-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-0 data-[placeholder]:text-white/45">
-                  <SelectValue placeholder="Select admission year" />
-                </SelectTrigger>
-                <SelectContent className="max-h-60 border border-white/15 bg-[#0b1d3a] text-white">
-                  {admissionYears.map((year) => <SelectItem key={year} value={year} className="focus:bg-white/10 focus:text-white">{year}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <select
+                id="join-admission-year"
+                value={admissionYear}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setAdmissionYear(value);
+                  if (graduationYear && Number(graduationYear) < Number(value)) setGraduationYear("");
+                }}
+                className="h-10 w-full appearance-auto rounded-md border border-white/15 bg-[#0b1d3a] px-3 text-base text-white shadow-none focus:outline-none focus:ring-2 focus:ring-blue-400 sm:h-9 sm:text-sm"
+              >
+                <option value="" disabled>Select admission year</option>
+                {admissionYears.map((year) => <option key={year} value={year} className="bg-white text-slate-950">{year}</option>)}
+              </select>
             </div>
             <div className="space-y-1">
               <Label htmlFor="join-graduation-year" className="text-xs font-medium text-white/80">{isCurrentStudent ? "Expected graduation year" : "Graduation year"} <span className="text-red-400">*</span></Label>
