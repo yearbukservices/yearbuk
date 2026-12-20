@@ -75,7 +75,7 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl !bg-slate-950/90 backdrop-blur-2xl border border-white/20 text-white shadow-2xl">
+      <DialogContent className="!w-[calc(100vw-1rem)] !max-w-xl max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:!w-[calc(100vw-2rem)] sm:max-h-[90vh] sm:p-6 !bg-slate-950/95 backdrop-blur-2xl border border-white/20 text-white shadow-2xl">
         <DialogHeader>
           <DialogTitle className="text-white">Join {school.name}</DialogTitle>
           <DialogDescription className="text-white/70">Tell the school about your time there. The school will review and approve or reject your application.</DialogDescription>
@@ -85,7 +85,7 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
             <Checkbox className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white" id="join-current-student" checked={isCurrentStudent} onCheckedChange={(checked) => setIsCurrentStudent(checked === true)} />
             <Label htmlFor="join-current-student" className="leading-5 text-white">Are you currently a student of {school.name}?</Label>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
             <div className="space-y-1">
               <Label htmlFor="join-admission-year" className="text-xs font-medium text-white/80">Admission year <span className="text-red-400">*</span></Label>
               <Select value={admissionYear} onValueChange={(value) => { setAdmissionYear(value); if (graduationYear && Number(graduationYear) < Number(value)) setGraduationYear(""); }}>
