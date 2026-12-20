@@ -169,7 +169,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">School invitations and responses</CardTitle></CardHeader>
       <CardContent className="space-y-2 px-4 pb-4 pt-0">
         {pendingInvites.length === 0 ? <p className="text-sm text-white/60">No outstanding invitations or responses.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/5 p-3">
-          <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · invited as {request.relationshipType} · {(request.educationLevel || "level not specified").toUpperCase()}</p></div>
+          <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · invited as {request.relationshipType}</p></div>
           {request.status === "awaiting_school_approval" ? <div className="flex flex-wrap items-center gap-2"><Badge>Accepted by user — your approval needed</Badge><Button size="sm" onClick={() => review.mutate({id: request.id, status: "approved"})} disabled={review.isPending}>Approve</Button><Button size="sm" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white" onClick={() => review.mutate({id: request.id, status: "rejected"})} disabled={review.isPending}>Reject</Button></div> : <Badge>Awaiting user response</Badge>}
         </div>)}
       </CardContent>
