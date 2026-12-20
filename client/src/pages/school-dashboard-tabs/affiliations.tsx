@@ -155,7 +155,6 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
           requests.filter(x => x.request.status === "pending").map(({request, user}) => <div key={request.id} className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none p-3 space-y-2">
             <div className="flex flex-wrap justify-between gap-2"><div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username}</p></div><Badge>Pending</Badge></div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-              <div><p className="text-white/60">Level</p><p className="capitalize">{request.educationLevel || "—"}</p></div>
               <div><p className="text-white/60">Admitted</p><p>{request.admissionYear || "—"}</p></div>
               <div><p className="text-white/60">{section === "alumni" ? "Graduated" : "Expected graduation"}</p><p>{section === "alumni" ? (request.didNotGraduate ? "Did not graduate" : request.graduationYear || "—") : request.expectedGraduationYear || "—"}</p></div>
               {section === "student" && <div><p className="text-white/60">Current class</p><p>{request.currentClass || "—"}</p></div>}
