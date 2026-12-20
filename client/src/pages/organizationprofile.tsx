@@ -617,6 +617,9 @@ export default function InstagramSchoolProfile({
                 <h1 className="text-2xl md:text-3xl font-bold text-white" data-testid="text-school-name">
                   {school.name}
                 </h1>
+                <p className="text-xs md:text-sm text-white/55 mt-1" data-testid="text-organization-username">
+                  @{school.username}
+                </p>
                 {school.motto && (
                   <p className="text-muted-foreground italic mt-1">{school.motto}</p>
                 )}
