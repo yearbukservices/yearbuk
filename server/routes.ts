@@ -1833,9 +1833,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const invitations = await db.select({
         invitation: organizationAffiliationRequests,
-        organization: { id: organizations.id, name: organizations.name, slug: organizations.slug },
+        organization: {
+          id: organizations.id,
+          name: organizations.name,
+          slug: organizations.slug,
+          logo: sql<string | null>`coalesce(${organizations.logo}, ${schools.logo})`,
+        },
       }).from(organizationAffiliationRequests)
         .innerJoin(organizations, eq(organizationAffiliationRequests.organizationId, organizations.id))
+        .leftJoin(schools, eq(schools.organizationId, organizations.id))
         .where(and(eq(organizationAffiliationRequests.userId, req.user.id),
           eq(organizationAffiliationRequests.initiatedBy, "organization"),
           sql`${organizationAffiliationRequests.status} in ('pending', 'awaiting_school_approval')`));
