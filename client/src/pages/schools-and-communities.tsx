@@ -277,7 +277,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
         )}
         {selectedSchool && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/5 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-transparent p-3">
               <div className="flex items-center gap-3">
                 {imageUrl(selectedSchool.logo) ? <img src={imageUrl(selectedSchool.logo)!} alt="" className="h-10 w-10 rounded-full object-cover" /> : <School className="h-8 w-8 text-blue-200" />}
                 <div><p className="font-semibold">{selectedSchool.name}</p><p className="text-xs text-slate-400">Alumni directory</p></div>
