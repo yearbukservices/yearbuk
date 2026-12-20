@@ -138,7 +138,11 @@ function LegacySchoolSettingsRedirect() {
 function Router() {
   return (
     <Switch>
-      <Route path="/login" component={LoginPage} />
+      <Route path="/login">
+        <GuestOnlyRoute>
+          <LoginPage />
+        </GuestOnlyRoute>
+      </Route>
       <Route path="/two-factor-auth" component={TwoFactorAuthPage} />
       <Route path="/signup">
         <GuestOnlyRoute>
