@@ -337,12 +337,13 @@ export default function YearbookBuilder() {
   const [dialogBusy, setDialogBusy] = useState(false);
   const [dialogError, setDialogError] = useState("");
   const [workspaceUser] = useState<any>(() => { try { return JSON.parse(localStorage.getItem("user") || "null"); } catch { return null; } });
+  const isOrganizationAccount = workspaceUser?.userType === "school" || workspaceUser?.userType === "organization";
   const [librarySaving, setLibrarySaving] = useState(false);
   const [librarySaved, setLibrarySaved] = useState(false);
   const [librarySaveFailed, setLibrarySaveFailed] = useState(false);
 
   useEffect(() => {
-    if (!isPublicRoute || !workspaceUser?.id || !bookId) return;
+    if (!isPublicRoute || !workspaceUser?.id || isOrganizationAccount || !bookId) return;
     let active = true;
     fetch(`/api/library/${encodeURIComponent(workspaceUser.id)}`)
       .then((response) => response.ok ? response.json() : [])
@@ -1204,7 +1205,7 @@ export default function YearbookBuilder() {
             <style>{`@keyframes yearbuk-preview-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } } .yearbuk-preview-page-enter { animation: yearbuk-preview-enter 140ms ease-out both; } @media (prefers-reduced-motion: reduce) { .yearbuk-preview-page-enter { animation: none; } } .yearbook-preview-dark { color-scheme: dark; color: #e2e8f0; } .yearbook-preview-dark .bg-white { background-color: #172338 !important; } .yearbook-preview-dark .bg-\\[\\#f7f8fb\\] { background-color: #0b1220 !important; } .yearbook-preview-dark .text-slate-900, .yearbook-preview-dark .text-slate-800, .yearbook-preview-dark .text-slate-700 { color: #e2e8f0 !important; } .yearbook-preview-dark .text-slate-600, .yearbook-preview-dark .text-slate-500, .yearbook-preview-dark .text-slate-400 { color: #a8b5c8 !important; } .yearbook-preview-dark .border-slate-200, .yearbook-preview-dark .border-slate-300 { border-color: #334155 !important; } .yearbook-preview-dark .bg-blue-50 { background-color: #1e3a5f !important; } .yearbook-preview-dark .text-blue-700 { color: #93c5fd !important; } .yearbook-preview-dark .hover\\:border-blue-300:hover { border-color: #60a5fa !important; } .yearbook-preview-dark .ring-offset-white { --tw-ring-offset-color: #0b1220 !important; } .yearbook-preview-dark input, .yearbook-preview-dark textarea, .yearbook-preview-dark select { color-scheme: dark; }`}</style>
             <div className={`flex items-center justify-between gap-3 border-b px-5 py-3 ${previewDarkMode ? "border-slate-700 bg-[#172338]" : "border-slate-200 bg-white"}`}>
               <div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-xs font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-base font-semibold tracking-tight">{organizationName}</span></div>
-              {isPublicRoute && <button type="button" onClick={() => workspaceUser?.id ? void handleSaveToLibrary() : setLocation("/login")} disabled={librarySaving || librarySaved} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/15 bg-slate-950/40 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-default disabled:opacity-70" data-testid="button-save-yearbuk-to-library">
+              {isPublicRoute && !isOrganizationAccount && <button type="button" onClick={() => workspaceUser?.id ? void handleSaveToLibrary() : setLocation("/login")} disabled={librarySaving || librarySaved} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/15 bg-slate-950/40 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-default disabled:opacity-70" data-testid="button-save-yearbuk-to-library">
                 <Library className="h-4 w-4" />
                 {librarySaving ? "Saving…" : librarySaved ? "Saved to Library" : librarySaveFailed ? "Try again" : "Save to Library"}
               </button>}
