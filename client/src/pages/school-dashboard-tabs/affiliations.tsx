@@ -240,6 +240,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">{user.fullName}</p>
+                    <p className="mt-0.5 truncate text-xs text-white/60">@{user.username}</p>
                     <p className="mt-0.5 text-xs font-medium text-blue-100">
                       {affiliation.admissionYear ?? ""} – {endYear ?? ""}
                     </p>
