@@ -4,6 +4,7 @@ import { useRoute, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { NotificationCenter } from "@/components/NotificationCenter";
+import LoadingSplash from "@/components/LoadingSplash";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -2881,21 +2882,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
   const hasOrganizationContext = Boolean(localStorage.getItem("activeOrganizationId"));
   if (!user) {
-    return (
-      <div className="min-h-screen bg-[#07152f] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-white">
-          <div className="h-8 w-8 rounded-full border-4 border-white/30 border-t-white animate-spin" />
-          <p className="text-sm text-white/80">Loading yearbook manager...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSplash />;
   }
   if (user.userType !== "school" && !hasOrganizationContext) {
     return <div className="p-4">Access denied. Organization administrators only.</div>;
   }
 
   if (isLoading) {
-    return <div className="p-4">Loading yearbook...</div>;
+    return <LoadingSplash />;
   }
 
   const loadError = yearbookError as (Error & { status?: number }) | null;
