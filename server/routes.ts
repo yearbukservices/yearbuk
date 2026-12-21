@@ -7733,8 +7733,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             `${school.name} - Organization Registration Approved`,
             createSchoolApprovalEmail(
               school.name,
-              adminCredentials.username,
-              '(password sent separately)',
               loginUrl
             )
           );
