@@ -3470,7 +3470,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
                         <p className="font-medium text-sm text-white">{item.title}</p>
-                        <p className="text-xs text-blue-50">Content Page {item.pageNumber}</p>
+                        <p className="text-xs text-white/60">Content Page {item.pageNumber}</p>
                         {item.description && (
                           <p className="text-xs text-blue-50 mt-1">{item.description}</p>
                         )}
@@ -4050,11 +4050,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label htmlFor="file-upload" className="text-blue-50">
+              <Label htmlFor="file-upload" className="text-white/80">
                 Select {selectedPageType === "content" ? "Image or PDF File" : "Image File"}{selectedPageType === "content" ? "s (multiple allowed)" : ""}
               </Label>
               <Input
-                className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                className="bg-slate-950/40 border border-white/15 text-white placeholder:text-white/40 focus:border-white/30 focus:ring-white/10"
                 id="file-upload"
                 type="file"
                 accept={selectedPageType === "content" ? "image/*,.pdf" : "image/*"}
@@ -4074,7 +4074,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             
             {/* Batch Progress Overview */}
             {isUploading && fileUploadProgress.size > 0 && (
-              <div className="p-3 rounded bg-blue-500/20 border border-blue-500/30">
+              <div className="p-3 rounded-xl bg-slate-950/40 border border-white/15">
                 <p className="text-sm font-medium text-white mb-2">
                   Uploading {Array.from(fileUploadProgress.values()).filter(f => f.status === 'completed').length} of {uploadingFiles.length} files 
                   ({Math.round(Array.from(fileUploadProgress.values()).reduce((sum, f) => sum + f.progress, 0) / uploadingFiles.length)}%)
@@ -4084,9 +4084,9 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             
             {/* All uploads complete message */}
             {!isUploading && fileUploadProgress.size > 0 && Array.from(fileUploadProgress.values()).every(f => f.status === 'completed') && (
-              <div className="p-3 rounded bg-green-500/20 border border-green-500/30 flex items-center gap-2">
-                <Check className="h-5 w-5 text-green-400" />
-                <p className="text-sm font-medium text-green-200">
+              <div className="p-3 rounded-xl bg-slate-950/40 border border-white/15 flex items-center gap-2">
+                <Check className="h-5 w-5 text-white/70" />
+                <p className="text-sm font-medium text-white/80">
                   All files uploaded successfully!
                 </p>
               </div>
@@ -4114,24 +4114,24 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-blue-50 truncate">{file.name}</p>
-                          <p className="text-xs text-blue-50">
+                          <p className="text-sm font-medium text-white truncate">{file.name}</p>
+                          <p className="text-xs text-white/60">
                             {(file.size / 1024 / 1024).toFixed(2)} MB
                           </p>
                         </div>
                         
                         {/* Status indicator */}
                         {progress && progress.status === 'completed' && (
-                          <div className="flex items-center gap-1 text-green-400 ml-2">
+                          <div className="flex items-center gap-1 text-white/60 ml-2">
                             <Check className="h-4 w-4" />
                             <span className="text-xs">Complete</span>
                           </div>
                         )}
                         {progress && progress.status === 'uploading' && (
-                          <span className="text-xs text-blue-200 ml-2">Uploading...</span>
+                          <span className="text-xs text-white/70 ml-2">Uploading...</span>
                         )}
                         {progress && progress.status === 'pending' && (
-                          <span className="text-xs text-blue-200/70 ml-2">Waiting...</span>
+                          <span className="text-xs text-white/40 ml-2">Waiting...</span>
                         )}
                         {progress && progress.status === 'failed' && (
                           <div className="flex items-center gap-1 ml-2">
@@ -4176,11 +4176,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         <div className="space-y-1">
                           <div className="w-full bg-white/20 rounded-full h-2 overflow-hidden">
                             <div 
-                              className="h-full bg-blue-500 transition-all duration-300 ease-out"
+                              className="h-full bg-white/70 transition-all duration-300 ease-out"
                               style={{ width: `${progress.progress}%` }}
                             />
                           </div>
-                          <p className="text-xs text-blue-100">
+                          <p className="text-xs text-white/50">
                             {Math.round(progress.progress)}%
                           </p>
                         </div>
@@ -4202,8 +4202,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             )}
             
             <div className="flex justify-end space-x-2">
-              <Button className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
- text-red-500" variant="outline" onClick={handleUploadCancel}>
+              <Button className="bg-transparent border border-white/15 text-white/80 hover:bg-white/5" variant="outline" onClick={handleUploadCancel}>
                 Cancel
               </Button>
               <Button 
@@ -4239,7 +4238,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 value={newTOCItem.title}
                 onChange={(e) => setNewTOCItem({ ...newTOCItem, title: e.target.value })}
                 placeholder=""
-                className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                className="bg-slate-950/40 border border-white/15 text-white placeholder:text-white/40 focus:border-white/30 focus:ring-white/10"
               />
             </div>
             
@@ -4260,7 +4259,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   });
                 }}
                 placeholder=""
-                className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                className="bg-slate-950/40 border border-white/15 text-white placeholder:text-white/40 focus:border-white/30 focus:ring-white/10"
               />
               {!newTOCItem.pageNumber && (
                 <p className="text-xs text-gray-500 mt-1">Content page number is required</p>
@@ -4277,13 +4276,13 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 value={newTOCItem.description}
                 onChange={(e) => setNewTOCItem({ ...newTOCItem, description: e.target.value })}
                 placeholder=""
-                className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                className="bg-slate-950/40 border border-white/15 text-white placeholder:text-white/40 focus:border-white/30 focus:ring-white/10"
               />
             </div>
             
             <div className="flex justify-end space-x-2">
               <Button 
-                className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+                className="bg-slate-950/40 border border-white/15 text-white placeholder:text-white/40 focus:border-white/30 focus:ring-white/10"
                 variant="outline" 
                 onClick={() => setShowTOCDialog(false)}>
                 Cancel
@@ -4311,7 +4310,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
         <DialogContent className="max-w-2xl bg-slate-950/40 border border-white/15 shadow-none
 ">
           <DialogHeader>
-            <DialogTitle className="text-blue-50">Page Preview</DialogTitle>
+            <DialogTitle className="text-white/80">Page Preview</DialogTitle>
           </DialogHeader>
           {previewPendingUrl ? (
             <div className="flex justify-center">
