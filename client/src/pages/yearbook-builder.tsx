@@ -991,10 +991,15 @@ export default function YearbookBuilder() {
     setChosenUser(null);
     if (query.trim().length < 2) { setUserResults([]); return; }
     try {
-      const response = await fetch(`/api/users/search?q=${encodeURIComponent(query.trim())}`);
-      if (!response.ok) throw new Error("Could not search Yearbuk users.");
+      const response = await fetch(`/api/schools/${encodeURIComponent(schoolId)}/member-users/search?q=${encodeURIComponent(query.trim())}`, {
+        headers: {
+          ...(workspaceUser?.id ? { Authorization: `Bearer ${workspaceUser.id}` } : {}),
+          ...(workspaceUser?.authVersion !== undefined ? { "X-Auth-Version": String(workspaceUser.authVersion) } : {}),
+        },
+      });
+      if (!response.ok) throw new Error("Could not search this organization's members.");
       const results = await response.json();
-      setUserResults(results.filter((item: any) => item.userType !== "school").slice(0, 12));
+      setUserResults(Array.isArray(results) ? results : []);
     } catch (error) {
       setDialogError(error instanceof Error ? error.message : "Could not search users.");
     }
