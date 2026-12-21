@@ -226,7 +226,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
                 ? affiliation.expectedGraduationYear
                 : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
               return (
-                <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-3">
+                <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/15 bg-transparent p-3">
                   {user.profileImage ? (
                     <img
                       src={/^(https?:|data:|blob:)/i.test(user.profileImage) ? user.profileImage : `/public${user.profileImage}`}
