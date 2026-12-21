@@ -2557,14 +2557,10 @@ function SortablePage({
         aspectRatio: aspectRatio || '3/4',
         contentVisibility: 'auto',
       }}
-      className={`relative border-2 rounded-lg p-3 backdrop-blur-lg w-full min-w-0 flex flex-col
+      className={`relative border rounded-xl p-3 bg-slate-950/40 border-white/15 shadow-none w-full min-w-0 flex flex-col
         ${isSortableDragging 
-          ? (isDraftPage 
-            ? 'bg-orange-500/40 border-orange-400 shadow-2xl ring-4 ring-orange-400/80 shadow-orange-500/60'
-            : 'bg-blue-500/40 border-blue-400 shadow-2xl ring-4 ring-blue-400/80 shadow-blue-500/60')
-          : (isDraftPage
-            ? 'bg-orange-500/20 hover:bg-orange-500/30 hover:shadow-lg hover:border-orange-400/50 border-orange-400/30'
-            : 'bg-white/10 hover:bg-white/15 hover:shadow-lg hover:border-white/30')
+          ? 'ring-4 ring-orange-400/50'
+          : (isDraftPage ? 'border-orange-400/40' : '')
         }
         ${isOver && !isSortableDragging 
           ? (isDraftPage
@@ -2752,10 +2748,10 @@ function SortablePendingPage({
       ref={setNodeRef}
       style={{ ...cardStyle, contentVisibility: 'auto' }}
        data-page-index={index}
-      className={`border-2 rounded-lg p-2 w-full min-w-0 flex flex-col
+      className={`border rounded-xl p-2 bg-slate-950/40 border-white/15 shadow-none w-full min-w-0 flex flex-col
         ${isDragging 
-          ? 'bg-orange-400/60 border-orange-500 shadow-2xl ring-4 ring-orange-400/80 shadow-orange-500/60' 
-          : 'bg-orange-600/60 backdrop-blur-lg border border-white/20 shadow-2xl hover:shadow-lg'
+          ? 'ring-4 ring-orange-400/50' 
+          : ''
         }
         ${isOver && !isDragging 
           ? 'ring-4 ring-blue-400/60 border-blue-400 shadow-xl shadow-blue-500/30 scale-105' 
@@ -3254,7 +3250,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           {/* Left Sidebar - Price Management & Table of Contents */}
           <div className="w-full lg:w-56 flex-shrink-0 space-y-6 [@media(max-width:767px)_and_(orientation:portrait)]:contents">
             {/* Price Management Card */}
-            <div className={`relative [@media(max-width:767px)_and_(orientation:portrait)]:order-3 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4 lg:p-6 ${BETA_VERSION ? "pointer-events-none" : ""}`}>
+            <div className={`relative [@media(max-width:767px)_and_(orientation:portrait)]:order-3 bg-slate-950/40 border border-white/15 rounded-xl shadow-none p-4 lg:p-6 ${BETA_VERSION ? "pointer-events-none" : ""}`}>
               {BETA_VERSION && (
                 <div className="absolute inset-0 rounded-lg bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center z-10 gap-1">
             
@@ -3422,7 +3418,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
               {/* Existing TOC items */}
               {yearbook?.tableOfContents?.map((item) => (
-                <div key={item.id} className="p-3 border rounded-lg">
+                <div key={item.id} className="p-3 bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
                   {editingTOCId === item.id ? (
                     // Edit mode
                     <div className="space-y-2">
@@ -4373,7 +4369,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <span className="text-white/80">Current Price:</span>
               <span className="font-semibold text-lg">{yearbook?.price ? formatPrice(convertPrice(Number(yearbook.price))) : "Not Set"}</span>
             </div>
-            <div className="flex items-center justify-between p-3 bg-blue-500/20 rounded">
+            <div className="flex items-center justify-between p-3 bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
               <span className="text-white/80">New Price:</span>
               <span className="font-semibold text-lg">{formatPrice(Number(priceInput))}</span>
             </div>
@@ -4614,7 +4610,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     </Button>
                   </div>
                 ) : (
-                  <div className="p-4 bg-red-500/10 border border-red-500/40 rounded-lg space-y-3">
+                  <div className="p-4 bg-slate-950/40 border border-white/15 rounded-xl shadow-none space-y-3">
                     <div className="flex items-start gap-2">
                       <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
                       <div>
