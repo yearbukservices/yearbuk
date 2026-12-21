@@ -1920,6 +1920,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const [organization] = await db.select().from(organizations)
         .where(eq(organizations.id, invitation.organizationId)).limit(1);
+      const relationshipLabel = invitation.relationshipType === "student" ? "member" : "alumni";
       const managers = await db.select().from(organizationMemberships)
         .where(and(eq(organizationMemberships.organizationId, invitation.organizationId),
           eq(organizationMemberships.status, "active")));
@@ -1928,8 +1929,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: manager.userId, type: "affiliation_invitation_response",
           title: status === "approved" ? "Organization invitation accepted" : "Organization invitation declined",
           message: status === "approved"
-            ? `${req.user.fullName || "A user"} accepted your invitation and is now affiliated with ${organization?.name || "your organization"} as ${invitation.relationshipType}.`
-            : `${req.user.fullName || "A user"} declined your invitation to join ${organization?.name || "your organization"} as ${invitation.relationshipType}.`,
+            ? `${req.user.fullName || "A user"} accepted your invitation and is now a ${relationshipLabel}.`
+            : `${req.user.fullName || "A user"} declined your invitation to join ${organization?.name || "your organization"} as ${relationshipLabel}.`,
           isRead: false, relatedId: invitation.id,
         });
       }
@@ -1938,7 +1939,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         type: status === "approved" ? "affiliation_approved" : "affiliation_rejected",
         title: status === "approved" ? "Organization invitation accepted" : "Organization invitation declined",
         message: status === "approved"
-          ? `You are now affiliated with ${organization?.name || "the organization"} as ${invitation.relationshipType}.`
+          ? `You are now a ${relationshipLabel} of ${organization?.name || "the organization"}.`
           : `You declined the invitation to join ${organization?.name || "the organization"}.`,
         isRead: false, relatedId: invitation.id,
       });
