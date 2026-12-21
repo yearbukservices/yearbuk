@@ -1404,6 +1404,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return school && managerUser ? hasSchoolManagementAccess(managerUser, school.id) : false;
   };
 
+  // Search only active members affiliated with the organization linked to this school.
+  app.get("/api/schools/:schoolId/member-users/search", requireAuth, async (req: any, res) => {
+    try {
+      const q = String(req.query.q || "").trim();
+      if (q.length < 2) return res.json([]);
+      const [school] = await db.select({ organizationId: schools.organizationId })
+        .from(schools)
+        .where(eq(schools.id, req.params.schoolId))
+        .limit(1);
+      if (!school?.organizationId) return res.status(404).json({ message: "Organization not found." });
+      if (!(await getOrganizationManager(school.organizationId, req.user.id))) {
+        return res.status(403).json({ message: "You do not have permission to search this organization's members." });
+      }
+      const matches = await db.select({
+        id: users.id,
+        username: users.username,
+        fullName: users.fullName,
+        profileImage: users.profileImage,
+        userType: users.userType,
+      })
+        .from(organizationAffiliations)
+        .innerJoin(users, eq(organizationAffiliations.userId, users.id))
+        .where(and(
+          eq(organizationAffiliations.organizationId, school.organizationId),
+          eq(organizationAffiliations.status, "active"),
+          or(ilike(users.fullName, `%${q}%`), ilike(users.username, `%${q}%`)),
+        ))
+        .limit(12);
+      res.json(matches.filter((user) => user.userType !== "school"));
+    } catch (error) {
+      console.error("Error searching organization members for yearbook builder:", error);
+      res.status(500).json({ message: "Could not search this organization's members." });
+    }
+  });
+
   app.post("/api/organizations/:organizationId/affiliation-requests", requireAuth, async (req: any, res) => {
     try {
       const { organizationId } = req.params;
