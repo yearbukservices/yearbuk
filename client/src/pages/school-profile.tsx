@@ -18,6 +18,7 @@ interface SchoolProfile {
     id: string;
     organizationId?: string | null;
     name: string;
+    username?: string | null;
     logo: string | null;
     coverPhoto: string | null;
     motto: string | null;
@@ -226,7 +227,10 @@ export default function SchoolProfile() {
             <div className="flex-1">
               <div className="flex items-start justify-between mb-4">
                 <div>
-                  <h1 className="text-3xl font-bold mb-2 text-white" data-testid="text-school-name">{school.name}</h1>
+                  <h1 className="text-3xl font-bold text-white" data-testid="text-school-name">{school.name}</h1>
+                  {school.username && (
+                    <p className="text-sm text-white/60 mt-1 mb-2" data-testid="text-school-username">@{school.username}</p>
+                  )}
                   {school.motto && (
                     <p className="text-lg text-blue-100 italic mb-2" data-testid="text-school-motto">
                       "{school.motto}"
