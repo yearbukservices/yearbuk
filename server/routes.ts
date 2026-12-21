@@ -1850,8 +1850,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         for (const recipientId of recipientIds) {
           await storage.createNotification({
             userId: recipientId, type: "student_moved_to_alumni",
-            title: "Former student joined another school",
-            message: `A student has been approved by another school. Their affiliation with ${previousOrganization?.name || "your school"} has automatically moved to Alumni.`,
+            title: "Former member joined another school",
+            message: `A member has been approved by another school. Their affiliation with ${previousOrganization?.name || "your school"} has automatically moved to Alumni.`,
             isRead: false, relatedId: previous.id,
           });
         }
