@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Users, GraduationCap, Clock, CheckCircle, XCircle, Loader2, School, Trash2 } from "lucide-react";
 import { CURRENT_YEAR } from "@shared/constants";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 type Relationship = "student" | "alumni";
 type AffiliationRequest = {
@@ -42,6 +43,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     setSection(nextSection);
     if (sectionStorageKey) window.localStorage.setItem(sectionStorageKey, nextSection);
   };
+  const [selectedForRemoval, setSelectedForRemoval] = useState<{ affiliation: Affiliation; user: Person } | null>(null);
   const [inviteSearch, setInviteSearch] = useState("");
   const [invitee, setInvitee] = useState<Person | null>(null);
   const [inviteAdmission, setInviteAdmission] = useState("");
@@ -114,11 +116,11 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     onError: (error: Error) => toast({ title: "Could not update request", description: error.message, variant: "destructive" }),
   });
   const removeAffiliation = useMutation({
-    mutationFn: async (affiliationId: string) => {
+    mutationFn: async ({ affiliationId, retainAsAlumni }: { affiliationId: string; retainAsAlumni: boolean }) => {
       const response = await fetch(`/api/organizations/${organizationId}/affiliations/${affiliationId}`, {
         method: "DELETE",
         headers: { ...auth(), "Content-Type": "application/json" },
-        body: JSON.stringify({ retainAsAlumni: false }),
+        body: JSON.stringify({ retainAsAlumni }),
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
@@ -129,7 +131,8 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliations"] });
       queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliation-requests"] });
-      toast({ title: "Affiliation removed" });
+      setSelectedForRemoval(null);
+      toast({ title: "Affiliation updated" });
     },
     onError: (error: Error) => toast({ title: "Could not remove affiliation", description: error.message, variant: "destructive" }),
   });
@@ -248,11 +251,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
                     aria-label={`Remove ${user.fullName} from ${section === "alumni" ? "alumni" : "members"}`}
                     title="Remove affiliation"
                     disabled={removeAffiliation.isPending}
-                    onClick={() => {
-                      if (window.confirm(`Remove ${user.fullName} from this school's ${section === "alumni" ? "Alumni" : "Members"} records?`)) {
-                        removeAffiliation.mutate(affiliation.id);
-                      }
-                    }}
+                    onClick={() => setSelectedForRemoval({ affiliation, user })}
                     className="h-9 w-9 shrink-0 text-red-300 hover:bg-red-500/15 hover:text-red-200"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -264,5 +263,44 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
         )}
       </CardContent>
     </Card>
+    <AlertDialog open={!!selectedForRemoval} onOpenChange={(open) => { if (!open && !removeAffiliation.isPending) setSelectedForRemoval(null); }}>
+      <AlertDialogContent className="border border-white/15 bg-[#0b1d3a] text-white">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {selectedForRemoval?.affiliation.relationshipType === "student" ? "Remove member?" : "Remove alumnus?"}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-white/70">
+            {selectedForRemoval?.affiliation.relationshipType === "student"
+              ? `Choose whether to remove ${selectedForRemoval.user.fullName} from the organization entirely or move their record to Alumni.`
+              : `Are you sure you want to remove ${selectedForRemoval?.user.fullName} from this organization's Alumni records?`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={removeAffiliation.isPending} className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white">Cancel</AlertDialogCancel>
+          {selectedForRemoval?.affiliation.relationshipType === "student" && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={removeAffiliation.isPending}
+              onClick={() => removeAffiliation.mutate({ affiliationId: selectedForRemoval.affiliation.id, retainAsAlumni: true })}
+              className="border-blue-300/40 bg-blue-500/10 text-blue-100 hover:bg-blue-500/20 hover:text-white"
+            >
+              Make Alumni
+            </Button>
+          )}
+          <AlertDialogAction
+            disabled={removeAffiliation.isPending}
+            onClick={(event) => {
+              event.preventDefault();
+              if (selectedForRemoval) removeAffiliation.mutate({ affiliationId: selectedForRemoval.affiliation.id, retainAsAlumni: false });
+            }}
+            className="bg-red-600 text-white hover:bg-red-700"
+          >
+            {removeAffiliation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            Yes
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>;
 }
