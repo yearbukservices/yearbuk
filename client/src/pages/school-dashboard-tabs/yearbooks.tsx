@@ -393,7 +393,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {([
                 { value: "yearbook", label: "Yearbook", note: "Traditional page-based", icon: BookOpen },
-                { value: "yearbuk", label: "Yearbuk", note: "Interactive yearbook", icon: Layers3 },
+                { value: "yearbuk", label: "Interactives", note: "Interactive yearbook", icon: Layers3 },
                 { value: "other", label: "Others", note: "Magazines and more", icon: Newspaper },
               ] as const).map((item) => {
                 const Icon = item.icon;
