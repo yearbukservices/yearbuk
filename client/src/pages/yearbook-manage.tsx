@@ -3084,14 +3084,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <div className="flex flex-col sm:flex-row gap-3 lg:flex-1">
                 <div className="flex items-center space-x-2">
                   <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                    yearbook?.pages?.some(p => p.pageType === "front_cover") ? "bg-green-500" : "bg-gray-300"
+                    yearbook?.pages?.some(p => p.pageType === "front_cover") ? "bg-white/80" : "bg-white/20"
                   }`}>
                     {yearbook?.pages?.some(p => p.pageType === "front_cover") && (
                       <div className="w-2 h-2 bg-white rounded-full"></div>
                     )}
                   </div>
                   <span className={`text-sm ${
-                    yearbook?.pages?.some(p => p.pageType === "front_cover") ? "text-green-400" : "text-white/60"
+                    yearbook?.pages?.some(p => p.pageType === "front_cover") ? "text-white" : "text-white/60"
                   }`}>
                     Front cover
                   </span>
@@ -3099,14 +3099,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 
                 <div className="flex items-center space-x-2">
                   <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                    yearbook?.pages?.some(p => p.pageType === "back_cover") ? "bg-green-500" : "bg-gray-300"
+                    yearbook?.pages?.some(p => p.pageType === "back_cover") ? "bg-white/80" : "bg-white/20"
                   }`}>
                     {yearbook?.pages?.some(p => p.pageType === "back_cover") && (
                       <div className="w-2 h-2 bg-white rounded-full"></div>
                     )}
                   </div>
                   <span className={`text-sm ${
-                    yearbook?.pages?.some(p => p.pageType === "back_cover") ? "text-green-400" : "text-white/60"
+                    yearbook?.pages?.some(p => p.pageType === "back_cover") ? "text-white" : "text-white/60"
                   }`}>
                     Back cover
                   </span>
@@ -3115,14 +3115,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 {!BETA_VERSION && (
                   <div className="flex items-center space-x-2">
                     <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                      yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "bg-green-500" : "bg-gray-300"
+                      yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "bg-white/80" : "bg-white/20"
                     }`}>
                       {yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 && (
                         <div className="w-2 h-2 bg-white rounded-full"></div>
                       )}
                     </div>
                     <span className={`text-sm ${
-                      yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "text-green-400" : "text-white/60"
+                      yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "text-white" : "text-white/60"
                     }`}>
                       Price set
                     </span>
@@ -3142,7 +3142,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             <div className="flex flex-wrap gap-2 lg:flex-shrink-0">
               <Button
                 size="sm"
-                className="bg-blue-500/40 backdrop-blur-lg border border-blue-500 shadow-2xl cursor-pointer transition-all hover:bg-blue-410 hover:scale-105 hover:border-blue-700"
+                className="bg-white/10 border border-white/20 text-white shadow-none transition-colors hover:bg-white/15 hover:border-white/30"
                 onClick={() => {
                   if (yearbook?.isPublished) {
                     saveChangesMutation.mutate();
@@ -3167,7 +3167,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="bg-red-500/40 backdrop-blur-lg border border-red-500 shadow-2xl cursor-pointer transition-all hover:bg-red-600 hover:scale-105 hover:border-red-700 text-white"
+                  className="bg-white/5 border border-white/15 text-white/80 shadow-none transition-colors hover:bg-white/10 hover:text-white"
                   onClick={() => setShowDiscardDialog(true)}
                   disabled={discardChangesMutation.isPending}
                   data-testid="button-discard-changes"
@@ -3180,7 +3180,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <Button
                 size="sm"
                 variant="outline"
-                className="bg-white-500/40 backdrop-blur-lg border border-whhite shadow-2xl cursor-pointer transition-all hover:bg-white hover:scale-105 hover:border-black text-white hover:text-black"
+                className="bg-white/5 border border-white/15 text-white shadow-none transition-colors hover:bg-white/10 hover:border-white/30"
                 onClick={handleUpdatePageNumbering}
                 disabled={(!yearbook?.pages?.some(p => p.pageType === "content") && pendingPageUploads.filter(p => p.pageType === "content").length === 0) || updateNumberingMutation.isPending}
                 data-testid="button-update-page-numbering"
@@ -3192,7 +3192,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <Button
                 size="sm"
                 variant="outline"
-                className="bg-white-500/40 backdrop-blur-lg border border-whhite shadow-2xl cursor-pointer transition-all hover:bg-white hover:scale-105 hover:border-black text-white hover:text-black"
+                className="bg-white/5 border border-white/15 text-white shadow-none transition-colors hover:bg-white/10 hover:border-white/30"
                 onClick={() => setShowSettingsDialog(true)}
                 data-testid="button-open-settings"
               >
@@ -3214,7 +3214,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-white/80">Status:</span>
-                <span className={yearbook?.isPublished ? "text-green-400 font-medium" : "text-orange-400 font-medium"}>
+                <span className="text-white/80 font-medium">
                   {yearbook?.isPublished ? "Published" : "Draft"}
                 </span>
               </div>
@@ -3262,9 +3262,9 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <div className="[@media(min-width:768px)_or_(orientation:landscape)]:hidden mb-4 border-b border-white/20 pb-4">
                 <h3 className="font-semibold text-white mb-3">Publishing Checklist</h3>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className={yearbook?.pages?.some(p => p.pageType === "front_cover") ? "text-green-400" : "text-white/60"}>● Front cover</div>
-                  <div className={yearbook?.pages?.some(p => p.pageType === "back_cover") ? "text-green-400" : "text-white/60"}>● Back cover</div>
-                  {!BETA_VERSION && <div className={yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "text-green-400" : "text-white/60"}>● Price set</div>}
+                  <div className={yearbook?.pages?.some(p => p.pageType === "front_cover") ? "text-white" : "text-white/60"}>● Front cover</div>
+                  <div className={yearbook?.pages?.some(p => p.pageType === "back_cover") ? "text-white" : "text-white/60"}>● Back cover</div>
+                  {!BETA_VERSION && <div className={yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "text-white" : "text-white/60"}>● Price set</div>}
                   <div className="col-span-2 text-white/60">{canPublish ? "✓ Ready to publish!" : "Complete all items to enable publishing."}</div>
                 </div>
               </div>
