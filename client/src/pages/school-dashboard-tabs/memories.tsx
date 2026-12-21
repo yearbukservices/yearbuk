@@ -159,9 +159,9 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
                     <Button 
                       variant="outline"
                       onClick={() => setLocation(`/photos-memories-manage?year=${year.year || 'unknown'}&school=${school?.id}`)}
-                      data-testid={`button-manage-memories-${year.year || 'unknown'}`} className="text-sm bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+                      data-testid={`button-manage-memories-${year.year || 'unknown'}`} className="text-sm border-0 bg-blue-600 hover:bg-blue-700 text-white transition-colors"
                     >
-                      <Settings className="h-4 w-4 mr-1 text-blue-400" />
+                      <Settings className="h-4 w-4 mr-1 text-white" />
                       
                       Manage
                     </Button>
