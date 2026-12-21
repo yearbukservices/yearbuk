@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, School, GraduationCap, Users, Loader2, CheckCircle, XCircle } from "lucide-react";
+import { Search, School, GraduationCap, Users, Loader2, CheckCircle, XCircle, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 type SchoolRecord = {
@@ -85,6 +85,22 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/me/affiliation-invitations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/me/affiliations"] });
+    },
+  });
+  const removeAffiliation = useMutation({
+    mutationFn: async (affiliationId: string) => {
+      const response = await fetch(`/api/me/affiliations/${affiliationId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${user?.id || ""}` },
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || "Could not remove this school affiliation");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/me/affiliations"] });
     },
   });
@@ -225,18 +241,34 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {affiliationBadges.map((badge) => (
-              <a key={badge.id} href={`/${badge.schoolUsername}`} className="flex items-center gap-3 rounded-xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg transition hover:bg-white/10">
-                {imageUrl(badge.schoolLogo) ? (
-                  <img src={imageUrl(badge.schoolLogo)!} alt="" className="h-12 w-12 shrink-0 rounded-full border border-white/20 object-cover" />
-                ) : (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10"><School className="h-6 w-6 text-blue-200" /></div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{badge.schoolName}</p>
-                  <p className="text-xs text-blue-200">{badge.educationLevel} · {badge.relationship}</p>
-                  <p className="mt-1 text-sm">{badge.years}</p>
-                </div>
-              </a>
+              <div key={badge.id} className="flex items-center gap-3 rounded-xl border border-white/15 bg-slate-950/40 p-4 text-white shadow-lg">
+                <a href={`/${badge.schoolUsername}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg transition hover:opacity-90">
+                  {imageUrl(badge.schoolLogo) ? (
+                    <img src={imageUrl(badge.schoolLogo)!} alt="" className="h-12 w-12 shrink-0 rounded-full border border-white/20 object-cover" />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10"><School className="h-6 w-6 text-blue-200" /></div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{badge.schoolName}</p>
+                    <p className="text-xs text-blue-200">{badge.educationLevel} · {badge.relationship}</p>
+                    <p className="mt-1 text-sm">{badge.years}</p>
+                  </div>
+                </a>
+                <button
+                  type="button"
+                  aria-label={`Remove ${badge.schoolName} affiliation`}
+                  title="Remove affiliation"
+                  disabled={removeAffiliation.isPending}
+                  onClick={() => {
+                    if (window.confirm(`Remove your affiliation with ${badge.schoolName}?`)) {
+                      removeAffiliation.mutate(badge.id);
+                    }
+                  }}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-400/25 text-red-300 transition hover:border-red-400/50 hover:bg-red-500/15 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             ))}
           </div>
         )}
