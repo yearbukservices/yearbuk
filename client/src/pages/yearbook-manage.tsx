@@ -2899,7 +2899,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
   if (yearbookError) {
     return (
       <div className="min-h-screen bg-[#07152f] flex items-center justify-center p-4">
-        <Card className="max-w-md w-full bg-white/10 backdrop-blur-lg border border-white/20">
+        <Card className="max-w-md w-full bg-slate-950/40 border border-white/15">
           <CardHeader>
             <CardTitle className="text-xl text-white flex items-center gap-2">
               <Home className="h-6 w-6 text-purple-400" />
@@ -3076,7 +3076,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Top Operations Panel - Horizontal */}
-        <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4 mb-6">
+        <div className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl p-4 mb-6">
           <div className="flex flex-col gap-4">
           <div className="flex flex-col lg:flex-row lg:items-center gap-4">
             {/* Publishing Checklist - Horizontal */}
@@ -3405,7 +3405,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             </div>
 
             {/* Table of Contents Card */}
-            <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-4 flex h-[32rem] max-h-[32rem] flex-col overflow-hidden bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg p-4 lg:p-6">
+            <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-4 flex h-[32rem] max-h-[32rem] flex-col overflow-hidden bg-slate-950/40 border border-white/15 shadow-none rounded-xl p-4 lg:p-6">
               <div className="flex shrink-0 items-center justify-between mb-4">
                 <h3 className="font-semibold text-white">Table of Contents</h3>
                 <Button
@@ -3514,8 +3514,8 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
               {/* Pending TOC items (for published yearbooks) */}
               {pendingTOCItems.map((item) => (
-                <div key={item.tempId} className="p-3 border-2 bg-orange-600/60 backdrop-blur-lg border border-white/20 shadow-2xl
- rounded-lg">
+                <div key={item.tempId} className="p-3 border-2 bg-slate-950/40 border border-white/15 shadow-none
+ rounded-xl">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
                       <p className="font-medium text-sm text-white">{item.title}</p>
@@ -3553,7 +3553,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           <div className="flex-1 min-w-0 flex flex-col gap-6 [@media(max-width:767px)_and_(orientation:portrait)]:contents">
 
             {/* Live Preview Card */}
-            <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-2 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg min-w-0 overflow-hidden">
+            <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-2 bg-slate-950/40 border border-white/15 shadow-none rounded-xl min-w-0 overflow-hidden">
               <div className="p-4 border-b border-white/20">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -3705,7 +3705,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </div>
             </div>
 
-            <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-1 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg flex flex-col min-w-0 overflow-hidden">
+            <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-1 bg-slate-950/40 border border-white/15 shadow-none rounded-xl flex flex-col min-w-0 overflow-hidden">
               <div className="p-4 border-b border-white/20 flex-shrink-0">
                 <div className="flex justify-between items-center">
                   <h2 className="text-base font-semibold text-white">Yearbook Pages</h2>
@@ -4002,7 +4002,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         .map((page, index) => (
                           <div 
                             key={page.id}
-                            className="border-2 border-white/20 rounded-lg p-2 bg-white/5"
+                            className="border-2 border-white/15 rounded-xl p-2 bg-slate-950/40"
                           >
                             <div
                               className="w-full overflow-hidden rounded mb-2"
@@ -4044,7 +4044,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
       {/* Upload Dialog */}
       <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
         <DialogContent
-          className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
+          className="bg-slate-950/40 border border-white/15 shadow-none
 ">
           <DialogHeader>
             <DialogTitle className="text-white">
@@ -4103,10 +4103,10 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   const progress = fileId ? fileUploadProgress.get(fileId) : null;
                   
                   return (
-                    <div key={index} className="p-3 rounded bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+                    <div key={index} className="p-3 rounded bg-slate-950/40 border border-white/15 shadow-none">
                       <div className="flex justify-between items-start mb-2">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div className="h-12 w-12 rounded border border-white/20 bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                          <div className="h-12 w-12 rounded border border-white/15 bg-slate-950/40 overflow-hidden flex items-center justify-center shrink-0">
                             {uploadPreviewUrls.get(file) ? (
                               <img
                                 src={uploadPreviewUrls.get(file)}
@@ -4230,7 +4230,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
       {/* Table of Contents Dialog */}
       <Dialog open={showTOCDialog} onOpenChange={setShowTOCDialog}>
-        <DialogContent className="bg-white/10 backdrop-blur-lg border border-white/20 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
+        <DialogContent className="bg-slate-950/40 border border-white/15 text-white placeholder:text-white/50 focus:border-white/40 focus:ring-white/20"
           >
           <DialogHeader >
             <DialogTitle>Add Table of Contents Item</DialogTitle>
@@ -4312,21 +4312,21 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           setPreviewPendingUrl(null);
         }
       }}>
-        <DialogContent className="max-w-2xl bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
+        <DialogContent className="max-w-2xl bg-slate-950/40 border border-white/15 shadow-none
 ">
           <DialogHeader>
             <DialogTitle className="text-blue-50">Page Preview</DialogTitle>
           </DialogHeader>
           {previewPendingUrl ? (
             <div className="flex justify-center">
-              <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
+              <div className="bg-slate-950/40 border border-white/15 shadow-none
 ">
                 <img
                   src={previewPendingUrl}
                   alt="Pending page preview"
                   className="max-w-full max-h-96 object-contain"
                 />
-                <div className="p-3 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
+                <div className="p-3 bg-slate-950/40 border border-white/15 shadow-none
 ">
                   <p className="text-sm font-medium text-blue-50">Pending Page (Unsaved)</p>
                 </div>
@@ -4336,14 +4336,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             const previewPage = yearbook?.pages?.find(p => p.id === previewPageId);
             return previewPage ? (
               <div className="flex justify-center">
-                <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
+                <div className="bg-slate-950/40 border border-white/15 shadow-none
 ">
                   <img
                     src={getSecureImageUrl(previewPage.imageUrl) || ''}
                     alt={previewPage.title ?? ''}
                     className="max-w-full max-h-96 object-contain"
                   />
-                  <div className="p-3 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl
+                  <div className="p-3 bg-slate-950/40 border border-white/15 shadow-none
 ">
                     
                     {previewPage.pageType === "content" && (
@@ -4589,7 +4589,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <div className="space-y-2">
                 <Label className="text-white/80 text-sm font-semibold">Upload Type</Label>
                 {!showUploadTypeConfirm ? (
-                  <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
+                  <div className="flex items-center justify-between p-4 bg-slate-950/40 rounded-xl border border-white/15">
                     <div>
                       <p className="text-sm font-medium text-white">
                         {yearbook.uploadType === 'pdf' ? 'PDF Upload' : 'Image Upload'}
@@ -4656,7 +4656,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             {/* Pricing Toggle */}
             <div className="space-y-2">
               <Label className="text-white/80 text-sm font-semibold">Pricing</Label>
-              <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
+              <div className="flex items-center justify-between p-4 bg-slate-950/40 rounded-xl border border-white/15">
                 <div className="flex-1">
                   <p className="text-sm font-medium text-white">
                     {BETA_VERSION ? "Free Access" : isFreeYearbook ? "Free Access" : "Payment Required"}
@@ -4758,7 +4758,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
               {/* Custom resolution inputs — shown when Custom is active */}
               {(customModeActive || isCustomRatio(settingsAspectRatio)) && (
-                <div className="bg-white/5 rounded-lg p-3 space-y-2 border border-purple-400/30">
+                <div className="bg-slate-950/40 rounded-xl p-3 space-y-2 border border-purple-400/30">
                   <p className="text-xs text-white/60">Enter your image resolution and the ratio is calculated automatically.</p>
                   <div className="flex items-center gap-2">
                     <div className="flex-1">
