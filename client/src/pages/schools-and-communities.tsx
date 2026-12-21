@@ -88,10 +88,16 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
       queryClient.invalidateQueries({ queryKey: ["/api/me/affiliations"] });
     },
   });
+  const hasCurrentMemberAccess = Array.isArray(affiliationData?.affiliations) &&
+    affiliationData.affiliations.some(({ affiliation, organization }) =>
+      affiliation?.status === "active" &&
+      affiliation?.relationshipType === "student" &&
+      organization?.id === selectedSchool?.organizationId
+    );
   const { data: directoryData = { members: [] }, isLoading: directoryLoading } =
     useQuery<{ members: AlumniMember[] }>({
       queryKey: ["/api/schools", selectedSchool?.id, "directory", directoryType],
-      enabled: !!selectedSchool,
+      enabled: !!selectedSchool && (directoryType !== "student" || hasCurrentMemberAccess),
       queryFn: async () => {
         const response = await fetch(`/api/schools/${selectedSchool!.id}/alumni?type=${directoryType}`, {
           headers: { Authorization: `Bearer ${user?.id || ""}` },
@@ -112,6 +118,18 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
   const activeAffiliations = affiliationRecords.filter(
     ({ affiliation }) => affiliation?.status === "active"
   );
+
+  // A persisted Members selection must not survive a membership ending or
+  // being revoked. Fall back to Alumni as soon as current access is absent.
+  useEffect(() => {
+    if (directoryType === "student" && !hasCurrentMemberAccess) {
+      setDirectoryType("alumni");
+      setAlumniSearch("");
+      setAdmissionYearFilter("");
+      setGraduationYearFilter("");
+      setDidNotGraduateOnly(false);
+    }
+  }, [directoryType, hasCurrentMemberAccess]);
   const affiliationBadges = activeAffiliations.map(({ affiliation, organization }) => {
     const school = schoolRecords.find((item) =>
       item.organizationId === organization.id || item.name.toLowerCase() === organization.name.toLowerCase()
@@ -289,7 +307,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
             </div>
             <div className="inline-flex rounded-lg border border-white/15 bg-transparent p-1" role="tablist" aria-label="School directory">
               <button type="button" role="tab" aria-selected={directoryType === "alumni"} onClick={() => { setDirectoryType("alumni"); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className={`rounded-md px-4 py-2 text-sm font-medium transition ${directoryType === "alumni" ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-white/10"}`}>Alumni</button>
-              <button type="button" role="tab" aria-selected={directoryType === "student"} onClick={() => { setDirectoryType("student"); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className={`rounded-md px-4 py-2 text-sm font-medium transition ${directoryType === "student" ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-white/10"}`}>Members</button>
+              {hasCurrentMemberAccess && <button type="button" role="tab" aria-selected={directoryType === "student"} onClick={() => { setDirectoryType("student"); setAlumniSearch(""); setAdmissionYearFilter(""); setGraduationYearFilter(""); setDidNotGraduateOnly(false); }} className={`rounded-md px-4 py-2 text-sm font-medium transition ${directoryType === "student" ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-white/10"}`}>Members</button>}
             </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
