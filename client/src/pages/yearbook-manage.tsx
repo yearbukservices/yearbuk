@@ -2308,7 +2308,7 @@ export default function YearbookManage() {
 
   const canPublish = yearbook?.pages?.some(p => p.pageType === "front_cover") && 
                     yearbook?.pages?.some(p => p.pageType === "back_cover") &&
-                    (BETA_VERSION || (yearbook?.price && parseFloat(yearbook.price) >= 1.99 && parseFloat(yearbook.price) <= 49.99));
+                    (BETA_VERSION || (yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000));
 
 interface PageNumberSwapDialogProps {
   pageId: string;
@@ -3115,14 +3115,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 {!BETA_VERSION && (
                   <div className="flex items-center space-x-2">
                     <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                      yearbook?.price && parseFloat(yearbook.price) >= 1.99 && parseFloat(yearbook.price) <= 49.99 ? "bg-green-500" : "bg-gray-300"
+                      yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "bg-green-500" : "bg-gray-300"
                     }`}>
-                      {yearbook?.price && parseFloat(yearbook.price) >= 1.99 && parseFloat(yearbook.price) <= 49.99 && (
+                      {yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 && (
                         <div className="w-2 h-2 bg-white rounded-full"></div>
                       )}
                     </div>
                     <span className={`text-sm ${
-                      yearbook?.price && parseFloat(yearbook.price) >= 1.99 && parseFloat(yearbook.price) <= 49.99 ? "text-green-400" : "text-white/60"
+                      yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "text-green-400" : "text-white/60"
                     }`}>
                       Price set
                     </span>
@@ -3264,7 +3264,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className={yearbook?.pages?.some(p => p.pageType === "front_cover") ? "text-green-400" : "text-white/60"}>● Front cover</div>
                   <div className={yearbook?.pages?.some(p => p.pageType === "back_cover") ? "text-green-400" : "text-white/60"}>● Back cover</div>
-                  {!BETA_VERSION && <div className={yearbook?.price && parseFloat(yearbook.price) >= 1.99 && parseFloat(yearbook.price) <= 49.99 ? "text-green-400" : "text-white/60"}>● Price set</div>}
+                  {!BETA_VERSION && <div className={yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "text-green-400" : "text-white/60"}>● Price set</div>}
                   <div className="col-span-2 text-white/60">{canPublish ? "✓ Ready to publish!" : "Complete all items to enable publishing."}</div>
                 </div>
               </div>
@@ -3288,8 +3288,8 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           id="price-input"
                           type="number"
                           step="0.01"
-                          min={(1.99 * exchangeRate).toFixed(2)}
-                          max={(49.99 * exchangeRate).toFixed(2)}
+                          min="1000"
+                          max="250000"
                           value={priceInput}
                           onChange={(e) => setPriceInput(e.target.value)}
                           className="pl-7 bg-white/10 border-white/30 text-white"
@@ -3297,7 +3297,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         />
                       </div>
                       <p className="text-xs text-white/60 mt-1">
-                        Range: {formatPrice(1.99 * exchangeRate)} – {formatPrice(49.99 * exchangeRate)}
+                        Range: ₦1,000 – ₦250,000
                       </p>
                     </div>
 
@@ -3315,11 +3315,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         size="sm"
                         onClick={() => {
                           const price = parseFloat(priceInput);
-                          if (isNaN(price) || price < 1.99 * exchangeRate || price > 49.99 * exchangeRate) {
+                          if (isNaN(price) || price < 1000 || price > 250000) {
                             toast({
                               className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
                               title: "Invalid price",
-                              description: `Price must be between ${formatPrice(1.99 * exchangeRate)} and ${formatPrice(49.99 * exchangeRate)}`,
+                              description: "Price must be between ₦1,000 and ₦250,000",
                               variant: "destructive",
                             });
                             return;
