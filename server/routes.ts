@@ -2978,7 +2978,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!school.organizationId) return res.json({ members: [] });
 
-      const [viewerAffiliation] = await db.select({
+      const viewerAffiliations = await db.select({
         id: organizationAffiliations.id,
         relationshipType: organizationAffiliations.relationshipType,
       })
@@ -2987,15 +2987,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(organizationAffiliations.userId, req.user.id),
           eq(organizationAffiliations.organizationId, school.organizationId),
           eq(organizationAffiliations.status, "active"),
-        ))
-        .limit(1);
-      if (!viewerAffiliation) {
+        ));
+      if (viewerAffiliations.length === 0) {
         return res.status(403).json({ message: "An approved affiliation with this school is required to browse its directory" });
       }
       // The Members directory is private to people who are currently approved
       // students/members of this same organization. Alumni and historical
       // affiliations never grant access, even if another affiliation is active.
-      if (relationshipType === "student" && viewerAffiliation.relationshipType !== "student") {
+      if (relationshipType === "student" && !viewerAffiliations.some((affiliation: any) => affiliation.relationshipType === "student")) {
         return res.status(403).json({ message: "Current member affiliation is required to browse the Members directory" });
       }
 
