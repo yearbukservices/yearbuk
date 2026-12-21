@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import type { User, School } from "@shared/schema";
+import { CURRENT_YEAR } from "@shared/constants";
 
 type BookType = "yearbook" | "yearbuk" | "other";
 type BookRecord = {
@@ -84,7 +85,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       ? school.educationLevels
       : ["secondary"];
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = CURRENT_YEAR;
   const foundingYear = Number(school?.yearFounded) || currentYear;
   const publicationYears = Array.from(
     { length: Math.max(1, currentYear - Math.min(foundingYear, currentYear) + 1) },
