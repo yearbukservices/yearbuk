@@ -2234,19 +2234,6 @@ export class DatabaseStorage implements IStorage {
       changedBy
     });
 
-    // Create notification for school with appropriate message
-    const notificationMessage = isFirstTimePrice 
-      ? `${yearbook.title} price set successfully.`
-      : `${yearbook.title} price updated successfully.`;
-
-    await this.createNotification({
-      userId: changedBy,
-      type: 'price_updated',
-      title: 'Yearbook Price Updated',
-      message: notificationMessage,
-      relatedId: yearbookId
-    });
-
     const [updatedYearbook] = await db.select().from(yearbooks).where(eq(yearbooks.id, yearbookId)).limit(1);
     
     const changesRemaining = isFirstTimePrice ? 3 : (await this.canChangeYearbookPrice(yearbookId)).changesRemaining;
