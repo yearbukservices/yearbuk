@@ -299,6 +299,8 @@ export default function YearbookManage() {
     uploadingFiles.length > 0 &&
     fileUploadProgress.size === uploadingFiles.length &&
     Array.from(fileUploadProgress.values()).every(file => file.status === "completed");
+
+  const hasFailedUploads = Array.from(fileUploadProgress.values()).some(file => file.status === "failed");
   
   // Setup state for when yearbook record doesn't exist yet (beta unlock recovery)
 
@@ -4214,8 +4216,10 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   uploadProgress.isProcessingPDF ? "Processing PDF..." : "Uploading..."
                 ) : allSelectedFilesUploaded ? (
                   "Add Uploaded Files"
+                ) : hasFailedUploads ? (
+                  "Retry Failed Uploads Above"
                 ) : (
-                  "Retry failed uploads above"
+                  "Upload Files"
                 )}
               </Button>
             </div>
