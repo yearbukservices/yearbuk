@@ -3356,7 +3356,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           setPriceInput(yearbook?.price ? convertPrice(Number(yearbook.price)).toFixed(2) : "");
                           setIsEditingPrice(false);
                         }}
-                        className="flex-1"
+                        className="flex-1 bg-slate-950/40 border-white/15 text-white hover:bg-white/10 hover:text-white"
                       >
                         <X className="h-3 w-3 mr-1" />
                         Cancel
