@@ -158,8 +158,6 @@ export function createSchoolVerificationEmail(verificationLink: string, schoolNa
 
 export function createSchoolApprovalEmail(
   schoolName: string,
-  adminUsername: string,
-  adminPassword: string,
   loginUrl: string
 ): string {
   return createEmailTemplate({
@@ -167,14 +165,9 @@ export function createSchoolApprovalEmail(
     preheader: 'Your organization has been approved on Yearbuk',
     greeting: 'Your organization is approved',
     body: `
-      <p style="margin:0 0 16px;"><strong style="color:#ffffff;">${escapeHtml(schoolName)}</strong> has been approved and is now active on Yearbuk.</p>
-      <p style="margin:0 0 10px;color:#ffffff;font-weight:600;">Administrator sign-in details</p>
-      <p style="margin:0 0 6px;">Username: <strong style="color:#ffffff;">${escapeHtml(adminUsername)}</strong></p>
-      <p style="margin:0 0 14px;">Temporary password: <strong style="color:#ffffff;">${escapeHtml(adminPassword)}</strong></p>
-      <p style="margin:0;">Please change the temporary password immediately after your first login.</p>
+      <p style="margin:0;"><strong style="color:#ffffff;">${escapeHtml(schoolName)}</strong> has been approved and is now active on Yearbuk.</p>
     `,
     button: { text: 'Open Yearbuk', url: loginUrl },
-    footer: 'Keep your administrator credentials private. Yearbuk support will never ask you to share your password.',
   });
 }
 
