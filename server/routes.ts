@@ -1561,7 +1561,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.createNotification({
             userId: manager.userId, type: "affiliation_request_received",
             title: "New affiliation request",
-            message: `${req.user.fullName || "A user"} requested to join ${organization.name} as ${relationshipType}.`,
+            message: `${req.user.fullName || "A user"} requested to join ${organization.name} as ${relationshipType === "student" ? "member" : relationshipType}.`,
             isRead: false, relatedId: request.id,
           });
         }
@@ -1575,7 +1575,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.createNotification({
             userId: legacyAdmin.id, type: "affiliation_request_received",
             title: "New affiliation request",
-            message: `${req.user.fullName || "A user"} requested to join ${organization.name} as ${relationshipType}.`,
+            message: `${req.user.fullName || "A user"} requested to join ${organization.name} as ${relationshipType === "student" ? "member" : relationshipType}.`,
             isRead: false, relatedId: request.id,
           });
         }
