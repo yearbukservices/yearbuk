@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Users, GraduationCap, Clock, CheckCircle, XCircle, Loader2, School } from "lucide-react";
+import { Users, GraduationCap, Clock, CheckCircle, XCircle, Loader2, School, Trash2 } from "lucide-react";
 import { CURRENT_YEAR } from "@shared/constants";
 
 type Relationship = "student" | "alumni";
@@ -113,6 +113,26 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     },
     onError: (error: Error) => toast({ title: "Could not update request", description: error.message, variant: "destructive" }),
   });
+  const removeAffiliation = useMutation({
+    mutationFn: async (affiliationId: string) => {
+      const response = await fetch(`/api/organizations/${organizationId}/affiliations/${affiliationId}`, {
+        method: "DELETE",
+        headers: { ...auth(), "Content-Type": "application/json" },
+        body: JSON.stringify({ retainAsAlumni: false }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || "Could not remove affiliation");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", organizationId, "affiliation-requests"] });
+      toast({ title: "Affiliation removed" });
+    },
+    onError: (error: Error) => toast({ title: "Could not remove affiliation", description: error.message, variant: "destructive" }),
+  });
   const invite = useMutation({
     mutationFn: async () => {
       if (!invitee) throw new Error("Select a user first");
@@ -215,12 +235,28 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
                       {user.fullName.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase()}
                     </div>
                   )}
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">{user.fullName}</p>
                     <p className="mt-0.5 text-xs font-medium text-blue-100">
                       {affiliation.admissionYear ?? ""} – {endYear ?? ""}
                     </p>
                   </div>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Remove ${user.fullName} from ${section === "alumni" ? "alumni" : "members"}`}
+                    title="Remove affiliation"
+                    disabled={removeAffiliation.isPending}
+                    onClick={() => {
+                      if (window.confirm(`Remove ${user.fullName} from this school's ${section === "alumni" ? "Alumni" : "Members"} records?`)) {
+                        removeAffiliation.mutate(affiliation.id);
+                      }
+                    }}
+                    className="h-9 w-9 shrink-0 text-red-300 hover:bg-red-500/15 hover:text-red-200"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               );
             })}
