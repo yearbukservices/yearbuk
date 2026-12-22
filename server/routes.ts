@@ -54,7 +54,7 @@ import {
   createTestEmail,
 } from "./utils/emailTemplates";
 import { uploadToCloudinary, uploadSecureYearbookPage, uploadPdfToCloudinary, deleteFromCloudinary, testCloudinaryConnection, generateFolderPath, deleteSchoolAssets, generateSignedUrl, generateSignedUrlsForPages, generateCloudinaryUrl } from "./cloudinary-config";
-import { getImageUrl } from "./watermark-service";
+import { getImageUrl, getImageSrcSet } from "./watermark-service";
 import sharp from "sharp";
 
 // Force reload constants to avoid caching issues
@@ -6445,6 +6445,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               page.cloudinaryPublicId,
               user?.userType,
               viewerTransformation,
+              page.pageType
+            ),
+            viewerSrcSet: getImageSrcSet(
+              page.imageUrl,
+              page.cloudinaryPublicId,
+              user?.userType,
               page.pageType
             ),
             ...(user ? {
