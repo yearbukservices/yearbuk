@@ -6877,11 +6877,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
             yearbook.year
           );
           
-          // Use authenticated upload for content pages, public for covers
+          // Resize and recompress every uploaded page before it reaches Cloudinary.
+          // Keep the original aspect ratio and never enlarge smaller source images.
+          const optimizedImagePath = path.join(
+            path.dirname(uploadedImagePath),
+            `${path.parse(req.file.filename).name}-optimized.jpg`
+          );
+          await sharp(uploadedImagePath)
+            .rotate()
+            .flatten({ background: "#ffffff" })
+            .resize({
+              width: 1800,
+              height: 2400,
+              fit: "inside",
+              withoutEnlargement: true
+            })
+            .jpeg({ quality: 82, mozjpeg: true })
+            .toFile(optimizedImagePath);
+
+          // Use authenticated upload for content pages, public for covers.
+          // The stored Cloudinary asset itself is now the optimized image.
           const isContentPage = pageType === "content";
           const cloudinaryResult = isContentPage
-            ? await uploadSecureYearbookPage(uploadedImagePath, folderPath)
-            : await uploadToCloudinary(uploadedImagePath, folderPath);
+            ? await uploadSecureYearbookPage(optimizedImagePath, folderPath)
+            : await uploadToCloudinary(optimizedImagePath, folderPath);
+
+          await fs.unlink(optimizedImagePath).catch(() => {});
           
           // Use custom page number if provided (for pending pages), otherwise auto-assign
           const pageNumber = (pageType === "front_cover" || pageType === "back_cover") 
@@ -6909,12 +6930,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           res.status(201).json(page);
         } catch (error: any) {
           console.error('Image upload to Cloudinary error:', error);
-          // Clean up local file on error
+          // Clean up both the source and optimized temporary files on error.
           try {
             await fs.unlink(uploadedImagePath);
           } catch (cleanupError) {
             console.warn('Could not clean up local file:', cleanupError);
           }
+          const optimizedImagePath = path.join(
+            path.dirname(uploadedImagePath),
+            `${path.parse(req.file.filename).name}-optimized.jpg`
+          );
+          await fs.unlink(optimizedImagePath).catch(() => {});
           
           return res.status(500).json({ 
             message: "Failed to upload image to Cloudinary",
