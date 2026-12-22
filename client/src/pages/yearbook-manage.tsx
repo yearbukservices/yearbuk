@@ -4338,7 +4338,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
         }
         setShowSettingsDialog(open);
       }}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden bg-slate-900 border-white/20 text-white">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden bg-[#0b1d3a] border-white/10 text-white">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Settings className="h-5 w-5" />
@@ -4352,7 +4352,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <div className="space-y-2">
                 <Label className="text-white/80 text-sm font-semibold">Upload Type</Label>
                 {!showUploadTypeConfirm ? (
-                  <div className="flex items-center justify-between p-4 bg-slate-950/40 rounded-xl border border-white/15">
+                  <div className="flex items-center justify-between p-4 bg-white/[0.03] rounded-lg border border-white/10">
                     <div>
                       <p className="text-sm font-medium text-white">
                         {yearbook.uploadType === 'pdf' ? 'PDF Upload' : 'Image Upload'}
@@ -4377,11 +4377,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     </Button>
                   </div>
                 ) : (
-                  <div className="p-4 bg-slate-950/40 border border-white/15 rounded-xl shadow-none space-y-3">
+                  <div className="p-4 bg-white/[0.03] border border-white/10 rounded-lg shadow-none space-y-3">
                     <div className="flex items-start gap-2">
-                      <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
+                      <AlertCircle className="h-4 w-4 text-white/60 mt-0.5 shrink-0" />
                       <div>
-                        <p className="text-sm font-semibold text-red-300">This will delete all existing content</p>
+                        <p className="text-sm font-semibold text-white">This will delete all existing content</p>
                         <p className="text-xs text-white/60 mt-1">
                           {yearbook.uploadType === 'pdf'
                             ? 'Switching to Image upload will permanently delete the uploaded PDF and all its pages.'
@@ -4393,7 +4393,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     <div className="flex gap-2">
                       <Button
                         size="sm"
-                        className="flex-1 bg-red-600 hover:bg-red-700 text-white border-0"
+                        className="flex-1 bg-white text-slate-900 hover:bg-white/90 border border-white/20"
                         disabled={resetUploadTypeMutation.isPending}
                         onClick={() => {
                           if (pendingUploadType) resetUploadTypeMutation.mutate(pendingUploadType);
@@ -4462,18 +4462,18 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       onClick={() => { setSettingsAspectRatio(ratio); setCustomModeActive(false); }}
                       className={`flex flex-col items-center gap-1.5 p-2 rounded-lg border transition-all ${
                         isSelected
-                          ? 'border-blue-400 bg-blue-500/20 ring-2 ring-blue-400/50'
+                          ? 'border-white/50 bg-white/10'
                           : 'border-white/20 bg-white/5 hover:bg-white/10 hover:border-white/40'
                       }`}
                     >
                       <div className="flex items-center justify-center" style={{ width: 44, height: 44 }}>
                         <div
-                          className={`rounded-sm border-2 ${isSelected ? 'border-blue-400 bg-blue-400/20' : 'border-white/50 bg-white/10'}`}
+                          className={`rounded-sm border-2 ${isSelected ? 'border-white/70 bg-white/20' : 'border-white/50 bg-white/10'}`}
                           style={{ width: previewW, height: previewH }}
                         />
                       </div>
-                      <span className={`text-xs font-semibold ${isSelected ? 'text-blue-300' : 'text-white/70'}`}>{label}</span>
-                      <span className={`text-[10px] ${isSelected ? 'text-blue-200/70' : 'text-white/40'}`}>{desc}</span>
+                      <span className={`text-xs font-semibold ${isSelected ? 'text-white' : 'text-white/70'}`}>{label}</span>
+                      <span className={`text-[10px] ${isSelected ? 'text-white/50' : 'text-white/40'}`}>{desc}</span>
                     </button>
                   );
                 })}
@@ -4505,15 +4505,15 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       }}
                       className={`flex flex-col items-center gap-1.5 p-2 rounded-lg border transition-all ${
                         isSelected
-                          ? 'border-purple-400 bg-purple-500/20 ring-2 ring-purple-400/50'
+                          ? 'border-white/50 bg-white/10'
                           : 'border-white/20 bg-white/5 hover:bg-white/10 hover:border-white/40'
                       }`}
                     >
                       <div className="flex items-center justify-center" style={{ width: 44, height: 44 }}>
-                        <span className={`text-lg font-bold ${isSelected ? 'text-purple-300' : 'text-white/40'}`}>?:?</span>
+                        <span className={`text-lg font-bold ${isSelected ? 'text-white' : 'text-white/40'}`}>?:?</span>
                       </div>
                       <span className={`text-xs font-semibold ${isSelected ? 'text-purple-300' : 'text-white/70'}`}>Custom</span>
-                      <span className={`text-[10px] ${isSelected ? 'text-purple-200/70' : 'text-white/40'}`}>Any size</span>
+                      <span className={`text-[10px] ${isSelected ? 'text-white/50' : 'text-white/40'}`}>Any size</span>
                     </button>
                   );
                 })()}
@@ -4521,7 +4521,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
               {/* Custom resolution inputs — shown when Custom is active */}
               {(customModeActive || isCustomRatio(settingsAspectRatio)) && (
-                <div className="bg-slate-950/40 rounded-xl p-3 space-y-2 border border-purple-400/30">
+                <div className="bg-white/[0.03] rounded-lg p-3 space-y-2 border border-white/10">
                   <p className="text-xs text-white/60">Enter your image resolution and the ratio is calculated automatically.</p>
                   <div className="flex items-center gap-2">
                     <div className="flex-1">
@@ -4539,7 +4539,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                             setSettingsAspectRatio(`${parseInt(w)}/${parseInt(h)}`);
                           }
                         }}
-                        className="w-full mt-0.5 bg-white/10 border border-white/20 rounded px-2 py-1.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-purple-400"
+                        className="w-full mt-0.5 bg-white/10 border border-white/20 rounded px-2 py-1.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-white/50"
                       />
                     </div>
                     <div className="text-white/40 mt-5 text-lg font-light">×</div>
@@ -4563,7 +4563,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     </div>
                   </div>
                   {settingsAspectRatio && isCustomRatio(settingsAspectRatio) && (
-                    <p className="text-xs text-purple-300">
+                    <p className="text-xs text-white/80">
                       Calculated ratio: <span className="font-semibold">{settingsAspectRatio}</span>
                       {customWidth && customHeight && (
                         <span className="text-white/40 ml-2">
