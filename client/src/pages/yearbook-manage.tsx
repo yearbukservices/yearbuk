@@ -4425,7 +4425,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     {BETA_VERSION ? "Free Access" : isFreeYearbook ? "Free Access" : "Payment Required"}
                   </p>
                   <p className="text-xs text-white/50 mt-1">
-                    {BETA_VERSION ? "Payment is disabled during beta — all yearbooks are free" : isFreeYearbook ? "Anyone can view this yearbook for free" : "Viewers must pay to access this yearbook"}
+                    {BETA_VERSION ? "Payment is disabled during beta — all yearbooks are free" : isFreeYearbook ? "Anyone can view this yearbook for free" : "Users must pay to access this yearbook"}
                   </p>
                 </div>
                 <Switch
