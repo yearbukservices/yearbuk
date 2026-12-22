@@ -370,7 +370,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
                 {matchingAlumni.map((person) => (
-                  <a key={person.id} href={`/${person.username}`} className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-3 hover:bg-white/10">
+                  <a key={person.id} href={`/${person.username}`} className="flex items-center gap-3 rounded-lg border border-white/10 bg-transparent p-3 hover:bg-white/10">
                     {person.profileImage ? <img src={person.profileImage} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><Users className="h-5 w-5 text-blue-200" /></div>}
                     <span className="min-w-0"><span className="block truncate text-sm font-medium">{person.fullName}</span><span className="block truncate text-xs text-slate-400">@{person.username}</span></span>
                     <GraduationCap className="ml-auto h-4 w-4 shrink-0 text-blue-200" />
