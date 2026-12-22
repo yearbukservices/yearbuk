@@ -3875,7 +3875,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         justifyContent: 'start'
                       }}
                     >
-                      {yearbook.pages
+                      {[...yearbook.pages]
                         .sort((a, b) => a.pageNumber - b.pageNumber)
                         .map((page, index) => (
                           <div 
