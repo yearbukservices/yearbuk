@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLocation, useRoute } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -169,7 +169,12 @@ export default function DynamicYearbookViewer() {
   // Get front cover, back cover, and content pages
   const frontCover = yearbookPages?.find((p: any) => p.pageType === "front_cover");
   const backCover = yearbookPages?.find((p: any) => p.pageType === "back_cover");
-  const contentPages = yearbookPages?.filter((p: any) => p.pageType === "content")?.sort((a: any, b: any) => a.pageNumber - b.pageNumber) || [];
+  const contentPages = useMemo(
+    () => yearbookPages
+      .filter((page: any) => page.pageType === "content")
+      .sort((a: any, b: any) => a.pageNumber - b.pageNumber),
+    [yearbookPages]
+  );
 
   // Warm the browser image cache for nearby pages so page turns do not start
   // their image requests only after the user has navigated to them.
