@@ -4056,7 +4056,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 Select {selectedPageType === "content" ? "Image or PDF File" : "Image File"}{selectedPageType === "content" ? "s (multiple allowed)" : ""}
               </Label>
               <Input
-                className="bg-slate-950/40 border border-white/15 text-white placeholder:text-white/40 focus:border-white/30 focus:ring-white/10"
+                className="bg-slate-950/40 border border-white/15 text-white file:text-white placeholder:text-white/40 focus:border-white/30 focus:ring-white/10"
                 id="file-upload"
                 type="file"
                 accept={selectedPageType === "content" ? "image/*,.pdf" : "image/*"}
