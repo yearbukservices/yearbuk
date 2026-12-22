@@ -4327,11 +4327,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             <p className="text-white/80">
               Are you sure you want to delete all {yearbook?.pages?.filter(p => p.pageType === "content").length || 0} content pages? This action cannot be undone.
             </p>
-            <div className="p-3 bg-red-500/20 border border-red-500/30 rounded">
-              <p className="text-sm text-red-200">
-                ⚠️ Warning: This will permanently delete all content pages. Covers will not be affected.
-              </p>
-            </div>
             <div className="flex gap-3 mt-6">
               <Button
                 onClick={() => {
