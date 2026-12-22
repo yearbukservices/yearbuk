@@ -4419,7 +4419,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             {/* Pricing Toggle */}
             <div className="space-y-2">
               <Label className="text-white/80 text-sm font-semibold">Pricing</Label>
-              <div className="flex items-center justify-between p-4 bg-slate-950/40 rounded-xl border border-white/15">
+              <div className="flex items-center justify-between p-4 bg-white/[0.03] rounded-lg border border-white/10">
                 <div className="flex-1">
                   <p className="text-sm font-medium text-white">
                     {BETA_VERSION ? "Free Access" : isFreeYearbook ? "Free Access" : "Payment Required"}
@@ -4433,7 +4433,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   checked={BETA_VERSION ? false : !isFreeYearbook}
                   onCheckedChange={(checked) => { if (!BETA_VERSION) setIsFreeYearbook(!checked); }}
                   disabled={BETA_VERSION}
-                  data-testid="switch-requires-payment"
+                  className="data-[state=checked]:bg-white data-[state=unchecked]:bg-white/15"\n                  data-testid="switch-requires-payment"
                 />
               </div>
             </div>
