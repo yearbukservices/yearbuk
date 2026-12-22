@@ -2414,7 +2414,8 @@ function SortablePage({
 
   const style = {
     transform: CSS.Transform.toString(transform),
-    transition: isSortableDragging ? 'none' : (transition || 'none'),
+    // Keep pointer-following immediate while dragging, then animate the card settling into its slot on release.
+    transition: isSortableDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)'),
     willChange: isSortableDragging ? 'transform' : undefined,
     zIndex: isSortableDragging ? 999 : 1,
   };
@@ -2618,7 +2619,8 @@ function SortablePendingPage({
 
   const cardStyle = {
     transform: CSS.Transform.toString(transform),
-    transition: isDragging ? 'none' : (transition || 'none'),
+    // Keep pointer-following immediate while dragging, then animate the card settling into its slot on release.
+    transition: isDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)'),
     willChange: isDragging ? 'transform' : undefined,
     zIndex: isDragging ? 999 : 1,
     aspectRatio: aspectRatio || '3/4',
