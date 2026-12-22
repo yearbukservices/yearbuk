@@ -866,18 +866,21 @@ export default function DynamicYearbookViewer() {
   );
 
   const renderPageView = () => {
+    // Keep covers and single content pages on the same physical page frame.
+    const singlePageMaxWidth = isPortrait ? 'min(420px, 90vw)' : '100%';
+
     if (!hasContent) {
       return renderEmptyState();
     }
 
     if (viewMode === 'cover') {
       return (
-        <div className="flex justify-center items-center min-h-[calc(100svh-8.5rem)] sm:min-h-[70vh] relative">
+        <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
           <div 
             ref={viewportRef}
             className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
-              maxWidth: isPortrait ? 'min(520px, calc(100vw - 20px))' : '100%',
+              maxWidth: singlePageMaxWidth,
               aspectRatio: pageAspectRatioStr
             }}
           >
@@ -940,7 +943,7 @@ export default function DynamicYearbookViewer() {
             ref={viewportRef}
             className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
-              maxWidth: isPortrait ? 'min(520px, calc(100vw - 20px))' : 'min(1040px, 96vw)',
+              maxWidth: singlePageMaxWidth,
               aspectRatio: pageAspectRatioStr
             }}
           >
@@ -1011,7 +1014,7 @@ export default function DynamicYearbookViewer() {
                 className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
                 style={{
                   aspectRatio: pageAspectRatioStr,
-                  maxWidth: 'min(420px, 90vw)'
+                  maxWidth: singlePageMaxWidth
                 }}
               >
                 <div 
