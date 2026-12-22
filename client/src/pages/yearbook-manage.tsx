@@ -1379,16 +1379,21 @@ export default function YearbookManage() {
   };
 
   const deleteUploadedPages = async (pageIds: string[]): Promise<string[]> => {
-    const failedPageIds: string[] = [];
-    for (const pageId of pageIds) {
-      try {
-        await apiRequest("DELETE", "/api/yearbooks/pages/" + pageId);
-      } catch (error) {
-        console.error("Failed to remove cancelled upload " + pageId + ":", error);
-        failedPageIds.push(pageId);
-      }
-    }
-    return failedPageIds;
+    const uniquePageIds = Array.from(new Set(pageIds));
+    const results = await Promise.allSettled(
+      uniquePageIds.map(pageId =>
+        apiRequest("DELETE", `/api/yearbooks/pages/${pageId}`)
+      )
+    );
+
+    return results.flatMap((result, index) => {
+      if (result.status === "fulfilled") return [];
+      console.error(
+        "Failed to remove cancelled upload " + uniquePageIds[index] + ":",
+        result.reason
+      );
+      return [uniquePageIds[index]];
+    });
   };
 
   // Enhanced upload function with progress tracking
@@ -1432,13 +1437,27 @@ export default function YearbookManage() {
       
       // Handle completion
       xhr.addEventListener('load', () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          const response = JSON.parse(xhr.responseText);
-          if (activeUploadXhrRef.current === xhr) {
-            activeUploadXhrRef.current = null;
-            activeUploadFileIdRef.current = null;
-          }
+        if (activeUploadXhrRef.current === xhr) {
+          activeUploadXhrRef.current = null;
+          activeUploadFileIdRef.current = null;
+        }
 
+        let response: any = {};
+        try {
+          response = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+        } catch {
+          const message = "The server returned an invalid upload response.";
+          setFileUploadProgress(prev => {
+            const next = new Map(prev);
+            const current = next.get(fileId);
+            if (current) next.set(fileId, { ...current, status: 'failed', error: message });
+            return next;
+          });
+          reject(new Error(message));
+          return;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300) {
           const uploadedPageIds = extractUploadedPageIds(response);
           uploadedPageIds.forEach(pageId => uploadedPageIdsRef.current.add(pageId));
           if (uploadCancelledRef.current || cancelledUploadIdsRef.current.has(fileId)) {
@@ -1450,34 +1469,25 @@ export default function YearbookManage() {
           }
 
           setFileUploadProgress(prev => {
-            const newMap = new Map(prev);
-            const current = newMap.get(fileId);
-            if (current) {
-              newMap.set(fileId, { ...current, progress: 100, status: 'completed' });
-            }
-            return newMap;
+            const next = new Map(prev);
+            const current = next.get(fileId);
+            if (current) next.set(fileId, { ...current, progress: 100, status: 'completed' });
+            return next;
           });
           resolve(response);
-        } else {
-          if (activeUploadXhrRef.current === xhr) {
-            activeUploadXhrRef.current = null;
-            activeUploadFileIdRef.current = null;
-          }
-          const errorData = JSON.parse(xhr.responseText || '{}');
-          setFileUploadProgress(prev => {
-            const newMap = new Map(prev);
-            const current = newMap.get(fileId);
-            if (current) {
-              newMap.set(fileId, { 
-                ...current, 
-                status: 'failed', 
-                error: errorData.message || 'Upload failed'
-              });
-            }
-            return newMap;
-          });
-          reject(new Error(errorData.message || 'Upload failed'));
+          return;
         }
+
+        const message = typeof response?.message === "string"
+          ? response.message
+          : `Upload failed (HTTP ${xhr.status}).`;
+        setFileUploadProgress(prev => {
+          const next = new Map(prev);
+          const current = next.get(fileId);
+          if (current) next.set(fileId, { ...current, status: 'failed', error: message });
+          return next;
+        });
+        reject(new Error(message));
       });
       
       // Handle cancellation and network errors
