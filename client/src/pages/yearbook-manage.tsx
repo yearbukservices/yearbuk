@@ -3591,11 +3591,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   {yearbook?.uploadType !== "pdf" && (
                   <>
                   {/* Page Management Instructions */}
-                  <div className="bg-blue-500/20 border border-blue-400/30 rounded-lg p-3 mb-4">
+                  <div className="bg-white/[0.03] border border-white/10 rounded-lg p-3 mb-4">
                     <div className="flex items-center justify-between">
                       <div className="flex-1">
-                        <p className="text-sm text-blue-200 mb-1 font-medium">Page Organization</p>
-                        <p className="text-xs text-blue-300">
+                        <p className="text-sm text-white mb-1 font-medium">Page Organization</p>
+                        <p className="text-xs text-white/60">
                           Drag and drop pages to reorder them, or click preview to view a page and delete to remove it.
                         </p>
                       </div>
