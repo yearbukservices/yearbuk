@@ -204,6 +204,7 @@ export interface IStorage {
   getPagesByBatchId(batchId: string): Promise<YearbookPage[]>;
   deleteYearbookPage(pageId: string): Promise<boolean>;
   updateYearbookPageOrder(pageId: string, newPageNumber: number): Promise<YearbookPage | undefined>;
+  reorderYearbookPages(yearbookId: string, updates: { pageId: string; pageNumber: number }[]): Promise<boolean>;
   getNextPageNumber(yearbookId: string): Promise<number>;
   
   // Table of contents operations
@@ -906,6 +907,19 @@ export class MemStorage implements IStorage {
     const updatedPage = { ...page, pageNumber: newPageNumber };
     this.yearbookPages.set(pageId, updatedPage);
     return updatedPage;
+  }
+
+  async reorderYearbookPages(yearbookId: string, updates: { pageId: string; pageNumber: number }[]): Promise<boolean> {
+    const pages = updates.map(update => this.yearbookPages.get(update.pageId));
+    if (pages.some(page => !page || page.yearbookId !== yearbookId || page.pageType !== "content")) {
+      return false;
+    }
+
+    for (const update of updates) {
+      const page = this.yearbookPages.get(update.pageId)!;
+      this.yearbookPages.set(update.pageId, { ...page, pageNumber: update.pageNumber });
+    }
+    return true;
   }
 
   async getNotificationsByUser(userId: string): Promise<Notification[]> {
@@ -2500,6 +2514,39 @@ export class DatabaseStorage implements IStorage {
       .where(eq(yearbookPages.id, pageId))
       .returning();
     return updatedPage;
+  }
+
+  async reorderYearbookPages(yearbookId: string, updates: { pageId: string; pageNumber: number }[]): Promise<boolean> {
+    if (updates.length === 0) return true;
+
+    return db.transaction(async (tx) => {
+      const pageIds = updates.map(update => update.pageId);
+      const existingPages = await tx.select({
+        id: yearbookPages.id,
+        pageType: yearbookPages.pageType,
+      }).from(yearbookPages).where(and(
+        eq(yearbookPages.yearbookId, yearbookId),
+        inArray(yearbookPages.id, pageIds),
+      ));
+
+      if (
+        existingPages.length !== updates.length ||
+        existingPages.some(page => page.pageType !== "content") ||
+        new Set(pageIds).size !== pageIds.length
+      ) {
+        return false;
+      }
+
+      for (const update of updates) {
+        await tx.update(yearbookPages)
+          .set({ pageNumber: update.pageNumber })
+          .where(and(
+            eq(yearbookPages.id, update.pageId),
+            eq(yearbookPages.yearbookId, yearbookId),
+          ));
+      }
+      return true;
+    });
   }
 
   async getNextPageNumber(yearbookId: string): Promise<number> {
