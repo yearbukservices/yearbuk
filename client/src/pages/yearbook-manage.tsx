@@ -2407,14 +2407,15 @@ function SortablePage({
   } = useSortable({ 
     id: page.id,
     transition: {
-      duration: 0, // Instant grid-locked movement
-      easing: 'linear',
+      duration: 220, // Smooth, short layout transition for arrow-based reordering
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
     },
   });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition: isSortableDragging ? 'none' : (transition || 'none'),
+    willChange: isSortableDragging ? 'transform' : undefined,
     zIndex: isSortableDragging ? 999 : 1,
   };
 
@@ -2610,14 +2611,15 @@ function SortablePendingPage({
   } = useSortable({ 
     id: pendingPage.tempId,
     transition: {
-      duration: 0, // Instant grid-locked movement
-      easing: 'linear',
+      duration: 220, // Smooth, short layout transition for arrow-based reordering
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
     },
   });
 
   const cardStyle = {
     transform: CSS.Transform.toString(transform),
     transition: isDragging ? 'none' : (transition || 'none'),
+    willChange: isDragging ? 'transform' : undefined,
     zIndex: isDragging ? 999 : 1,
     aspectRatio: aspectRatio || '3/4',
   };
