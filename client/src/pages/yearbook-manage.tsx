@@ -1326,8 +1326,9 @@ export default function YearbookManage() {
       });
       return { previousYearbook };
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
+    onSuccess: () => {
+      // The page order is already updated optimistically in the cache.
+      // Avoid a full yearbook refetch after every arrow click.
       setEditingPageId(null);
       setTempPageNumber(0);
     },
