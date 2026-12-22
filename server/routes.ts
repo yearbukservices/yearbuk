@@ -6926,27 +6926,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Page not found" });
       }
       
-      // If page is published, mark as draft_deleted instead of hard deleting
-      if (page.status === 'published') {
-        await db.update(yearbookPages)
-          .set({ status: 'draft_deleted' })
-          .where(eq(yearbookPages.id, pageId));
-        
-        // Mark yearbook as having unsaved drafts
-        await db.update(yearbooks)
-          .set({ hasUnsavedDrafts: true })
-          .where(eq(yearbooks.id, page.yearbookId));
-        
-        return res.json({ message: "Page marked for deletion (will be permanent when you save changes)" });
-      }
-      
-      // If page is draft or draft_deleted, actually delete it permanently
+      // Deletion is immediate for published and unpublished pages.
       const success = await storage.deleteYearbookPage(pageId);
       if (!success) {
         return res.status(500).json({ message: "Failed to delete page from database" });
       }
-      
-      // Clean up associated image file for draft pages only
+
+      // Renumber the remaining content pages from the current database state.
+      if (page.pageType === "content") {
+        const remainingPages = (await storage.getYearbookPages(page.yearbookId))
+          .filter(remainingPage => remainingPage.pageType === "content")
+          .sort((a, b) => a.pageNumber - b.pageNumber);
+
+        const updates = remainingPages
+          .map((remainingPage, index) => ({
+            pageId: remainingPage.id,
+            pageNumber: index + 1,
+          }))
+          .filter((update, index) => {
+            const remainingPage = remainingPages[index];
+            return remainingPage.pageNumber !== update.pageNumber;
+          });
+
+        if (updates.length > 0) {
+          const reordered = await storage.reorderYearbookPages(page.yearbookId, updates);
+          if (!reordered) {
+            console.error("Page deleted, but remaining pages could not be renumbered", {
+              yearbookId: page.yearbookId,
+              updates,
+            });
+          }
+        }
+      }
+
+      // Clean up the deleted page image file
       try {
         // Delete from Cloudinary if publicId exists
         if (page.cloudinaryPublicId) {
