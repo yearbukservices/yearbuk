@@ -2095,123 +2095,20 @@ export default function YearbookManage() {
     }
   };
 
-  // Handle left/right page movement
-  const handleMovePageLeft = (pageId: string) => {
-    // Combine published and pending pages
-    const publishedPages = (yearbook?.pages?.filter(p => p.pageType === "content") || []).map(p => ({ 
-      type: 'published' as const, 
-      data: p, 
-      pageNumber: p.pageNumber,
-      id: p.id
-    }));
-    
-    const pendingPages = pendingPageUploads.filter(p => p.pageType === "content").map(p => ({ 
-      type: 'pending' as const, 
-      data: p, 
-      pageNumber: p.pageNumber,
-      id: p.tempId
-    }));
-    
-    const allPages = [...publishedPages, ...pendingPages].sort((a, b) => a.pageNumber - b.pageNumber);
-    
-    // Find current page in combined array
-    const currentIndex = allPages.findIndex(p => p.id === pageId);
-    
-    if (currentIndex > 0) {
-      const currentItem = allPages[currentIndex];
-      const targetItem = allPages[currentIndex - 1];
-      const currentPageNumber = currentItem.pageNumber;
-      const targetPageNumber = targetItem.pageNumber;
-      
-      // If both are published, use mutation to swap
-      if (currentItem.type === 'published' && targetItem.type === 'published') {
-        swapPagesMutation.mutate({
-          page1Id: currentItem.id,
-          page2Id: targetItem.id,
-          page1Number: currentPageNumber,
-          page2Number: targetPageNumber
-        });
-      }
-      // If current is published and target is pending
-      else if (currentItem.type === 'published' && targetItem.type === 'pending') {
-        // Update published page
-        apiRequest("PATCH", `/api/yearbooks/pages/${currentItem.id}/reorder`, {
-          pageNumber: targetPageNumber
-        }).then(() => {
-          // Update pending page
-          const updatedPending = pendingPageUploads.map(p => {
-            if (p.tempId === targetItem.id) {
-              return { ...p, pageNumber: currentPageNumber };
-            }
-            return p;
-          });
-          setPendingPageUploads(updatedPending);
-          queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-        });
-      }
-    }
+  // Keep the left/right controls on the same reorder path as manual page swaps.
+  // This handles published↔published, pending↔pending, and mixed page pairs.
+  const movePage = (pageId: string, direction: "left" | "right") => {
+    const currentIndex = contentPageItems.findIndex((item) => item.id === pageId);
+    if (currentIndex < 0) return;
+
+    const targetIndex = currentIndex + (direction === "left" ? -1 : 1);
+    if (targetIndex < 0 || targetIndex >= contentPageItems.length) return;
+
+    handleManualPageChange(pageId, targetIndex + 1);
   };
 
-  const handleMovePageRight = (pageId: string) => {
-    // Combine published and pending pages
-    const publishedPages = (yearbook?.pages?.filter(p => p.pageType === "content") || []).map(p => ({ 
-      type: 'published' as const, 
-      data: p, 
-      pageNumber: p.pageNumber,
-      id: p.id
-    }));
-    
-    const pendingPages = pendingPageUploads.filter(p => p.pageType === "content").map(p => ({ 
-      type: 'pending' as const, 
-      data: p, 
-      pageNumber: p.pageNumber,
-      id: p.tempId
-    }));
-    
-    const allPages = [...publishedPages, ...pendingPages].sort((a, b) => a.pageNumber - b.pageNumber);
-    
-    // Find current page in combined array
-    const currentIndex = allPages.findIndex(p => p.id === pageId);
-    
-    if (currentIndex < allPages.length - 1) {
-      const currentItem = allPages[currentIndex];
-      const targetItem = allPages[currentIndex + 1];
-      const currentPageNumber = currentItem.pageNumber;
-      const targetPageNumber = targetItem.pageNumber;
-      
-      // If both are published, use mutation to swap
-      if (currentItem.type === 'published' && targetItem.type === 'published') {
-        swapPagesMutation.mutate({
-          page1Id: currentItem.id,
-          page2Id: targetItem.id,
-          page1Number: currentPageNumber,
-          page2Number: targetPageNumber
-        });
-      }
-      // If current is published and target is pending
-      else if (currentItem.type === 'published' && targetItem.type === 'pending') {
-        // Update published page
-        apiRequest("PATCH", `/api/yearbooks/pages/${currentItem.id}/reorder`, {
-          pageNumber: targetPageNumber
-        }).then(() => {
-          // Update pending page
-          const updatedPending = pendingPageUploads.map(p => {
-            if (p.tempId === targetItem.id) {
-              return { ...p, pageNumber: currentPageNumber };
-            }
-            return p;
-          });
-          setPendingPageUploads(updatedPending);
-          queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-        });
-      }
-    }
-  };
-
-
-
-
-
+  const handleMovePageLeft = (pageId: string) => movePage(pageId, "left");
+  const handleMovePageRight = (pageId: string) => movePage(pageId, "right");
 
   // Update page numbering mutation - renumbers all pages sequentially
   const updateNumberingMutation = useMutation({
