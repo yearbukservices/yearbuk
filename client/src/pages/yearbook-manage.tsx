@@ -3757,7 +3757,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                               page={item.data}
                               index={index}
                               onDelete={(pageId: string) => deletePageMutation.mutate(pageId)}
-                              reorderPending={reorderPageMutation.isPending}
+                              reorderPending={swapPagesMutation.isPending}
                               totalPages={contentPageItems.length}
                               isPortraitViewport={isPortraitViewport}
                               isDragging={activePageId === item.id}
