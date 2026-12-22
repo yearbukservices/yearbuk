@@ -1285,83 +1285,53 @@ export default function YearbookManage() {
     return () => clearInterval(autoSaveInterval);
   }, [yearbook?.isPublished, hasUnsavedChanges, isAutoSaving, saveChangesMutation.isPending, autoSaveMutation]);
 
-  // Reorder page mutation
-  const reorderPageMutation = useMutation({
-    mutationFn: async ({ pageId, newPageNumber }: { pageId: string, newPageNumber: number }) => {
-      return apiRequest("PATCH", `/api/yearbooks/pages/${pageId}/reorder`, {
-        pageNumber: newPageNumber
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Page order updated successfully!" });
-    },
-    onError: () => {
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Failed to reorder page", description: "Please try again.", variant: "destructive" });
-    },
-  });
-
-  // Manual page swap mutation with optimistic updates for instant feedback
+  // Persist page swaps in one atomic batch and keep the cache optimistic.
   const swapPagesMutation = useMutation({
-    mutationFn: async ({ page1Id, page2Id, page1Number, page2Number }: { 
-      page1Id: string, page2Id: string, page1Number: number, page2Number: number 
+    mutationFn: async ({ page1Id, page2Id, page1Number, page2Number }: {
+      page1Id: string;
+      page2Id: string;
+      page1Number: number;
+      page2Number: number;
     }) => {
-      // Swap the page numbers between two pages
-      await Promise.all([
-        apiRequest("PATCH", `/api/yearbooks/pages/${page1Id}/reorder`, {
-          pageNumber: page2Number
-        }),
-        apiRequest("PATCH", `/api/yearbooks/pages/${page2Id}/reorder`, {
-          pageNumber: page1Number
-        })
-      ]);
+      if (!yearbook?.id) throw new Error("Yearbook not found");
+      return apiRequest("POST", `/api/yearbooks/${yearbook.id}/pages/reorder`, {
+        updates: [
+          { pageId: page1Id, pageNumber: page2Number },
+          { pageId: page2Id, pageNumber: page1Number },
+        ],
+      });
     },
     onMutate: async ({ page1Id, page2Id, page1Number, page2Number }) => {
-      // Cancel outgoing refetches to avoid overwriting optimistic update
-      await queryClient.cancelQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      
-      // Snapshot the previous value
-      const previousYearbook = queryClient.getQueryData(["/api/yearbooks", schoolId, year]);
-      
-      // Optimistically update to the new value
-      queryClient.setQueryData(["/api/yearbooks", schoolId, year], (old: any) => {
-        if (!old) return old;
-        
+      await queryClient.cancelQueries({ queryKey: yearbookQueryKey });
+      const previousYearbook = queryClient.getQueryData<Yearbook>(yearbookQueryKey);
+      queryClient.setQueryData<Yearbook>(yearbookQueryKey, old => {
+        if (!old?.pages) return old;
         return {
           ...old,
-          pages: old.pages.map((page: any) => {
-            if (page.id === page1Id) {
-              return { ...page, pageNumber: page2Number };
-            }
-            if (page.id === page2Id) {
-              return { ...page, pageNumber: page1Number };
-            }
+          pages: old.pages.map(page => {
+            if (page.id === page1Id) return { ...page, pageNumber: page2Number };
+            if (page.id === page2Id) return { ...page, pageNumber: page1Number };
             return page;
-          })
+          }),
         };
       });
-      
-      // Return context with snapshot for rollback
       return { previousYearbook };
     },
-    onSuccess: () => {
-      // Refetch to ensure we're in sync with server
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
       setEditingPageId(null);
       setTempPageNumber(0);
     },
     onError: (_error, _variables, context) => {
-      // Rollback to previous state on error
       if (context?.previousYearbook) {
-        queryClient.setQueryData(["/api/yearbooks", schoolId, year], context.previousYearbook);
+        queryClient.setQueryData(yearbookQueryKey, context.previousYearbook);
       }
       toast({
         className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Failed to swap pages", description: "Please try again.", variant: "destructive" });
+        title: "Failed to swap pages",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -1984,7 +1954,7 @@ export default function YearbookManage() {
     
     // Handle different swap scenarios
     if (currentItem.type === 'published' && targetItem.type === 'published') {
-      // Both published - use existing mutation
+      // Both published - persist both positions atomically.
       swapPagesMutation.mutate({
         page1Id: currentItem.id,
         page2Id: targetItem.id,
@@ -2005,8 +1975,8 @@ export default function YearbookManage() {
     } else if (currentItem.type === 'published' && targetItem.type === 'pending') {
       // Persist the saved page first, then update the pending page from the latest state.
       try {
-        await apiRequest("PATCH", `/api/yearbooks/pages/${currentItem.id}/reorder`, {
-          pageNumber: targetPageNumber
+        await apiRequest("POST", `/api/yearbooks/${yearbook?.id}/pages/reorder`, {
+          updates: [{ pageId: currentItem.id, pageNumber: targetPageNumber }],
         });
         setPendingPageUploads(prev => prev.map(page =>
           page.tempId === targetItem.id
@@ -2025,8 +1995,8 @@ export default function YearbookManage() {
     } else if (currentItem.type === 'pending' && targetItem.type === 'published') {
       // Persist the saved page first, then update the pending page from the latest state.
       try {
-        await apiRequest("PATCH", `/api/yearbooks/pages/${targetItem.id}/reorder`, {
-          pageNumber: currentPageNumber
+        await apiRequest("POST", `/api/yearbooks/${yearbook?.id}/pages/reorder`, {
+          updates: [{ pageId: targetItem.id, pageNumber: currentPageNumber }],
         });
         setPendingPageUploads(prev => prev.map(page =>
           page.tempId === currentItem.id
@@ -2068,14 +2038,22 @@ export default function YearbookManage() {
     
     if (direction === 'up' && currentIndex > 0) {
       const targetPage = contentPages[currentIndex - 1];
-      // Swap page numbers
-      reorderPageMutation.mutate({ pageId: currentPage.id, newPageNumber: targetPage.pageNumber });
-      reorderPageMutation.mutate({ pageId: targetPage.id, newPageNumber: currentPage.pageNumber });
+      // Swap both page positions atomically.
+      swapPagesMutation.mutate({
+        page1Id: currentPage.id,
+        page2Id: targetPage.id,
+        page1Number: currentPage.pageNumber,
+        page2Number: targetPage.pageNumber,
+      });
     } else if (direction === 'down' && currentIndex < contentPages.length - 1) {
       const targetPage = contentPages[currentIndex + 1];
-      // Swap page numbers
-      reorderPageMutation.mutate({ pageId: currentPage.id, newPageNumber: targetPage.pageNumber });
-      reorderPageMutation.mutate({ pageId: targetPage.id, newPageNumber: currentPage.pageNumber });
+      // Swap both page positions atomically.
+      swapPagesMutation.mutate({
+        page1Id: currentPage.id,
+        page2Id: targetPage.id,
+        page1Number: currentPage.pageNumber,
+        page2Number: targetPage.pageNumber,
+      });
     }
   };
 
