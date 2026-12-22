@@ -1143,9 +1143,18 @@ export default function YearbookManage() {
   const deleteAllPagesMutation = useMutation({
     mutationFn: async () => {
       const contentPages = yearbook?.pages?.filter(p => p.pageType === "content") || [];
-      // Delete all content pages sequentially
-      for (const page of contentPages) {
-        await apiRequest("DELETE", `/api/yearbooks/pages/${page.id}`);
+      // Delete independent page records concurrently; fail the operation if any deletion fails.
+      const results = await Promise.allSettled(
+        contentPages.map(page => apiRequest("DELETE", `/api/yearbooks/pages/${page.id}`))
+      );
+      const failures = results.flatMap((result, index) =>
+        result.status === "rejected"
+          ? [{ pageId: contentPages[index].id, reason: result.reason }]
+          : []
+      );
+      if (failures.length > 0) {
+        console.error("Some yearbook pages could not be deleted:", failures);
+        throw new Error(`${failures.length} page${failures.length === 1 ? "" : "s"} could not be deleted. Please retry.`);
       }
       return { deletedCount: contentPages.length };
     },
@@ -1174,13 +1183,13 @@ export default function YearbookManage() {
     mutationFn: async () => {
       // File uploads are completed before this mutation runs. Save only publishes drafts and applies metadata changes.
       
-      // Apply all pending TOC items
-      for (const tocItem of pendingTOCItems) {
-        await apiRequest("POST", `/api/yearbooks/${yearbook?.id}/table-of-contents`, {
+      // TOC entries are independent; save them concurrently before publishing drafts.
+      await Promise.all(pendingTOCItems.map(tocItem =>
+        apiRequest("POST", `/api/yearbooks/${yearbook?.id}/table-of-contents`, {
           ...tocItem,
           yearbookId: yearbook?.id
-        });
-      }
+        })
+      ));
       
       // Publish all drafts to make them live
       const result = await apiRequest("POST", `/api/yearbooks/${yearbook?.id}/publish-drafts`, {});
@@ -1230,7 +1239,7 @@ export default function YearbookManage() {
       });
       setPendingTOCItems([]);
       setHasUnsavedChanges(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
+      void queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
       toast({ 
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Changes discarded", 
