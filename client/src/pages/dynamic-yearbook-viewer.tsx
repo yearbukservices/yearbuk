@@ -866,8 +866,10 @@ export default function DynamicYearbookViewer() {
   );
 
   const renderPageView = () => {
-    // Keep covers and single content pages on the same physical page frame.
-    const singlePageMaxWidth = isPortrait ? 'min(420px, 90vw)' : '100%';
+    // A single page and either cover share one frame; spreads reserve exactly
+    // two of those page widths plus a small allowance for the centre binding.
+    const singlePageMaxWidth = isPortrait ? 'min(420px, 90vw)' : 'min(520px, 90vw)';
+    const spreadMaxWidth = isPortrait ? 'min(840px, 96vw)' : 'min(1040px, 96vw)';
 
     if (!hasContent) {
       return renderEmptyState();
@@ -1066,7 +1068,7 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: spreadAspectRatioStr,
-                maxWidth: '100%'
+                maxWidth: spreadMaxWidth
               }}
             >
               <div 
@@ -1186,7 +1188,7 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: spreadAspectRatioStr,
-                maxWidth: '100%'
+                maxWidth: spreadMaxWidth
               }}
             >
               <div 
