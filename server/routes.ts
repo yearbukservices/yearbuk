@@ -6550,6 +6550,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               user?.userType,
               viewerTransformation,
               page.pageType
+            ),
+            viewerSrcSet: getImageSrcSet(
+              page.imageUrl,
+              page.cloudinaryPublicId,
+              user?.userType,
+              page.pageType
             )
           };
         });
