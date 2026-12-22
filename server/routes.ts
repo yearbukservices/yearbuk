@@ -6041,6 +6041,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const thumbnailTransformation = [
         { width: 400, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
       ];
+      // Reader-sized delivery avoids downloading the full-resolution source for
+      // every page turn while retaining enough pixels for desktop viewing.
+      const viewerTransformation = [
+        { width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
+      ];
 
       if ((yearbook as any).pages) {
         (yearbook as any).pages = (yearbook as any).pages.map((page: any) => {
@@ -6058,6 +6063,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return {
             ...page,
             imageUrl: getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, [], page.pageType),
+            viewerUrl: getImageUrl(
+              page.imageUrl,
+              page.cloudinaryPublicId,
+              user?.userType,
+              viewerTransformation,
+              page.pageType
+            ),
             ...(user ? {
               thumbnailUrl: getImageUrl(
                 page.imageUrl,
@@ -6101,6 +6113,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const user = userId ? await storage.getUserById(userId) : undefined;
       const hasContentAccess = await canAccessYearbook(user, schoolId, validYear, yearbook);
+      const viewerTransformation = [
+        { width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
+      ];
       if ((yearbook as any).pages) {
         (yearbook as any).pages = (yearbook as any).pages.map((page: any) => {
           const isPublicCover = page.pageType === 'front_cover' || page.pageType === 'back_cover';
@@ -6117,7 +6132,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           return {
             ...page,
-            imageUrl: getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, [], page.pageType)
+            imageUrl: getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, [], page.pageType),
+            viewerUrl: getImageUrl(
+              page.imageUrl,
+              page.cloudinaryPublicId,
+              user?.userType,
+              viewerTransformation,
+              page.pageType
+            )
           };
         });
       }
