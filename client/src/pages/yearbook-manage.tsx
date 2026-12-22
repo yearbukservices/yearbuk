@@ -352,6 +352,7 @@ export default function YearbookManage() {
   
   // Settings dialog state
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [isFreeYearbook, setIsFreeYearbook] = useState(false);
   const [pendingUploadType, setPendingUploadType] = useState<string | null>(null);
   const [showUploadTypeConfirm, setShowUploadTypeConfirm] = useState(false);
@@ -370,13 +371,26 @@ export default function YearbookManage() {
   }, [previewCurrentIndex]);
 
   useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      setUser(JSON.parse(userData));
-    } else {
+    try {
+      const userData = localStorage.getItem("user");
+      if (!userData) {
+        setUser(null);
+        setLocation("/");
+        return;
+      }
+
+      const parsedUser = JSON.parse(userData) as User;
+      if (!parsedUser?.id) {
+        setUser(null);
+        setLocation("/");
+        return;
+      }
+
+      setUser(parsedUser);
+    } catch {
+      setUser(null);
       setLocation("/");
     }
-    
   }, [setLocation]);
 
   const schoolId = user?.schoolId || schoolIdFromUrl || null;
@@ -4828,28 +4842,50 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             <div className="flex gap-3 pt-1">
               <Button
                 onClick={async () => {
-                  if (yearbook?.id) {
-                    const ratioChanged = settingsAspectRatio !== (yearbook.detectedAspectRatio || null);
-                    const freeChanged = yearbook.isFree !== isFreeYearbook;
+                  if (!yearbook?.id || isSavingSettings) return;
+
+                  const ratioChanged = settingsAspectRatio !== (yearbook.detectedAspectRatio || null);
+                  const freeChanged = yearbook.isFree !== isFreeYearbook;
+                  setIsSavingSettings(true);
+
+                  try {
                     if (ratioChanged) {
-                      await fetch(`/api/yearbooks/${yearbook.id}`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ detectedAspectRatio: settingsAspectRatio })
+                      await apiRequest("PATCH", `/api/yearbooks/${yearbook.id}`, {
+                        detectedAspectRatio: settingsAspectRatio,
                       });
-                      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
                     }
+
                     if (freeChanged) {
-                      updateFreeStatusMutation.mutate({ yearbookId: yearbook.id, isFree: isFreeYearbook });
+                      await updateFreeStatusMutation.mutateAsync({
+                        yearbookId: yearbook.id,
+                        isFree: isFreeYearbook,
+                      });
                     }
+
+                    if (ratioChanged || freeChanged) {
+                      await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
+                    }
+
+                    setShowSettingsDialog(false);
+                  } catch (error: any) {
+                    // The free-status mutation already reports its own error.
+                    if (ratioChanged && !freeChanged) {
+                      toast({
+                        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+                        title: "Failed to save page aspect ratio",
+                        description: error?.message || "Please try again.",
+                        variant: "destructive",
+                      });
+                    }
+                  } finally {
+                    setIsSavingSettings(false);
                   }
-                  setShowSettingsDialog(false);
                 }}
                 className="flex-1"
-                disabled={updateFreeStatusMutation.isPending}
+                disabled={isSavingSettings || updateFreeStatusMutation.isPending}
                 data-testid="button-save-settings"
               >
-                {updateFreeStatusMutation.isPending ? "Saving..." : "Save Settings"}
+                {isSavingSettings || updateFreeStatusMutation.isPending ? "Saving..." : "Save Settings"}
               </Button>
               <Button
                 variant="outline"
