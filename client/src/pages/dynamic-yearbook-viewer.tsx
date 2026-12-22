@@ -129,7 +129,7 @@ export default function DynamicYearbookViewer() {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const viewportRef = useRef<HTMLDivElement>(null);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const swipeHandledRef = useRef(false);
   const pinchStartDistanceRef = useRef<number | null>(null);
   const pinchStartZoomRef = useRef(100);
@@ -337,7 +337,7 @@ export default function DynamicYearbookViewer() {
     setIsPanning(false);
   };
 
-  // Handle mobile pinch zoom, panning, and page swipes
+  // Handle mobile pinch zoom, panning, and deliberate page swipes.
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 2) {
       const firstTouch = e.touches[0];
@@ -354,11 +354,15 @@ export default function DynamicYearbookViewer() {
       return;
     }
 
-    if (e.touches.length !== 1) return;
+    if (e.touches.length !== 1) {
+      touchStartRef.current = null;
+      return;
+    }
 
     const point = {
       x: e.touches[0].clientX,
       y: e.touches[0].clientY,
+      time: Date.now(),
     };
     touchStartRef.current = point;
     swipeHandledRef.current = false;
@@ -421,7 +425,8 @@ export default function DynamicYearbookViewer() {
 
     const deltaX = e.touches[0].clientX - start.x;
     const deltaY = e.touches[0].clientY - start.y;
-    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
+    // Lock the gesture to horizontal navigation only after a clear horizontal intent.
+    if (Math.abs(deltaX) > 12 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
       swipeHandledRef.current = true;
       e.preventDefault();
     }
@@ -445,8 +450,15 @@ export default function DynamicYearbookViewer() {
     if (zoomLevel <= 100 && start && touch) {
       const deltaX = touch.clientX - start.x;
       const deltaY = touch.clientY - start.y;
+      const elapsed = Date.now() - start.time;
+      const viewportWidth = viewportRef.current?.clientWidth || window.innerWidth;
+      const swipeThreshold = Math.min(88, Math.max(56, viewportWidth * 0.12));
+      const isClearHorizontalSwipe =
+        Math.abs(deltaX) >= swipeThreshold &&
+        Math.abs(deltaX) > Math.abs(deltaY) * 1.2 &&
+        elapsed <= 750;
 
-      if (Math.abs(deltaX) >= 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      if (isClearHorizontalSwipe) {
         swipeHandledRef.current = true;
         e.preventDefault();
         if (deltaX > 0) {
@@ -458,6 +470,13 @@ export default function DynamicYearbookViewer() {
     }
 
     touchStartRef.current = null;
+    setIsPanning(false);
+  };
+
+  const handleTouchCancel = () => {
+    touchStartRef.current = null;
+    pinchStartDistanceRef.current = null;
+    swipeHandledRef.current = true;
     setIsPanning(false);
   };
   // Add mouse leave handler to stop panning if mouse leaves the area
@@ -878,6 +897,7 @@ export default function DynamicYearbookViewer() {
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchCancel}
               onClick={zoomLevel <= 100 ? handleCoverClick : undefined}
             >
               {frontCover ? (
@@ -940,6 +960,7 @@ export default function DynamicYearbookViewer() {
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchCancel}
               onClick={zoomLevel <= 100 ? handleBackCoverClick : undefined}
             >
               {backCover ? (
@@ -1006,6 +1027,7 @@ export default function DynamicYearbookViewer() {
                   onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
                   onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchCancel}
                 >
                   {/* Single Page */}
                   {contentPages[currentPage] && (
@@ -1057,6 +1079,7 @@ export default function DynamicYearbookViewer() {
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchCancel}
               >
                 {/* Left Page */}
                 {contentPages[currentPage] && (
@@ -1125,6 +1148,7 @@ export default function DynamicYearbookViewer() {
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchCancel}
               >
                 {/* Single Page */}
                 {contentPages[currentPage] && (
@@ -1176,6 +1200,7 @@ export default function DynamicYearbookViewer() {
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
+              onTouchCancel={handleTouchCancel}
               >
                 {/* Left Page */}
                 {contentPages[currentPage] && (
