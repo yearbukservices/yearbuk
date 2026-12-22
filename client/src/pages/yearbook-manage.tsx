@@ -1967,7 +1967,7 @@ export default function YearbookManage() {
   };
 
   // Handle manual page number change (swap pages)
-  const handleManualPageChange = (pageId: string, newPageNumber: number) => {
+  const handleManualPageChange = async (pageId: string, newPageNumber: number) => {
     // Combine published and pending pages
     const publishedPages = (yearbook?.pages?.filter(p => p.pageType === "content") || []).map(p => ({ 
       type: 'published' as const, 
@@ -2031,33 +2031,45 @@ export default function YearbookManage() {
       });
       setPendingPageUploads(updatedPending);
     } else if (currentItem.type === 'published' && targetItem.type === 'pending') {
-      // Published swapping with pending
-      apiRequest("PATCH", `/api/yearbooks/pages/${currentItem.id}/reorder`, {
-        pageNumber: targetPageNumber
-      }).then(() => {
-        const updatedPending = pendingPageUploads.map(p => {
-          if (p.tempId === targetItem.id) {
-            return { ...p, pageNumber: currentPageNumber };
-          }
-          return p;
+      // Persist the saved page first, then update the pending page from the latest state.
+      try {
+        await apiRequest("PATCH", `/api/yearbooks/pages/${currentItem.id}/reorder`, {
+          pageNumber: targetPageNumber
         });
-        setPendingPageUploads(updatedPending);
-        queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      });
+        setPendingPageUploads(prev => prev.map(page =>
+          page.tempId === targetItem.id
+            ? { ...page, pageNumber: currentPageNumber }
+            : page
+        ));
+        await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
+      } catch (error: any) {
+        toast({
+          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          title: "Failed to move page",
+          description: error?.message || "Please try again.",
+          variant: "destructive",
+        });
+      }
     } else if (currentItem.type === 'pending' && targetItem.type === 'published') {
-      // Pending swapping with published
-      apiRequest("PATCH", `/api/yearbooks/pages/${targetItem.id}/reorder`, {
-        pageNumber: currentPageNumber
-      }).then(() => {
-        const updatedPending = pendingPageUploads.map(p => {
-          if (p.tempId === currentItem.id) {
-            return { ...p, pageNumber: targetPageNumber };
-          }
-          return p;
+      // Persist the saved page first, then update the pending page from the latest state.
+      try {
+        await apiRequest("PATCH", `/api/yearbooks/pages/${targetItem.id}/reorder`, {
+          pageNumber: currentPageNumber
         });
-        setPendingPageUploads(updatedPending);
-        queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      });
+        setPendingPageUploads(prev => prev.map(page =>
+          page.tempId === currentItem.id
+            ? { ...page, pageNumber: targetPageNumber }
+            : page
+        ));
+        await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
+      } catch (error: any) {
+        toast({
+          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          title: "Failed to move page",
+          description: error?.message || "Please try again.",
+          variant: "destructive",
+        });
+      }
     }
   };
 
