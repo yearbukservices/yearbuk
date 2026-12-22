@@ -22,7 +22,7 @@ const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
 const yearbookImagePreloadCache = new Map<string, Promise<void>>();
 const MAX_YEARBOOK_PRELOADS = 24;
 
-function preloadYearbookImage(url: string, priority: "high" | "low" = "low") {
+function preloadYearbookImage(url: string, priority: "high" | "low" = "low", srcSet?: string) {
   const cached = yearbookImagePreloadCache.get(url);
   if (cached) {
     yearbookImagePreloadCache.delete(url);
@@ -33,6 +33,10 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low") {
   const image = new Image();
   image.decoding = "async";
   image.fetchPriority = priority;
+  if (srcSet) {
+    image.srcset = srcSet;
+    image.sizes = "(max-width: 768px) 100vw, 50vw";
+  }
   const loading = new Promise<void>((resolve) => {
     image.onload = () => resolve();
     image.onerror = () => {
@@ -54,10 +58,12 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low") {
 
 const YearbookPageImage = React.memo(function YearbookPageImage({
   src,
+  srcSet,
   alt,
   className,
 }: {
   src: string | null;
+  srcSet?: string;
   alt: string;
   className: string;
 }) {
@@ -74,6 +80,8 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
       )}
       <img
         src={src || undefined}
+        srcSet={srcSet}
+        sizes="(max-width: 768px) 100vw, 50vw"
         alt={alt}
         decoding="async"
         loading="eager"
@@ -246,7 +254,7 @@ export default function DynamicYearbookViewer() {
     contentPages.slice(Math.max(0, startIndex), Math.max(0, startIndex) + count).forEach((page: any) => {
       const sourceUrl = page?.viewerUrl || page?.imageUrl;
       const imageUrl = sourceUrl ? getSecureImageUrl(sourceUrl) : null;
-      if (imageUrl) void preloadYearbookImage(imageUrl, priority);
+      if (imageUrl) void preloadYearbookImage(imageUrl, priority, page?.viewerSrcSet);
     });
   };
 
@@ -870,6 +878,7 @@ export default function DynamicYearbookViewer() {
                 <div className="h-full relative">
                   <YearbookPageImage
                     src={getSecureImageUrl(frontCover.viewerUrl || frontCover.imageUrl)}
+                    srcSet={frontCover.viewerSrcSet}
                     alt="Front Cover"
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -931,6 +940,7 @@ export default function DynamicYearbookViewer() {
                 <div className="h-full relative">
                   <YearbookPageImage
                     src={getSecureImageUrl(backCover.viewerUrl || backCover.imageUrl)}
+                    srcSet={backCover.viewerSrcSet}
                     alt="Back Cover"
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -997,6 +1007,7 @@ export default function DynamicYearbookViewer() {
                       <div className="h-full relative">
                         <YearbookPageImage
                     src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
+                    srcSet={contentPages[currentPage].viewerSrcSet}
                     alt={contentPages[currentPage].title}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -1048,6 +1059,7 @@ export default function DynamicYearbookViewer() {
                     <div className="h-full relative">
                       <YearbookPageImage
                     src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
+                    srcSet={contentPages[currentPage].viewerSrcSet}
                     alt={contentPages[currentPage].title}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -1066,6 +1078,7 @@ export default function DynamicYearbookViewer() {
                     <div className="h-full relative">
                       <YearbookPageImage
                     src={getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || contentPages[currentPage + 1].imageUrl)}
+                    srcSet={contentPages[currentPage + 1].viewerSrcSet}
                     alt={contentPages[currentPage + 1].title}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -1113,6 +1126,7 @@ export default function DynamicYearbookViewer() {
                     <div className="h-full relative">
                       <YearbookPageImage
                     src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
+                    srcSet={contentPages[currentPage].viewerSrcSet}
                     alt={contentPages[currentPage].title}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -1164,6 +1178,7 @@ export default function DynamicYearbookViewer() {
                     <div className="h-full relative">
                       <YearbookPageImage
                     src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
+                    srcSet={contentPages[currentPage].viewerSrcSet}
                     alt={contentPages[currentPage].title}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -1185,6 +1200,7 @@ export default function DynamicYearbookViewer() {
                     <div className="h-full relative">
                       <YearbookPageImage
                     src={getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || contentPages[currentPage + 1].imageUrl)}
+                    srcSet={contentPages[currentPage + 1].viewerSrcSet}
                     alt={contentPages[currentPage + 1].title}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
