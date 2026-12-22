@@ -171,6 +171,37 @@ export default function DynamicYearbookViewer() {
   const backCover = yearbookPages?.find((p: any) => p.pageType === "back_cover");
   const contentPages = yearbookPages?.filter((p: any) => p.pageType === "content")?.sort((a: any, b: any) => a.pageNumber - b.pageNumber) || [];
 
+  // Warm the browser image cache for nearby pages so page turns do not start
+  // their image requests only after the user has navigated to them.
+  useEffect(() => {
+    if (!contentPages.length) return;
+
+    const spreadStep = viewMode === 'spread' ? 2 : 1;
+    const nearbyIndexes = viewMode === 'cover'
+      ? [0, 1, 2]
+      : viewMode === 'back'
+        ? [contentPages.length - 1, contentPages.length - 2, contentPages.length - 3]
+        : [
+            currentPage - 2,
+            currentPage - 1,
+            currentPage + spreadStep,
+            currentPage + spreadStep + 1,
+          ];
+
+    const imageUrls = new Set<string>();
+    nearbyIndexes.forEach((index) => {
+      const page = contentPages[index];
+      const imageUrl = page?.imageUrl ? getSecureImageUrl(page.imageUrl) : null;
+      if (imageUrl) imageUrls.add(imageUrl);
+    });
+
+    imageUrls.forEach((imageUrl) => {
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = imageUrl;
+    });
+  }, [currentPage, viewMode, contentPages.length, yearbookPages]);
+
   useEffect(() => {
     const userData = localStorage.getItem("user");
     if (userData) {
@@ -770,7 +801,7 @@ export default function DynamicYearbookViewer() {
               {frontCover ? (
                 <div className="h-full relative">
                   <img
-                    src={getSecureImageUrl(frontCover.imageUrl)}
+                    src={getSecureImageUrl(frontCover.imageUrl)}\n                    loading="eager"\n                    decoding="async"\n                    fetchPriority="high"
                     alt="Front Cover"
                     className="w-full h-full object-contain bg-gray-100"
                   />
@@ -831,7 +862,7 @@ export default function DynamicYearbookViewer() {
               {backCover ? (
                 <div className="h-full relative">
                   <img
-                    src={getSecureImageUrl(backCover.imageUrl)}
+                    src={getSecureImageUrl(backCover.imageUrl)}\n                    loading="eager"\n                    decoding="async"\n                    fetchPriority="high"
                     alt="Back Cover"
                     className="w-full h-full object-contain bg-gray-100"
                   />
@@ -897,7 +928,7 @@ export default function DynamicYearbookViewer() {
                     <div className="bg-white/10 backdrop-blur-lg shadow-2xl border border-white/30 relative w-full h-full">
                       <div className="h-full relative">
                         <img
-                          src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
+                          src={getSecureImageUrl(contentPages[currentPage].imageUrl)}\n                    loading="eager"\n                    decoding="async"\n                    fetchPriority="high"
                           alt={contentPages[currentPage].title}
                           className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
                         />
@@ -948,7 +979,7 @@ export default function DynamicYearbookViewer() {
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
+                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}\n                    loading="eager"\n                    decoding="async"\n                    fetchPriority="high"
                         alt={contentPages[currentPage].title}
                         className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
                       />
@@ -966,7 +997,7 @@ export default function DynamicYearbookViewer() {
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage + 1].imageUrl)}
+                        src={getSecureImageUrl(contentPages[currentPage + 1].imageUrl)}\n                    loading="eager"\n                    decoding="async"\n                    fetchPriority="high"
                         alt={contentPages[currentPage + 1].title}
                         className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
                       />
@@ -1013,7 +1044,7 @@ export default function DynamicYearbookViewer() {
                   <div className="bg-white/10 backdrop-blur-lg shadow-2xl border border-white/30 relative w-full h-full">
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
+                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}\n                    loading="eager"\n                    decoding="async"\n                    fetchPriority="high"
                         alt={contentPages[currentPage].title}
                         className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
                       />
@@ -1064,7 +1095,7 @@ export default function DynamicYearbookViewer() {
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
+                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}\n                    loading="eager"\n                    decoding="async"\n                    fetchPriority="high"
                         alt={contentPages[currentPage].title}
                         className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
                       />
@@ -1085,7 +1116,7 @@ export default function DynamicYearbookViewer() {
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage + 1].imageUrl)}
+                        src={getSecureImageUrl(contentPages[currentPage + 1].imageUrl)}\n                    loading="eager"\n                    decoding="async"\n                    fetchPriority="high"
                         alt={contentPages[currentPage + 1].title}
                         className="w-full h-full object-contain bg-gradient-to-br from-white/5 to-white/10"
                       />
