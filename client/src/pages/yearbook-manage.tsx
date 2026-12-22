@@ -2495,9 +2495,9 @@ function SortablePage({
           src={previewImageUrl}
           alt={page.title ?? ''}
           className="w-full h-full object-cover pointer-events-none"
-          loading="lazy"
+          loading={index < 4 ? "eager" : "lazy"}
           decoding="async"
-          sizes="200px"
+          sizes="220px"
           onError={(event) => {
             // Legacy local pages may not have a derivative; never fall back from a
             // failed Cloudinary thumbnail to a full-resolution protected asset.
@@ -2678,8 +2678,9 @@ function SortablePendingPage({
           src={pendingPage.thumbnailUrl || pendingPage.tempUrl || ''}
           alt={pendingPage.title || ''}
           className="w-full h-full object-cover rounded"
-          loading="lazy"
+          loading={index < 4 ? "eager" : "lazy"}
           decoding="async"
+          sizes="220px"
           onError={(event) => {
             const image = event.currentTarget;
             image.src = pendingPage.tempUrl || '';
