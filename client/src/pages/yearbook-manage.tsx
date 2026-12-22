@@ -4042,7 +4042,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
       {/* Upload Dialog */}
       <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
         <DialogContent
-          className="bg-slate-950/40 border border-white/15 shadow-none
+          className="bg-slate-950/40 border border-white/15 shadow-none flex flex-col max-h-[90vh] overflow-hidden
 ">
           <DialogHeader>
             <DialogTitle className="text-white">
@@ -4050,8 +4050,8 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       selectedPageType === "back_cover" ? "Back Cover" : "Content Page"}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
+          <div className="space-y-4 flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="shrink-0">
               <Label htmlFor="file-upload" className="text-white/80">
                 Select {selectedPageType === "content" ? "Image or PDF File" : "Image File"}{selectedPageType === "content" ? "s (multiple allowed)" : ""}
               </Label>
@@ -4095,7 +4095,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             )}
             
             {uploadingFiles.length > 0 && (
-              <div className="space-y-2 max-h-96 overflow-y-auto">
+              <div className="space-y-2 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
                 {uploadingFiles.map((file, index) => {
                   const fileId = Array.from(fileUploadProgress.entries()).find(([_, info]) => info.file === file)?.[0];
                   const progress = fileId ? fileUploadProgress.get(fileId) : null;
@@ -4203,7 +4203,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </div>
             )}
             
-            <div className="flex justify-end space-x-2">
+            <div className="flex shrink-0 justify-end space-x-2">
               <Button className="bg-transparent border border-white/15 text-white/80 hover:bg-white/5" variant="outline" onClick={handleUploadCancel}>
                 Cancel
               </Button>
