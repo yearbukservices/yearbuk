@@ -258,13 +258,19 @@ export default function DynamicYearbookViewer() {
     });
   };
 
-  // Keep the current spread and nearby spreads warm for instant back/forward
-  // navigation. The queue is bounded so large yearbooks do not flood the network.
+  // Prioritize the visible spread immediately. Defer adjacent-page warming so
+  // background requests don't compete with the page the reader is opening.
+  // Cancel the deferred work when the reader changes pages again quickly.
   useEffect(() => {
     const spreadSize = viewMode === "spread" ? 2 : 1;
-    warmPageRange(currentPage - spreadSize, spreadSize, "low");
     warmPageRange(currentPage, spreadSize, "high");
-    warmPageRange(currentPage + spreadSize, spreadSize, "low");
+
+    const adjacentPreloadTimer = window.setTimeout(() => {
+      warmPageRange(currentPage - spreadSize, spreadSize, "low");
+      warmPageRange(currentPage + spreadSize, spreadSize, "low");
+    }, 180);
+
+    return () => window.clearTimeout(adjacentPreloadTimer);
   }, [currentPage, viewMode, contentPages]);
 
   useEffect(() => {
