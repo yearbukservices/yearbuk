@@ -7185,6 +7185,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Apply a complete page-order change atomically.
+  app.post("/api/yearbooks/:yearbookId/pages/reorder", async (req, res) => {
+    try {
+      const { yearbookId } = req.params;
+      const updates = req.body?.updates;
+
+      if (
+        !Array.isArray(updates) ||
+        updates.length > 500 ||
+        updates.some((update: any) =>
+          !update ||
+          typeof update.pageId !== "string" ||
+          !update.pageId ||
+          !Number.isInteger(update.pageNumber) ||
+          update.pageNumber < 1
+        ) ||
+        new Set(updates.map((update: any) => update.pageId)).size !== updates.length ||
+        new Set(updates.map((update: any) => update.pageNumber)).size !== updates.length
+      ) {
+        return res.status(400).json({ message: "Invalid page reorder request" });
+      }
+
+      const reordered = await storage.reorderYearbookPages(yearbookId, updates);
+      if (!reordered) {
+        return res.status(400).json({ message: "One or more pages do not belong to this yearbook or cannot be reordered" });
+      }
+
+      return res.json({ success: true, updatedCount: updates.length });
+    } catch (error) {
+      console.error("Error applying yearbook page order:", error);
+      return res.status(500).json({ message: "Failed to reorder yearbook pages" });
+    }
+  });
+
   // Reorder yearbook page
   app.patch("/api/yearbooks/pages/:pageId/reorder", async (req, res) => {
     try {
