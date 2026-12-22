@@ -4153,7 +4153,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                             size="sm"
                             variant="outline"
                             onClick={() => cancelFileUpload(fileId)}
-                            className="h-6 px-2 text-xs text-red-400 hover:text-red-300 border-red-400/50 ml-2"
+                            className="h-6 px-2 text-xs text-red-400 hover:text-red-300 !bg-transparent hover:!bg-transparent border-red-400/50 ml-2"
                             aria-label={"Cancel upload for " + file.name}
                           >
                             <X className="h-3 w-3 mr-1" />
