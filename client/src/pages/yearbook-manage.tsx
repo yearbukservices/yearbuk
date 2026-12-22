@@ -2082,107 +2082,6 @@ export default function YearbookManage() {
   const handleMovePageLeft = (pageId: string) => movePage(pageId, "left");
   const handleMovePageRight = (pageId: string) => movePage(pageId, "right");
 
-  // Update page numbering mutation - renumbers all pages sequentially
-  const updateNumberingMutation = useMutation({
-    mutationFn: async () => {
-      const contentPages = yearbook?.pages?.filter(p => p.pageType === "content").sort((a, b) => a.pageNumber - b.pageNumber) || [];
-      
-      // Apply only changed positions in one atomic batch.
-      const updates = contentPages.flatMap((page, index) => {
-        const pageNumber = index + 1;
-        return page.pageNumber === pageNumber
-          ? []
-          : [{ pageId: page.id, pageNumber }];
-      });
-
-      if (updates.length > 0 && yearbook?.id) {
-        await apiRequest("POST", `/api/yearbooks/${yearbook.id}/pages/reorder`, { updates });
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Page numbering updated successfully!" });
-    },
-    onError: () => {
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Update failed", description: "Please try again.", variant: "destructive" });
-    },
-  });
-
-  // Handle update page numbering button click
-  const handleUpdatePageNumbering = () => {
-    const publishedPages = (yearbook?.pages?.filter(p => p.pageType === "content") || []).map(p => ({ 
-      type: 'published' as const, 
-      data: p, 
-      pageNumber: p.pageNumber,
-      id: p.id
-    }));
-    
-    const pendingPages = pendingPageUploads.filter(p => p.pageType === "content").map(p => ({ 
-      type: 'pending' as const, 
-      data: p, 
-      pageNumber: p.pageNumber,
-      id: p.tempId
-    }));
-    
-    const allPages = [...publishedPages, ...pendingPages].sort((a, b) => a.pageNumber - b.pageNumber);
-    
-    if (allPages.length === 0) {
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "No content pages to renumber", variant: "destructive" });
-      return;
-    }
-
-    // Check if renumbering is needed (for published pages)
-    const publishedNeedsRenumbering = publishedPages.some((item, visualIndex) => {
-      const correctPageNumber = allPages.findIndex(p => p.id === item.id) + 1;
-      return item.data.pageNumber !== correctPageNumber;
-    });
-    
-    // Check if pending pages need renumbering
-    const pendingNeedsRenumbering = pendingPages.some((item, visualIndex) => {
-      const correctPageNumber = allPages.findIndex(p => p.id === item.id) + 1;
-      return item.data.pageNumber !== correctPageNumber;
-    });
-    
-    if (!publishedNeedsRenumbering && !pendingNeedsRenumbering) {
-      toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Page numbering is already correct" });
-      return;
-    }
-
-    // Update pending pages immediately
-    if (pendingNeedsRenumbering) {
-      const updatedPending = pendingPages.map(item => {
-        const correctPageNumber = allPages.findIndex(p => p.id === item.id) + 1;
-        return {
-          ...item.data,
-          pageNumber: correctPageNumber
-        };
-      });
-      
-      setPendingPageUploads(prev => [
-        ...prev.filter(p => p.pageType !== "content"),
-        ...updatedPending
-      ]);
-    }
-
-    // Update published pages via mutation if needed
-    if (publishedNeedsRenumbering) {
-      updateNumberingMutation.mutate();
-    } else {
-      toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Page numbering updated!" });
-    }
-  };
-
-
   const canPublish = yearbook?.pages?.some(p => p.pageType === "front_cover") && 
                     yearbook?.pages?.some(p => p.pageType === "back_cover") &&
                     (BETA_VERSION || (yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000));
@@ -3058,18 +2957,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   {discardChangesMutation.isPending ? "Discarding..." : "Discard"}
                 </Button>
               )}
-
-              <Button
-                size="sm"
-                variant="outline"
-                className="bg-white/5 border border-white/15 text-white shadow-none transition-colors hover:bg-white/10 hover:border-white/30"
-                onClick={handleUpdatePageNumbering}
-                disabled={(!yearbook?.pages?.some(p => p.pageType === "content") && pendingPageUploads.filter(p => p.pageType === "content").length === 0) || updateNumberingMutation.isPending}
-                data-testid="button-update-page-numbering"
-              >
-                <Layers className="h-4 w-4 mr-1" />
-                {updateNumberingMutation.isPending ? "Updating..." : "Update Pages"}
-              </Button>
 
               <Button
                 size="sm"
