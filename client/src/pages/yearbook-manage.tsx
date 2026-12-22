@@ -4433,7 +4433,8 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   checked={BETA_VERSION ? false : !isFreeYearbook}
                   onCheckedChange={(checked) => { if (!BETA_VERSION) setIsFreeYearbook(!checked); }}
                   disabled={BETA_VERSION}
-                  className="data-[state=checked]:bg-white data-[state=unchecked]:bg-white/15"\n                  data-testid="switch-requires-payment"
+                  className="data-[state=checked]:bg-white data-[state=unchecked]:bg-white/15"
+                  data-testid="switch-requires-payment"
                 />
               </div>
             </div>
