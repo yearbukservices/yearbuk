@@ -988,68 +988,35 @@ export default function YearbookManage() {
   // Delete page mutation with optimistic updates for instant feedback
   const deletePageMutation = useMutation({
     mutationFn: async (pageId: string) => {
-      // Keep the existing server-side deletion and atomic renumbering flow.
-      const allPages = yearbook?.pages || [];
-      const deletedPage = allPages.find(p => p.id === pageId);
-
+      // The server permanently deletes the page and renumbers remaining pages.
       await apiRequest("DELETE", `/api/yearbooks/pages/${pageId}`);
-
-      if (deletedPage?.pageType === "content") {
-        const pagesToRenumber = allPages
-          .filter(page =>
-            page.pageType === "content" &&
-            page.pageNumber > deletedPage.pageNumber
-          )
-          .sort((a, b) => a.pageNumber - b.pageNumber);
-
-        if (pagesToRenumber.length > 0 && yearbook?.id) {
-          await apiRequest("POST", `/api/yearbooks/${yearbook.id}/pages/reorder`, {
-            updates: pagesToRenumber.map(page => ({
-              pageId: page.id,
-              pageNumber: page.pageNumber - 1,
-            })),
-          });
-        }
-      }
-
       return pageId;
     },
     onMutate: (pageId) => {
-      // Update the visible list immediately. Query cancellation is started
-      // without holding the optimistic UI update behind its promise.
       const queryKey = yearbookQueryKey;
       const previousYearbook = queryClient.getQueryData(queryKey);
       void queryClient.cancelQueries({ queryKey });
 
-      const deletedPage = yearbook?.pages?.find(page => page.id === pageId);
       queryClient.setQueryData(queryKey, (old: any) => {
         if (!old) return old;
-
-        const isPublished = !!old.isPublished;
+        const deletedPage = old.pages.find((page: any) => page.id === pageId);
         return {
           ...old,
           pages: old.pages
-            .filter((page: any) => isPublished || page.id !== pageId)
+            .filter((page: any) => page.id !== pageId)
             .map((page: any) => (
               deletedPage?.pageType === "content" &&
               page.pageType === "content" &&
               page.pageNumber > deletedPage.pageNumber
                 ? { ...page, pageNumber: page.pageNumber - 1 }
-                : page.id === pageId
-                  ? { ...page, status: "draft_deleted" }
-                  : page
+                : page
             )),
         };
       });
 
-      if (yearbook?.isPublished && yearbook?.uploadType !== "pdf") {
-        setHasUnsavedChanges(true);
-      }
-
       return { previousYearbook, queryKey };
     },
     onSuccess: (_, pageId) => {
-      // Reconcile in the background; don't make the user wait for a refetch.
       void queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
       const deletedPage = yearbook?.pages?.find(p => p.id === pageId);
       const pageType = deletedPage?.pageType;
@@ -1064,7 +1031,7 @@ export default function YearbookManage() {
       } else {
         toast({
           className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-          title: "Page deleted and pages renumbered!"
+          title: "Page deleted permanently!"
         });
       }
     },
