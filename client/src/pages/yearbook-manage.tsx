@@ -2951,7 +2951,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 xl:px-8 2xl:px-10 py-8">
         {/* Top Operations Panel - Horizontal */}
         <div className="bg-slate-950/40 border border-white/15 shadow-none rounded-xl p-4 mb-6">
           <div className="flex flex-col gap-4">
@@ -3748,7 +3748,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     >
                       <div
                         ref={scrollContainerRef}
-                        className={'pages-grid grid grid-cols-3 gap-4 p-4 justify-items-stretch ' + (isPortraitViewport ? 'portrait-grid' : '')}
+                        className={'pages-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4 p-4 justify-items-stretch ' + (isPortraitViewport ? 'portrait-grid' : '')}
                         style={{ touchAction: 'pan-y' }}
                         data-testid="pages-grid"
                       >
