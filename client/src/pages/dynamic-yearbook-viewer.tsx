@@ -191,7 +191,8 @@ export default function DynamicYearbookViewer() {
     const imageUrls = new Set<string>();
     nearbyIndexes.forEach((index) => {
       const page = contentPages[index];
-      const imageUrl = page?.imageUrl ? getSecureImageUrl(page.imageUrl) : null;
+      const sourceUrl = page?.viewerUrl || page?.imageUrl;
+      const imageUrl = sourceUrl ? getSecureImageUrl(sourceUrl) : null;
       if (imageUrl) imageUrls.add(imageUrl);
     });
 
@@ -488,7 +489,7 @@ export default function DynamicYearbookViewer() {
       // For now, we'll download individual images
       if (frontCover) {
         const link = document.createElement('a');
-        link.href = getSecureImageUrl(frontCover.imageUrl) || frontCover.imageUrl;
+        link.href = getSecureImageUrl(getSecureImageUrl(frontCover.viewerUrl || frontCover.imageUrl)) || frontCover.imageUrl;
         link.download = `${yearbook?.title || 'yearbook'}-front-cover.jpg`;
         link.click();
       }
@@ -801,7 +802,7 @@ export default function DynamicYearbookViewer() {
               {frontCover ? (
                 <div className="h-full relative">
                   <img
-                    src={getSecureImageUrl(frontCover.imageUrl)}
+                    src={getSecureImageUrl(getSecureImageUrl(frontCover.viewerUrl || frontCover.imageUrl))}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
@@ -865,7 +866,7 @@ export default function DynamicYearbookViewer() {
               {backCover ? (
                 <div className="h-full relative">
                   <img
-                    src={getSecureImageUrl(backCover.imageUrl)}
+                    src={getSecureImageUrl(getSecureImageUrl(backCover.viewerUrl || backCover.imageUrl))}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
@@ -934,7 +935,7 @@ export default function DynamicYearbookViewer() {
                     <div className="bg-white/10 backdrop-blur-lg shadow-2xl border border-white/30 relative w-full h-full">
                       <div className="h-full relative">
                         <img
-                          src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
+                          src={getSecureImageUrl(getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl))}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
@@ -988,7 +989,7 @@ export default function DynamicYearbookViewer() {
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
+                        src={getSecureImageUrl(getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl))}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
@@ -1009,7 +1010,7 @@ export default function DynamicYearbookViewer() {
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage + 1].imageUrl)}
+                        src={getSecureImageUrl(getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || 1].imageUrl))}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
@@ -1059,7 +1060,7 @@ export default function DynamicYearbookViewer() {
                   <div className="bg-white/10 backdrop-blur-lg shadow-2xl border border-white/30 relative w-full h-full">
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
+                        src={getSecureImageUrl(getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl))}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
@@ -1113,7 +1114,7 @@ export default function DynamicYearbookViewer() {
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage].imageUrl)}
+                        src={getSecureImageUrl(getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl))}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
@@ -1137,7 +1138,7 @@ export default function DynamicYearbookViewer() {
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
                       <img
-                        src={getSecureImageUrl(contentPages[currentPage + 1].imageUrl)}
+                        src={getSecureImageUrl(getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || 1].imageUrl))}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
