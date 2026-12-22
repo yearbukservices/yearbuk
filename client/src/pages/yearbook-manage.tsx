@@ -485,19 +485,13 @@ export default function YearbookManage() {
   };
 
   // Fetch yearbook data
-  const yearbookQueryKey = ["/api/yearbooks", schoolId, year, yearbookIdFromUrl] as const;
+  const yearbookQueryKey = ["/api/yearbooks", schoolId, year, yearbookIdFromUrl, user?.id] as const;
   const { data: yearbook, isLoading, error: yearbookError } = useQuery<Yearbook>({
     queryKey: yearbookQueryKey,
     enabled: !!schoolId && !!year,
     queryFn: async () => {
-      let userId: string | null = null;
-      try {
-        userId = JSON.parse(localStorage.getItem("user") || "{}").id || null;
-      } catch {
-        userId = null;
-      }
       const queryParams = new URLSearchParams();
-      if (userId) queryParams.set("userId", userId);
+      if (user?.id) queryParams.set("userId", user.id);
       if (yearbookIdFromUrl) queryParams.set("yearbookId", yearbookIdFromUrl);
       const queryString = queryParams.toString();
       const res = await fetch(`/api/yearbooks/${schoolId}/${year}${queryString ? `?${queryString}` : ""}`);
