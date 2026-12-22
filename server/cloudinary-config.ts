@@ -143,10 +143,16 @@ export const uploadPdfToCloudinary = async (
     for (let i = 1; i <= pageCount; i++) {
       try {
         // Generate URL for this specific page from the public PDF
+        // Downscale extracted PDF pages before storing them as individual assets.
+        // This keeps oversized source PDFs from producing unnecessarily heavy reader images.
         const pageUrl = cloudinary.url(tempPdfPublicId, {
           resource_type: 'image',
           format: 'jpg',
           page: i,
+          width: 1800,
+          height: 2400,
+          crop: 'limit',
+          quality: 82,
           secure: true
         });
 
