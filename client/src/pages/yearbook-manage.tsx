@@ -515,7 +515,7 @@ export default function YearbookManage() {
   // filtered, mapped, and sorted the complete list twice on every render.
   const contentPageItems = useMemo(() => {
     const publishedPages = (yearbook?.pages ?? [])
-      .filter((page) => page.pageType === "content")
+      .filter((page) => page.pageType === "content" && page.status !== "draft_deleted")
       .map((page) => ({
         type: "published" as const,
         data: page,
@@ -995,45 +995,43 @@ export default function YearbookManage() {
     onMutate: (pageId) => {
       const queryKey = yearbookQueryKey;
       const previousYearbook = queryClient.getQueryData(queryKey);
+      const cachedPages = (previousYearbook as any)?.pages ?? yearbook?.pages ?? [];
+      const deletedPage = cachedPages.find((page: any) => page.id === pageId);
       void queryClient.cancelQueries({ queryKey });
 
+      // Remove the card from the visible cache immediately; no deleted placeholder.
       queryClient.setQueryData(queryKey, (old: any) => {
         if (!old) return old;
-        const deletedPage = old.pages.find((page: any) => page.id === pageId);
+        const pageToDelete = old.pages.find((page: any) => page.id === pageId);
         return {
           ...old,
           pages: old.pages
-            .filter((page: any) => page.id !== pageId)
+            .filter((page: any) => page.id !== pageId && page.status !== "draft_deleted")
             .map((page: any) => (
-              deletedPage?.pageType === "content" &&
+              pageToDelete?.pageType === "content" &&
               page.pageType === "content" &&
-              page.pageNumber > deletedPage.pageNumber
+              page.pageNumber > pageToDelete.pageNumber
                 ? { ...page, pageNumber: page.pageNumber - 1 }
                 : page
             )),
         };
       });
 
+      // Acknowledge the action immediately, without waiting for server renumbering.
+      const pageType = deletedPage?.pageType;
+      const coverType = pageType === "front_cover" ? "Front cover" : "Back cover";
+      toast({
+        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        title: pageType === "front_cover" || pageType === "back_cover"
+          ? `${coverType} removed`
+          : "Page removed",
+        description: "Finishing permanent deletion…"
+      });
+
       return { previousYearbook, queryKey };
     },
-    onSuccess: (_, pageId) => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
-      const deletedPage = yearbook?.pages?.find(p => p.id === pageId);
-      const pageType = deletedPage?.pageType;
-
-      if (pageType === "front_cover" || pageType === "back_cover") {
-        const coverType = pageType === "front_cover" ? "Front cover" : "Back cover";
-        toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-          title: `${coverType} deleted successfully!`,
-          description: "You can upload a new one when ready."
-        });
-      } else {
-        toast({
-          className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-          title: "Page deleted permanently!"
-        });
-      }
     },
     onError: (_error, _variables, context) => {
       if (context?.previousYearbook) {
