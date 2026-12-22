@@ -17,13 +17,18 @@ import { navigationTracker } from "@/lib/navigation";
 
 const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
 
-// Keep successfully requested reader images warm across page changes. This
-// avoids throwing away the browser's decoded-image work when React swaps pages.
+// Keep a small LRU of reader images warm across page changes. The browser
+// still owns the decoded-image cache; this map only prevents duplicate requests.
 const yearbookImagePreloadCache = new Map<string, Promise<void>>();
+const MAX_YEARBOOK_PRELOADS = 24;
 
 function preloadYearbookImage(url: string, priority: "high" | "low" = "low") {
   const cached = yearbookImagePreloadCache.get(url);
-  if (cached) return cached;
+  if (cached) {
+    yearbookImagePreloadCache.delete(url);
+    yearbookImagePreloadCache.set(url, cached);
+    return cached;
+  }
 
   const image = new Image();
   image.decoding = "async";
@@ -39,12 +44,50 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low") {
   });
 
   yearbookImagePreloadCache.set(url, loading);
-  if (yearbookImagePreloadCache.size > 48) {
+  while (yearbookImagePreloadCache.size > MAX_YEARBOOK_PRELOADS) {
     const oldestUrl = yearbookImagePreloadCache.keys().next().value;
-    if (oldestUrl) yearbookImagePreloadCache.delete(oldestUrl);
+    if (!oldestUrl) break;
+    yearbookImagePreloadCache.delete(oldestUrl);
   }
   return loading;
 }
+
+const YearbookPageImage = React.memo(function YearbookPageImage({
+  src,
+  alt,
+  className,
+}: {
+  src: string | null;
+  alt: string;
+  className: string;
+}) {
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+  }, [src]);
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#0b1d3a]">
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 animate-pulse bg-gradient-to-br from-white/[0.025] via-white/[0.07] to-white/[0.025]"
+        />
+      )}
+      <img
+        src={src || undefined}
+        alt={alt}
+        decoding="async"
+        loading="eager"
+        fetchPriority="high"
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`${className} transition-opacity duration-150 ${loaded ? "opacity-100" : "opacity-0"}`}
+      />
+    </div>
+  );
+});
 
 export default function DynamicYearbookViewer() {
   const [, setLocation] = useLocation();
@@ -216,7 +259,7 @@ export default function DynamicYearbookViewer() {
     const spreadSize = viewMode === "spread" ? 2 : 1;
     warmPageRange(currentPage - spreadSize, spreadSize, "low");
     warmPageRange(currentPage, spreadSize, "high");
-    warmPageRange(currentPage + spreadSize, spreadSize * 2, "low");
+    warmPageRange(currentPage + spreadSize, spreadSize, "low");
   }, [currentPage, viewMode, contentPages]);
 
   useEffect(() => {
@@ -828,10 +871,8 @@ export default function DynamicYearbookViewer() {
             >
               {frontCover ? (
                 <div className="h-full relative">
-                  <img
+                  <YearbookPageImage
                     src={getSecureImageUrl(frontCover.viewerUrl || frontCover.imageUrl)}
-                    decoding="async"
-                    fetchPriority="high"
                     alt="Front Cover"
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -891,10 +932,8 @@ export default function DynamicYearbookViewer() {
             >
               {backCover ? (
                 <div className="h-full relative">
-                  <img
+                  <YearbookPageImage
                     src={getSecureImageUrl(backCover.viewerUrl || backCover.imageUrl)}
-                    decoding="async"
-                    fetchPriority="high"
                     alt="Back Cover"
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
@@ -959,13 +998,11 @@ export default function DynamicYearbookViewer() {
                   {contentPages[currentPage] && (
                     <div className="bg-[#0b1d3a] border border-white/10 relative w-full h-full">
                       <div className="h-full relative">
-                        <img
-                          src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
-                    decoding="async"
-                    fetchPriority="high"
-                          alt={contentPages[currentPage].title}
-                          className="w-full h-full object-contain bg-[#0b1d3a]"
-                        />
+                        <YearbookPageImage
+                    src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
+                    alt={contentPages[currentPage].title}
+                    className="w-full h-full object-contain bg-[#0b1d3a]"
+                  />
                       </div>
 
                       {!isMobile && zoomLevel <= 100 && (
@@ -1012,13 +1049,11 @@ export default function DynamicYearbookViewer() {
                   <div className="bg-[#0b1d3a] border border-white/10 relative flex-1"
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
-                      <img
-                        src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
-                    decoding="async"
-                    fetchPriority="high"
-                        alt={contentPages[currentPage].title}
-                        className="w-full h-full object-contain bg-[#0b1d3a]"
-                      />
+                      <YearbookPageImage
+                    src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
+                    alt={contentPages[currentPage].title}
+                    className="w-full h-full object-contain bg-[#0b1d3a]"
+                  />
                     </div>
 
                     {!isMobile && zoomLevel <= 100 && (
@@ -1032,13 +1067,11 @@ export default function DynamicYearbookViewer() {
                   <div className="bg-[#0b1d3a] border border-white/10 relative flex-1"
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
-                      <img
-                        src={getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || contentPages[currentPage + 1].imageUrl)}
-                    decoding="async"
-                    fetchPriority="high"
-                        alt={contentPages[currentPage + 1].title}
-                        className="w-full h-full object-contain bg-[#0b1d3a]"
-                      />
+                      <YearbookPageImage
+                    src={getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || contentPages[currentPage + 1].imageUrl)}
+                    alt={contentPages[currentPage + 1].title}
+                    className="w-full h-full object-contain bg-[#0b1d3a]"
+                  />
                     </div>
 
                     {!isMobile && zoomLevel <= 100 && (
@@ -1081,13 +1114,11 @@ export default function DynamicYearbookViewer() {
                 {contentPages[currentPage] && (
                   <div className="bg-[#0b1d3a] border border-white/10 relative w-full h-full">
                     <div className="h-full relative">
-                      <img
-                        src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
-                    decoding="async"
-                    fetchPriority="high"
-                        alt={contentPages[currentPage].title}
-                        className="w-full h-full object-contain bg-[#0b1d3a]"
-                      />
+                      <YearbookPageImage
+                    src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
+                    alt={contentPages[currentPage].title}
+                    className="w-full h-full object-contain bg-[#0b1d3a]"
+                  />
                     </div>
 
                     {!isMobile && zoomLevel <= 100 && (
@@ -1134,13 +1165,11 @@ export default function DynamicYearbookViewer() {
                   <div className="bg-[#0b1d3a] border-r border-white/10 relative flex-1"
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
-                      <img
-                        src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
-                    decoding="async"
-                    fetchPriority="high"
-                        alt={contentPages[currentPage].title}
-                        className="w-full h-full object-contain bg-[#0b1d3a]"
-                      />
+                      <YearbookPageImage
+                    src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
+                    alt={contentPages[currentPage].title}
+                    className="w-full h-full object-contain bg-[#0b1d3a]"
+                  />
                     </div>
 
                     {!isMobile && zoomLevel <= 100 && (
@@ -1157,13 +1186,11 @@ export default function DynamicYearbookViewer() {
                   <div className="bg-[#0b1d3a] border-l border-white/10 relative flex-1"
                        style={{ aspectRatio: pageAspectRatioStr }}>
                     <div className="h-full relative">
-                      <img
-                        src={getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || contentPages[currentPage + 1].imageUrl)}
-                    decoding="async"
-                    fetchPriority="high"
-                        alt={contentPages[currentPage + 1].title}
-                        className="w-full h-full object-contain bg-[#0b1d3a]"
-                      />
+                      <YearbookPageImage
+                    src={getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || contentPages[currentPage + 1].imageUrl)}
+                    alt={contentPages[currentPage + 1].title}
+                    className="w-full h-full object-contain bg-[#0b1d3a]"
+                  />
                     </div>
 
                     {!isMobile && zoomLevel <= 100 && (
