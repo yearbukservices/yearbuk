@@ -23,10 +23,14 @@ const yearbookImagePreloadCache = new Map<string, Promise<void>>();
 const MAX_YEARBOOK_PRELOADS = 24;
 
 function preloadYearbookImage(url: string, priority: "high" | "low" = "low", srcSet?: string) {
-  const cached = yearbookImagePreloadCache.get(url);
+  // A URL can be delivered with different responsive candidates. Keep those
+  // preload entries separate so a narrow-screen warmup cannot suppress a
+  // later desktop-sized request (or vice versa).
+  const cacheKey = srcSet ? `${url}::${srcSet}` : url;
+  const cached = yearbookImagePreloadCache.get(cacheKey);
   if (cached) {
-    yearbookImagePreloadCache.delete(url);
-    yearbookImagePreloadCache.set(url, cached);
+    yearbookImagePreloadCache.delete(cacheKey);
+    yearbookImagePreloadCache.set(cacheKey, cached);
     return cached;
   }
 
@@ -37,21 +41,47 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low", src
     image.srcset = srcSet;
     image.sizes = "(max-width: 768px) 100vw, 50vw";
   }
-  const loading = new Promise<void>((resolve) => {
-    image.onload = () => resolve();
+
+  let loading: Promise<void>;
+  loading = new Promise<void>((resolve) => {
+    const finish = () => resolve();
+    image.onload = () => {
+      // Wait for decode when supported, reducing the chance that a warmed
+      // page still pauses while the browser decodes it during navigation.
+      if (typeof image.decode === "function") {
+        void image.decode().catch(() => undefined).then(finish);
+      } else {
+        finish();
+      }
+    };
     image.onerror = () => {
-      yearbookImagePreloadCache.delete(url);
-      resolve();
+      if (yearbookImagePreloadCache.get(cacheKey) === loading) {
+        yearbookImagePreloadCache.delete(cacheKey);
+      }
+      finish();
     };
     image.src = url;
-    if (image.complete) resolve();
+    if (image.complete) {
+      if (image.naturalWidth > 0) {
+        if (typeof image.decode === "function") {
+          void image.decode().catch(() => undefined).then(finish);
+        } else {
+          finish();
+        }
+      } else {
+        if (yearbookImagePreloadCache.get(cacheKey) === loading) {
+          yearbookImagePreloadCache.delete(cacheKey);
+        }
+        finish();
+      }
+    }
   });
 
-  yearbookImagePreloadCache.set(url, loading);
+  yearbookImagePreloadCache.set(cacheKey, loading);
   while (yearbookImagePreloadCache.size > MAX_YEARBOOK_PRELOADS) {
-    const oldestUrl = yearbookImagePreloadCache.keys().next().value;
-    if (!oldestUrl) break;
-    yearbookImagePreloadCache.delete(oldestUrl);
+    const oldestKey = yearbookImagePreloadCache.keys().next().value;
+    if (!oldestKey) break;
+    yearbookImagePreloadCache.delete(oldestKey);
   }
   return loading;
 }
