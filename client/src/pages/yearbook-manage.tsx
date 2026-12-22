@@ -1194,9 +1194,9 @@ export default function YearbookManage() {
       });
       setPendingTOCItems([]);
       setHasUnsavedChanges(false);
-      // Force refetch to ensure UI shows published status immediately
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      queryClient.refetchQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
+      // Invalidating an active query already schedules its refetch.
+      // Avoid issuing a second explicit request for the same yearbook.
+      void queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
       toast({ 
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "All changes saved successfully!" 
