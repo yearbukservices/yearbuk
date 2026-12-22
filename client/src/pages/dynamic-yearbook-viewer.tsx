@@ -61,11 +61,8 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
   alt: string;
   className: string;
 }) {
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setLoaded(false);
-  }, [src]);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const loaded = !!src && loadedSrc === src;
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0b1d3a]">
@@ -81,8 +78,8 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
         decoding="async"
         loading="eager"
         fetchPriority="high"
-        onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(true)}
+        onLoad={() => setLoadedSrc(src)}
+        onError={() => setLoadedSrc(src)}
         className={`${className} transition-opacity duration-150 ${loaded ? "opacity-100" : "opacity-0"}`}
       />
     </div>
