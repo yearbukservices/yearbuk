@@ -1854,15 +1854,15 @@ export default function YearbookManage() {
     ));
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     const activeId = String(active.id);
     const dropTargetId = over?.id == null ? null : String(over.id);
-    
+
     setActivePageId(null);
     overIdRef.current = null;
     setIsOverDeleteZone(false);
-    
+
     if (dropTargetId === MOBILE_DELETE_DROP_ZONE_ID) {
       if (yearbook?.pages?.some(page => page.id === activeId)) {
         deletePageMutation.mutate(activeId);
@@ -1871,107 +1871,66 @@ export default function YearbookManage() {
       }
       return;
     }
-    
-    if (!over || activeId === String(over.id)) {
-      return;
-    }
-    
-    // Get all content pages (published + pending) for unified drag and drop
-    const publishedContent = yearbook?.pages?.filter(p => p.pageType === "content").sort((a, b) => a.pageNumber - b.pageNumber) || [];
-    const pendingContent = pendingPageUploads.filter(p => p.pageType === "content");
-    
-    // Create combined items array
-    const allItems = [
-      ...publishedContent.map(p => ({ id: p.id, type: 'published' as const, pageNumber: p.pageNumber, data: p })),
-      ...pendingContent.map(p => ({ id: p.tempId, type: 'pending' as const, pageNumber: p.pageNumber, data: p }))
-    ];
-    
-    // Find indices in combined array
-    const activeIndex = allItems.findIndex(item => item.id === active.id);
-    const overIndex = allItems.findIndex(item => item.id === over.id);
-    
-    if (activeIndex === -1 || overIndex === -1) {
-      return;
-    }
-    
-    // Reorder in the combined context
+
+    if (!over || activeId === String(over.id)) return;
+
+    const allItems = contentPageItems;
+    const activeIndex = allItems.findIndex(item => item.id === activeId);
+    const overIndex = allItems.findIndex(item => item.id === String(over.id));
+    if (activeIndex < 0 || overIndex < 0) return;
+
     const reordered = arrayMove(allItems, activeIndex, overIndex);
-    
-    // Separate published and pending items with new page numbers
-    const publishedUpdates: Array<{pageId: string, oldPageNumber: number, newPageNumber: number}> = [];
-    const updatedPendingPages: typeof pendingPageUploads = [];
-    
-    reordered.forEach((item, visualIndex) => {
-      const newPageNumber = visualIndex + 1;
-      
-      if (item.type === 'published') {
-        if (item.pageNumber !== newPageNumber) {
-          publishedUpdates.push({
-            pageId: item.id,
-            oldPageNumber: item.pageNumber,
-            newPageNumber
-          });
+    const publishedUpdates: Array<{ pageId: string; pageNumber: number }> = [];
+    const pendingUpdates: typeof pendingPageUploads = [];
+
+    reordered.forEach((item, index) => {
+      const pageNumber = index + 1;
+      if (item.type === "published") {
+        if (item.data.pageNumber !== pageNumber) {
+          publishedUpdates.push({ pageId: item.id, pageNumber });
         }
       } else {
-        // Update pending page number
-        updatedPendingPages.push({
-          ...item.data,
-          pageNumber: newPageNumber
-        });
+        pendingUpdates.push({ ...item.data, pageNumber });
       }
     });
-    
-    // Update pending pages immediately (instant feedback)
-    if (updatedPendingPages.length > 0) {
+
+    const previousYearbook = queryClient.getQueryData<Yearbook>(yearbookQueryKey);
+    const previousPendingPages = pendingPageUploads;
+
+    if (pendingUpdates.length > 0) {
       setPendingPageUploads(prev => [
-        ...prev.filter(p => p.pageType !== "content"),
-        ...updatedPendingPages
+        ...prev.filter(page => page.pageType !== "content"),
+        ...pendingUpdates,
       ]);
     }
-    
-    // OPTIMISTIC UPDATE: Update React Query cache immediately for saved pages
-    if (publishedUpdates.length > 0) {
-      // Store previous state for rollback
-      const previousYearbook = yearbook;
-      
-      // Optimistically update the cache
-      queryClient.setQueryData(
-        ["/api/yearbooks", schoolId, year],
-        (oldData: any) => {
-          if (!oldData?.pages) return oldData;
-          
-          const updatedPages = oldData.pages.map((page: any) => {
-            const update = publishedUpdates.find(u => u.pageId === page.id);
-            if (update) {
-              return { ...page, pageNumber: update.newPageNumber };
-            }
-            return page;
-          });
-          
-          return { ...oldData, pages: updatedPages };
-        }
-      );
-      
-      // Execute API calls in the background (don't wait)
-      Promise.all(
-        publishedUpdates.map(update => 
-          apiRequest("PATCH", `/api/yearbooks/pages/${update.pageId}/reorder`, {
-            pageNumber: update.newPageNumber
-          })
-        )
-      ).then(() => {
-        // Success - refetch to ensure consistency with server
-        queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      }).catch((error) => {
-        // Rollback on failure
-        console.error("Failed to reorder pages:", error);
-        queryClient.setQueryData(["/api/yearbooks", schoolId, year], previousYearbook);
-        toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-          title: "Failed to reorder pages", 
-          description: "Changes have been reverted. Please try again.", 
-          variant: "destructive" 
-        });
+
+    if (publishedUpdates.length === 0) return;
+
+    queryClient.setQueryData<Yearbook>(yearbookQueryKey, oldData => {
+      if (!oldData?.pages) return oldData;
+      const updatesById = new Map(publishedUpdates.map(update => [update.pageId, update.pageNumber]));
+      return {
+        ...oldData,
+        pages: oldData.pages.map(page => {
+          const pageNumber = updatesById.get(page.id);
+          return pageNumber === undefined ? page : { ...page, pageNumber };
+        }),
+      };
+    });
+
+    try {
+      await apiRequest("POST", `/api/yearbooks/${yearbook?.id}/pages/reorder`, {
+        updates: publishedUpdates,
+      });
+      await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
+    } catch (error: any) {
+      if (previousYearbook) queryClient.setQueryData(yearbookQueryKey, previousYearbook);
+      setPendingPageUploads(previousPendingPages);
+      toast({
+        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        title: "Failed to reorder pages",
+        description: error?.message || "Changes have been reverted. Please try again.",
+        variant: "destructive",
       });
     }
   };
