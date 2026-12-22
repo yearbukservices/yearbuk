@@ -63,7 +63,33 @@ export const getImageUrl = (
   });
 };
 
+
+// Responsive reader candidates are signed independently so authenticated
+// interior pages keep the same access controls as their full-size URL.
+export const getImageSrcSet = (
+  imageUrl: string,
+  cloudinaryPublicId: string | null | undefined,
+  userType: string | undefined,
+  pageType?: string
+): string | undefined => {
+  if (!cloudinaryPublicId) return undefined;
+
+  return [640, 1000, 1600]
+    .map((width) => {
+      const url = getImageUrl(
+        imageUrl,
+        cloudinaryPublicId,
+        userType,
+        [{ width, crop: 'limit', quality: 'auto', fetch_format: 'auto' }],
+        pageType
+      );
+      return `${url} ${width}w`;
+    })
+    .join(', ');
+};
+
 export default {
   shouldApplyWatermark,
-  getImageUrl
+  getImageUrl,
+  getImageSrcSet
 };
