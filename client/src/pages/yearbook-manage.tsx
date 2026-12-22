@@ -1000,10 +1000,13 @@ export default function YearbookManage() {
         const contentPages = allPages.filter(p => p.pageType === "content").sort((a, b) => a.pageNumber - b.pageNumber);
         const pagesToRenumber = contentPages.filter(p => p.pageNumber > deletedPage.pageNumber);
         
-        // Renumber each page sequentially to close the gap
-        for (const page of pagesToRenumber) {
-          await apiRequest("PATCH", `/api/yearbooks/pages/${page.id}/reorder`, {
-            pageNumber: page.pageNumber - 1
+        // Close the gap with one atomic batch instead of one request per page.
+        if (pagesToRenumber.length > 0 && yearbook?.id) {
+          await apiRequest("POST", `/api/yearbooks/${yearbook.id}/pages/reorder`, {
+            updates: pagesToRenumber.map(page => ({
+              pageId: page.id,
+              pageNumber: page.pageNumber - 1,
+            })),
           });
         }
       }
@@ -2096,16 +2099,16 @@ export default function YearbookManage() {
     mutationFn: async () => {
       const contentPages = yearbook?.pages?.filter(p => p.pageType === "content").sort((a, b) => a.pageNumber - b.pageNumber) || [];
       
-      // Renumber all pages sequentially starting from 1
-      for (let i = 0; i < contentPages.length; i++) {
-        const page = contentPages[i];
-        const newPageNumber = i + 1;
-        
-        if (page.pageNumber !== newPageNumber) {
-          await apiRequest("PATCH", `/api/yearbooks/pages/${page.id}/reorder`, {
-            pageNumber: newPageNumber
-          });
-        }
+      // Apply only changed positions in one atomic batch.
+      const updates = contentPages.flatMap((page, index) => {
+        const pageNumber = index + 1;
+        return page.pageNumber === pageNumber
+          ? []
+          : [{ pageId: page.id, pageNumber }];
+      });
+
+      if (updates.length > 0 && yearbook?.id) {
+        await apiRequest("POST", `/api/yearbooks/${yearbook.id}/pages/reorder`, { updates });
       }
     },
     onSuccess: () => {
