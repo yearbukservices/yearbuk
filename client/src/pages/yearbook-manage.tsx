@@ -1886,7 +1886,7 @@ export default function YearbookManage() {
     reordered.forEach((item, index) => {
       const pageNumber = index + 1;
       if (item.type === "published") {
-        if (item.data.pageNumber !== pageNumber) {
+        if (item.pageNumber !== pageNumber) {
           publishedUpdates.push({ pageId: item.id, pageNumber });
         }
       } else {
