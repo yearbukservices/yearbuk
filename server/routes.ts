@@ -7584,16 +7584,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/super-admin/schools", requireSuperAdmin, async (req, res) => {
     try {
       const schools = await storage.getAllSchools();
-      
-      // Fetch admin user for each school to get username
-      const schoolsWithAdmin = await Promise.all(schools.map(async (school) => {
-        const adminUser = await storage.getSchoolAdminUser(school.id);
-        return {
-          ...school,
-          adminUsername: adminUser?.username || school.tempAdminCredentials?.username || null
-        };
+      const schoolIds = schools.map(school => school.id);
+      const adminUsers = schoolIds.length
+        ? await db.select({
+            schoolId: users.schoolId,
+            username: users.username
+          }).from(users).where(and(
+            inArray(users.schoolId, schoolIds),
+            or(eq(users.userType, "school"), eq(users.userType, "school_admin"))
+          ))
+        : [];
+      const adminUsernameBySchool = new Map<string, string>();
+      for (const adminUser of adminUsers) {
+        if (adminUser.schoolId && !adminUsernameBySchool.has(adminUser.schoolId)) {
+          adminUsernameBySchool.set(adminUser.schoolId, adminUser.username);
+        }
+      }
+
+      const schoolsWithAdmin = schools.map(school => ({
+        ...school,
+        adminUsername: adminUsernameBySchool.get(school.id) || school.tempAdminCredentials?.username || null
       }));
-      
+
       res.json(schoolsWithAdmin);
     } catch (error) {
       console.error("Error fetching schools:", error);
