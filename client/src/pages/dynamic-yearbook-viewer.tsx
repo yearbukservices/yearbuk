@@ -166,6 +166,8 @@ export default function DynamicYearbookViewer() {
   const [user, setUser] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState(0);
   const [pageTurnDirection, setPageTurnDirection] = useState<'next' | 'previous'>('next');
+  const pageTurnFrameRef = useRef<HTMLDivElement>(null);
+  const hasMountedPageTurnRef = useRef(false);
   const [zoomLevel, setZoomLevel] = useState(100);
   const [viewMode, setViewMode] = useState('cover');
   const [isSpreadView, setIsSpreadView] = useState(true); // Manual toggle for single vs spread view
@@ -183,6 +185,35 @@ export default function DynamicYearbookViewer() {
   const swipeHandledRef = useRef(false);
   const pinchStartDistanceRef = useRef<number | null>(null);
   const pinchStartZoomRef = useRef(100);
+
+  // Animate the stable viewer frame instead of remounting its image subtree.
+  // Keeping page images mounted preserves their loaded/decoded state between turns.
+  useEffect(() => {
+    const frame = pageTurnFrameRef.current;
+    if (!frame) return;
+
+    if (!hasMountedPageTurnRef.current) {
+      hasMountedPageTurnRef.current = true;
+      return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const offset = pageTurnDirection === "next" ? 18 : -18;
+    const animation = frame.animate(
+      [
+        { opacity: 0.88, transform: `translate3d(${offset}px, 0, 0)` },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+      ],
+      {
+        duration: 210,
+        easing: "cubic-bezier(.2,.7,.25,1)",
+        fill: "none",
+      },
+    );
+
+    return () => animation.cancel();
+  }, [currentPage, viewMode, pageTurnDirection]);
 
   // Use both yearbook orientation and mobile detection
   const [isPortrait, setIsPortrait] = useState(true); // default portrait
@@ -1322,7 +1353,7 @@ export default function DynamicYearbookViewer() {
 
   return (
     <>
-      <style>{`\n        @keyframes yearbook-page-enter-next {\n          from { opacity: .72; transform: translate3d(28px, 0, 0); }\n          to { opacity: 1; transform: translate3d(0, 0, 0); }\n        }\n        @keyframes yearbook-page-enter-previous {\n          from { opacity: .72; transform: translate3d(-28px, 0, 0); }\n          to { opacity: 1; transform: translate3d(0, 0, 0); }\n        }\n        .yearbook-page-turn[data-direction="next"] { animation: yearbook-page-enter-next 260ms cubic-bezier(.2,.7,.25,1) both; }\n        .yearbook-page-turn[data-direction="previous"] { animation: yearbook-page-enter-previous 260ms cubic-bezier(.2,.7,.25,1) both; }\n        @media (prefers-reduced-motion: reduce) { .yearbook-page-turn { animation: none !important; } }\n      `}</style>
+
       <div className="min-h-screen overflow-hidden bg-[#07152f] text-white">
           {/* Preview Mode Banner */}
           {isPreviewMode && (
@@ -1629,7 +1660,7 @@ export default function DynamicYearbookViewer() {
                   </div>
                   <CardContent className="p-1.5 sm:p-4">
                     <div
-                      key={`${viewMode}-${currentPage}-${isSpreadView}`}
+                      ref={pageTurnFrameRef}
                       className="yearbook-page-turn"
                       data-direction={pageTurnDirection}
                     >
