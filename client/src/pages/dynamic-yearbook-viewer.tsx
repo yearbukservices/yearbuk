@@ -22,6 +22,7 @@ const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
 // unnecessarily keep an ever-changing list of old pages alive.
 type YearbookPreloadEntry = {
   promise: Promise<void>;
+  priority: "high" | "low";
   cancel: () => void;
 };
 const yearbookImagePreloadCache = new Map<string, YearbookPreloadEntry>();
@@ -75,10 +76,12 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low", src
 
   const entry: YearbookPreloadEntry = {
     promise: loading,
+    priority,
     cancel: () => {
       image.onload = null;
       image.onerror = null;
-      if (image.src) image.src = "";
+      image.removeAttribute("src");
+      image.removeAttribute("srcset");
       finishLoading();
     },
   };
@@ -325,6 +328,17 @@ export default function DynamicYearbookViewer() {
     });
   };
 
+  const cancelLowPriorityPageRange = (startIndex: number, count: number) => {
+    contentPages.slice(Math.max(0, startIndex), Math.max(0, startIndex) + count).forEach((page: any) => {
+      const sourceUrl = page?.viewerUrl || page?.imageUrl;
+      const imageUrl = sourceUrl ? getSecureImageUrl(sourceUrl) : null;
+      if (!imageUrl) return;
+      const cacheKey = page?.viewerSrcSet ? `${imageUrl}::${page.viewerSrcSet}` : imageUrl;
+      const entry = yearbookImagePreloadCache.get(cacheKey);
+      if (entry?.priority === "low") entry.cancel();
+    });
+  };
+
   // Prioritize the visible spread immediately. Defer adjacent-page warming so
   // background requests don't compete with the page the reader is opening.
   // Cancel the deferred work when the reader changes pages again quickly.
@@ -337,7 +351,12 @@ export default function DynamicYearbookViewer() {
       warmPageRange(currentPage + spreadSize, spreadSize, "low");
     }, 180);
 
-    return () => window.clearTimeout(adjacentPreloadTimer);
+    return () => {
+      window.clearTimeout(adjacentPreloadTimer);
+      // Drop obsolete neighbour requests when the reader moves elsewhere.
+      cancelLowPriorityPageRange(currentPage - spreadSize, spreadSize);
+      cancelLowPriorityPageRange(currentPage + spreadSize, spreadSize);
+    };
   }, [currentPage, viewMode, contentPages]);
 
   useEffect(() => {
