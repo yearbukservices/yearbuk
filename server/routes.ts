@@ -9511,146 +9511,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { filename } = req.params;
       const userId = req.headers['x-user-id'] as string || req.query.userId as string;
-      
-      console.log(`🔐 Secure yearbook image request: ${filename}, userId: ${userId}`);
-      
+
       if (!userId) {
-        console.log('❌ No userId provided for yearbook image access');
         return res.status(401).json({ message: "Authentication required to access images" });
       }
 
-      // Since we don't have a direct method to search all yearbook pages by filename,
-      // we need to extract the yearbook and page info from the URL path
-      // The filename should be in the format: yearbook-page-{timestamp}-{hash}.{ext}
-      // We'll need to search through schools to find the matching page
-      
-      let page = null;
-      let yearbook = null;
-      
-      // Get the user first to know which school they belong to (for efficiency)
+      if (
+        filename === "." ||
+        filename === ".." ||
+        !/^[A-Za-z0-9._-]+$/.test(filename)
+      ) {
+        return res.status(403).json({ message: "Invalid file path" });
+      }
+
       const user = await storage.getUserById(userId);
-      
       if (!user) {
-        console.log(`❌ Invalid user ID: ${userId}`);
         return res.status(401).json({ message: "Invalid user" });
       }
 
-      console.log(`📋 User found: ${user.email} (${user.userType})`);
-      
-      // Search strategy: Look across all yearbooks if needed, but prioritize user's own content
+      // Legacy root-level images can be resolved with one joined query.
+      // Keep organization accounts scoped to their own yearbooks.
+      let match: { page: typeof yearbookPages.$inferSelect; yearbook: typeof yearbooks.$inferSelect } | undefined;
+
       if (user.userType === "school" && user.schoolId) {
-        // For school accounts, check their yearbooks first
-        const schoolYearbooks = await storage.getYearbooksBySchool(user.schoolId);
-        console.log(`🏫 School has ${schoolYearbooks.length} yearbooks`);
-        
-        for (const yb of schoolYearbooks) {
-          const yearbookPages = await storage.getYearbookPages(yb.id);
-          console.log(`📚 Yearbook ${yb.title} (${yb.year}) has ${yearbookPages.length} pages`);
-          
-          for (const p of yearbookPages) {
-            console.log(`🔍 Checking page ${p.pageType}: ${p.imageUrl}`);
-            if (p.imageUrl && p.imageUrl.includes(filename)) {
-              console.log(`✅ MATCH FOUND!`);
-              page = p;
-              yearbook = yb;
-              break;
-            }
-          }
-          if (page) break;
-        }
-      } else if (isRegularUserAccount(user)) {
-        // For viewers, we need to search through all yearbooks to find the image
-        // Then check if they have purchased access to that specific yearbook
-        console.log(`👀 Viewer account - searching all yearbooks for ${filename}`);
-        
-        const allSchools = await storage.getSchools();
-        console.log(`🔍 Searching across ${allSchools.length} schools for yearbook image`);
-        
-        outerLoop: for (const school of allSchools) {
-          const schoolYearbooks = await storage.getYearbooksBySchool(school.id);
-          console.log(`🏫 School ${school.name} has ${schoolYearbooks.length} yearbooks`);
-          
-          for (const yb of schoolYearbooks) {
-            const yearbookPages = await storage.getYearbookPages(yb.id);
-            console.log(`📚 Yearbook ${yb.title} (${yb.year}) has ${yearbookPages.length} pages`);
-            
-            for (const p of yearbookPages) {
-              console.log(`🔍 Checking page ${p.pageType}: ${p.imageUrl}`);
-              if (p.imageUrl && p.imageUrl.includes(filename)) {
-                console.log(`✅ MATCH FOUND for viewer!`);
-                page = p;
-                yearbook = yb;
-                break outerLoop;
-              }
-            }
-          }
-        }
+        const [result] = await db
+          .select({ page: yearbookPages, yearbook: yearbooks })
+          .from(yearbookPages)
+          .innerJoin(yearbooks, eq(yearbooks.id, yearbookPages.yearbookId))
+          .where(and(
+            sql`right(${yearbookPages.imageUrl}, length(${filename})) = ${filename}`,
+            eq(yearbooks.schoolId, user.schoolId)
+          ))
+          .limit(1);
+        match = result;
+      } else if (isRegularUserAccount(user) || isPlatformSuperAdmin(user)) {
+        const [result] = await db
+          .select({ page: yearbookPages, yearbook: yearbooks })
+          .from(yearbookPages)
+          .innerJoin(yearbooks, eq(yearbooks.id, yearbookPages.yearbookId))
+          .where(sql`right(${yearbookPages.imageUrl}, length(${filename})) = ${filename}`)
+          .limit(1);
+        match = result;
       }
-      
-      if (!page) {
-        console.log(`❌ Page not found for filename: ${filename}`);
-        console.log(`📋 Debug info: user.userType=${user.userType}, user.schoolId=${user.schoolId}`);
+
+      if (!match) {
         return res.status(404).json({ message: "Image not found" });
       }
-      
-      if (!yearbook) {
-        console.log(`❌ Yearbook not found`);
-        return res.status(404).json({ message: "Yearbook not found" });
+
+      const { page, yearbook } = match;
+      const filePath = `public/uploads/yearbooks/${filename}`;
+
+      if (page.pageType === "front_cover" || isPlatformSuperAdmin(user)) {
+        return await serveSecureFile(res, filePath);
       }
 
-      // We already have the user from line 2427, no need to fetch again
-      console.log(`📋 Authorization check for ${filename}:`);
-      console.log(`   User: ${user.email} (${user.userType})`);
-      console.log(`   User schoolId: ${user.schoolId}`);
-      console.log(`   Yearbook schoolId: ${yearbook.schoolId}`);
-      console.log(`   Yearbook: ${yearbook.title} (${yearbook.year})`);
-
-      // Front covers are publicly accessible to all users (no authentication needed)
-      if (page.pageType === "front_cover") {
-        console.log(`📖 Front cover is public - granting access to ${user.email}`);
-        return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
-      }
-
-      // Super admins can access all media as moderators
-      if (isPlatformSuperAdmin(user)) {
-        console.log(`✅ Super admin access granted for ${user.email}`);
-        return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
-      }
-
-      // Active organization managers can access content owned by their organization.
       if (await hasSchoolManagementAccess(user, yearbook.schoolId)) {
-        console.log(`✅ Organization manager access granted for ${user.email}`);
-        return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
+        return await serveSecureFile(res, filePath);
       }
 
-      // Regular Users must have purchased this year
       if (isRegularUserAccount(user)) {
-        const purchases = await storage.getAllViewerYearPurchases(userId);
-        const hasPurchased = purchases.some(p => 
-          p.schoolId === yearbook.schoolId && 
-          p.year === yearbook.year && 
-          p.purchased
-        );
-        
-        console.log(`📊 Viewer purchase check for ${user.email}:`);
-        console.log(`   Has purchased: ${hasPurchased}`);
-        console.log(`   Purchases: ${JSON.stringify(purchases.map(p => ({ schoolId: p.schoolId, year: p.year, purchased: p.purchased })))}`);
-        
-        if (!hasPurchased) {
-          console.log(`❌ Viewer access denied - no purchase found`);
-          return res.status(403).json({ 
-            message: "You must purchase this yearbook to access its pages" 
+        const [purchase] = await db
+          .select({ id: viewerYearPurchases.id })
+          .from(viewerYearPurchases)
+          .where(and(
+            eq(viewerYearPurchases.userId, userId),
+            eq(viewerYearPurchases.schoolId, yearbook.schoolId),
+            eq(viewerYearPurchases.year, yearbook.year),
+            eq(viewerYearPurchases.purchased, true)
+          ))
+          .limit(1);
+
+        if (!purchase) {
+          return res.status(403).json({
+            message: "You must purchase this yearbook to access its pages"
           });
         }
-        
-        console.log(`✅ Viewer access granted for ${user.email}`);
-        return await serveSecureFile(res, `public/uploads/yearbooks/${filename}`);
+
+        return await serveSecureFile(res, filePath);
       }
 
-      console.log(`❌ Access denied for user type: ${user.userType}`);
       return res.status(403).json({ message: "Access denied" });
     } catch (error) {
-      console.error('Error serving secure yearbook image:', error);
+      console.error("Error serving secure yearbook image:", error);
       return res.status(500).json({ message: "Failed to serve image" });
     }
   });
