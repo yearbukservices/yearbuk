@@ -1005,7 +1005,7 @@ export default function DynamicYearbookViewer() {
               aspectRatio: pageAspectRatioStr,
               // Keep vertical page scrolling native at fit-to-page size, while
               // routing pinch and drag gestures to the reader when zoomed.
-              touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+              touchAction: 'none',
               WebkitUserSelect: 'none',
               userSelect: 'none'
             }}
@@ -1073,7 +1073,7 @@ export default function DynamicYearbookViewer() {
               aspectRatio: pageAspectRatioStr,
               // Keep vertical page scrolling native at fit-to-page size, while
               // routing pinch and drag gestures to the reader when zoomed.
-              touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+              touchAction: 'none',
               WebkitUserSelect: 'none',
               userSelect: 'none'
             }}
@@ -1148,7 +1148,7 @@ export default function DynamicYearbookViewer() {
                   maxWidth: singlePageMaxWidth,
                   // Allow ordinary vertical scrolling, but prevent browser-level
                   // pinch zoom from taking over the yearbook gesture.
-                  touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+                  touchAction: 'none',
                   WebkitUserSelect: 'none',
                   userSelect: 'none'
                 }}
@@ -1205,7 +1205,7 @@ export default function DynamicYearbookViewer() {
                 maxWidth: spreadMaxWidth,
                 // Allow ordinary vertical scrolling, but prevent browser-level
                 // pinch zoom from taking over the yearbook gesture.
-                touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+                touchAction: 'none',
                 WebkitUserSelect: 'none',
                 userSelect: 'none'
               }}
@@ -1276,7 +1276,7 @@ export default function DynamicYearbookViewer() {
               style={{
                 aspectRatio: pageAspectRatioStr,
                 maxWidth: '100%',
-                touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+                touchAction: 'none',
                 WebkitUserSelect: 'none',
                 userSelect: 'none'
               }}
@@ -1331,7 +1331,7 @@ export default function DynamicYearbookViewer() {
               style={{
                 aspectRatio: spreadAspectRatioStr,
                 maxWidth: spreadMaxWidth,
-                touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+                touchAction: 'none',
                 WebkitUserSelect: 'none',
                 userSelect: 'none'
               }}
