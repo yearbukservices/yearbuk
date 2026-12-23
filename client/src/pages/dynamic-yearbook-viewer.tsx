@@ -1015,7 +1015,10 @@ export default function DynamicYearbookViewer() {
   const renderPageView = () => {
     // A single page and either cover share one frame; spreads reserve exactly
     // two of those page widths plus a small allowance for the centre binding.
-    const singlePageMaxWidth = isPortrait ? 'min(420px, 90vw)' : 'min(520px, 90vw)';
+    // Covers use the same responsive height/width rules as a single page in a spread,
+    // rather than the old fixed 420/520px caps.
+    const availableReaderHeight = Math.max(180, readerViewportHeight - 220);
+    const singlePageMaxWidth = `min(100%, 640px, ${availableReaderHeight * pageRatioNum}px)`;
     // The parent column supplies the width limit (100%); the calculated pixel
     // limit supplies the height limit while preserving the spread's true ratio.
     // Reserve room for the reader header, controls, and surrounding card spacing.
