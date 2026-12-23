@@ -3062,8 +3062,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
-    // First check if the requested education-level yearbook is free for all viewers
-    const yearbook = await this.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
+    // Access checks need only the free flag; avoid hydrating every page and TOC row.
+    const [yearbook] = await db.select({ isFree: yearbooks.isFree }).from(yearbooks).where(
+      and(
+        eq(yearbooks.schoolId, schoolId),
+        eq(yearbooks.year, year),
+        eq(yearbooks.educationLevel, educationLevel)
+      )
+    ).limit(1);
     if (yearbook?.isFree) {
       return true; // Free yearbook, all logged-in users have access
     }

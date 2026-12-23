@@ -293,7 +293,10 @@ export const yearbooks = pgTable("yearbooks", {
   lastAutoSaved: timestamp("last_auto_saved"), // Last time draft was auto-saved
   createdAt: timestamp("created_at").defaultNow(),
   publishedAt: timestamp("published_at"),
-});
+}, (table) => ({
+  schoolYearLevelIdx: index("yearbooks_school_year_level_idx")
+    .on(table.schoolId, table.year, table.educationLevel),
+}));
 
 export const yearbookPriceHistory = pgTable("yearbook_price_history", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -319,7 +322,10 @@ export const yearbookPages = pgTable("yearbook_pages", {
   publishedPageId: varchar("published_page_id"), // Reference to published version if this is a draft
   originalPageId: varchar("original_page_id"), // Original page ID when creating a draft edit
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  yearbookPageOrderIdx: index("yearbook_pages_yearbook_page_order_idx")
+    .on(table.yearbookId, table.pageNumber),
+}));
 
 export const tableOfContents = pgTable("table_of_contents", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -330,7 +336,10 @@ export const tableOfContents = pgTable("table_of_contents", {
   isDraft: boolean("is_draft").default(false), // True if this is a draft version not yet published
   publishedTocId: varchar("published_toc_id"), // Reference to published version if this is a draft
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  yearbookTocOrderIdx: index("table_of_contents_yearbook_page_order_idx")
+    .on(table.yearbookId, table.pageNumber),
+}));
 
 // Retained legacy records for safe cleanup; the badge workflow and all badge APIs have been retired.
 export const alumniBadges = pgTable("alumni_badges", {
@@ -390,7 +399,10 @@ export const viewerYearPurchases = pgTable("viewer_year_purchases", {
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
   paymentReference: text("payment_reference"), // Reference to payment record
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  userYearbookPurchaseLookupIdx: index("viewer_year_purchases_user_yearbook_idx")
+    .on(table.userId, table.schoolId, table.year, table.educationLevel, table.purchased),
+}));
 
 export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
