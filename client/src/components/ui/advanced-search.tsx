@@ -62,8 +62,7 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
   const { data: recentSearches = [] } = useQuery<RecentSearch[]>({
     queryKey: ["/api/search/recent"],
     enabled: !!isAuthenticated,
-    staleTime: 0,
-    refetchOnMount: "always",
+    staleTime: 30_000,
   });
   const saveRecentSearchMutation = useMutation({
     mutationFn: async (recentSearch: RecentSearch) => {
@@ -99,28 +98,65 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    const controller = new AbortController();
     const normalizedSearchTerm = searchTerm.trim().toLowerCase();
+
     if (normalizedSearchTerm.length < MIN_SEARCH_LENGTH) {
       setUserResults([]);
       setOrganizationResults([]);
-      return;
+      return () => controller.abort();
     }
+
     debounceRef.current = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/users/search?q=${encodeURIComponent(normalizedSearchTerm)}`);
-        if (res.ok) {
-          const data: SearchUser[] = await res.json();
-          setUserResults(data.filter(u => u.userType === "viewer" || u.userType === "user"));
-        }
+        const sessionUser = organizationMode
+          ? (() => {
+              try { return JSON.parse(localStorage.getItem("user") || "{}"); }
+              catch { return {}; }
+            })()
+          : null;
+
+        const requests: Promise<Response>[] = [
+          fetch(`/api/users/search?q=${encodeURIComponent(normalizedSearchTerm)}`, {
+            signal: controller.signal,
+          }),
+        ];
+
         if (organizationMode) {
-          const sessionUser = JSON.parse(localStorage.getItem("user") || "{}");
-          const organizationResponse = await fetch(`/api/organizations/search?q=${encodeURIComponent(normalizedSearchTerm)}`, { headers: { Authorization: `Bearer ${sessionUser.id || ""}` } });
-          if (organizationResponse.ok) setOrganizationResults(await organizationResponse.json());
-          else setOrganizationResults([]);
+          requests.push(fetch(
+            `/api/organizations/search?q=${encodeURIComponent(normalizedSearchTerm)}`,
+            {
+              headers: { Authorization: `Bearer ${sessionUser?.id || ""}` },
+              signal: controller.signal,
+            }
+          ));
         }
-      } catch {}
+
+        // User and organization search are independent; don't make the second
+        // request wait for the first network response.
+        const responses = await Promise.all(requests);
+        const usersResponse = responses[0];
+        const nextUsers: SearchUser[] = usersResponse.ok
+          ? await usersResponse.json()
+          : [];
+        const nextOrganizations = organizationMode && responses[1]?.ok
+          ? await responses[1].json()
+          : [];
+
+        if (controller.signal.aborted) return;
+        setUserResults(nextUsers.filter(user => user.userType === "viewer" || user.userType === "user"));
+        setOrganizationResults(nextOrganizations);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setUserResults([]);
+        setOrganizationResults([]);
+      }
     }, 300);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      controller.abort();
+    };
   }, [searchTerm, organizationMode]);
 
   const filteredSchools = useMemo(() => {
