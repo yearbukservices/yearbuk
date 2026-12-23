@@ -809,7 +809,7 @@ export default function YearbookManage() {
       
       // For unpublished yearbooks, upload immediately
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadFile, uploadFile.name);
       formData.append("pageType", pageType);
       formData.append("title", title);
       
