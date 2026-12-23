@@ -98,7 +98,11 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low", src
   // Bound simultaneous requests. If the queue grows, cancel its oldest
   // in-flight item rather than allowing abandoned page requests to pile up.
   while (yearbookImagePreloadCache.size > MAX_YEARBOOK_PRELOADS) {
-    const oldestKey = yearbookImagePreloadCache.keys().next().value;
+    // Preserve active navigation targets; evict the oldest speculative request
+    // first, falling back to the oldest entry only if every request is urgent.
+    const oldestLowPriorityKey = Array.from(yearbookImagePreloadCache.entries())
+      .find(([, entry]) => entry.priority === "low")?.[0];
+    const oldestKey = oldestLowPriorityKey || yearbookImagePreloadCache.keys().next().value;
     if (!oldestKey) break;
     yearbookImagePreloadCache.get(oldestKey)?.cancel();
   }
@@ -813,6 +817,7 @@ export default function DynamicYearbookViewer() {
       if (!isSpreadView) {
         setViewMode('single');
         const contentPageIndex = Math.max(0, page - (frontCover ? 1 : 0));
+        setPageTurnDirection(contentPageIndex >= currentPage ? "next" : "previous");
         setCurrentPage(contentPageIndex);
       } else {
         // Show two-page spreads
@@ -832,6 +837,7 @@ export default function DynamicYearbookViewer() {
         }
         
         const targetSpread = Math.max(0, spreadIndex);
+        setPageTurnDirection(targetSpread >= currentPage ? "next" : "previous");
         warmPageRange(targetSpread, 2, "high");
         setCurrentPage(targetSpread);
       }
