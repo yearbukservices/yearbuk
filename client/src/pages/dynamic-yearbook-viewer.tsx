@@ -23,6 +23,7 @@ const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
 type YearbookPreloadEntry = {
   promise: Promise<void>;
   priority: "high" | "low";
+  image: HTMLImageElement;
   cancel: () => void;
 };
 const yearbookImagePreloadCache = new Map<string, YearbookPreloadEntry>();
@@ -35,6 +36,12 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low", src
   const cacheKey = srcSet ? `${url}::${srcSet}` : url;
   const cached = yearbookImagePreloadCache.get(cacheKey);
   if (cached) {
+    // A page that becomes the immediate navigation target should be promoted
+    // instead of waiting behind speculative neighbour requests.
+    if (priority === "high" && cached.priority === "low") {
+      cached.priority = "high";
+      cached.image.fetchPriority = "high";
+    }
     yearbookImagePreloadCache.delete(cacheKey);
     yearbookImagePreloadCache.set(cacheKey, cached);
     return cached.promise;
@@ -77,6 +84,7 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low", src
   const entry: YearbookPreloadEntry = {
     promise: loading,
     priority,
+    image,
     cancel: () => {
       image.onload = null;
       image.onerror = null;
@@ -414,26 +422,44 @@ export default function DynamicYearbookViewer() {
     });
   };
 
-  // Prioritize the visible spread immediately. Defer adjacent-page warming so
-  // background requests don't compete with the page the reader is opening.
-  // Cancel the deferred work when the reader changes pages again quickly.
+  // Warm pages in the direction the reader is moving first. A second
+  // forward/backward spread is fetched only after the immediate target has had
+  // time to start, and the pages behind the reader are lowest priority.
+  // This avoids making speculative requests compete with the next page.
   useEffect(() => {
     const spreadSize = viewMode === "spread" ? 2 : 1;
-    // The visible page images already load eagerly at high priority. Only
-    // preload neighbouring pages here to avoid issuing a second high-priority
-    // request for the same visible image.
-    const adjacentPreloadTimer = window.setTimeout(() => {
-      warmPageRange(currentPage - spreadSize, spreadSize, "low");
-      warmPageRange(currentPage + spreadSize, spreadSize, "low");
-    }, 180);
+    const direction = pageTurnDirection === "previous" ? -1 : 1;
+    const timers: number[] = [];
+    const scheduledRanges: Array<{ start: number; count: number }> = [];
+
+    const scheduleRange = (start: number, count: number, delay: number) => {
+      const boundedStart = Math.max(0, start);
+      if (boundedStart >= contentPages.length) return;
+      const boundedCount = Math.min(count, contentPages.length - boundedStart);
+      if (boundedCount <= 0) return;
+      scheduledRanges.push({ start: boundedStart, count: boundedCount });
+      timers.push(window.setTimeout(() => {
+        warmPageRange(boundedStart, boundedCount, "low");
+      }, delay));
+    };
+
+    if (viewMode === "cover") {
+      scheduleRange(0, spreadSize, 90);
+    } else if (viewMode !== "back") {
+      scheduleRange(currentPage + direction * spreadSize, spreadSize, 100);
+      scheduleRange(currentPage + direction * spreadSize * 2, spreadSize, 360);
+      scheduleRange(currentPage - direction * spreadSize, spreadSize, 700);
+    }
 
     return () => {
-      window.clearTimeout(adjacentPreloadTimer);
-      // Drop obsolete neighbour requests when the reader moves elsewhere.
-      cancelLowPriorityPageRange(currentPage - spreadSize, spreadSize);
-      cancelLowPriorityPageRange(currentPage + spreadSize, spreadSize);
+      timers.forEach(window.clearTimeout);
+      // Cancel only speculative requests from the old reading position. The
+      // preload helper protects promoted high-priority targets from cancellation.
+      scheduledRanges.forEach(({ start, count }) => {
+        cancelLowPriorityPageRange(start, count);
+      });
     };
-  }, [currentPage, viewMode, contentPages]);
+  }, [currentPage, viewMode, pageTurnDirection, contentPages]);
 
   useEffect(() => {
     const userData = localStorage.getItem("user");
