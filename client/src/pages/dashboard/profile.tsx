@@ -230,7 +230,7 @@ export default function ProfilePage({ persistenceKey, isActive = true }: { persi
 
   const { data: taggedMemories = [] } = useQuery<MemoryWithPermissions[]>({
     queryKey: ["/api/memories/tagged", user?.id],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isActive,
     queryFn: async () => {
       if (!user?.id) return [];
       const res = await fetch(`/api/memories/tagged/${user.id}`, { headers: { Authorization: `Bearer ${user.id}` } });
