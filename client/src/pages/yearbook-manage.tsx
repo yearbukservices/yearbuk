@@ -3675,7 +3675,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   <div className="bg-blue-500/20 border border-blue-400/30 rounded-lg p-3 mb-4">
                     <p className="text-sm text-blue-200 mb-1 font-medium">PDF Upload Mode</p>
                     <p className="text-xs text-blue-300">
-                      Upload your complete yearbook as a single PDF file. All pages will be automatically extracted and cannot be reordered.
+                      Your PDF pages are extracted individually. Drag content pages to rearrange them; the front and back covers remain assigned as covers.
                     </p>
                   </div>
                   
@@ -3697,12 +3697,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     </Button>
                   </div>
                   
-                  {/* Display extracted pages (read-only grid) */}
+                  {/* Extracted PDF pages: use the same sortable page manager as image uploads */}
                   {yearbook?.pages && yearbook.pages.length > 0 && (
                   <div className="mt-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h4 className="font-medium text-white">Extracted Pages ({yearbook.pages.length})</h4>
-                      {/* Delete entire PDF upload button */}
+                      <div>
+                        <h4 className="font-medium text-white">Extracted Pages ({yearbook.pages.length})</h4>
+                        <p className="text-xs text-white/60 mt-1">Drag a content page to change its position. Covers stay in their cover slots.</p>
+                      </div>
                       {yearbook.pages.some(p => p.pdfUploadBatchId) && (
                         <Button
                           variant="destructive"
@@ -3723,47 +3725,52 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         </Button>
                       )}
                     </div>
-                    <div 
-                      className="grid gap-4 p-4"
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, 200px)',
-                        gap: '16px',
-                        justifyContent: 'start'
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={collisionDetectionStrategy}
+                      onDragStart={handleDragStart}
+                      onDragOver={handleDragOver}
+                      onDragEnd={handleDragEnd}
+                      measuring={measuringConfig}
+                      autoScroll={{
+                        enabled: true,
+                        threshold: { x: 0.2, y: 0.2 },
+                        acceleration: 10,
                       }}
                     >
-                      {[...yearbook.pages]
-                        .sort((a, b) => a.pageNumber - b.pageNumber)
-                        .map((page, index) => (
-                          <div 
-                            key={page.id}
-                            className="border-2 border-white/15 rounded-xl p-2 bg-slate-950/40"
+                      <div className={`portrait-grid-layout ${isPortraitViewport ? 'portrait-grid-layout--portrait' : ''}`}>
+                        <SortableContext items={contentPageIds} strategy={rectSortingStrategy}>
+                          <div
+                            ref={scrollContainerRef}
+                            className={'pages-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4 p-4 justify-items-stretch ' + (isPortraitViewport ? 'portrait-grid' : '')}
+                            style={{ touchAction: 'pan-y' }}
+                            data-testid="pdf-pages-grid"
                           >
-                            <div
-                              className="w-full overflow-hidden rounded mb-2"
-                              style={{ aspectRatio: yearbook?.detectedAspectRatio || '3/4' }}
-                            >
-                              <img
-                                src={getSecureImageUrl(page.thumbnailUrl || page.imageUrl) || ''}
-                                alt={`Page ${page.pageNumber}`}
-                                className="w-full h-full object-cover"
-                                loading="lazy"
-                                decoding="async"
-                                onError={(event) => {
-                                  const image = event.currentTarget;
-                                  image.src = getSecureImageUrl(page.imageUrl) || '';
-                                  image.onerror = null;
-                                }}
+                            {contentPageItems.map((item, index) => (
+                              <SortablePage
+                                key={item.id}
+                                page={item.data}
+                                index={index}
+                                onDelete={(pageId: string) => deletePageMutation.mutate(pageId)}
+                                reorderPending={swapPagesMutation.isPending}
+                                totalPages={contentPageItems.length}
+                                isPortraitViewport={isPortraitViewport}
+                                isDragging={activePageId === item.id}
+                                editingPageId={editingPageId}
+                                tempPageNumber={tempPageNumber}
+                                onStartEditingPageNumber={startEditingPageNumber}
+                                onCancelEditingPageNumber={cancelEditingPageNumber}
+                                onManualPageChange={handleManualPageChange}
+                                onMoveLeft={handleMovePageLeft}
+                                onMoveRight={handleMovePageRight}
+                                aspectRatio={yearbook?.detectedAspectRatio || null}
                               />
-                            </div>
-                            <div className="text-center">
-                              <p className="text-xs text-white/80">
-                                {page.pageType === "front_cover" ? "Front Cover" : page.pageType === "back_cover" ? "Back Cover" : `Page ${page.pageNumber}`}
-                              </p>
-                            </div>
+                            ))}
                           </div>
-                        ))}
-                    </div>
+                        </SortableContext>
+                        {isPortraitViewport && <MobileDeleteDropZone isOver={isOverDeleteZone} />}
+                      </div>
+                    </DndContext>
                   </div>
                   )}
                   </>
