@@ -3876,7 +3876,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           </div>
                         )}
                         {progress && progress.status === 'uploading' && (
-                          <span className="text-xs text-white/70 ml-2">Uploading...</span>
+                          <span className="text-xs text-white/70 ml-2">
+                            {file.type === 'application/pdf' && progress.progress >= 100
+                              ? "Processing pages..."
+                              : "Uploading..."}
+                          </span>
                         )}
                         {progress && progress.status === 'pending' && (
                           <span className="text-xs text-white/40 ml-2">Waiting...</span>
@@ -3923,13 +3927,15 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       {progress && progress.status !== 'failed' && (
                         <div className="space-y-1">
                           <div className="w-full bg-white/20 rounded-full h-2 overflow-hidden">
-                            <div 
-                              className="h-full bg-white/70 transition-all duration-300 ease-out"
+                            <div
+                              className={`h-full bg-white/70 transition-all duration-300 ease-out ${file.type === 'application/pdf' && progress.status === 'uploading' && progress.progress >= 100 ? "animate-pulse" : ""}`}
                               style={{ width: `${progress.progress}%` }}
                             />
                           </div>
                           <p className="text-xs text-white/50">
-                            {Math.round(progress.progress)}%
+                            {file.type === 'application/pdf' && progress.status === 'uploading' && progress.progress >= 100
+                              ? "Upload complete · Processing PDF pages"
+                              : `${Math.round(progress.progress)}%`}
                           </p>
                         </div>
                       )}
