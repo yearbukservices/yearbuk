@@ -42,7 +42,7 @@ type AlumniMember = {
 
 function readOrganizationsProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } }
 
-export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persistenceKey?: string } = {}) {
+export default function SchoolsAndCommunitiesPage({ persistenceKey, isActive = true }: { persistenceKey?: string; isActive?: boolean } = {}) {
   const { user } = useAuth();
   const [schoolSearch, setSchoolSearch] = useState(() => readOrganizationsProgress(persistenceKey).schoolSearch || "");
   const [selectedSchool, setSelectedSchool] = useState<SchoolRecord | null>(() => readOrganizationsProgress(persistenceKey).selectedSchool || null);
@@ -60,7 +60,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
   const { data: affiliationData = { affiliations: [] }, isLoading: affiliationsLoading } =
     useQuery<{ affiliations: Affiliation[] }>({
       queryKey: ["/api/me/affiliations"],
-      enabled: !!user,
+      enabled: !!user && isActive,
     });
   const queryClient = useQueryClient();
   const { data: invitationData = { invitations: [] }, isLoading: invitationsLoading } =
@@ -113,7 +113,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey }: { persiste
   const { data: directoryData = { members: [] }, isLoading: directoryLoading } =
     useQuery<{ members: AlumniMember[] }>({
       queryKey: ["/api/schools", selectedSchool?.id, "directory", directoryType],
-      enabled: !!selectedSchool && (directoryType !== "student" || hasCurrentMemberAccess),
+      enabled: isActive && !!selectedSchool && (directoryType !== "student" || hasCurrentMemberAccess),
       queryFn: async () => {
         const response = await fetch(`/api/schools/${selectedSchool!.id}/alumni?type=${directoryType}`, {
           headers: { Authorization: `Bearer ${user?.id || ""}` },
