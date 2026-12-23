@@ -35,7 +35,7 @@ import {
   yearbookPriceHistory,
   tableOfContents,
 } from "@shared/schema";
-import { and, eq, sql, ilike, or, inArray } from "drizzle-orm";
+import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
 import crypto from "crypto";
 
 // Database connection for direct queries
@@ -3766,18 +3766,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get published yearbooks for this school with front covers from yearbook_pages
       const publishedYearbooks = await storage.getAllPublishedYearbooks(schoolId);
       
-      // Get approved memories for this school
-      const allMemories = await storage.getMemoriesBySchool(schoolId);
-      const approvedMemories = allMemories
-        .filter(m => m.status === 'approved')
-        .slice(0, 20) // Limit to 20 most recent
-        .map(m => ({
-          id: m.id,
-          title: m.title,
-          imageUrl: getMemoryImageUrl(m.imageUrl, m.cloudinaryPublicId),
-          eventDate: m.eventDate,
-          year: m.year
-        }));
+      // Fetch only the 20 most recent approved memories at the database level.
+      const approvedMemories = await db.select({
+        id: memories.id,
+        title: memories.title,
+        imageUrl: memories.imageUrl,
+        cloudinaryPublicId: memories.cloudinaryPublicId,
+        eventDate: memories.eventDate,
+        year: memories.year
+      }).from(memories)
+        .where(and(
+          eq(memories.schoolId, schoolId),
+          eq(memories.status, "approved")
+        ))
+        .orderBy(desc(memories.createdAt))
+        .limit(20);
+      const formattedMemories = approvedMemories.map(memory => ({
+        id: memory.id,
+        title: memory.title,
+        imageUrl: getMemoryImageUrl(memory.imageUrl, memory.cloudinaryPublicId),
+        eventDate: memory.eventDate,
+        year: memory.year
+      }));
       
       // Return public school info
       res.json({
@@ -3797,7 +3807,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           educationLevels: school.educationLevels || ["secondary"]
         },
         yearbooks: publishedYearbooks,
-        memories: approvedMemories
+        memories: formattedMemories
       });
     } catch (error) {
       console.error("Error fetching school profile:", error);
@@ -3818,18 +3828,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get published yearbooks for this school with front covers from yearbook_pages
       const publishedYearbooks = await storage.getAllPublishedYearbooks(school.id);
       
-      // Get approved memories for this school
-      const allMemories = await storage.getMemoriesBySchool(school.id);
-      const approvedMemories = allMemories
-        .filter(m => m.status === 'approved')
-        .slice(0, 20) // Limit to 20 most recent
-        .map(m => ({
-          id: m.id,
-          title: m.title,
-          imageUrl: getMemoryImageUrl(m.imageUrl, m.cloudinaryPublicId),
-          eventDate: m.eventDate,
-          year: m.year
-        }));
+      // Fetch only the 20 most recent approved memories at the database level.
+      const approvedMemories = await db.select({
+        id: memories.id,
+        title: memories.title,
+        imageUrl: memories.imageUrl,
+        cloudinaryPublicId: memories.cloudinaryPublicId,
+        eventDate: memories.eventDate,
+        year: memories.year
+      }).from(memories)
+        .where(and(
+          eq(memories.schoolId, school.id),
+          eq(memories.status, "approved")
+        ))
+        .orderBy(desc(memories.createdAt))
+        .limit(20);
+      const formattedMemories = approvedMemories.map(memory => ({
+        id: memory.id,
+        title: memory.title,
+        imageUrl: getMemoryImageUrl(memory.imageUrl, memory.cloudinaryPublicId),
+        eventDate: memory.eventDate,
+        year: memory.year
+      }));
       
       // Return public school info
       res.json({
