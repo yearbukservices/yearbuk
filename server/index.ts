@@ -3,7 +3,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { initializeDatabase } from "./initialize-database";
-import { testCloudinaryConnection, deleteFromCloudinary } from "./cloudinary-config";
+import { testCloudinaryConnection, deleteFromCloudinary, processPendingCloudinaryCleanups } from "./cloudinary-config";
 import { sendEmail } from "./utils/sendEmail";
 import { verifyAuthToken } from "./auth-token";
 
@@ -106,6 +106,25 @@ app.use((req, res, next) => {
   
   // Test Cloudinary connection
   await testCloudinaryConnection();
+
+  // Durable Cloudinary cleanup worker. Jobs are stored in PostgreSQL, claimed
+  // with SKIP LOCKED, and automatically become claimable again if a process
+  // crashes and leaves a stale lock behind.
+  let cloudinaryCleanupRunning = false;
+  const runCloudinaryCleanupQueue = async () => {
+    if (cloudinaryCleanupRunning) return;
+    cloudinaryCleanupRunning = true;
+    try {
+      await processPendingCloudinaryCleanups(10);
+    } catch (error) {
+      console.error("Error processing persistent Cloudinary cleanup queue:", error);
+    } finally {
+      cloudinaryCleanupRunning = false;
+    }
+  };
+
+  await runCloudinaryCleanupQueue();
+  setInterval(runCloudinaryCleanupQueue, 60 * 1000);
   
   // Background job: remind and remove registrations that never verify their email.
   // The deadline is anchored to createdAt; resending a verification link never extends it.
