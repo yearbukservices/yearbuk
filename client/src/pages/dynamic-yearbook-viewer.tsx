@@ -17,10 +17,15 @@ import { navigationTracker } from "@/lib/navigation";
 
 const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
 
-// Keep a small LRU of reader images warm across page changes. The browser
-// still owns the decoded-image cache; this map only prevents duplicate requests.
-const yearbookImagePreloadCache = new Map<string, Promise<void>>();
-const MAX_YEARBOOK_PRELOADS = 24;
+// Track only in-flight reader preloads. Once an image has loaded and decoded,
+// the browser owns its resource cache; retaining resolved promises here would
+// unnecessarily keep an ever-changing list of old pages alive.
+type YearbookPreloadEntry = {
+  promise: Promise<void>;
+  cancel: () => void;
+};
+const yearbookImagePreloadCache = new Map<string, YearbookPreloadEntry>();
+const MAX_YEARBOOK_PRELOADS = 8;
 
 function preloadYearbookImage(url: string, priority: "high" | "low" = "low", srcSet?: string) {
   // A URL can be delivered with different responsive candidates. Keep those
@@ -31,7 +36,7 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low", src
   if (cached) {
     yearbookImagePreloadCache.delete(cacheKey);
     yearbookImagePreloadCache.set(cacheKey, cached);
-    return cached;
+    return cached.promise;
   }
 
   const image = new Image();
@@ -43,45 +48,57 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low", src
   }
 
   let loading: Promise<void>;
+  let finishLoading: () => void = () => undefined;
   loading = new Promise<void>((resolve) => {
-    const finish = () => resolve();
-    image.onload = () => {
-      // Wait for decode when supported, reducing the chance that a warmed
-      // page still pauses while the browser decodes it during navigation.
-      if (typeof image.decode === "function") {
-        void image.decode().catch(() => undefined).then(finish);
-      } else {
-        finish();
-      }
-    };
-    image.onerror = () => {
-      if (yearbookImagePreloadCache.get(cacheKey) === loading) {
+    let settled = false;
+    finishLoading = () => {
+      if (settled) return;
+      settled = true;
+      image.onload = null;
+      image.onerror = null;
+      if (yearbookImagePreloadCache.get(cacheKey)?.promise === loading) {
         yearbookImagePreloadCache.delete(cacheKey);
       }
-      finish();
+      resolve();
     };
-    image.src = url;
-    if (image.complete) {
-      if (image.naturalWidth > 0) {
-        if (typeof image.decode === "function") {
-          void image.decode().catch(() => undefined).then(finish);
-        } else {
-          finish();
-        }
+    image.onload = () => {
+      // Decode before releasing the preload entry so navigation is less likely
+      // to pause on image decoding.
+      if (typeof image.decode === "function") {
+        void image.decode().catch(() => undefined).then(finishLoading);
       } else {
-        if (yearbookImagePreloadCache.get(cacheKey) === loading) {
-          yearbookImagePreloadCache.delete(cacheKey);
-        }
-        finish();
+        finishLoading();
       }
-    }
+    };
+    image.onerror = finishLoading;
   });
 
-  yearbookImagePreloadCache.set(cacheKey, loading);
+  const entry: YearbookPreloadEntry = {
+    promise: loading,
+    cancel: () => {
+      image.onload = null;
+      image.onerror = null;
+      if (image.src) image.src = "";
+      finishLoading();
+    },
+  };
+  yearbookImagePreloadCache.set(cacheKey, entry);
+
+  // Bound simultaneous requests. If the queue grows, cancel its oldest
+  // in-flight item rather than allowing abandoned page requests to pile up.
   while (yearbookImagePreloadCache.size > MAX_YEARBOOK_PRELOADS) {
     const oldestKey = yearbookImagePreloadCache.keys().next().value;
     if (!oldestKey) break;
-    yearbookImagePreloadCache.delete(oldestKey);
+    yearbookImagePreloadCache.get(oldestKey)?.cancel();
+  }
+
+  image.src = url;
+  if (image.complete) {
+    if (image.naturalWidth > 0 && typeof image.decode === "function") {
+      void image.decode().catch(() => undefined).then(finishLoading);
+    } else {
+      finishLoading();
+    }
   }
   return loading;
 }
