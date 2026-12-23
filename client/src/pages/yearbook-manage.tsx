@@ -1347,8 +1347,50 @@ export default function YearbookManage() {
     });
   };
 
+  // Resize oversized images before upload. PDFs and small images pass through unchanged.
+  const prepareYearbookImageForUpload = async (file: File): Promise<File> => {
+    if (!file.type.startsWith("image/") || file.size < 1.5 * 1024 * 1024) return file;
+    if (typeof createImageBitmap !== "function") return file;
+
+    let bitmap: ImageBitmap | null = null;
+    try {
+      bitmap = await createImageBitmap(file);
+      const maxDimension = 2560;
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size < 3 * 1024 * 1024) return file;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) return file;
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      const outputType = file.type === "image/png" ? "image/png"
+        : file.type === "image/webp" ? "image/webp" : "image/jpeg";
+      const blob = await new Promise<Blob | null>(resolve =>
+        canvas.toBlob(resolve, outputType, outputType === "image/png" ? undefined : 0.88)
+      );
+      if (!blob || blob.size >= file.size) return file;
+
+      const extension = outputType === "image/jpeg" ? ".jpg"
+        : outputType === "image/webp" ? ".webp" : ".png";
+      const baseName = file.name.replace(/\\.[^.]+$/, "");
+      return new File([blob], baseName + extension, {
+        type: outputType,
+        lastModified: file.lastModified,
+      });
+    } catch (error) {
+      console.warn("Image optimisation skipped; uploading original file.", error);
+      return file;
+    } finally {
+      bitmap?.close();
+    }
+  };
+
   // Enhanced upload function with progress tracking
-  const uploadFileWithProgress = (file: File, pageType: string, title: string, yearbookId: string, fileId: string, pageNumber?: number): Promise<any> => {
+  const uploadFileWithProgress = async (file: File, pageType: string, title: string, yearbookId: string, fileId: string, pageNumber?: number): Promise<any> => {
+    const uploadFile = await prepareYearbookImageForUpload(file);
     return new Promise((resolve, reject) => {
       setFileUploadProgress(prev => {
         const next = new Map(prev);
@@ -1360,7 +1402,7 @@ export default function YearbookManage() {
         setUploadProgress(prev => ({ ...prev, isProcessingPDF: true, currentFile: file.name }));
       }
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', uploadFile, uploadFile.name);
       formData.append('pageType', pageType);
       formData.append('title', title);
       if (pageType === 'content' && pageNumber !== undefined) {
