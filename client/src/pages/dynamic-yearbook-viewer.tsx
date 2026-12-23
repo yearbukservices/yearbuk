@@ -173,6 +173,21 @@ export default function DynamicYearbookViewer() {
   const [zoomLevel, setZoomLevel] = useState(100);
   const [viewMode, setViewMode] = useState('cover');
   const [isSpreadView, setIsSpreadView] = useState(true); // Manual toggle for single vs spread view
+  const [readerViewportHeight, setReaderViewportHeight] = useState(
+    () => typeof window !== 'undefined' ? window.innerHeight : 900
+  );
+
+  // Recalculate the spread's height budget when the browser is resized or
+  // rotated. This keeps landscape-oriented screens from clipping the reader.
+  useEffect(() => {
+    const updateReaderViewportHeight = () => setReaderViewportHeight(window.innerHeight);
+    window.addEventListener('resize', updateReaderViewportHeight, { passive: true });
+    window.addEventListener('orientationchange', updateReaderViewportHeight, { passive: true });
+    return () => {
+      window.removeEventListener('resize', updateReaderViewportHeight);
+      window.removeEventListener('orientationchange', updateReaderViewportHeight);
+    };
+  }, []);
 
   // Pan/drag states
   const [isPanning, setIsPanning] = useState(false);
@@ -1001,9 +1016,11 @@ export default function DynamicYearbookViewer() {
     // A single page and either cover share one frame; spreads reserve exactly
     // two of those page widths plus a small allowance for the centre binding.
     const singlePageMaxWidth = isPortrait ? 'min(420px, 90vw)' : 'min(520px, 90vw)';
-    // Let the spread use the reader column instead of stopping at the old 840/1040px cap.
-    // The viewport-height limit keeps the full spread comfortably visible on shorter screens.
-    const spreadMaxWidth = `min(1280px, calc((100vh - 120px) * ${pageRatioNum * 2}))`;
+    // The parent column supplies the width limit (100%); the calculated pixel
+    // limit supplies the height limit while preserving the spread's true ratio.
+    // Reserve room for the reader header, controls, and surrounding card spacing.
+    const availableReaderHeight = Math.max(180, readerViewportHeight - 220);
+    const spreadMaxWidth = `min(100%, 1280px, ${availableReaderHeight * pageRatioNum * 2}px)`;
 
     if (!hasContent) {
       return renderEmptyState();
