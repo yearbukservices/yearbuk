@@ -222,9 +222,7 @@ export const uploadPdfToCloudinary = async (
     // Step 4: Delete the temporary public PDF
     if (tempPdfPublicId) {
       try {
-        await cloudinary.uploader.destroy(tempPdfPublicId, {
-          resource_type: 'image'
-        });
+        await deleteFromCloudinary(tempPdfPublicId, 'image');
         console.log(`🗑️  Deleted temporary PDF: ${tempPdfPublicId}`);
       } catch (cleanupError) {
         console.warn('⚠️  Could not delete temporary PDF:', cleanupError);
@@ -322,6 +320,7 @@ export const deleteFromCloudinary = async (
   // with backoff before reporting cleanup as unsuccessful.
   const deliveryTypes = ["upload", "authenticated"] as const;
   const maxAttemptsPerType = 4;
+  const notFoundTypes = new Set<string>();
 
   for (const type of deliveryTypes) {
     for (let attempt = 1; attempt <= maxAttemptsPerType; attempt++) {
@@ -340,6 +339,7 @@ export const deleteFromCloudinary = async (
         // "not found" means this is probably the other delivery type, so
         // move on rather than retrying a deletion that cannot succeed here.
         if (result?.result === "not found") {
+          notFoundTypes.add(type);
           break;
         }
 
