@@ -1300,7 +1300,9 @@ export default function DynamicYearbookViewer() {
           </div>
         );
       } else if (viewMode === 'single') {
-        // Landscape single page view
+        // Landscape single page view. Apply the same height-aware sizing as covers
+        // so wide pages stay fully visible on shorter screens and never overflow
+        // the reader vertically.
         return (
           <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
             <div 
@@ -1308,7 +1310,7 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: pageAspectRatioStr,
-                maxWidth: '100%',
+                maxWidth: singlePageMaxWidth,
                 touchAction: 'none',
                 WebkitUserSelect: 'none',
                 userSelect: 'none'
