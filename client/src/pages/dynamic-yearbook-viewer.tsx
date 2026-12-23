@@ -188,7 +188,9 @@ export default function DynamicYearbookViewer() {
 
   // Reset pan when changing pages or view mode.
   useEffect(() => {
-    resetPanOffset();
+    panOffsetRef.current = { x: 0, y: 0 };
+    viewportRef.current?.style.setProperty('--pan-x', '0px');
+    viewportRef.current?.style.setProperty('--pan-y', '0px');
   }, [currentPage, viewMode]);
 
   // Fetch yearbook data - use regular endpoint for preview mode, published endpoint for viewers
