@@ -1275,7 +1275,10 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: pageAspectRatioStr,
-                maxWidth: '100%'
+                maxWidth: '100%',
+                touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+                WebkitUserSelect: 'none',
+                userSelect: 'none'
               }}
             >
               <div 
@@ -1327,7 +1330,10 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: spreadAspectRatioStr,
-                maxWidth: spreadMaxWidth
+                maxWidth: spreadMaxWidth,
+                touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+                WebkitUserSelect: 'none',
+                userSelect: 'none'
               }}
             >
               <div 
