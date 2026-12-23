@@ -2508,7 +2508,17 @@ export class DatabaseStorage implements IStorage {
 
   async createYearbookPages(pages: InsertYearbookPage[]): Promise<YearbookPage[]> {
     if (pages.length === 0) return [];
-    return db.insert(yearbookPages).values(pages).returning();
+
+    // Keep each INSERT comfortably below PostgreSQL's parameter limit for
+    // unusually large PDFs, while using one insert for normal yearbooks.
+    const insertBatchSize = 500;
+    const createdPages: YearbookPage[] = [];
+    for (let start = 0; start < pages.length; start += insertBatchSize) {
+      const batch = pages.slice(start, start + insertBatchSize);
+      const inserted = await db.insert(yearbookPages).values(batch).returning();
+      createdPages.push(...inserted);
+    }
+    return createdPages;
   }
 
   async getYearbookPageById(pageId: string): Promise<YearbookPage | undefined> {
