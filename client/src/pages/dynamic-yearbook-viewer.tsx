@@ -29,7 +29,12 @@ type YearbookPreloadEntry = {
 const yearbookImagePreloadCache = new Map<string, YearbookPreloadEntry>();
 const MAX_YEARBOOK_PRELOADS = 8;
 
-function preloadYearbookImage(url: string, priority: "high" | "low" = "low", srcSet?: string) {
+function preloadYearbookImage(
+  url: string,
+  priority: "high" | "low" = "low",
+  srcSet?: string,
+  maxPreloads = MAX_YEARBOOK_PRELOADS,
+) {
   // A URL can be delivered with different responsive candidates. Keep those
   // preload entries separate so a narrow-screen warmup cannot suppress a
   // later desktop-sized request (or vice versa).
@@ -97,7 +102,7 @@ function preloadYearbookImage(url: string, priority: "high" | "low" = "low", src
 
   // Bound simultaneous requests. If the queue grows, cancel its oldest
   // in-flight item rather than allowing abandoned page requests to pile up.
-  while (yearbookImagePreloadCache.size > MAX_YEARBOOK_PRELOADS) {
+  while (yearbookImagePreloadCache.size > maxPreloads) {
     // Preserve active navigation targets; evict the oldest speculative request
     // first, falling back to the oldest entry only if every request is urgent.
     const oldestLowPriorityKey = Array.from(yearbookImagePreloadCache.entries())
@@ -411,7 +416,16 @@ export default function DynamicYearbookViewer() {
     contentPages.slice(Math.max(0, startIndex), Math.max(0, startIndex) + count).forEach((page: any) => {
       const sourceUrl = page?.viewerUrl || page?.imageUrl;
       const imageUrl = sourceUrl ? getSecureImageUrl(sourceUrl) : null;
-      if (imageUrl) void preloadYearbookImage(imageUrl, priority, page?.viewerSrcSet);
+      if (imageUrl) {
+        // Phones have less memory headroom: keep the speculative image queue
+        // smaller while preserving the same visible-page loading behaviour.
+        void preloadYearbookImage(
+          imageUrl,
+          priority,
+          page?.viewerSrcSet,
+          isMobile ? 3 : MAX_YEARBOOK_PRELOADS,
+        );
+      }
     });
   };
 
