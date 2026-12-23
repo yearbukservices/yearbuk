@@ -3871,7 +3871,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           educationLevels: school.educationLevels || ["secondary"]
         },
         yearbooks: publishedYearbooks,
-        memories: approvedMemories
+        memories: formattedMemories
       });
     } catch (error) {
       console.error("Error fetching school profile by username:", error);
