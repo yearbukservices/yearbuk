@@ -3122,13 +3122,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
           eq(organizations.approvalStatus, "approved")
         )).limit(1);
       if (!organizationSchool) return res.status(404).json({ message: "Organization memories not found" });
-      const memories = await storage.getMemoriesBySchool(organizationSchool.schoolId);
-      const approvedMemories = memories.filter((memory: any) => memory.status === "approved").slice(0, 60).map((memory: any) => ({
-        id: memory.id, title: memory.title, description: memory.description,
+      // Filter and cap the public gallery in PostgreSQL instead of loading
+      // every memory for this school into the application process.
+      const approvedMemories = await db.select({
+        id: memories.id,
+        title: memories.title,
+        description: memories.description,
+        imageUrl: memories.imageUrl,
+        cloudinaryPublicId: memories.cloudinaryPublicId,
+        eventDate: memories.eventDate,
+        year: memories.year,
+        category: memories.category,
+      }).from(memories)
+        .where(and(
+          eq(memories.schoolId, organizationSchool.schoolId),
+          eq(memories.status, "approved")
+        ))
+        .orderBy(desc(memories.createdAt))
+        .limit(60);
+
+      res.json(approvedMemories.map((memory) => ({
+        id: memory.id,
+        title: memory.title,
+        description: memory.description,
         imageUrl: getMemoryImageUrl(memory.imageUrl, memory.cloudinaryPublicId),
-        eventDate: memory.eventDate, year: memory.year, category: memory.category,
-      }));
-      res.json(approvedMemories);
+        eventDate: memory.eventDate,
+        year: memory.year,
+        category: memory.category,
+      })));
     } catch (error) {
       console.error("Error fetching organization memories:", error);
       res.status(500).json({ message: "Could not load organization memories" });
