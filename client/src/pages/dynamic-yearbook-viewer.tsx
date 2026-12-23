@@ -168,6 +168,7 @@ export default function DynamicYearbookViewer() {
   const [pageTurnDirection, setPageTurnDirection] = useState<'next' | 'previous'>('next');
   const pageTurnFrameRef = useRef<HTMLDivElement>(null);
   const hasMountedPageTurnRef = useRef(false);
+  const pageTurnAnimationRef = useRef<Animation | null>(null);
   const [zoomLevel, setZoomLevel] = useState(100);
   const [viewMode, setViewMode] = useState('cover');
   const [isSpreadView, setIsSpreadView] = useState(true); // Manual toggle for single vs spread view
@@ -201,6 +202,11 @@ export default function DynamicYearbookViewer() {
       return;
     }
 
+    // A new page target always supersedes the previous transition. This keeps
+    // rapid clicks/swipes from stacking animations or leaving an old frame moving.
+    pageTurnAnimationRef.current?.cancel();
+    pageTurnAnimationRef.current = null;
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const offset = pageTurnDirection === "next" ? 18 : -18;
@@ -215,8 +221,20 @@ export default function DynamicYearbookViewer() {
         fill: "none",
       },
     );
+    pageTurnAnimationRef.current = animation;
 
-    return () => animation.cancel();
+    animation.onfinish = () => {
+      if (pageTurnAnimationRef.current === animation) {
+        pageTurnAnimationRef.current = null;
+      }
+    };
+
+    return () => {
+      animation.cancel();
+      if (pageTurnAnimationRef.current === animation) {
+        pageTurnAnimationRef.current = null;
+      }
+    };
   }, [currentPage, viewMode, pageTurnDirection]);
 
   // Use both yearbook orientation and mobile detection
@@ -892,6 +910,7 @@ export default function DynamicYearbookViewer() {
       : contentPageIndex;
 
     setIsNavigationOpen(false);
+    setPageTurnDirection(targetPage >= currentPage ? "next" : "previous");
     warmPageRange(targetPage, isSpreadView ? 2 : 1, "high");
     setViewMode(isSpreadView ? 'spread' : 'single');
     setCurrentPage(targetPage);
