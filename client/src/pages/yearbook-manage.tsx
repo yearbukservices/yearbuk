@@ -4316,73 +4316,95 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           <div className="space-y-5">
 
             {/* Upload Type */}
-            {yearbook?.uploadType && (
-              <div className="space-y-2">
-                <Label className="text-white/80 text-sm font-semibold">Upload Type</Label>
-                {!showUploadTypeConfirm ? (
-                  <div className="flex items-center justify-between p-4 bg-white/[0.03] rounded-lg border border-white/10">
+            <div className="space-y-2">
+              <Label className="text-white/80 text-sm font-semibold">Upload Type</Label>
+              {!yearbook?.uploadType ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    disabled={resetUploadTypeMutation.isPending}
+                    onClick={() => resetUploadTypeMutation.mutate("pdf")}
+                    className="flex flex-col items-start gap-2 rounded-lg border border-white/15 bg-white/[0.03] p-4 text-left transition-colors hover:border-blue-400/50 hover:bg-white/[0.06] disabled:opacity-50"
+                  >
+                    <FileText className="h-5 w-5 text-blue-300" />
+                    <span className="text-sm font-semibold text-white">PDF Upload</span>
+                    <span className="text-xs leading-relaxed text-white/50">Upload a complete yearbook as one PDF file.</span>
+                    {resetUploadTypeMutation.isPending && pendingUploadType === "pdf" && <span className="text-xs text-blue-200">Setting up...</span>}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resetUploadTypeMutation.isPending}
+                    onClick={() => resetUploadTypeMutation.mutate("image")}
+                    className="flex flex-col items-start gap-2 rounded-lg border border-white/15 bg-white/[0.03] p-4 text-left transition-colors hover:border-blue-400/50 hover:bg-white/[0.06] disabled:opacity-50"
+                  >
+                    <Layers className="h-5 w-5 text-blue-300" />
+                    <span className="text-sm font-semibold text-white">Image Upload</span>
+                    <span className="text-xs leading-relaxed text-white/50">Upload and organize individual page images.</span>
+                    {resetUploadTypeMutation.isPending && pendingUploadType === "image" && <span className="text-xs text-blue-200">Setting up...</span>}
+                  </button>
+                </div>
+              ) : !showUploadTypeConfirm ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] p-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-white">
+                      {yearbook.uploadType === "pdf" ? "PDF Upload" : "Image Upload"}
+                    </p>
+                    <p className="mt-1 text-xs text-white/50">
+                      {yearbook.uploadType === "pdf"
+                        ? "Pages are sourced from an uploaded PDF file"
+                        : "Pages are uploaded as individual images"}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                    onClick={() => {
+                      setPendingUploadType(yearbook.uploadType === "pdf" ? "image" : "pdf");
+                      setShowUploadTypeConfirm(true);
+                    }}
+                  >
+                    Switch to {yearbook.uploadType === "pdf" ? "Image" : "PDF"}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3 rounded-lg border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-white/60" />
                     <div>
-                      <p className="text-sm font-medium text-white">
-                        {yearbook.uploadType === 'pdf' ? 'PDF Upload' : 'Image Upload'}
-                      </p>
-                      <p className="text-xs text-white/50 mt-1">
-                        {yearbook.uploadType === 'pdf'
-                          ? 'Pages are sourced from an uploaded PDF file'
-                          : 'Pages are uploaded as individual images'}
+                      <p className="text-sm font-semibold text-white">This will delete all existing content</p>
+                      <p className="mt-1 text-xs text-white/60">
+                        {yearbook.uploadType === "pdf"
+                          ? "Switching to Image upload will permanently delete the uploaded PDF and all its pages."
+                          : "Switching to PDF upload will permanently delete all uploaded images and pages."}
+                        {" "}This cannot be undone.
                       </p>
                     </div>
+                  </div>
+                  <div className="flex gap-2">
                     <Button
-                      variant="outline"
                       size="sm"
-                      className="text-white bg-white/10 border-white/20 hover:bg-white/20 shrink-0 ml-4"
+                      className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
+                      disabled={resetUploadTypeMutation.isPending}
                       onClick={() => {
-                        const next = yearbook.uploadType === 'pdf' ? 'image' : 'pdf';
-                        setPendingUploadType(next);
-                        setShowUploadTypeConfirm(true);
+                        if (pendingUploadType) resetUploadTypeMutation.mutate(pendingUploadType);
                       }}
                     >
-                      Switch to {yearbook.uploadType === 'pdf' ? 'Image' : 'PDF'}
+                      {resetUploadTypeMutation.isPending ? "Switching..." : `Yes, switch to ${pendingUploadType === "pdf" ? "PDF" : "Image"}`}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="flex-1 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                      disabled={resetUploadTypeMutation.isPending}
+                      onClick={() => { setShowUploadTypeConfirm(false); setPendingUploadType(null); }}
+                    >
+                      Cancel
                     </Button>
                   </div>
-                ) : (
-                  <div className="p-4 bg-white/[0.03] border border-white/10 rounded-lg shadow-none space-y-3">
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="h-4 w-4 text-white/60 mt-0.5 shrink-0" />
-                      <div>
-                        <p className="text-sm font-semibold text-white">This will delete all existing content</p>
-                        <p className="text-xs text-white/60 mt-1">
-                          {yearbook.uploadType === 'pdf'
-                            ? 'Switching to Image upload will permanently delete the uploaded PDF and all its pages.'
-                            : 'Switching to PDF upload will permanently delete all uploaded images and pages.'}
-                          {' '}This cannot be undone.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        className="flex-1 bg-white text-slate-900 hover:bg-white/90 border border-white/20"
-                        disabled={resetUploadTypeMutation.isPending}
-                        onClick={() => {
-                          if (pendingUploadType) resetUploadTypeMutation.mutate(pendingUploadType);
-                        }}
-                      >
-                        {resetUploadTypeMutation.isPending ? "Deleting..." : `Yes, switch to ${pendingUploadType === 'pdf' ? 'PDF' : 'Image'}`}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="flex-1 text-white bg-white/10 border-white/20 hover:bg-white/20"
-                        disabled={resetUploadTypeMutation.isPending}
-                        onClick={() => { setShowUploadTypeConfirm(false); setPendingUploadType(null); }}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
 
             {/* Pricing Toggle */}
             <div className="space-y-2">
