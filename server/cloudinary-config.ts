@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
+import { queryClient } from './db';
 
 // Configure Cloudinary with environment variables
 cloudinary.config({
@@ -292,6 +293,25 @@ export const generateWatermarkedUrl = (
   });
 };
 
+// Persist cleanup failures so they can be retried after this process exits.
+const enqueueCloudinaryCleanup = async (publicId: string, resourceType: "image" | "raw" | "video", error: string) => {
+  try {
+    await queryClient`
+      INSERT INTO cloudinary_cleanup_queue (public_id, resource_type, last_error)
+      VALUES (${publicId}, ${resourceType}, ${error.slice(0, 2000)})
+      ON CONFLICT (public_id, resource_type)
+      DO UPDATE SET
+        next_attempt_at = LEAST(cloudinary_cleanup_queue.next_attempt_at, NOW()),
+        last_error = EXCLUDED.last_error
+    `;
+    console.warn(`📥 Queued Cloudinary cleanup for later retry: ${publicId}`);
+  } catch (queueError) {
+    // The original deletion failure is already logged. Keep this separate so a
+    // missing/unavailable database never hides the Cloudinary cleanup problem.
+    console.error(`❌ Could not persist Cloudinary cleanup job for ${publicId}:`, queueError);
+  }
+};
+
 // Delete resource from Cloudinary
 export const deleteFromCloudinary = async (
   publicId: string,
@@ -345,8 +365,63 @@ export const deleteFromCloudinary = async (
     }
   }
 
-  console.error(`❌ Cloudinary asset could not be deleted after retries: ${publicId}`);
+  const failureMessage = `Cloudinary asset could not be deleted after retries: ${publicId}`;
+  console.error(`❌ ${failureMessage}`);
+  await enqueueCloudinaryCleanup(publicId, resourceType, failureMessage);
   return false;
+};
+
+// Process a small, claimed batch. The database lock prevents multiple Render
+// instances from working the same row, while stale locks recover after crashes.
+export const processPendingCloudinaryCleanups = async (batchSize = 10): Promise<number> => {
+  const safeBatchSize = Math.max(1, Math.min(50, Math.floor(batchSize)));
+  const claimed = await queryClient`
+    WITH due_jobs AS (
+      SELECT id
+      FROM cloudinary_cleanup_queue
+      WHERE next_attempt_at <= NOW()
+        AND (locked_at IS NULL OR locked_at < NOW() - INTERVAL '10 minutes')
+      ORDER BY next_attempt_at ASC, created_at ASC
+      FOR UPDATE SKIP LOCKED
+      LIMIT ${safeBatchSize}
+    )
+    UPDATE cloudinary_cleanup_queue AS jobs
+    SET locked_at = NOW()
+    FROM due_jobs
+    WHERE jobs.id = due_jobs.id
+    RETURNING jobs.id, jobs.public_id, jobs.resource_type, jobs.attempts
+  `;
+
+  let completed = 0;
+  for (const job of claimed) {
+    const deleted = await deleteFromCloudinary(
+      job.public_id,
+      job.resource_type as "image" | "raw" | "video"
+    );
+
+    if (deleted) {
+      await queryClient`DELETE FROM cloudinary_cleanup_queue WHERE id = ${job.id}`;
+      completed++;
+      continue;
+    }
+
+    const nextAttempt = Number(job.attempts ?? 0) + 1;
+    // Cap the delay at six hours; the job remains durable until deletion works.
+    const delayMs = Math.min(6 * 60 * 60 * 1000, 60 * 1000 * 2 ** Math.min(nextAttempt - 1, 8));
+    await queryClient`
+      UPDATE cloudinary_cleanup_queue
+      SET attempts = ${nextAttempt},
+          next_attempt_at = ${new Date(Date.now() + delayMs)},
+          locked_at = NULL,
+          last_error = 'Cloudinary deletion failed during background retry'
+      WHERE id = ${job.id}
+    `;
+  }
+
+  if (claimed.length > 0) {
+    console.log(`Cloudinary cleanup queue: processed ${claimed.length}, deleted ${completed}, remaining failures ${claimed.length - completed}`);
+  }
+  return completed;
 };
 
 // Generate organized folder path for uploads
