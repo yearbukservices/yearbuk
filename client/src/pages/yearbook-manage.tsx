@@ -1376,7 +1376,7 @@ export default function YearbookManage() {
 
       const extension = outputType === "image/jpeg" ? ".jpg"
         : outputType === "image/webp" ? ".webp" : ".png";
-      const baseName = file.name.replace(/\\.[^.]+$/, "");
+      const baseName = file.name.replace(/\.[^.]+$/, "");
       return new File([blob], baseName + extension, {
         type: outputType,
         lastModified: file.lastModified,
