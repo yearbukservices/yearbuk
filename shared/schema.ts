@@ -754,3 +754,20 @@ export type InsertLoginActivity = z.infer<typeof insertLoginActivitySchema>;
 export type LoginActivity = typeof loginActivity.$inferSelect;
 export type InsertPasswordResetToken = z.infer<typeof insertPasswordResetTokenSchema>;
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+
+
+// Durable retry queue for Cloudinary assets that could not be deleted immediately.
+// Rows survive process restarts and are drained by the server background worker.
+export const cloudinaryCleanupQueue = pgTable("cloudinary_cleanup_queue", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  publicId: text("public_id").notNull(),
+  resourceType: text("resource_type").notNull().default("image"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at").notNull().defaultNow(),
+  lockedAt: timestamp("locked_at"),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  assetUnique: uniqueIndex("cloudinary_cleanup_asset_unique").on(table.publicId, table.resourceType),
+  dueIndex: index("cloudinary_cleanup_due_idx").on(table.nextAttemptAt, table.lockedAt),
+}));
