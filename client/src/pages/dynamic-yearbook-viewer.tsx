@@ -1021,8 +1021,6 @@ export default function DynamicYearbookViewer() {
     const singlePageMaxWidth = `min(100%, 640px, ${availableReaderHeight * pageRatioNum}px)`;
     // The parent column supplies the width limit (100%); the calculated pixel
     // limit supplies the height limit while preserving the spread's true ratio.
-    // Reserve room for the reader header, controls, and surrounding card spacing.
-    const availableReaderHeight = Math.max(180, readerViewportHeight - 220);
     const spreadMaxWidth = `min(100%, 1280px, ${availableReaderHeight * pageRatioNum * 2}px)`;
 
     if (!hasContent) {
