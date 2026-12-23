@@ -6870,59 +6870,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
             .filter(page => page.pageType === "content")
             .reduce((max, page) => Math.max(max, Number(page.pageNumber) || 0), 0) + 1;
 
-          // Create yearbook pages for each extracted image
-          const createdPages = [];
-          
+          // Build all page records in memory, then insert them in one database operation.
+          // This preserves extracted PDF order while avoiding one INSERT per page.
+          const pageRecords = [];
           for (let i = 0; i < pages.length; i++) {
             const pageData = pages[i];
-            
-            // For PDF uploads of content, automatically assign first and last pages as covers
             let currentPageType = pageType;
             let currentTitle = title;
-            
+
             if (pageType === "front_cover") {
               currentPageType = "front_cover";
-              currentTitle = `${title} - Cover`;
+              currentTitle = title + " - Cover";
             } else if (pageType === "back_cover") {
-              currentPageType = "back_cover"; 
-              currentTitle = `${title} - Back Cover`;
+              currentPageType = "back_cover";
+              currentTitle = title + " - Back Cover";
+            } else if (i === 0) {
+              currentPageType = "front_cover";
+              currentTitle = "Front Cover";
+            } else if (i === pages.length - 1) {
+              currentPageType = "back_cover";
+              currentTitle = "Back Cover";
             } else {
-              // For content PDFs, automatically mark first page as front cover and last as back cover
-              if (i === 0) {
-                currentPageType = "front_cover";
-                currentTitle = "Front Cover";
-              } else if (i === pages.length - 1) {
-                currentPageType = "back_cover";
-                currentTitle = "Back Cover";
-              } else {
-                currentPageType = "content";
-                currentTitle = `Page ${i}`;
-              }
+              currentPageType = "content";
+              currentTitle = "Page " + i;
             }
-            
+
             const pageNumber = (currentPageType === "front_cover" || currentPageType === "back_cover")
               ? 0
               : nextContentPageNumber++;
-            
-            // Store secure_url which is HTTPS by default
-            const page = await storage.createYearbookPage({
+
+            pageRecords.push({
               yearbookId,
               title: currentTitle,
               imageUrl: pageData.secureUrl,
               cloudinaryPublicId: pageData.publicId,
               pageType: currentPageType,
               pageNumber,
-              status: 'draft', // Always create as draft
-              pdfUploadBatchId
+              status: "draft",
+              pdfUploadBatchId,
             });
-            
-            createdPages.push(page);
-            
-            // For covers, only process first page (front) or last page (back)
+
             if (pageType === "front_cover" && i === 0) break;
             if (pageType === "back_cover" && i === pages.length - 1) break;
           }
-          
+
+          const createdPages = await storage.createYearbookPages(pageRecords);
+
           // For content PDFs, automatically set front and back covers as DRAFTS
           if (pageType === "content" && createdPages.length >= 2) {
             const frontCover = createdPages[0];
