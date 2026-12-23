@@ -1974,14 +1974,16 @@ export class DatabaseStorage implements IStorage {
     const yearbook = result[0];
     if (!yearbook) return undefined;
     
-    // Fetch related pages and table of contents
-    const pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id));
-    const tocItems = await db.select().from(tableOfContents).where(eq(tableOfContents.yearbookId, yearbook.id));
+    // Fetch related records concurrently to avoid serial database round trips.
+    const [pages, tocItems] = await Promise.all([
+      db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id)).orderBy(yearbookPages.pageNumber),
+      db.select().from(tableOfContents).where(eq(tableOfContents.yearbookId, yearbook.id)).orderBy(tableOfContents.pageNumber)
+    ]);
     
     return {
       ...yearbook,
-      pages: pages.sort((a, b) => a.pageNumber - b.pageNumber),
-      tableOfContents: tocItems.sort((a, b) => a.pageNumber - b.pageNumber)
+      pages,
+      tableOfContents: tocItems
     } as any;
   }
 
@@ -2046,14 +2048,16 @@ export class DatabaseStorage implements IStorage {
     const yearbook = result[0];
     if (!yearbook) return undefined;
     
-    // Fetch related pages and table of contents
-    const pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id));
-    const tocItems = await db.select().from(tableOfContents).where(eq(tableOfContents.yearbookId, yearbook.id));
+    // Fetch related records concurrently to avoid serial database round trips.
+    const [pages, tocItems] = await Promise.all([
+      db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id)).orderBy(yearbookPages.pageNumber),
+      db.select().from(tableOfContents).where(eq(tableOfContents.yearbookId, yearbook.id)).orderBy(tableOfContents.pageNumber)
+    ]);
     
     return {
       ...yearbook,
-      pages: pages.sort((a, b) => a.pageNumber - b.pageNumber),
-      tableOfContents: tocItems.sort((a, b) => a.pageNumber - b.pageNumber)
+      pages,
+      tableOfContents: tocItems
     } as any;
   }
 

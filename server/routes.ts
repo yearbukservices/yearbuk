@@ -6496,13 +6496,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           Number(yearbookRecord.year) === validYear &&
           yearbookRecord.isPublished
         ) {
-          const hydratedYearbook = await storage.getYearbookBySchoolAndYear(
-            schoolId,
-            validYear,
-            educationLevel
-          );
-          if (hydratedYearbook?.id === yearbookRecord.id) {
-            yearbook = hydratedYearbook;
+          if ((yearbookRecord.educationLevel || "secondary") === educationLevel) {
+            const [pages, tocItems] = await Promise.all([
+              storage.getYearbookPages(yearbookRecord.id),
+              db.select().from(tableOfContents).where(eq(tableOfContents.yearbookId, yearbookRecord.id))
+                .orderBy(tableOfContents.pageNumber)
+            ]);
+            yearbook = {
+              ...yearbookRecord,
+              pages,
+              tableOfContents: tocItems
+            };
           }
         }
       } else {
@@ -9216,9 +9220,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { schoolId, year } = req.params;
       
-      // Get yearbook and pages
+      // Fetch only metadata here; the full page list is queried once below.
       const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
-      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year), educationLevel);
+      const [yearbook] = await db.select().from(yearbooks).where(
+        and(
+          eq(yearbooks.schoolId, schoolId),
+          eq(yearbooks.year, parseInt(year)),
+          eq(yearbooks.educationLevel, educationLevel)
+        )
+      ).limit(1);
       if (!yearbook) {
         return res.status(404).json({ message: "Yearbook not found" });
       }
@@ -9259,8 +9269,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { schoolId, year } = req.params;
       
+      // Cover responses need metadata only, not every page and TOC record.
       const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
-      const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, parseInt(year), educationLevel);
+      const [yearbook] = await db.select().from(yearbooks).where(
+        and(
+          eq(yearbooks.schoolId, schoolId),
+          eq(yearbooks.year, parseInt(year)),
+          eq(yearbooks.educationLevel, educationLevel)
+        )
+      ).limit(1);
       if (!yearbook) {
         return res.status(404).json({ message: "Yearbook not found" });
       }
