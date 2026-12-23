@@ -152,9 +152,9 @@ export default function DynamicYearbookViewer() {
 
   // Pan/drag states
   const [isPanning, setIsPanning] = useState(false);
-  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
-  const [lastPanPoint, setLastPanPoint] = useState({ x: 0, y: 0 });
-  const [startPanPoint, setStartPanPoint] = useState({ x: 0, y: 0 });
+  const panOffsetRef = useRef({ x: 0, y: 0 });
+  const lastPanPointRef = useRef({ x: 0, y: 0 });
+  const startPanPointRef = useRef({ x: 0, y: 0 });
   const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
@@ -168,9 +168,27 @@ export default function DynamicYearbookViewer() {
   const [isPortrait, setIsPortrait] = useState(true); // default portrait
   const isMobile = useIsMobile();
 
-  // Reset pan when changing pages or view mode
+  // Update pan directly on the viewport so pointer movement does not re-render
+  // the full yearbook page tree on every mouse/touch event.
+  const resetPanOffset = () => {
+    panOffsetRef.current = { x: 0, y: 0 };
+    viewportRef.current?.style.setProperty('--pan-x', '0px');
+    viewportRef.current?.style.setProperty('--pan-y', '0px');
+  };
+
+  const updatePanOffset = (deltaX: number, deltaY: number, maxOffset: number) => {
+    const next = {
+      x: Math.max(-maxOffset, Math.min(maxOffset, panOffsetRef.current.x + deltaX)),
+      y: Math.max(-maxOffset, Math.min(maxOffset, panOffsetRef.current.y + deltaY)),
+    };
+    panOffsetRef.current = next;
+    viewportRef.current?.style.setProperty('--pan-x', next.x + 'px');
+    viewportRef.current?.style.setProperty('--pan-y', next.y + 'px');
+  };
+
+  // Reset pan when changing pages or view mode.
   useEffect(() => {
-    setPanOffset({ x: 0, y: 0 });
+    resetPanOffset();
   }, [currentPage, viewMode]);
 
   // Fetch yearbook data - use regular endpoint for preview mode, published endpoint for viewers
@@ -310,35 +328,24 @@ export default function DynamicYearbookViewer() {
     }
   }, []);
 
-  // Improved pan/drag event handlers
+  // Pointer coordinates and offsets stay in refs during drag; only the viewport
+  // transform changes, avoiding a React render for every mouse movement.
   const handleMouseDown = (e: React.MouseEvent) => {
     if (zoomLevel > 100) {
       setIsPanning(true);
       const point = { x: e.clientX, y: e.clientY };
-      setLastPanPoint(point);
-      setStartPanPoint(point);
+      lastPanPointRef.current = point;
+      startPanPointRef.current = point;
       e.preventDefault();
     }
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (isPanning && zoomLevel > 100) {
-      const deltaX = e.clientX - lastPanPoint.x;
-      const deltaY = e.clientY - lastPanPoint.y;
-
-      setPanOffset(prev => {
-        const newX = prev.x + deltaX;
-        const newY = prev.y + deltaY;
-        
-        // Add bounds checking to prevent panning too far - increased for higher zoom levels
-        const maxOffset = (zoomLevel - 100) * 3; // Increased for higher zoom support
-        return {
-          x: Math.max(-maxOffset, Math.min(maxOffset, newX)),
-          y: Math.max(-maxOffset, Math.min(maxOffset, newY))
-        };
-      });
-
-      setLastPanPoint({ x: e.clientX, y: e.clientY });
+      const deltaX = e.clientX - lastPanPointRef.current.x;
+      const deltaY = e.clientY - lastPanPointRef.current.y;
+      updatePanOffset(deltaX, deltaY, (zoomLevel - 100) * 3);
+      lastPanPointRef.current = { x: e.clientX, y: e.clientY };
       e.preventDefault();
     }
   };
@@ -347,8 +354,8 @@ export default function DynamicYearbookViewer() {
     if (isPanning) {
       // Check if this was a click (very small movement) vs a drag
       const distanceMoved = Math.sqrt(
-        Math.pow(e.clientX - startPanPoint.x, 2) + 
-        Math.pow(e.clientY - startPanPoint.y, 2)
+        Math.pow(e.clientX - startPanPointRef.current.x, 2) + 
+        Math.pow(e.clientY - startPanPointRef.current.y, 2)
       );
       
       // If movement was minimal, treat as click for page navigation
@@ -399,8 +406,8 @@ export default function DynamicYearbookViewer() {
 
     if (zoomLevel > 100) {
       setIsPanning(true);
-      setLastPanPoint(point);
-      setStartPanPoint(point);
+      lastPanPointRef.current = point;
+      startPanPointRef.current = point;
       e.preventDefault();
     }
   };
@@ -429,23 +436,13 @@ export default function DynamicYearbookViewer() {
       e.preventDefault();
 
       if (isPanning) {
-        const deltaX = (e.touches[0].clientX - lastPanPoint.x) * 0.5;
-        const deltaY = (e.touches[0].clientY - lastPanPoint.y) * 0.5;
-
-        setPanOffset(prev => {
-          const newX = prev.x + deltaX;
-          const newY = prev.y + deltaY;
-          const maxOffset = (zoomLevel - 100) * 3;
-          return {
-            x: Math.max(-maxOffset, Math.min(maxOffset, newX)),
-            y: Math.max(-maxOffset, Math.min(maxOffset, newY))
-          };
-        });
-
-        setLastPanPoint({
+        const deltaX = (e.touches[0].clientX - lastPanPointRef.current.x) * 0.5;
+        const deltaY = (e.touches[0].clientY - lastPanPointRef.current.y) * 0.5;
+        updatePanOffset(deltaX, deltaY, (zoomLevel - 100) * 3);
+        lastPanPointRef.current = {
           x: e.touches[0].clientX,
           y: e.touches[0].clientY,
-        });
+        };
       }
       return;
     }
@@ -468,7 +465,7 @@ export default function DynamicYearbookViewer() {
       touchStartRef.current = null;
       if (zoomLevel < 100) {
         setZoomLevel(100);
-        setPanOffset({ x: 0, y: 0 });
+        resetPanOffset();
       }
       setIsPanning(false);
       return;
@@ -623,7 +620,7 @@ export default function DynamicYearbookViewer() {
     setZoomLevel(prev => {
       const newZoom = Math.min(prev + 25, 500);
       if (newZoom > prev) {
-        setPanOffset({ x: 0, y: 0 });
+        resetPanOffset();
       }
       return newZoom;
     });
@@ -633,7 +630,7 @@ export default function DynamicYearbookViewer() {
     setZoomLevel(prev => {
       const newZoom = Math.max(prev - 25, 100);
       if (newZoom <= 100) {
-        setPanOffset({ x: 0, y: 0 });
+        resetPanOffset();
       }
       return newZoom;
     });
@@ -922,7 +919,7 @@ export default function DynamicYearbookViewer() {
                 width: '100%',
                 height: '100%',
                 aspectRatio: pageAspectRatioStr,
-                transform: `scale(${zoomLevel / 100}) translate(${panOffset.x}px, ${panOffset.y}px)`,
+                transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                 transformOrigin: 'center center',
                 touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
               }}
@@ -985,7 +982,7 @@ export default function DynamicYearbookViewer() {
                 width: '100%',
                 height: '100%',
                 aspectRatio: pageAspectRatioStr,
-                transform: `scale(${zoomLevel / 100}) translate(${panOffset.x}px, ${panOffset.y}px)`,
+                transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                 transformOrigin: 'center center',
                 touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
               }}
@@ -1052,7 +1049,7 @@ export default function DynamicYearbookViewer() {
                 <div 
                   className="w-full h-full"
                   style={{
-                    transform: `scale(${zoomLevel / 100}) translate(${panOffset.x}px, ${panOffset.y}px)`,
+                    transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                     transformOrigin: 'center center',
                     touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
                   }}
@@ -1104,7 +1101,7 @@ export default function DynamicYearbookViewer() {
               <div 
                 className="flex space-x-0 w-full h-full"
                 style={{
-                  transform: `scale(${zoomLevel / 100}) translate(${panOffset.x}px, ${panOffset.y}px)`,
+                  transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                   transformOrigin: 'center center',
                   touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
                 }}
@@ -1172,7 +1169,7 @@ export default function DynamicYearbookViewer() {
               <div 
                 className="w-full h-full"
                 style={{
-                  transform: `scale(${zoomLevel / 100}) translate(${panOffset.x}px, ${panOffset.y}px)`,
+                  transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                   transformOrigin: 'center center',
                   cursor: zoomLevel > 100 ? (isPanning ? 'grabbing' : 'grab') : 'pointer',
                   touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
@@ -1224,7 +1221,7 @@ export default function DynamicYearbookViewer() {
               <div 
                 className="flex gap-1 w-full h-full"
                 style={{
-                  transform: `scale(${zoomLevel / 100}) translate(${panOffset.x}px, ${panOffset.y}px)`,
+                  transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                   transformOrigin: 'center center',
                   cursor: zoomLevel > 100 ? (isPanning ? 'grabbing' : 'grab') : 'pointer',
                   touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
