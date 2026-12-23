@@ -190,7 +190,11 @@ export default function DynamicYearbookViewer() {
   // Keeping page images mounted preserves their loaded/decoded state between turns.
   useEffect(() => {
     const frame = pageTurnFrameRef.current;
-    if (!frame) return;
+    if (!frame) {
+      // The yearbook may still be loading on the component's first effect pass.
+      hasMountedPageTurnRef.current = true;
+      return;
+    }
 
     if (!hasMountedPageTurnRef.current) {
       hasMountedPageTurnRef.current = true;
