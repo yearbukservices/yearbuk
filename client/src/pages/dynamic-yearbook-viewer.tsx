@@ -1002,7 +1002,12 @@ export default function DynamicYearbookViewer() {
             className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
               maxWidth: singlePageMaxWidth,
-              aspectRatio: pageAspectRatioStr
+              aspectRatio: pageAspectRatioStr,
+              // Keep vertical page scrolling native at fit-to-page size, while
+              // routing pinch and drag gestures to the reader when zoomed.
+              touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+              WebkitUserSelect: 'none',
+              userSelect: 'none'
             }}
           >
             <div 
@@ -1013,7 +1018,7 @@ export default function DynamicYearbookViewer() {
                 aspectRatio: pageAspectRatioStr,
                 transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                 transformOrigin: 'center center',
-                touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
+                touchAction: 'auto'
               }}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
@@ -1065,7 +1070,12 @@ export default function DynamicYearbookViewer() {
             className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
               maxWidth: singlePageMaxWidth,
-              aspectRatio: pageAspectRatioStr
+              aspectRatio: pageAspectRatioStr,
+              // Keep vertical page scrolling native at fit-to-page size, while
+              // routing pinch and drag gestures to the reader when zoomed.
+              touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+              WebkitUserSelect: 'none',
+              userSelect: 'none'
             }}
           >
             <div 
@@ -1076,7 +1086,7 @@ export default function DynamicYearbookViewer() {
                 aspectRatio: pageAspectRatioStr,
                 transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                 transformOrigin: 'center center',
-                touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
+                touchAction: 'auto'
               }}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
@@ -1135,7 +1145,12 @@ export default function DynamicYearbookViewer() {
                 className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
                 style={{
                   aspectRatio: pageAspectRatioStr,
-                  maxWidth: singlePageMaxWidth
+                  maxWidth: singlePageMaxWidth,
+                  // Allow ordinary vertical scrolling, but prevent browser-level
+                  // pinch zoom from taking over the yearbook gesture.
+                  touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+                  WebkitUserSelect: 'none',
+                  userSelect: 'none'
                 }}
               >
                 <div 
@@ -1143,7 +1158,7 @@ export default function DynamicYearbookViewer() {
                   style={{
                     transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                     transformOrigin: 'center center',
-                    touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
+                    touchAction: 'auto'
                   }}
                   onMouseDown={handleMouseDown}
                   onMouseMove={handleMouseMove}
@@ -1187,7 +1202,12 @@ export default function DynamicYearbookViewer() {
               className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
               style={{
                 aspectRatio: spreadAspectRatioStr,
-                maxWidth: spreadMaxWidth
+                maxWidth: spreadMaxWidth,
+                // Allow ordinary vertical scrolling, but prevent browser-level
+                // pinch zoom from taking over the yearbook gesture.
+                touchAction: zoomLevel > 100 ? 'none' : 'pan-y',
+                WebkitUserSelect: 'none',
+                userSelect: 'none'
               }}
             >
               <div 
@@ -1195,7 +1215,7 @@ export default function DynamicYearbookViewer() {
                 style={{
                   transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                   transformOrigin: 'center center',
-                  touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
+                  touchAction: 'auto'
                 }}
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
@@ -1264,7 +1284,7 @@ export default function DynamicYearbookViewer() {
                   transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                   transformOrigin: 'center center',
                   cursor: zoomLevel > 100 ? (isPanning ? 'grabbing' : 'grab') : 'pointer',
-                  touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
+                  touchAction: 'auto'
                 }}
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
@@ -1316,7 +1336,7 @@ export default function DynamicYearbookViewer() {
                   transform: `scale(${zoomLevel / 100}) translate(var(--pan-x, 0px), var(--pan-y, 0px))`,
                   transformOrigin: 'center center',
                   cursor: zoomLevel > 100 ? (isPanning ? 'grabbing' : 'grab') : 'pointer',
-                  touchAction: isMobile ? 'none' : (zoomLevel > 100 ? 'none' : 'auto')
+                  touchAction: 'auto'
                 }}
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
