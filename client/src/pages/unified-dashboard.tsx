@@ -341,23 +341,23 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       {organizationDashboardLoading && user && user.userType !== "super_admin" ? (
         <LoadingSplash />
       ) : organizationMode && activeTab === "search" ? (
-        <SearchPage key={searchResetKey} organizationMode onRegisterReset={handleSearchTabReset} forceViewerProfile={forcedViewerProfile} />
+        <SearchPage key={searchResetKey} organizationMode isActive={activeTab === "search"} onRegisterReset={handleSearchTabReset} forceViewerProfile={forcedViewerProfile} />
       ) : userType === "school" ? (
         renderSchoolContent()
       ) : (
         <>
           {/* Viewer tabs stay mounted while hidden so navigation never destroys their in-memory progress. */}
           <div style={{ display: activeTab === "search" ? "block" : "none" }}>
-            <SearchPage key={searchResetKey} persistenceKey={searchProgressKey} onRegisterReset={handleSearchTabReset} forceSchoolProfile={forcedProfile} forceViewerProfile={forcedViewerProfile} initialProfileTab={profileTab} />
+            <SearchPage key={searchResetKey} persistenceKey={searchProgressKey} isActive={activeTab === "search"} onRegisterReset={handleSearchTabReset} forceSchoolProfile={forcedProfile} forceViewerProfile={forcedViewerProfile} initialProfileTab={profileTab} />
           </div>
           <div style={{ display: activeTab === "library" ? "block" : "none" }}>
-            <LibraryPage persistenceKey={libraryProgressKey} />
+            <LibraryPage persistenceKey={libraryProgressKey} isActive={activeTab === "library"} />
           </div>
           <div style={{ display: activeTab === "profile" ? "block" : "none" }}>
-            <ProfilePage persistenceKey={profileProgressKey} />
+            <ProfilePage persistenceKey={profileProgressKey} isActive={activeTab === "profile"} />
           </div>
           <div style={{ display: activeTab === "interactive-yearbooks" ? "block" : "none" }}>
-            <SchoolsAndCommunitiesPage persistenceKey={organizationsProgressKey} />
+            <SchoolsAndCommunitiesPage persistenceKey={organizationsProgressKey} isActive={activeTab === "interactive-yearbooks"} />
           </div>
         </>
       )}
