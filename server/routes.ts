@@ -30,11 +30,12 @@ import {
   organizationBooks,
   yearbooks,
   yearbookPages,
+  memories,
   viewerYearPurchases,
   yearbookPriceHistory,
   tableOfContents,
 } from "@shared/schema";
-import { and, eq, sql, ilike, or } from "drizzle-orm";
+import { and, eq, sql, ilike, or, inArray } from "drizzle-orm";
 import crypto from "crypto";
 
 // Database connection for direct queries
@@ -3862,18 +3863,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/schools/:schoolId/stats", async (req, res) => {
     try {
       const { schoolId } = req.params;
-      
-      // Get memories count
-      const allMemories = await storage.getMemoriesBySchool(schoolId);
-      const memoriesCount = allMemories.filter(m => m.status === 'approved').length;
-      
-      // Get yearbooks count
-      const yearbooks = await storage.getYearbooksBySchool(schoolId);
-      const yearbooksCount = yearbooks.filter(yb => yb.isPublished).length;
-      
+
+      // Return aggregate counts instead of loading every memory and yearbook.
+      const [memoryResult, yearbookResult] = await Promise.all([
+        db.select({ count: sql<number>`count(*)::int` })
+          .from(memories)
+          .where(and(eq(memories.schoolId, schoolId), eq(memories.status, "approved"))),
+        db.select({ count: sql<number>`count(*)::int` })
+          .from(yearbooks)
+          .where(and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.isPublished, true)))
+      ]);
+
       res.json({
-        memoriesCount,
-        yearbooksCount
+        memoriesCount: Number(memoryResult[0]?.count || 0),
+        yearbooksCount: Number(yearbookResult[0]?.count || 0)
       });
     } catch (error) {
       console.error("Error fetching school stats:", error);
@@ -3920,34 +3923,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/schools/:schoolId/yearbooks-all", async (req, res) => {
     try {
       const { schoolId } = req.params;
-      
-      const yearbooks = await storage.getYearbooksBySchool(schoolId);
-      const publishedYearbooks = await Promise.all(
-        yearbooks
-          .filter(yb => yb.isPublished)
-          .map(async (yb) => {
-            // Fetch front and back cover pages from yearbook_pages table
-            const pages = await storage.getYearbookPages(yb.id);
-            const frontCoverPage = pages.find(p => p.pageType === "front_cover");
-            const backCoverPage = pages.find(p => p.pageType === "back_cover");
-            
-            return {
-              id: yb.id,
-              year: yb.year,
-              educationLevel: yb.educationLevel || "secondary",
-              title: yb.title,
-              // Use page imageUrl if available, otherwise fall back to legacy column
-              frontCoverUrl: frontCoverPage?.imageUrl || yb.frontCoverUrl,
-              backCoverUrl: backCoverPage?.imageUrl || yb.backCoverUrl,
-              isFree: yb.isFree,
-              price: yb.price,
-              orientation: yb.orientation,
-              uploadType: yb.uploadType
-            };
-          })
+      const publishedYearbooks = await db.select().from(yearbooks).where(
+        and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.isPublished, true))
       );
-      
-      res.json(publishedYearbooks);
+
+      const yearbookIds = publishedYearbooks.map(yearbook => yearbook.id);
+      const coverPages = yearbookIds.length
+        ? await db.select({
+            yearbookId: yearbookPages.yearbookId,
+            pageType: yearbookPages.pageType,
+            imageUrl: yearbookPages.imageUrl
+          })
+          .from(yearbookPages)
+          .where(and(
+            inArray(yearbookPages.yearbookId, yearbookIds),
+            inArray(yearbookPages.pageType, ["front_cover", "back_cover"])
+          ))
+        : [];
+
+      const coversByYearbook = new Map<string, { front?: string; back?: string }>();
+      for (const cover of coverPages) {
+        const existing = coversByYearbook.get(cover.yearbookId) || {};
+        if (cover.pageType === "front_cover") existing.front = cover.imageUrl;
+        if (cover.pageType === "back_cover") existing.back = cover.imageUrl;
+        coversByYearbook.set(cover.yearbookId, existing);
+      }
+
+      res.json(publishedYearbooks.map(yearbook => {
+        const covers = coversByYearbook.get(yearbook.id);
+        return {
+          id: yearbook.id,
+          year: yearbook.year,
+          educationLevel: yearbook.educationLevel || "secondary",
+          title: yearbook.title,
+          frontCoverUrl: covers?.front || yearbook.frontCoverUrl,
+          backCoverUrl: covers?.back || yearbook.backCoverUrl,
+          isFree: yearbook.isFree,
+          price: yearbook.price,
+          orientation: yearbook.orientation,
+          uploadType: yearbook.uploadType
+        };
+      }));
     } catch (error) {
       console.error("Error fetching school yearbooks:", error);
       res.status(500).json({ message: "Failed to fetch school yearbooks" });
@@ -5732,21 +5748,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const school = await storage.getSchoolById(schoolId);
       if (!school || school.approvalStatus !== "approved") return res.status(404).json({ message: "Organization not found" });
       const rows = await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId));
-      const visible = await Promise.all(rows.map(async (book) => {
+      const linkedYearbookIds = [...new Set(rows
+        .filter(book => book.bookType === "yearbook" && book.yearbookId)
+        .map(book => book.yearbookId as string))];
+      const [linkedYearbooks, coverPages] = linkedYearbookIds.length
+        ? await Promise.all([
+            db.select().from(yearbooks).where(inArray(yearbooks.id, linkedYearbookIds)),
+            db.select({
+              yearbookId: yearbookPages.yearbookId,
+              imageUrl: yearbookPages.imageUrl
+            }).from(yearbookPages).where(and(
+              inArray(yearbookPages.yearbookId, linkedYearbookIds),
+              eq(yearbookPages.pageType, "front_cover")
+            ))
+          ])
+        : [[], []];
+      const yearbookById = new Map(linkedYearbooks.map(yearbook => [yearbook.id, yearbook]));
+      const coverByYearbookId = new Map(coverPages.map(cover => [cover.yearbookId, cover.imageUrl]));
+
+      const visible = rows.flatMap(book => {
         if (book.bookType === "yearbook" && book.yearbookId) {
-          const [yb] = await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1);
-          if (!yb?.isPublished) return null;
-          const pages = await storage.getYearbookPages(yb.id);
-          const cover = pages.find(page => page.pageType === "front_cover");
-          return { ...book, status: "published", yearbook: { id: yb.id, year: yb.year, educationLevel: yb.educationLevel || "secondary", frontCoverUrl: cover?.imageUrl || yb.frontCoverUrl, isFree: yb.isFree, price: yb.price } };
+          const yearbook = yearbookById.get(book.yearbookId);
+          if (!yearbook?.isPublished) return [];
+          return [{
+            ...book,
+            status: "published",
+            yearbook: {
+              id: yearbook.id,
+              year: yearbook.year,
+              educationLevel: yearbook.educationLevel || "secondary",
+              frontCoverUrl: coverByYearbookId.get(yearbook.id) || yearbook.frontCoverUrl,
+              isFree: yearbook.isFree,
+              price: yearbook.price
+            }
+          }];
         }
         if (book.bookType === "yearbuk" && book.status === "published") {
-          return { ...book, status: "published", publicUrl: `/yearbuk/${schoolId}/${book.id}` };
+          return [{ ...book, status: "published", publicUrl: `/yearbuk/${schoolId}/${book.id}` }];
         }
-        if (book.bookType === "other" && book.fileUrl) return { ...book, status: "published" };
-        return null;
-      }));
-      res.json(visible.filter(Boolean));
+        if (book.bookType === "other" && book.fileUrl) {
+          return [{ ...book, status: "published" }];
+        }
+        return [];
+      });
+      res.json(visible);
     } catch (error) {
       console.error("Error fetching public Books catalog:", error);
       res.status(500).json({ message: "Could not load published Books" });
@@ -5764,17 +5809,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       const books = (await db.select().from(organizationBooks)
         .where(eq(organizationBooks.schoolId, schoolId)))
-        .filter((book) => book.bookType === "yearbook" || book.bookType === "yearbuk" || book.bookType === "other");
-      const hydrated = await Promise.all(books.map(async (book) => {
-        const [yearbook] = book.yearbookId
-          ? await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1)
-          : [];
+        .filter(book => book.bookType === "yearbook" || book.bookType === "yearbuk" || book.bookType === "other");
+      const linkedYearbookIds = [...new Set(books
+        .map(book => book.yearbookId)
+        .filter((id): id is string => !!id))];
+      const linkedYearbooks = linkedYearbookIds.length
+        ? await db.select().from(yearbooks).where(inArray(yearbooks.id, linkedYearbookIds))
+        : [];
+      const yearbookById = new Map(linkedYearbooks.map(yearbook => [yearbook.id, yearbook]));
+      const hydrated = books.map(book => {
+        const yearbook = book.yearbookId ? yearbookById.get(book.yearbookId) : undefined;
         return {
           ...book,
           status: yearbook ? (yearbook.isPublished ? "published" : "draft") : book.status,
-          yearbook,
+          yearbook: yearbook || null,
         };
-      }));
+      });
       res.json(hydrated);
     } catch (error) {
       console.error("Error fetching organization Books:", error);
