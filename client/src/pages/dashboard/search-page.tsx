@@ -27,7 +27,7 @@ interface SearchPageProps {
   persistenceKey?: string;
 }
 
-export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceViewerProfile, initialProfileTab = "memories", organizationMode = false, persistenceKey }: SearchPageProps = {}) {
+export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceViewerProfile, initialProfileTab = "memories", organizationMode = false, persistenceKey, isActive = true }: SearchPageProps = {}) {
   const [, setLocation] = useLocation();
   const [activeSearchView, setActiveSearchView] = useState<"results" | "school-profile" | "viewer-profile" | "organization-memories">(() => readSearchProgress(persistenceKey).activeSearchView || "results");
   const [selectedSchoolUsername, setSelectedSchoolUsername] = useState<string | null>(() => readSearchProgress(persistenceKey).selectedSchoolUsername || null);
@@ -121,7 +121,7 @@ export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceV
 
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
-    enabled: !!user && !organizationMode,
+    enabled: !!user && !organizationMode && isActive,
   });
 
 
