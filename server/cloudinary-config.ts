@@ -97,7 +97,7 @@ export const uploadPdfToCloudinary = async (
   useAuthenticated: boolean = true
 ): Promise<{ pages: Array<{ url: string; publicId: string; secureUrl: string; pageNumber: number }>; pdfPublicId: string }> => {
   let tempPdfPublicId: string | null = null;
-  const uploadedPageAssets: Array<{ publicId: string; authenticated: boolean }> = [];
+  const uploadedPageAssets: string[] = [];
   
   try {
     console.log(`📄 Uploading PDF to Cloudinary: ${filePath}`);
@@ -146,8 +146,8 @@ export const uploadPdfToCloudinary = async (
 
     // Step 3: Extract each page as a separate asset. Process a small batch
     // concurrently to reduce total upload time without overwhelming Cloudinary.
-    // Promise.all waits for every upload in the current batch to settle before
-    // propagating an error, so cleanup cannot race uploads still in progress.
+    // Promise.allSettled waits for every upload in the current batch to finish
+    // before propagating an error, so cleanup cannot race active uploads.
     const pages: Array<{ url: string; secureUrl: string; publicId: string; pageNumber: number }> = [];
     // Track each successful upload immediately so a sibling failure in the same
     // concurrent batch cannot hide an asset from rollback cleanup.
@@ -183,10 +183,7 @@ export const uploadPdfToCloudinary = async (
               public_id: `page_${pageNumber}_${Date.now()}`
             });
 
-            uploadedPageAssets.push({
-              publicId: uploadedPage.public_id,
-              authenticated: shouldAuthenticatePage,
-            });
+            uploadedPageAssets.push(uploadedPage.public_id);
 
             console.log(`✅ Page ${pageNumber}/${pageCount} converted: ${uploadedPage.public_id}`);
 
@@ -241,10 +238,9 @@ export const uploadPdfToCloudinary = async (
   } catch (error) {
     // Roll back every extracted page asset created by this operation, including
     // successful uploads from a partially failed concurrent batch.
-    // Upload and authenticated delivery types are both attempted because
-    // interior pages and covers use different Cloudinary delivery types.
-    // (The helper tries both types for each public ID.)
-    const uploadedPageIds = new Set(uploadedPageAssets.map(asset => asset.publicId));
+    // Covers and interior pages use different Cloudinary delivery types;
+    // deleteFromCloudinary tries both for each public ID.
+    const uploadedPageIds = new Set(uploadedPageAssets);
     for (const publicId of uploadedPageIds) {
       try {
         await deleteFromCloudinary(publicId, "image");
