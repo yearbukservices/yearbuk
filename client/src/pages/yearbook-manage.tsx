@@ -747,6 +747,7 @@ export default function YearbookManage() {
   // Upload page mutation
   const uploadPageMutation = useMutation({
     mutationFn: async ({ file, pageType, title, yearbookId }: { file: File; pageType: string; title: string; yearbookId: string }) => {
+      const uploadFile = await prepareYearbookImageForUpload(file);
       // Set progress for PDF processing
       if (file.type === 'application/pdf') {
         setUploadProgress(prev => ({ 
@@ -759,7 +760,7 @@ export default function YearbookManage() {
       // For covers, always upload immediately to enable replacement, even for published yearbooks
       if (pageType === "front_cover" || pageType === "back_cover") {
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", uploadFile, uploadFile.name);
         formData.append("pageType", pageType);
         formData.append("title", title);
         
