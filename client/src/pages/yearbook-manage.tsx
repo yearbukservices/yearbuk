@@ -3744,14 +3744,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                               style={{ aspectRatio: yearbook?.detectedAspectRatio || '3/4' }}
                             >
                               <img
-                                src={previewImageUrl}
+                                src={getSecureImageUrl(page.thumbnailUrl || page.imageUrl) || ''}
                                 alt={`Page ${page.pageNumber}`}
                                 className="w-full h-full object-cover"
                                 loading="lazy"
                                 decoding="async"
                                 onError={(event) => {
                                   const image = event.currentTarget;
-                                  image.src = secureImageUrl;
+                                  image.src = getSecureImageUrl(page.imageUrl) || '';
                                   image.onerror = null;
                                 }}
                               />
