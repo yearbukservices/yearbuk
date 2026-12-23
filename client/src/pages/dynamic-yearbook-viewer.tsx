@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import LoadingSplash from "@/components/LoadingSplash";
 import { useAnimatedDropdown } from "@/hooks/use-animated-dropdown";
 import { useLocation, useRoute } from "wouter";
@@ -222,7 +222,7 @@ export default function DynamicYearbookViewer() {
 
   // Animate the stable viewer frame instead of remounting its image subtree.
   // Keeping page images mounted preserves their loaded/decoded state between turns.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const frame = pageTurnFrameRef.current;
     if (!frame) {
       // The yearbook may still be loading on the component's first effect pass.
@@ -249,7 +249,7 @@ export default function DynamicYearbookViewer() {
         { opacity: 1, transform: "translate3d(0, 0, 0)" },
       ],
       {
-        duration: 210,
+        duration: 180,
         easing: "cubic-bezier(.2,.7,.25,1)",
         fill: "none",
       },
