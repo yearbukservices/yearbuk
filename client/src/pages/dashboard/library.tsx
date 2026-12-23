@@ -8,7 +8,7 @@ import type { User } from "@shared/schema";
 
 function readLibraryProgress(key?: string): string[] { if (!key) return []; try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } }
 
-export default function LibraryPage({ persistenceKey }: { persistenceKey?: string } = {}) {
+export default function LibraryPage({ persistenceKey, isActive = true }: { persistenceKey?: string; isActive?: boolean } = {}) {
   const [, setLocation] = useLocation();
   const [user, setUser] = useState<User | null>(null);
   const [expandedSchools, setExpandedSchools] = useState<Set<string>>(() => new Set(readLibraryProgress(persistenceKey)));
@@ -24,7 +24,7 @@ export default function LibraryPage({ persistenceKey }: { persistenceKey?: strin
 
   const { data: purchasedYearbooks = [] } = useQuery({
     queryKey: ["/api/library", user?.id],
-    enabled: !!user,
+    enabled: !!user && isActive,
     queryFn: async () => {
       if (!user?.id) return [];
       const res = await fetch(`/api/library/${user.id}`, {
