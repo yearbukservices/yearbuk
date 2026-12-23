@@ -6863,6 +6863,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Generate a unique batch ID for this PDF upload (includes PDF source ID for deletion)
           const pdfUploadBatchId = `pdf-${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${pdfPublicId}`;
           
+          // Determine the next content-page number once instead of querying the
+          // database separately for every page extracted from this PDF.
+          const existingYearbookPages = await storage.getYearbookPages(yearbookId);
+          let nextContentPageNumber = existingYearbookPages
+            .filter(page => page.pageType === "content")
+            .reduce((max, page) => Math.max(max, Number(page.pageNumber) || 0), 0) + 1;
+
           // Create yearbook pages for each extracted image
           const createdPages = [];
           
@@ -6893,9 +6900,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
             
-            const pageNumber = (currentPageType === "front_cover" || currentPageType === "back_cover") 
-              ? 0 
-              : await storage.getNextPageNumber(yearbookId);
+            const pageNumber = (currentPageType === "front_cover" || currentPageType === "back_cover")
+              ? 0
+              : nextContentPageNumber++;
             
             // Store secure_url which is HTTPS by default
             const page = await storage.createYearbookPage({
