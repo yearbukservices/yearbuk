@@ -9440,7 +9440,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .select({ page: yearbookPages, yearbook: yearbooks })
           .from(yearbookPages)
           .innerJoin(yearbooks, eq(yearbooks.id, yearbookPages.yearbookId))
-          .where(sql`right(${yearbookPages.imageUrl}, length(${imagePathSuffix})) = ${imagePathSuffix}`)
+          .where(and(
+            sql`right(${yearbookPages.imageUrl}, length(${imagePathSuffix})) = ${imagePathSuffix}`,
+            eq(yearbooks.schoolId, user.schoolId)
+          ))
           .limit(1);
 
         page = match?.page;
