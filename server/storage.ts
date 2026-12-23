@@ -200,6 +200,7 @@ export interface IStorage {
   
   // Yearbook page operations
   createYearbookPage(page: InsertYearbookPage): Promise<YearbookPage>;
+  createYearbookPages(pages: InsertYearbookPage[]): Promise<YearbookPage[]>;
   getYearbookPageById(pageId: string): Promise<YearbookPage | undefined>;
   getPagesByBatchId(batchId: string): Promise<YearbookPage[]>;
   deleteYearbookPage(pageId: string): Promise<boolean>;
@@ -1111,6 +1112,16 @@ export class MemStorage implements IStorage {
     };
     this.yearbookPages.set(id, page);
     return page;
+  }
+
+  async createYearbookPages(insertPages: InsertYearbookPage[]): Promise<YearbookPage[]> {
+    const createdPages = insertPages.map(insertPage => ({
+      ...insertPage,
+      id: randomUUID(),
+      createdAt: new Date(),
+    } as YearbookPage));
+    for (const page of createdPages) this.yearbookPages.set(page.id, page);
+    return createdPages;
   }
   
   async deleteYearbookPage(pageId: string): Promise<boolean> {
@@ -2493,6 +2504,11 @@ export class DatabaseStorage implements IStorage {
   async createYearbookPage(page: InsertYearbookPage): Promise<YearbookPage> {
     const [createdPage] = await db.insert(yearbookPages).values(page).returning();
     return createdPage;
+  }
+
+  async createYearbookPages(pages: InsertYearbookPage[]): Promise<YearbookPage[]> {
+    if (pages.length === 0) return [];
+    return db.insert(yearbookPages).values(pages).returning();
   }
 
   async getYearbookPageById(pageId: string): Promise<YearbookPage | undefined> {
