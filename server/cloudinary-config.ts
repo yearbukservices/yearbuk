@@ -138,46 +138,61 @@ export const uploadPdfToCloudinary = async (
       console.warn('⚠️  Could not get page count, assuming 1 page:', error);
     }
 
-    // Step 3: Extract each page as a separate authenticated asset
-    const pages = [];
-    for (let i = 1; i <= pageCount; i++) {
-      try {
-        // Generate URL for this specific page from the public PDF
-        // Downscale extracted PDF pages before storing them as individual assets.
-        // This keeps oversized source PDFs from producing unnecessarily heavy reader images.
-        const pageUrl = cloudinary.url(tempPdfPublicId, {
-          resource_type: 'image',
-          format: 'jpg',
-          page: i,
-          width: 1800,
-          height: 2400,
-          crop: 'limit',
-          quality: 82,
-          secure: true
-        });
+    // Step 3: Extract each page as a separate asset. Process a small batch
+    // concurrently to reduce total upload time without overwhelming Cloudinary.
+    // Promise.all waits for every upload in the current batch to settle before
+    // propagating an error, so cleanup cannot race uploads still in progress.
+    const pages: Array<{ url: string; secureUrl: string; publicId: string; pageNumber: number }> = [];
+    const pageBatchSize = 3;
 
-        // Covers are public; interior pages stay authenticated.
-        const shouldAuthenticatePage = useAuthenticated && i !== 1 && i !== pageCount;
-        const uploadedPage = await cloudinary.uploader.upload(pageUrl, {
-          folder: folder,
-          resource_type: 'image',
-          format: 'jpg',
-          type: shouldAuthenticatePage ? 'authenticated' : 'upload',
-          public_id: `page_${i}_${Date.now()}`
-        });
+    for (let batchStart = 1; batchStart <= pageCount; batchStart += pageBatchSize) {
+      const batchEnd = Math.min(batchStart + pageBatchSize - 1, pageCount);
+      const batchResults = await Promise.all(
+        Array.from({ length: batchEnd - batchStart + 1 }, async (_, batchOffset) => {
+          const pageNumber = batchStart + batchOffset;
 
-        console.log(`✅ Page ${i}/${pageCount} converted: ${uploadedPage.public_id}`);
+          try {
+            // Generate URL for this specific page from the public PDF.
+            // Keep the existing dimensions and quality to protect text clarity.
+            const pageUrl = cloudinary.url(tempPdfPublicId, {
+              resource_type: 'image',
+              format: 'jpg',
+              page: pageNumber,
+              width: 1800,
+              height: 2400,
+              crop: 'limit',
+              quality: 82,
+              secure: true
+            });
 
-        pages.push({
-          url: uploadedPage.url,
-          secureUrl: uploadedPage.secure_url,
-          publicId: uploadedPage.public_id,
-          pageNumber: i
-        });
-      } catch (pageError) {
-        console.error(`❌ Failed to convert page ${i}:`, pageError);
-        throw new Error(`Failed to convert page ${i} of PDF`);
-      }
+            // Covers are public; interior pages stay authenticated.
+            const shouldAuthenticatePage = useAuthenticated && pageNumber !== 1 && pageNumber !== pageCount;
+            const uploadedPage = await cloudinary.uploader.upload(pageUrl, {
+              folder: folder,
+              resource_type: 'image',
+              format: 'jpg',
+              type: shouldAuthenticatePage ? 'authenticated' : 'upload',
+              public_id: `page_${pageNumber}_${Date.now()}`
+            });
+
+            console.log(`✅ Page ${pageNumber}/${pageCount} converted: ${uploadedPage.public_id}`);
+
+            return {
+              url: uploadedPage.url,
+              secureUrl: uploadedPage.secure_url,
+              publicId: uploadedPage.public_id,
+              pageNumber
+            };
+          } catch (pageError) {
+            console.error(`❌ Failed to convert page ${pageNumber}:`, pageError);
+            throw new Error(`Failed to convert page ${pageNumber} of PDF`);
+          }
+        })
+      );
+
+      // Batches are processed in order, and Promise.all preserves the order
+      // within each batch, so the final page array matches the source PDF.
+      pages.push(...batchResults);
     }
 
     console.log(`✅ All ${pageCount} pages converted successfully`);
