@@ -2370,7 +2370,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllViewerYearPurchases(userId: string): Promise<ViewerYearPurchase[]> {
-    const traditionalPurchases = await db.select({ purchase: viewerYearPurchases, school: schools })
+    // These two publication types are independent; fetch them concurrently.
+    const [traditionalPurchases, interactiveYearbuks] = await Promise.all([
+      db.select({ purchase: viewerYearPurchases, school: schools })
       .from(viewerYearPurchases)
       .innerJoin(yearbooks, and(
         eq(yearbooks.schoolId, viewerYearPurchases.schoolId),
@@ -2383,9 +2385,8 @@ export class DatabaseStorage implements IStorage {
         eq(viewerYearPurchases.userId, userId),
         eq(viewerYearPurchases.purchased, true),
         isNull(viewerYearPurchases.organizationBookId)
-      ));
-
-    const interactiveYearbuks = await db.select({
+      )),
+      db.select({
       purchase: viewerYearPurchases,
       school: schools,
       book: organizationBooks,
@@ -2398,7 +2399,8 @@ export class DatabaseStorage implements IStorage {
         eq(viewerYearPurchases.purchased, true),
         eq(organizationBooks.bookType, "yearbuk"),
         eq(organizationBooks.status, "published")
-      ));
+      )),
+    ]);
 
     const uniqueTraditional = new Map<string, (typeof traditionalPurchases)[number]>();
     for (const entry of traditionalPurchases) {
