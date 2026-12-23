@@ -3679,23 +3679,25 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     </p>
                   </div>
                   
-                  {/* PDF Upload Button */}
-                  <div className="border-2 border-dashed border-white/30 rounded-lg p-8 text-center">
-                    <FileText className="h-12 w-12 text-white/60 mx-auto mb-4" />
-                    <h4 className="font-medium text-white mb-2">Upload Complete Yearbook PDF</h4>
-                    <p className="text-sm text-white/60 mb-4">Select a PDF file containing all yearbook pages (including covers)</p>
-                    <Button
-                      className="text-blue-50 bg-blue-500/40 backdrop-blur-lg border border-blue-500 shadow-2xl cursor-pointer transition-all hover:bg-blue-410 hover:scale-105"
-                      onClick={() => {
-                        setSelectedPageType("content");
-                        setShowUploadDialog(true);
-                      }}
-                      data-testid="button-upload-pdf"
-                    >
-                      <Upload className="h-4 w-4 mr-2" />
-                      Upload PDF File
-                    </Button>
-                  </div>
+                  {/* Show the initial PDF upload prompt only until a PDF batch exists. */}
+                  {!yearbook?.pages?.some(page => !!page.pdfUploadBatchId) && (
+                    <div className="border-2 border-dashed border-white/30 rounded-lg p-8 text-center">
+                      <FileText className="h-12 w-12 text-white/60 mx-auto mb-4" />
+                      <h4 className="font-medium text-white mb-2">Upload Complete Yearbook PDF</h4>
+                      <p className="text-sm text-white/60 mb-4">Select a PDF file containing all yearbook pages (including covers)</p>
+                      <Button
+                        className="text-blue-50 bg-blue-500/40 backdrop-blur-lg border border-blue-500 shadow-2xl cursor-pointer transition-all hover:bg-blue-410 hover:scale-105"
+                        onClick={() => {
+                          setSelectedPageType("content");
+                          setShowUploadDialog(true);
+                        }}
+                        data-testid="button-upload-pdf"
+                      >
+                        <Upload className="h-4 w-4 mr-2" />
+                        Upload PDF File
+                      </Button>
+                    </div>
+                  )}
                   
                   {/* Extracted PDF pages: use the same sortable page manager as image uploads */}
                   {yearbook?.pages && yearbook.pages.length > 0 && (
