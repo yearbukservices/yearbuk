@@ -252,6 +252,24 @@ export async function initializeDatabase() {
       `);
       console.log("✅ Verified organization Books catalog and migrated existing Yearbooks");
 
+      // Durable Cloudinary cleanup jobs must exist before the background worker starts.
+      // This is additive and safe for both existing and newly initialized databases.
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS "cloudinary_cleanup_queue" (
+          "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+          "public_id" text NOT NULL,
+          "resource_type" text NOT NULL DEFAULT 'image',
+          "attempts" integer NOT NULL DEFAULT 0,
+          "next_attempt_at" timestamp NOT NULL DEFAULT now(),
+          "locked_at" timestamp,
+          "last_error" text,
+          "created_at" timestamp NOT NULL DEFAULT now()
+        )
+      `);
+      await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS "cloudinary_cleanup_asset_unique" ON "cloudinary_cleanup_queue" ("public_id", "resource_type")`);
+      await db.execute(sql`CREATE INDEX IF NOT EXISTS "cloudinary_cleanup_due_idx" ON "cloudinary_cleanup_queue" ("next_attempt_at", "locked_at")`);
+      console.log("✅ Verified persistent Cloudinary cleanup queue");
+
       // Viewer/School remain legacy userType values; global roles belong to Users.
       await db.execute(sql.raw("UPDATE users SET role = 'user' WHERE role IN ('viewer', 'school')"));
       console.log("✅ Normalized legacy account roles to User");
