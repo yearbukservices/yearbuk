@@ -30,6 +30,7 @@ import {
   organizationBooks,
   yearbooks,
   yearbookPages,
+  viewerYearPurchases,
   yearbookPriceHistory,
   tableOfContents,
 } from "@shared/schema";
@@ -9395,137 +9396,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { directory, filename } = req.params;
       const userId = req.headers['x-user-id'] as string || req.query.userId as string;
-      
-      console.log(`🔐 Secure yearbook image request: ${directory}/${filename}, userId: ${userId}`);
-      
+
       if (!userId) {
-        console.log('❌ No userId provided for yearbook image access');
         return res.status(401).json({ message: "Authentication required to access images" });
       }
 
-      // Security: Normalize and validate paths to prevent directory traversal
-      const normalizedDirectory = path.normalize(directory).replace(/^(\.\.[\/\\])+/, '');
-      const normalizedFilename = path.normalize(filename).replace(/^(\.\.[\/\\])+/, '');
-      
-      // Additional security check: ensure no traversal attempts
-      if (normalizedDirectory.includes('..') || normalizedFilename.includes('..') || 
-          normalizedDirectory.includes('/') || normalizedFilename.includes('/') ||
-          normalizedDirectory.includes('\\') || normalizedFilename.includes('\\')) {
-        console.log(`❌ Path traversal attempt blocked: ${directory}/${filename}`);
+      // Accept only individual path components. This blocks traversal and prevents
+      // wildcard characters from broadening the database lookup.
+      const isSafePathComponent = (value: string) =>
+        value !== "." &&
+        value !== ".." &&
+        /^[A-Za-z0-9._-]+$/.test(value);
+
+      if (!isSafePathComponent(directory) || !isSafePathComponent(filename)) {
         return res.status(403).json({ message: "Invalid file path" });
       }
 
-      // Build the file path for PDF pages within the secure uploads directory
       const uploadsDir = path.join(import.meta.dirname, "..", "public", "uploads", "yearbooks");
-      const requestedPath = path.join(uploadsDir, normalizedDirectory, normalizedFilename);
-      
-      // Final security check: ensure resolved path is still within uploads directory
-      const resolvedPath = path.resolve(requestedPath);
       const resolvedUploadsDir = path.resolve(uploadsDir);
-      
-      if (!resolvedPath.startsWith(resolvedUploadsDir)) {
-        console.log(`❌ Path escape attempt blocked: ${resolvedPath} vs ${resolvedUploadsDir}`);
+      const resolvedPath = path.resolve(uploadsDir, directory, filename);
+
+      if (!resolvedPath.startsWith(resolvedUploadsDir + path.sep)) {
         return res.status(403).json({ message: "Access denied - path outside allowed directory" });
       }
-      
+
       if (!fsSync.existsSync(resolvedPath)) {
-        console.log(`❌ File not found: ${resolvedPath}`);
         return res.status(404).json({ message: "Image not found" });
       }
 
-      // ✅ NEW: Verify user has permission to access this yearbook
       const user = await storage.getUserById(userId);
       if (!user) {
-        console.log(`❌ Invalid user ID: ${userId}`);
         return res.status(401).json({ message: "Invalid user" });
       }
 
-      // Find the yearbook page to determine which yearbook this belongs to
-      let page = null;
-      let yearbook = null;
-      
+      // Resolve the image in one joined query instead of loading every school,
+      // yearbook, and page sequentially. Match the exact requested path suffix.
+      let page: typeof yearbookPages.$inferSelect | undefined;
+      let yearbook: typeof yearbooks.$inferSelect | undefined;
+
       if (user.userType === "school" && user.schoolId) {
-        const schoolYearbooks = await storage.getYearbooksBySchool(user.schoolId);
-        outerLoop: for (const yb of schoolYearbooks) {
-          const yearbookPages = await storage.getYearbookPages(yb.id);
-          for (const p of yearbookPages) {
-            if (p.imageUrl && p.imageUrl.includes(directory) && p.imageUrl.includes(filename)) {
-              page = p;
-              yearbook = yb;
-              break outerLoop;
-            }
-          }
-        }
+        const imagePathSuffix = `/${directory}/${filename}`;
+        const [match] = await db
+          .select({ page: yearbookPages, yearbook: yearbooks })
+          .from(yearbookPages)
+          .innerJoin(yearbooks, eq(yearbooks.id, yearbookPages.yearbookId))
+          .where(sql`right(${yearbookPages.imageUrl}, length(${imagePathSuffix})) = ${imagePathSuffix}`)
+          .limit(1);
+
+        page = match?.page;
+        yearbook = match?.yearbook;
       } else if (isRegularUserAccount(user) || isPlatformSuperAdmin(user)) {
-        const allSchools = await storage.getSchools();
-        outerLoop: for (const school of allSchools) {
-          const schoolYearbooks = await storage.getYearbooksBySchool(school.id);
-          for (const yb of schoolYearbooks) {
-            const yearbookPages = await storage.getYearbookPages(yb.id);
-            for (const p of yearbookPages) {
-              if (p.imageUrl && p.imageUrl.includes(directory) && p.imageUrl.includes(filename)) {
-                page = p;
-                yearbook = yb;
-                break outerLoop;
-              }
-            }
-          }
-        }
+        const imagePathSuffix = `/${directory}/${filename}`;
+        const [match] = await db
+          .select({ page: yearbookPages, yearbook: yearbooks })
+          .from(yearbookPages)
+          .innerJoin(yearbooks, eq(yearbooks.id, yearbookPages.yearbookId))
+          .where(sql`right(${yearbookPages.imageUrl}, length(${imagePathSuffix})) = ${imagePathSuffix}`)
+          .limit(1);
+
+        page = match?.page;
+        yearbook = match?.yearbook;
       }
 
       if (!page || !yearbook) {
-        console.log(`❌ Page or yearbook not found for: ${directory}/${filename}`);
         return res.status(404).json({ message: "Image not found" });
       }
 
-      // Front covers are publicly accessible
+      // Front covers are publicly accessible to authenticated image requests.
       if (page.pageType === "front_cover") {
-        console.log(`📖 Front cover is public - granting access to ${user.email}`);
-        res.sendFile(resolvedPath);
-        return;
+        return res.sendFile(resolvedPath);
       }
 
-      // Super admins can access all content
       if (isPlatformSuperAdmin(user)) {
-        console.log(`✅ Super admin access granted for ${user.email}`);
-        res.sendFile(resolvedPath);
-        return;
+        return res.sendFile(resolvedPath);
       }
 
-      // Active organization managers can access content owned by their organization.
       if (await hasSchoolManagementAccess(user, yearbook.schoolId)) {
-        console.log(`✅ Organization manager access granted for ${user.email}`);
-        res.sendFile(resolvedPath);
-        return;
+        return res.sendFile(resolvedPath);
       }
 
-      // Regular Users must have purchased the yearbook
       if (isRegularUserAccount(user)) {
-        const purchases = await storage.getAllViewerYearPurchases(userId);
-        const hasPurchased = purchases.some(p => 
-          p.schoolId === yearbook.schoolId && 
-          p.year === yearbook.year && 
-          p.purchased
-        );
-        
-        if (!hasPurchased) {
-          console.log(`❌ Viewer access denied - no purchase found for ${user.email}`);
-          return res.status(403).json({ 
-            message: "You must purchase this yearbook to access its pages" 
+        const [purchase] = await db
+          .select({ id: viewerYearPurchases.id })
+          .from(viewerYearPurchases)
+          .where(and(
+            eq(viewerYearPurchases.userId, userId),
+            eq(viewerYearPurchases.schoolId, yearbook.schoolId),
+            eq(viewerYearPurchases.year, yearbook.year),
+            eq(viewerYearPurchases.purchased, true)
+          ))
+          .limit(1);
+
+        if (!purchase) {
+          return res.status(403).json({
+            message: "You must purchase this yearbook to access its pages"
           });
         }
-        
-        console.log(`✅ Viewer access granted for ${user.email}`);
-        res.sendFile(resolvedPath);
-        return;
+
+        return res.sendFile(resolvedPath);
       }
 
-      console.log(`❌ Access denied for user type: ${user.userType}`);
       return res.status(403).json({ message: "Access denied" });
-
     } catch (error) {
-      console.error('❌ Error serving yearbook image:', error);
-      res.status(500).json({ message: "Internal server error" });
+      console.error("Error serving yearbook image:", error);
+      return res.status(500).json({ message: "Internal server error" });
     }
   });
 
