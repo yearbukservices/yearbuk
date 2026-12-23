@@ -90,6 +90,20 @@ const statements = [
     ON "table_of_contents" ("yearbook_id", "page_number")`,
   `CREATE INDEX IF NOT EXISTS "viewer_year_purchases_user_yearbook_idx"
     ON "viewer_year_purchases" ("user_id", "school_id", "year", "education_level", "purchased")`,
+  `CREATE TABLE IF NOT EXISTS "cloudinary_cleanup_queue" (
+    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+    "public_id" text NOT NULL,
+    "resource_type" text NOT NULL DEFAULT 'image',
+    "attempts" integer NOT NULL DEFAULT 0,
+    "next_attempt_at" timestamp NOT NULL DEFAULT now(),
+    "locked_at" timestamp,
+    "last_error" text,
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "cloudinary_cleanup_asset_unique"
+    ON "cloudinary_cleanup_queue" ("public_id", "resource_type")`,
+  `CREATE INDEX IF NOT EXISTS "cloudinary_cleanup_due_idx"
+    ON "cloudinary_cleanup_queue" ("next_attempt_at", "locked_at")`,
 ];
 
 try {
