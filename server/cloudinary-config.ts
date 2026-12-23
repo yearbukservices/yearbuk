@@ -97,6 +97,7 @@ export const uploadPdfToCloudinary = async (
   useAuthenticated: boolean = true
 ): Promise<{ pages: Array<{ url: string; publicId: string; secureUrl: string; pageNumber: number }>; pdfPublicId: string }> => {
   let tempPdfPublicId: string | null = null;
+  const uploadedPageAssets: Array<{ publicId: string; authenticated: boolean }> = [];
   
   try {
     console.log(`📄 Uploading PDF to Cloudinary: ${filePath}`);
@@ -148,11 +149,13 @@ export const uploadPdfToCloudinary = async (
     // Promise.all waits for every upload in the current batch to settle before
     // propagating an error, so cleanup cannot race uploads still in progress.
     const pages: Array<{ url: string; secureUrl: string; publicId: string; pageNumber: number }> = [];
+    // Track each successful upload immediately so a sibling failure in the same
+    // concurrent batch cannot hide an asset from rollback cleanup.
     const pageBatchSize = 3;
 
     for (let batchStart = 1; batchStart <= pageCount; batchStart += pageBatchSize) {
       const batchEnd = Math.min(batchStart + pageBatchSize - 1, pageCount);
-      const batchResults = await Promise.all(
+      const batchResults = await Promise.allSettled(
         Array.from({ length: batchEnd - batchStart + 1 }, async (_, batchOffset) => {
           const pageNumber = batchStart + batchOffset;
 
@@ -180,6 +183,11 @@ export const uploadPdfToCloudinary = async (
               public_id: `page_${pageNumber}_${Date.now()}`
             });
 
+            uploadedPageAssets.push({
+              publicId: uploadedPage.public_id,
+              authenticated: shouldAuthenticatePage,
+            });
+
             console.log(`✅ Page ${pageNumber}/${pageCount} converted: ${uploadedPage.public_id}`);
 
             return {
@@ -195,9 +203,20 @@ export const uploadPdfToCloudinary = async (
         })
       );
 
-      // Batches are processed in order, and Promise.all preserves the order
-      // within each batch, so the final page array matches the source PDF.
-      pages.push(...batchResults);
+      // Wait for every upload in the batch. If any failed, retain the fulfilled
+      // assets in uploadedPageAssets so the outer catch can remove them all.
+      const failedPage = batchResults.find(
+        (result): result is PromiseRejectedResult => result.status === "rejected"
+      );
+      if (failedPage) {
+        throw failedPage.reason;
+      }
+
+      // Batches are processed in order, and allSettled preserves input order,
+      // so the final page array matches the source PDF.
+      pages.push(
+        ...batchResults.map(result => (result as PromiseFulfilledResult<typeof pages[number]>).value)
+      );
     }
 
     console.log(`✅ All ${pageCount} pages converted successfully`);
@@ -220,6 +239,20 @@ export const uploadPdfToCloudinary = async (
       pdfPublicId: tempPdfPublicId || 'unknown' // Return the temp ID for reference even though it's deleted
     };
   } catch (error) {
+    // Roll back every extracted page asset created by this operation, including
+    // successful uploads from a partially failed concurrent batch.
+    // Upload and authenticated delivery types are both attempted because
+    // interior pages and covers use different Cloudinary delivery types.
+    // (The helper tries both types for each public ID.)
+    const uploadedPageIds = new Set(uploadedPageAssets.map(asset => asset.publicId));
+    for (const publicId of uploadedPageIds) {
+      try {
+        await deleteFromCloudinary(publicId, "image");
+      } catch (cleanupError) {
+        console.warn(`⚠️ Could not clean up extracted PDF page ${publicId}:`, cleanupError);
+      }
+    }
+
     // Clean up temporary PDF on error
     if (tempPdfPublicId) {
       try {
