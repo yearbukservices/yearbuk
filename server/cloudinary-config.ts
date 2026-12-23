@@ -365,6 +365,12 @@ export const deleteFromCloudinary = async (
     }
   }
 
+  // Missing from both delivery types means the asset is already gone.
+  if (notFoundTypes.size === deliveryTypes.length) {
+    console.log(`ℹ️ Cloudinary asset already absent: ${publicId}`);
+    return true;
+  }
+
   const failureMessage = `Cloudinary asset could not be deleted after retries: ${publicId}`;
   console.error(`❌ ${failureMessage}`);
   await enqueueCloudinaryCleanup(publicId, resourceType, failureMessage);
