@@ -297,26 +297,56 @@ export const deleteFromCloudinary = async (
   publicId: string,
   resourceType: "image" | "raw" | "video" = "image"
 ): Promise<boolean> => {
-  // Yearbook interior pages are uploaded as authenticated assets, while covers
-  // are ordinary uploads. Try both delivery types so neither is left orphaned.
-  try {
-    for (const type of ["upload", "authenticated"] as const) {
-      const result = await cloudinary.uploader.destroy(publicId, {
-        resource_type: resourceType,
-        type,
-        invalidate: true,
-      });
-      if (result?.result === "ok") {
-        console.log(`✅ Deleted from Cloudinary (${type}): ${publicId}`);
-        return true;
+  // Yearbook interior pages are authenticated assets, while covers are
+  // ordinary uploads. Try both delivery types and retry transient API failures
+  // with backoff before reporting cleanup as unsuccessful.
+  const deliveryTypes = ["upload", "authenticated"] as const;
+  const maxAttemptsPerType = 4;
+
+  for (const type of deliveryTypes) {
+    for (let attempt = 1; attempt <= maxAttemptsPerType; attempt++) {
+      try {
+        const result = await cloudinary.uploader.destroy(publicId, {
+          resource_type: resourceType,
+          type,
+          invalidate: true,
+        });
+
+        if (result?.result === "ok") {
+          console.log(`✅ Deleted from Cloudinary (${type}): ${publicId}`);
+          return true;
+        }
+
+        // "not found" means this is probably the other delivery type, so
+        // move on rather than retrying a deletion that cannot succeed here.
+        if (result?.result === "not found") {
+          break;
+        }
+
+        if (attempt === maxAttemptsPerType) {
+          console.warn(
+            `⚠️ Cloudinary deletion did not succeed for ${publicId} (${type}) after ${maxAttemptsPerType} attempts:`,
+            result?.result
+          );
+          break;
+        }
+      } catch (error) {
+        if (attempt === maxAttemptsPerType) {
+          console.warn(
+            `⚠️ Cloudinary deletion request failed for ${publicId} (${type}) after ${maxAttemptsPerType} attempts:`,
+            error
+          );
+          break;
+        }
       }
+
+      // Exponential backoff: 1s, 2s, then 4s between attempts.
+      await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** (attempt - 1)));
     }
-    console.error(`❌ Cloudinary asset was not deleted (not found): ${publicId}`);
-    return false;
-  } catch (error) {
-    console.error('❌ Failed to delete from Cloudinary:', error);
-    return false;
   }
+
+  console.error(`❌ Cloudinary asset could not be deleted after retries: ${publicId}`);
+  return false;
 };
 
 // Generate organized folder path for uploads
