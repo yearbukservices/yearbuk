@@ -125,18 +125,23 @@ export const uploadPdfToCloudinary = async (
     
     console.log(`✅ Temp PDF uploaded: ${tempPdfPublicId}`);
 
-    // Step 2: Get page count from the PDF
-    let pageCount = 1;
-    try {
-      const pdfInfo = await cloudinary.api.resource(tempPdfPublicId, {
-        resource_type: 'image',
-        pages: true
-      });
-      pageCount = pdfInfo.pages || 1;
-      console.log(`📊 PDF has ${pageCount} page(s)`);
-    } catch (error) {
-      console.warn('⚠️  Could not get page count, assuming 1 page:', error);
+    // Step 2: Read page count from the upload response when available.
+    // This avoids an extra Cloudinary Admin API round trip for the common case.
+    // Fall back to the resource lookup for accounts/responses that omit page metadata.
+    let pageCount = Number(tempPdfResult.pages) || 0;
+    if (!Number.isInteger(pageCount) || pageCount < 1) {
+      try {
+        const pdfInfo = await cloudinary.api.resource(tempPdfPublicId, {
+          resource_type: 'image',
+          pages: true
+        });
+        pageCount = Number(pdfInfo.pages) || 1;
+      } catch (error) {
+        console.warn('⚠️  Could not retrieve PDF page count; assuming 1 page:', error);
+        pageCount = 1;
+      }
     }
+    console.log(`📊 PDF has ${pageCount} page(s)`);
 
     // Step 3: Extract each page as a separate asset. Process a small batch
     // concurrently to reduce total upload time without overwhelming Cloudinary.
