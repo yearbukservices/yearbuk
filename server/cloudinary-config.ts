@@ -251,9 +251,7 @@ export const uploadPdfToCloudinary = async (
     // Clean up temporary PDF on error
     if (tempPdfPublicId) {
       try {
-        await cloudinary.uploader.destroy(tempPdfPublicId, {
-          resource_type: 'image'
-        });
+        await deleteFromCloudinary(tempPdfPublicId, 'image');
         console.log(`🗑️  Cleaned up temporary PDF after error: ${tempPdfPublicId}`);
       } catch (cleanupError) {
         console.warn('⚠️  Could not clean up temporary PDF:', cleanupError);
