@@ -56,6 +56,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey, isActive = t
 
   const { data: schools = [], isLoading: schoolsLoading } = useQuery<SchoolRecord[]>({
     queryKey: ["/api/schools"],
+    enabled: isActive,
   });
   const { data: affiliationData = { affiliations: [] }, isLoading: affiliationsLoading } =
     useQuery<{ affiliations: Affiliation[] }>({
@@ -66,7 +67,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey, isActive = t
   const { data: invitationData = { invitations: [] }, isLoading: invitationsLoading } =
     useQuery<{ invitations: AffiliationInvitation[] }>({
       queryKey: ["/api/me/affiliation-invitations"],
-      enabled: !!user,
+      enabled: !!user && isActive,
       queryFn: async () => {
         const response = await fetch("/api/me/affiliation-invitations", { headers: { Authorization: `Bearer ${user?.id || ""}` } });
         if (!response.ok) throw new Error("Could not load school invitations");
