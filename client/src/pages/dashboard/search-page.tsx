@@ -25,6 +25,7 @@ interface SearchPageProps {
   initialProfileTab?: "memories" | "yearbooks" | "alumni";
   organizationMode?: boolean;
   persistenceKey?: string;
+  isActive?: boolean;
 }
 
 export default function SearchPage({ onRegisterReset, forceSchoolProfile, forceViewerProfile, initialProfileTab = "memories", organizationMode = false, persistenceKey, isActive = true }: SearchPageProps = {}) {
