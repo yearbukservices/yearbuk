@@ -164,6 +164,7 @@ export default function DynamicYearbookViewer() {
   const isPreviewMode = urlParams.get('preview') === 'true';
   
   const [user, setUser] = useState<any>(null);
+  const [isUserInitialized, setIsUserInitialized] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [pageTurnDirection, setPageTurnDirection] = useState<'next' | 'previous'>('next');
   const pageTurnFrameRef = useRef<HTMLDivElement>(null);
@@ -272,7 +273,10 @@ export default function DynamicYearbookViewer() {
     : `/api/published-yearbooks/${schoolId}/${year}?educationLevel=${educationLevel}&yearbookId=${yearbookId || ""}`;
   const { data: yearbook, isLoading: yearbookLoading } = useQuery<Yearbook>({
     queryKey: [apiEndpoint, user?.id],
-    enabled: !!schoolId && !!year,
+    // Wait until local authentication state is restored. The query function
+    // reads the same localStorage value, so starting earlier causes a second
+    // request when the user state is populated.
+    enabled: !!schoolId && !!year && isUserInitialized,
     queryFn: async () => {
       const userData = localStorage.getItem("user");
       const storedUser = userData ? JSON.parse(userData) : null;
@@ -332,7 +336,10 @@ export default function DynamicYearbookViewer() {
       if (!res.ok) throw new Error("Failed to fetch notifications");
       return res.json();
     },
-    refetchInterval: 30000, // Refetch every 30 seconds
+    // Keep the unread badge current on focus, but avoid polling while the
+    // notification panel is closed.
+    refetchInterval: showNotifications ? 30000 : false,
+    refetchOnWindowFocus: true,
   });
 
 
@@ -397,8 +404,9 @@ export default function DynamicYearbookViewer() {
   // Cancel the deferred work when the reader changes pages again quickly.
   useEffect(() => {
     const spreadSize = viewMode === "spread" ? 2 : 1;
-    warmPageRange(currentPage, spreadSize, "high");
-
+    // The visible page images already load eagerly at high priority. Only
+    // preload neighbouring pages here to avoid issuing a second high-priority
+    // request for the same visible image.
     const adjacentPreloadTimer = window.setTimeout(() => {
       warmPageRange(currentPage - spreadSize, spreadSize, "low");
       warmPageRange(currentPage + spreadSize, spreadSize, "low");
@@ -415,8 +423,14 @@ export default function DynamicYearbookViewer() {
   useEffect(() => {
     const userData = localStorage.getItem("user");
     if (userData) {
-      setUser(JSON.parse(userData));
+      try {
+        setUser(JSON.parse(userData));
+      } catch {
+        // Treat malformed local session data as a signed-out state.
+        setUser(null);
+      }
     }
+    setIsUserInitialized(true);
   }, []);
 
   // Pointer coordinates and offsets stay in refs during drag; only the viewport
@@ -911,7 +925,6 @@ export default function DynamicYearbookViewer() {
 
     setIsNavigationOpen(false);
     setPageTurnDirection(targetPage >= currentPage ? "next" : "previous");
-    warmPageRange(targetPage, isSpreadView ? 2 : 1, "high");
     setViewMode(isSpreadView ? 'spread' : 'single');
     setCurrentPage(targetPage);
   };
@@ -946,7 +959,7 @@ export default function DynamicYearbookViewer() {
   };
 
   // Show loading state while fetching data
-  if (yearbookLoading) {
+  if (!isUserInitialized || yearbookLoading) {
     return <LoadingSplash />;
   }
 
