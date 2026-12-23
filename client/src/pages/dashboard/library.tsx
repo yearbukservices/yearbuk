@@ -27,7 +27,9 @@ export default function LibraryPage({ persistenceKey }: { persistenceKey?: strin
     enabled: !!user,
     queryFn: async () => {
       if (!user?.id) return [];
-      const res = await fetch(`/api/library/${user.id}`);
+      const res = await fetch(`/api/library/${user.id}`, {
+        headers: { Authorization: `Bearer ${user.id}` },
+      });
       if (!res.ok) throw new Error("Failed to fetch purchased yearbooks");
       return res.json();
     },
