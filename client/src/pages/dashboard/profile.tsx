@@ -23,7 +23,7 @@ type MemoryZoomState = {
 
 function readProfileProgress(key?: string): Record<string, any> { if (!key) return {}; try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } }
 
-export default function ProfilePage({ persistenceKey }: { persistenceKey?: string } = {}) {
+export default function ProfilePage({ persistenceKey, isActive = true }: { persistenceKey?: string; isActive?: boolean } = {}) {
   const [, setLocation] = useLocation();
   const { user: authUser, isLoading: authLoading } = useAuth();
   const [user, setUser] = useState<UserType | null>(() => authUser as UserType | null);
@@ -180,7 +180,7 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
   }, [selectedPostIndex, selectedTaggedIndex]);
 
   useEffect(() => {
-    if (authLoading) return;
+    if (!isActive || authLoading) return;
     if (!authUser) {
       setUser(null);
       return;
@@ -197,16 +197,16 @@ export default function ProfilePage({ persistenceKey }: { persistenceKey?: strin
         localStorage.setItem("user", JSON.stringify(updatedUser));
       })
       .catch(err => console.error("Failed to refresh user data:", err));
-  }, [authUser, authLoading]);
+  }, [authUser, authLoading, isActive]);
 
   const { data: schools = [] } = useQuery<School[]>({
     queryKey: ["/api/schools"],
-    enabled: !!user,
+    enabled: !!user && isActive,
   });
 
   const { data: userMemories = [] } = useQuery<MemoryWithPermissions[]>({
     queryKey: ["/api/memories/user", user?.id],
-    enabled: !!user?.id,
+    enabled: !!user?.id && isActive,
     queryFn: async () => {
       if (!user?.id) return [];
       const res = await fetch(`/api/memories/user/${user.id}`, { headers: { Authorization: `Bearer ${user.id}` } });
