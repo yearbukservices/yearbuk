@@ -79,10 +79,10 @@ export function NotificationCenter({ user, accountType, open, onOpenChange }: No
       if (!response.ok) throw new Error("Failed to fetch notifications");
       return response.json();
     },
-    // Keep the notification list fresh while it is visible, but do not
-    // poll in the background when the dropdown is closed.
-    refetchInterval: open ? 30000 : false,
-    refetchOnWindowFocus: true,
+    // The reader header owns notification refresh scheduling. This
+    // observer shares its query cache without starting a second polling loop.
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
   });
   const invalidate = () => queryClient.invalidateQueries({queryKey});
   const markRead = useMutation({mutationFn:(id:string)=>apiRequest("PATCH",`/api/notifications/${id}/read`),onSuccess:invalidate});
