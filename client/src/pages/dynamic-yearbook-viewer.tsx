@@ -1001,7 +1001,9 @@ export default function DynamicYearbookViewer() {
     // A single page and either cover share one frame; spreads reserve exactly
     // two of those page widths plus a small allowance for the centre binding.
     const singlePageMaxWidth = isPortrait ? 'min(420px, 90vw)' : 'min(520px, 90vw)';
-    const spreadMaxWidth = isPortrait ? 'min(840px, 96vw)' : 'min(1040px, 96vw)';
+    // Let the spread use the reader column instead of stopping at the old 840/1040px cap.
+    // The viewport-height limit keeps the full spread comfortably visible on shorter screens.
+    const spreadMaxWidth = `min(1280px, calc((100vh - 120px) * ${pageRatioNum * 2}))`;
 
     if (!hasContent) {
       return renderEmptyState();
