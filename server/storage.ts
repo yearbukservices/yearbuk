@@ -2220,7 +2220,7 @@ export class DatabaseStorage implements IStorage {
     if (!Number.isFinite(priceNum) || !Number.isFinite(rate) || rate < 500 || rate > 5000 || priceNgn < 1000 || priceNgn > 250000) {
       return { 
         success: false, 
-        message: 'Price is outside the supported range.' 
+        message: 'Price must be between ₦1,000 and ₦250,000.' 
       };
     }
 
