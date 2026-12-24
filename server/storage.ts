@@ -187,7 +187,7 @@ export interface IStorage {
   createYearbook(yearbook: InsertYearbook): Promise<Yearbook>;
   updateYearbook(yearbookId: string, updates: Partial<Yearbook>): Promise<Yearbook | undefined>;
   updateYearbookPublishStatus(yearbookId: string, isPublished: boolean): Promise<Yearbook | undefined>;
-  updateYearbookPrice(yearbookId: string, newPrice: string, changedBy: string): Promise<{ success: boolean; message: string; yearbook?: Yearbook }>;
+  updateYearbookPrice(yearbookId: string, newPrice: string, changedBy: string, exchangeRate: number): Promise<{ success: boolean; message: string; yearbook?: Yearbook }>;
   getYearbookPriceHistory(yearbookId: string): Promise<YearbookPriceHistory[]>;
   canChangeYearbookPrice(yearbookId: string): Promise<{ canChange: boolean; message?: string; changesRemaining?: number }>;
   updateYearbookCovers(yearbookId: string, frontCoverUrl: string | null, backCoverUrl: string | null): Promise<Yearbook | undefined>;
@@ -2211,11 +2211,13 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async updateYearbookPrice(yearbookId: string, newPrice: string, changedBy: string): Promise<{ success: boolean; message: string; yearbook?: Yearbook }> {
-    const priceNum = parseFloat(newPrice);
+  async updateYearbookPrice(yearbookId: string, newPrice: string, changedBy: string, exchangeRate: number): Promise<{ success: boolean; message: string; yearbook?: Yearbook }> {
+    const priceNum = Number(newPrice);
+    const rate = Number(exchangeRate);
+    const priceNgn = priceNum * rate;
     
-    // Validate price range
-    if (priceNum < 1.99 || priceNum > 49.99) {
+    // Prices are stored in the legacy base currency, but all limits are NGN.
+    if (!Number.isFinite(priceNum) || !Number.isFinite(rate) || rate < 500 || rate > 5000 || priceNgn < 1000 || priceNgn > 250000) {
       return { 
         success: false, 
         message: 'Price is outside the supported range.' 
