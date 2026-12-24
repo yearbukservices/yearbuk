@@ -758,7 +758,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   pointer-events: auto;
   touch-action: none;
   visibility: visible;
-  transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .portrait-delete-drop-zone span {
@@ -770,19 +770,21 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
 }
 
 .portrait-delete-drop-zone.is-over {
-  transform: translateY(-50%) scale(1.06);
+  transform: translateY(-50%) scale(1.045);
   border-color: rgb(254, 202, 202);
   background: rgb(220, 38, 38);
-  box-shadow: 0 0 0 5px rgba(248, 113, 113, 0.2), 0 14px 34px rgba(127, 29, 29, 0.55);
+  box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.16), 0 12px 28px rgba(127, 29, 29, 0.45);
+  will-change: transform;
 }
 
-.portrait-delete-drop-zone.is-over svg {
-  animation: portrait-trash-ready 420ms ease-in-out infinite alternate;
+ .portrait-delete-drop-zone.is-over svg {
+  animation: portrait-trash-ready 620ms ease-in-out infinite alternate;
+  transform-origin: 50% 60%;
 }
 
 @keyframes portrait-trash-ready {
   from { transform: translateY(0) rotate(-7deg) scale(1); }
-  to { transform: translateY(-3px) rotate(7deg) scale(1.12); }
+  to { transform: translateY(-2px) rotate(5deg) scale(1.08); }
 }
 
 
@@ -801,8 +803,20 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   transform: none;
 }
 
-.portrait-grid-layout--portrait .portrait-delete-drop-zone.is-over {
-  transform: scale(1.06);
+ .portrait-grid-layout--portrait .portrait-delete-drop-zone.is-over {
+  transform: scale(1.045);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-delete-drop-zone,
+  .portrait-delete-drop-zone.is-over {
+    transition: none;
+    animation: none;
+  }
+
+  .portrait-delete-drop-zone.is-over svg {
+    animation: none;
+  }
 }
 
 /* Prevent iOS Safari from zooming the page when a form control receives focus.
