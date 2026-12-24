@@ -5902,8 +5902,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (publicationYear !== null && (!Number.isInteger(publicationYear) || publicationYear < 1800 || publicationYear > 2200)) {
         return res.status(400).json({ message: "Enter a valid publication year" });
       }
-      if ((bookType === "yearbook" || bookType === "yearbuk") && publicationYear === null) {
-        return res.status(400).json({ message: "A Yearbook needs a publication year" });
+      if ((bookType === "yearbook" || bookType === "yearbuk" || bookType === "other") && publicationYear === null) {
+        return res.status(400).json({ message: "A publication year is required" });
       }
       if (bookType === "other" && (!category || !OTHER_BOOK_CATEGORIES.includes(category))) {
         return res.status(400).json({ message: "Choose a publication category" });
@@ -5914,13 +5914,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const availableLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
         ? school.educationLevels : ["secondary"];
-      if (bookType !== "other" && !availableLevels.includes(educationLevel)) {
+      if (!availableLevels.includes(educationLevel)) {
         return res.status(400).json({ message: "This organization does not offer the selected education level" });
       }
 
       let yearbookId: string | null = null;
 
-      if (bookType === "yearbook") {
+      // Traditional Yearbooks and Other publications share the same page-based
+      // upload and management workflow. The organization book keeps its own
+      // category/type while this linked record powers the existing manager.
+      if (bookType === "yearbook" || bookType === "other") {
         const [yearbook] = await db.insert(yearbooks).values({
           schoolId, year: publicationYear!, title, educationLevel,
           isPublished: false, isInitialized: false,
@@ -6344,7 +6347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let linkedYearbook: typeof yearbooks.$inferSelect | null = null;
       let pages: (typeof yearbookPages.$inferSelect)[] = [];
-      if (book.bookType === "yearbook" && book.yearbookId) {
+      if ((book.bookType === "yearbook" || book.bookType === "other") && book.yearbookId) {
         const [yearbook] = await db.select().from(yearbooks).where(and(
           eq(yearbooks.id, book.yearbookId),
           eq(yearbooks.schoolId, schoolId),
