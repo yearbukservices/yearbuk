@@ -80,6 +80,8 @@ const statements = [
   `CREATE INDEX IF NOT EXISTS "organization_books_school_created_idx"
     ON "organization_books" ("school_id", "created_at")`,
   `ALTER TABLE "viewer_year_purchases" ADD COLUMN IF NOT EXISTS "organization_book_id" varchar REFERENCES "organization_books"("id")`,
+  `ALTER TABLE "cart_items" ADD COLUMN IF NOT EXISTS "organization_book_id" varchar REFERENCES "organization_books"("id")`,
+  `CREATE INDEX IF NOT EXISTS "cart_items_organization_book_idx" ON "cart_items" ("organization_book_id") WHERE "organization_book_id" IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS "viewer_year_purchases_organization_book_idx"
     ON "viewer_year_purchases" ("organization_book_id") WHERE "organization_book_id" IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS "yearbooks_school_year_level_idx"
