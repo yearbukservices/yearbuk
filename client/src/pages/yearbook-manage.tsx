@@ -655,6 +655,7 @@ export default function YearbookManage() {
       const response = await apiRequest("PATCH", `/api/yearbooks/${yearbookId}/price`, {
         price,
         userId: user?.id,
+        exchangeRate,
       });
       return response;
     },
