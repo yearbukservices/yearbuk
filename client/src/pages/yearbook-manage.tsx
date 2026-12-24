@@ -3660,9 +3660,9 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   {/* PDF Upload Mode: Single PDF upload with auto-extraction */}
                   {yearbook?.uploadType === "pdf" && (
                   <>
-                  <div className="bg-blue-500/20 border border-blue-400/30 rounded-lg p-3 mb-4">
-                    <p className="text-sm text-blue-200 mb-1 font-medium">PDF Upload Mode</p>
-                    <p className="text-xs text-blue-300">
+                  <div className="bg-slate-950/40 border border-white/15 rounded-lg p-3 mb-4">
+                    <p className="text-sm text-white/80 mb-1 font-medium">PDF Upload Mode</p>
+                    <p className="text-xs text-white/60">
                       Your PDF pages are extracted individually. Drag content pages to rearrange them; the front and back covers remain assigned as covers.
                     </p>
                   </div>
