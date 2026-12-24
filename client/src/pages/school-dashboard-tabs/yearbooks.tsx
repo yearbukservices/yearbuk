@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileText, Plus, Search, UploadCloud, ExternalLink, CalendarDays, Loader2, Newspaper, Trash2, AlertTriangle, Layers3, X } from "lucide-react";
+import { BookOpen, FileText, Plus, Search, ExternalLink, CalendarDays, Loader2, Newspaper, Trash2, AlertTriangle, Layers3, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -56,7 +56,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [publicationYear, setPublicationYear] = useState("");
   const [educationLevel, setEducationLevel] = useState<"primary" | "secondary">("secondary");
   const [saving, setSaving] = useState(false);
-  const [uploadingBookId, setUploadingBookId] = useState<string | null>(null);
   const [openingBookId, setOpeningBookId] = useState<string | null>(null);
   const [bookPendingDeletion, setBookPendingDeletion] = useState<BookRecord | null>(null);
   const [deletingBookId, setDeletingBookId] = useState<string | null>(null);
@@ -172,31 +171,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       toast({ title: "Could not create book", description: error.message, variant: "destructive" });
     } finally {
       setSaving(false);
-    }
-  };
-
-  const uploadPublication = async (bookId: string, file?: File) => {
-    if (!file || !resolvedSchoolId || !user?.id) return;
-    setUploadingBookId(bookId);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const response = await fetch(`/api/schools/${resolvedSchoolId}/books/${bookId}/upload`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${user.id}`,
-          ...(user.authVersion !== undefined ? { "X-Auth-Version": String(user.authVersion) } : {}),
-        },
-        body: formData,
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Upload failed");
-      await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books"] });
-      toast({ title: "Publication uploaded", description: "The file is now attached to this book." });
-    } catch (error: any) {
-      toast({ title: "Upload failed", description: error.message, variant: "destructive" });
-    } finally {
-      setUploadingBookId(null);
     }
   };
 
@@ -335,8 +309,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                   {book.fileName && <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {book.fileName}</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-                  {(
-                    <>
+                  <>
                       <Button size="sm" onClick={() => openBook(book)} disabled={openingBookId === book.id} className="bg-blue-600/80 hover:bg-blue-600">
                         {openingBookId === book.id ? <><Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Opening…</> : book.bookType === "yearbuk" ? "Manage Interactive" : book.bookType === "other" ? "Manage Publication" : "Manage Yearbook"}
                       </Button>
@@ -346,8 +319,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                           View live
                         </Button>
                       )}
-                    </>
-                  )}
+                  </>
                 </div>
               </CardContent>
             </Card>
