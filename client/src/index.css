@@ -770,9 +770,19 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
 }
 
 .portrait-delete-drop-zone.is-over {
-  transform: translateY(-50%) scale(1.04);
+  transform: translateY(-50%) scale(1.06);
   border-color: rgb(254, 202, 202);
   background: rgb(220, 38, 38);
+  box-shadow: 0 0 0 5px rgba(248, 113, 113, 0.2), 0 14px 34px rgba(127, 29, 29, 0.55);
+}
+
+.portrait-delete-drop-zone.is-over svg {
+  animation: portrait-trash-ready 420ms ease-in-out infinite alternate;
+}
+
+@keyframes portrait-trash-ready {
+  from { transform: translateY(0) rotate(-7deg) scale(1); }
+  to { transform: translateY(-3px) rotate(7deg) scale(1.12); }
 }
 
 
@@ -792,7 +802,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
 }
 
 .portrait-grid-layout--portrait .portrait-delete-drop-zone.is-over {
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
 
 /* Prevent iOS Safari from zooming the page when a form control receives focus.
