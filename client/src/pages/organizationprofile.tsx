@@ -939,8 +939,20 @@ export default function InstagramSchoolProfile({
                       className="w-full h-full min-w-0 p-0 flex flex-col items-stretch overflow-hidden border border-white/15 bg-slate-950/40 text-white shadow-none transition-colors duration-200 hover:bg-white/10"
                       data-testid={"publication-" + book.id}
                     >
-                      <div className="w-full min-h-48 sm:min-h-64 bg-[#0b1d3a] flex items-center justify-center overflow-hidden">
-                        {book.fileUrl && book.mimeType?.startsWith("image/") ? <img src={book.fileUrl} alt={book.title} className="w-full object-contain max-h-48 sm:max-h-64" loading="lazy" /> : <BookOpen className="h-10 w-10 text-white/30" />}
+                      <div className="w-full h-48 sm:h-64 bg-[#0b1d3a] flex items-center justify-center overflow-hidden">
+                        {book.bookType === "yearbuk" && (book.publishedContent?.featuredSlides?.[0]?.imageUrl || book.builderContent?.featuredSlides?.[0]?.imageUrl || book.publishedContent?.featuredImage || book.builderContent?.featuredImage) ? (
+                          <img
+                            src={getPublicMemoryUrl(book.publishedContent?.featuredSlides?.[0]?.imageUrl || book.builderContent?.featuredSlides?.[0]?.imageUrl || book.publishedContent?.featuredImage || book.builderContent?.featuredImage) || ""}
+                            alt={book.title + " featured image"}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : book.fileUrl && book.mimeType?.startsWith("image/") ? (
+                          <img src={getPublicMemoryUrl(book.fileUrl) || book.fileUrl} alt={book.title} className="h-full w-full object-contain" loading="lazy" decoding="async" />
+                        ) : (
+                          <BookOpen className="h-10 w-10 text-white/30" />
+                        )}
                       </div>
                       <div className="p-2 sm:p-3 w-full text-center">
                         <span className="block text-sm sm:text-base font-semibold line-clamp-2">{book.title}</span>
