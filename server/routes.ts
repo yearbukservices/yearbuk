@@ -5738,8 +5738,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!linkedYearbook || linkedYearbook.isFree || !linkedYearbook.price) {
           return res.status(400).json({ message: "This publication is not available for purchase" });
         }
-        const currentPriceNgn = Number(linkedYearbook.price) * Number(req.body.exchangeRate || 1);
-        if (!Number.isFinite(currentPriceNgn) || currentPriceNgn < 1000 || currentPriceNgn > 250000) {
+        if (!Number.isFinite(Number(linkedYearbook.price)) || Number(linkedYearbook.price) <= 0) {
           return res.status(400).json({ message: "This publication does not have a valid paid price" });
         }
         cartItemData.price = linkedYearbook.price;
@@ -8943,9 +8942,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Initialize payment with Paystack (with revenue sharing)
-  app.post("/api/payments/initialize", async (req, res) => {
+  app.post("/api/payments/initialize", requireAuth, async (req: any, res) => {
     try {
-      const { email, firstName, lastName, phone, amount, cartItems, userId, returnPath } = req.body;
+      const { email, firstName, lastName, phone, amount, cartItems, returnPath } = req.body;
+      const userId = req.user.id;
+      if (Array.isArray(cartItems) && cartItems.some((item: any) => item.itemType === "other")) {
+        if (cartItems.some((item: any) => item.itemType !== "other")) {
+          return res.status(400).json({ status: false, message: "Other publications must be checked out separately for now." });
+        }
+        const exchangeRate = Number(req.body.exchangeRate);
+        if (!Number.isFinite(exchangeRate) || exchangeRate < 500 || exchangeRate > 5000) {
+          return res.status(400).json({ status: false, message: "A valid current exchange rate is required." });
+        }
+        let authoritativeTotal = 0;
+        for (const item of cartItems) {
+          const [book] = await db.select().from(organizationBooks).where(and(
+            eq(organizationBooks.id, item.organizationBookId),
+            eq(organizationBooks.schoolId, item.schoolId),
+            eq(organizationBooks.bookType, "other"),
+            eq(organizationBooks.status, "published")
+          )).limit(1);
+          if (!book?.yearbookId) return res.status(400).json({ status: false, message: "A publication in your cart is no longer available." });
+          const [linkedYearbook] = await db.select().from(yearbooks).where(and(
+            eq(yearbooks.id, book.yearbookId),
+            eq(yearbooks.schoolId, book.schoolId),
+            eq(yearbooks.isPublished, true)
+          )).limit(1);
+          if (!linkedYearbook || linkedYearbook.isFree || !linkedYearbook.price ||
+              Number(linkedYearbook.price) !== Number(item.price)) {
+            return res.status(400).json({ status: false, message: "A publication price changed. Refresh your cart before paying." });
+          }
+          authoritativeTotal += Number(linkedYearbook.price) * Number(item.quantity || 1) * exchangeRate;
+        }
+        if (Math.abs(authoritativeTotal - Number(amount)) > 2) {
+          return res.status(400).json({ status: false, message: "Your cart total has changed. Refresh your cart before paying." });
+        }
+      }
       
       // Validate required fields - lastName is optional for school accounts
       if (!email || !firstName || !phone || !amount || !cartItems || !userId) {
