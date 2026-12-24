@@ -2336,7 +2336,9 @@ function SortablePage({
         ${page.status === 'draft_deleted' ? 'opacity-60' : ''}
       `}
       data-testid={`page-item-${page.id}`}
+      data-page-dragging={isSortableDragging ? "true" : undefined}
        data-page-index={index}
+      data-page-dragging={isDragging ? "true" : undefined}
     >
       {/* Page Number and Drag Handle */}
       <div className="flex items-center justify-between mb-2">
