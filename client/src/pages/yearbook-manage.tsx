@@ -172,10 +172,16 @@ export default function YearbookManage() {
   // Continuous measurement becomes increasingly expensive as the page count grows.
   const measuringConfig = useMemo(() => ({
     droppable: {
-      // Virtualized cards mount when dragging starts, so remeasure the full
-      // sortable set during a drag while keeping idle renders inexpensive.
+      // Capture the page layout once before dragging; avoid continuous
+      // measurement while the finger moves.
       strategy: MeasuringStrategy.BeforeDragging,
     },
+  }), []);
+
+  const autoScrollConfig = useMemo(() => ({
+    enabled: true,
+    threshold: { x: 0.14, y: 0.14 },
+    acceleration: 5,
   }), []);
   
 
@@ -3611,14 +3617,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     onDragEnd={handleDragEnd}
                     onDragCancel={handleDragCancel}
                     measuring={measuringConfig}
-                    autoScroll={{
-                      enabled: true,
-                      threshold: {
-                        x: 0.2,
-                        y: 0.2,
-                      },
-                      acceleration: 5,
-                    }}
+                    autoScroll={autoScrollConfig}
                   >
                     <div className={`portrait-grid-layout ${isPortraitViewport ? 'portrait-grid-layout--portrait' : ''}`}>
                       <SortableContext
@@ -3759,11 +3758,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       onDragEnd={handleDragEnd}
                       onDragCancel={handleDragCancel}
                       measuring={measuringConfig}
-                      autoScroll={{
-                        enabled: true,
-                        threshold: { x: 0.14, y: 0.14 },
-                        acceleration: 5,
-                      }}
+                      autoScroll={autoScrollConfig}
                     >
                       <div className={`portrait-grid-layout ${isPortraitViewport ? 'portrait-grid-layout--portrait' : ''}`}>
                         <SortableContext items={contentPageIds} strategy={rectSortingStrategy}>
