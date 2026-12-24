@@ -3810,6 +3810,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       onDragStart={handleDragStart}
                       onDragOver={handleDragOver}
                       onDragEnd={handleDragEnd}
+                      onDragCancel={handleDragCancel}
                       measuring={measuringConfig}
                       autoScroll={{
                         enabled: true,
