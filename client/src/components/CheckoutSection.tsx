@@ -456,7 +456,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                       {cartItems.map((item, index) => (
                         <div key={item.id} className="flex justify-between items-center">
                           <div>
-                            <p className="font-medium text-white">{item.year} Yearbook</p>
+                            <p className="font-medium text-white">{item.itemType === "other" ? "Other publication" : `${item.year} Yearbook`}</p>
                             <p className="text-sm text-slate-400">Digital access</p>
                           </div>
                           <span className="font-semibold text-white">{formatPrice(convertPrice(getCurrentPrice(item)))}</span>
