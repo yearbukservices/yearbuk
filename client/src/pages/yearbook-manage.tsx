@@ -150,7 +150,6 @@ export default function YearbookManage() {
   const [tempPageNumber, setTempPageNumber] = useState<number>(0);
   
   // Autoscroll state
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const previewThumbsRef = useRef<HTMLDivElement>(null);
   // Keep the hovered sortable ID out of React state. Drag-over events fire for
   // every pointer movement; only the mobile delete-zone state needs a rerender.
@@ -175,61 +174,11 @@ export default function YearbookManage() {
     droppable: {
       // Virtualized cards mount when dragging starts, so remeasure the full
       // sortable set during a drag while keeping idle renders inexpensive.
-      strategy: activePageId ? MeasuringStrategy.Always : MeasuringStrategy.BeforeDragging,
+      strategy: MeasuringStrategy.BeforeDragging,
     },
-  }), [activePageId]);
+  }), []);
   
-  // Autoscroll hook - handles scrolling when dragging near edges (touch & pointer aware)
-  useEffect(() => {
-    if (!activePageId || !scrollContainerRef.current) return;
-    
-    let animationFrameId: number;
-    const scrollSpeed = 8; // Pixels per frame
-    const scrollZone = 80; // Pixels from edge to trigger scroll
-    
-    const handleAutoScroll = (e: PointerEvent) => {
-      const container = scrollContainerRef.current;
-      if (!container) return;
-      
-      const rect = container.getBoundingClientRect();
-      const y = e.clientY - rect.top;
-      
-      // Cancel any existing animation frame
-      if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId);
-      }
-      
-      const scroll = () => {
-        if (!container) return;
-        
-        // Scroll up when near top
-        if (y < scrollZone && container.scrollTop > 0) {
-          const distance = Math.max(1, (scrollZone - y) / scrollZone);
-          container.scrollTop -= scrollSpeed * distance;
-          animationFrameId = requestAnimationFrame(scroll);
-        }
-        // Scroll down when near bottom
-        else if (y > rect.height - scrollZone && container.scrollTop < container.scrollHeight - container.clientHeight) {
-          const distance = Math.max(1, (y - (rect.height - scrollZone)) / scrollZone);
-          container.scrollTop += scrollSpeed * distance;
-          animationFrameId = requestAnimationFrame(scroll);
-        }
-      };
-      
-      scroll();
-    };
-    
-    // Use pointermove for both mouse and touch support
-    document.addEventListener('pointermove', handleAutoScroll as any);
-    
-    return () => {
-      document.removeEventListener('pointermove', handleAutoScroll as any);
-      if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId);
-      }
-    };
-  }, [activePageId]);
-  
+
   const year = params?.year;
   const searchParams = new URLSearchParams(window.location.search);
   const schoolIdFromUrl = searchParams.get("school");
@@ -2339,11 +2288,10 @@ function SortablePage({
       ? `${sortableTransform || 'translate3d(0, 0, 0)'} scale(0.16) rotate(-9deg)`
       : sortableTransform,
     opacity: isBeingPulledIntoTrash ? 0.22 : 1,
-    filter: isBeingPulledIntoTrash ? 'saturate(0.45)' : undefined,
     // Keep normal pointer tracking immediate. Entering the trash gets a short
     // swallow animation; releasing outside the zone restores the full card.
     transition: isBeingPulledIntoTrash
-      ? 'transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 190ms ease, filter 190ms ease'
+      ? 'transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease'
       : (isSortableDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)')),
     willChange: isSortableDragging ? 'transform, opacity' : undefined,
     zIndex: isSortableDragging ? 999 : 1,
@@ -2557,7 +2505,6 @@ function SortablePendingPage({
       ? `${sortableTransform || 'translate3d(0, 0, 0)'} scale(0.16) rotate(-9deg)`
       : sortableTransform,
     opacity: isBeingPulledIntoTrash ? 0.22 : 1,
-    filter: isBeingPulledIntoTrash ? 'saturate(0.45)' : undefined,
     transition: isBeingPulledIntoTrash
       ? 'transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 190ms ease, filter 190ms ease'
       : (isDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)')),
@@ -3670,7 +3617,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         x: 0.2,
                         y: 0.2,
                       },
-                      acceleration: 10,
+                      acceleration: 5,
                     }}
                   >
                     <div className={`portrait-grid-layout ${isPortraitViewport ? 'portrait-grid-layout--portrait' : ''}`}>
@@ -3679,7 +3626,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       strategy={rectSortingStrategy}
                     >
                       <div
-                        ref={scrollContainerRef}
+
                         className={'pages-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4 p-4 justify-items-stretch ' + (isPortraitViewport ? 'portrait-grid' : '')}
                         style={{ touchAction: 'pan-y' }}
                         data-testid="pages-grid"
@@ -3814,14 +3761,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       measuring={measuringConfig}
                       autoScroll={{
                         enabled: true,
-                        threshold: { x: 0.2, y: 0.2 },
+                        threshold: { x: 0.14, y: 0.14 },
                         acceleration: 10,
                       }}
                     >
                       <div className={`portrait-grid-layout ${isPortraitViewport ? 'portrait-grid-layout--portrait' : ''}`}>
                         <SortableContext items={contentPageIds} strategy={rectSortingStrategy}>
                           <div
-                            ref={scrollContainerRef}
+
                             className={'pages-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4 p-4 justify-items-stretch ' + (isPortraitViewport ? 'portrait-grid' : '')}
                             style={{ touchAction: 'pan-y' }}
                             data-testid="pdf-pages-grid"
