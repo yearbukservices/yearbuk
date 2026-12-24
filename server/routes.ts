@@ -5782,15 +5782,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!enabledLevels.includes(educationLevel)) {
         return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
       }
-      const existingItem = await storage.getCartItem(
-        cartItemData.userId,
-        cartItemData.schoolId,
-        cartItemData.year,
-        educationLevel
-      );
-      
-      if (existingItem) {
-        return res.status(409).json({ message: "Item already in cart" });
+      if (cartItemData.itemType !== "other") {
+        const existingItem = await storage.getCartItem(
+          cartItemData.userId,
+          cartItemData.schoolId,
+          cartItemData.year,
+          educationLevel
+        );
+        if (existingItem) {
+          return res.status(409).json({ message: "Item already in cart" });
+        }
       }
       
       const cartItem = await storage.addCartItem(cartItemData);
