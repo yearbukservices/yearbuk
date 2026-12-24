@@ -7541,19 +7541,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/yearbooks/:yearbookId/price", async (req, res) => {
     try {
       const { yearbookId } = req.params;
-      const { price, userId } = req.body;
+      const { price, userId, exchangeRate } = req.body;
       
       // Validate price
-      const priceNum = parseFloat(price);
-      if (isNaN(priceNum)) {
+      const priceNum = Number(price);
+      const rateNum = Number(exchangeRate);
+      const priceNgn = priceNum * rateNum;
+      if (!Number.isFinite(priceNum) || !Number.isFinite(rateNum)) {
         return res.status(400).json({ message: "Invalid price format" });
       }
       
-      if (priceNum < 1.99 || priceNum > 49.99) {
-        return res.status(400).json({ message: "Price is outside the supported range." });
+      if (rateNum < 500 || rateNum > 5000 || priceNgn < 1000 || priceNgn > 250000) {
+        return res.status(400).json({ message: "Price must be between ₦1,000 and ₦250,000." });
       }
       
-      const result = await storage.updateYearbookPrice(yearbookId, price, userId);
+      const result = await storage.updateYearbookPrice(yearbookId, price, userId, rateNum);
       
       if (!result.success) {
         return res.status(400).json({ message: result.message });
