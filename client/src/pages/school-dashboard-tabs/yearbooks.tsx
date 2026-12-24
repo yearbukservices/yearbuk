@@ -315,7 +315,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                         {book.bookType === "yearbuk" ? "Manage Interactive" : "Manage Yearbook"}
                       </Button>
                       {book.bookType === "yearbuk" && book.status === "published" && (
-                        <Button size="sm" variant="outline" onClick={() => setLocation(`/yearbuk/${resolvedSchoolId}/${book.id}`)} className="border-white/20 bg-white/5 text-white hover:bg-white/10">
+                        <Button size="sm" variant="outline" onClick={() => setLocation(`/yearbuk/${resolvedSchoolId}/${book.id}`)} className="border-white/20 bg-transparent text-white hover:bg-white/5">
                           View live
                         </Button>
                       )}
