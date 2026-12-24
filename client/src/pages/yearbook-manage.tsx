@@ -2290,16 +2290,16 @@ function SortablePage({
   const isBeingPulledIntoTrash = isDragging && isOverDeleteZone;
   const sortableTransform = CSS.Transform.toString(transform);
   const style = {
-    transform: isBeingPulledIntoTrash
-      ? `${sortableTransform || 'translate3d(0, 0, 0)'} scale(0.16) rotate(-9deg)`
-      : sortableTransform,
+    // Keep dnd-kit translation immediate so the card never trails the finger.
+    // Animate independent transform properties for the trash "suck-in" effect.
+    transform: sortableTransform,
+    scale: isBeingPulledIntoTrash ? 0.16 : 1,
+    rotate: isBeingPulledIntoTrash ? '-9deg' : '0deg',
     opacity: isBeingPulledIntoTrash ? 0.22 : 1,
-    // Keep normal pointer tracking immediate. Entering the trash gets a short
-    // swallow animation; releasing outside the zone restores the full card.
-    transition: isBeingPulledIntoTrash
-      ? 'transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease'
-      : (isSortableDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)')),
-    willChange: isSortableDragging ? 'transform, opacity' : undefined,
+    transition: isSortableDragging
+      ? 'scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1), rotate 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease'
+      : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)'),
+    willChange: isSortableDragging ? 'transform, scale, rotate, opacity' : undefined,
     zIndex: isSortableDragging ? 999 : 1,
   };
 
@@ -2507,14 +2507,15 @@ function SortablePendingPage({
   const isBeingPulledIntoTrash = isDraggingToDelete && isOverDeleteZone;
   const sortableTransform = CSS.Transform.toString(transform);
   const cardStyle = {
-    transform: isBeingPulledIntoTrash
-      ? `${sortableTransform || 'translate3d(0, 0, 0)'} scale(0.16) rotate(-9deg)`
-      : sortableTransform,
+    // Keep finger-following translation independent from the trash animation.
+    transform: sortableTransform,
+    scale: isBeingPulledIntoTrash ? 0.16 : 1,
+    rotate: isBeingPulledIntoTrash ? '-9deg' : '0deg',
     opacity: isBeingPulledIntoTrash ? 0.22 : 1,
-    transition: isBeingPulledIntoTrash
-      ? 'transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 190ms ease, filter 190ms ease'
-      : (isDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)')),
-    willChange: isDragging ? 'transform, opacity' : undefined,
+    transition: isDragging
+      ? 'scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1), rotate 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease'
+      : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)'),
+    willChange: isDragging ? 'transform, scale, rotate, opacity' : undefined,
     zIndex: isDragging ? 999 : 1,
     aspectRatio: aspectRatio || '3/4',
   };
