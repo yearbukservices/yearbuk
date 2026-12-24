@@ -1721,57 +1721,12 @@ export default function YearbookManage() {
     });
   };
 
-  const handleUploadCancel = async () => {
-    uploadCancelledRef.current = true;
-    cancelledUploadIdsRef.current.clear();
-
-    const activeXhr = activeUploadXhrRef.current;
-    if (activeXhr) {
-      activeXhr.abort();
-      activeUploadXhrRef.current = null;
-    }
-
-    const pageIdsToDelete = Array.from(uploadedPageIdsRef.current);
-    uploadedPageIdsRef.current.clear();
-
-    setPendingPageUploads(prev => {
-      prev.forEach(page => {
-        URL.revokeObjectURL(page.tempUrl);
-        if (page.thumbnailUrl && page.thumbnailUrl !== page.tempUrl) {
-          URL.revokeObjectURL(page.thumbnailUrl);
-        }
-      });
-      return [];
-    });
-    setHasUnsavedChanges(pendingTOCItems.length > 0);
-    setUploadingFiles([]);
-    setFileUploadProgress(new Map());
-    setUploadProgress({
-      isProcessingPDF: false,
-      currentFile: "",
-      totalFiles: 0,
-      currentFileIndex: 0
-    });
+  // Closing the dialog is deliberately non-destructive. Once the PDF has
+  // reached the server, its Cloudinary conversion continues independently of
+  // whether this dialog remains visible. Aborting the XHR at this stage can
+  // discard the response while the server still creates the page records.
+  const handleUploadCancel = () => {
     setShowUploadDialog(false);
-
-    const fileInput = document.getElementById('file-upload') as HTMLInputElement;
-    if (fileInput) fileInput.value = '';
-
-    const failedPageIds = await deleteUploadedPages(pageIdsToDelete);
-    if (pageIdsToDelete.length > 0) {
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-    }
-
-    toast({
-      className: failedPageIds.length > 0
-        ? "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white"
-        : "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-      title: failedPageIds.length > 0 ? "Upload cancelled with cleanup errors" : "Upload cancelled",
-      description: failedPageIds.length > 0
-        ? "Some uploaded images could not be removed. Please retry cancellation cleanup."
-        : "Selected files and any images uploaded in this batch were removed.",
-      variant: failedPageIds.length > 0 ? "destructive" : undefined
-    });
   };
   const handleAddTOC = () => {
     addTOCMutation.mutate(newTOCItem);
@@ -3817,7 +3772,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
       </div>
 
       {/* Upload Dialog */}
-      <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+      <Dialog open={showUploadDialog} onOpenChange={(open) => {
+        // Dismissal (X, Escape, or backdrop) only hides the dialog. It must not
+        // cancel a server-side PDF conversion that may already be underway.
+        setShowUploadDialog(open);
+      }}>
         <DialogContent
           className="bg-slate-950/40 border border-white/15 shadow-none flex flex-col max-h-[90vh] overflow-hidden
 ">
@@ -3908,8 +3867,8 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         )}
                         {progress && progress.status === 'uploading' && (
                           <span className="text-xs text-white/70 ml-2">
-                            {file.type === 'application/pdf' && progress.progress >= 100
-                              ? "Processing pages..."
+                            {progress.progress >= 100
+                              ? (file.type === 'application/pdf' ? "Processing pages..." : "Finishing upload...")
                               : "Uploading..."}
                           </span>
                         )}
@@ -3929,7 +3888,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                             </Button>
                           </div>
                         )}
-                        {isUploading && progress && (progress.status === 'uploading' || progress.status === 'pending') && fileId && (
+                        {isUploading && progress && (progress.status === 'uploading' || progress.status === 'pending') && fileId && progress.progress < 100 && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -3988,7 +3947,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             
             <div className="flex shrink-0 justify-end space-x-2">
               <Button className="bg-transparent border border-white/15 text-white/80 hover:bg-white/5" variant="outline" onClick={handleUploadCancel}>
-                Cancel
+                Close
               </Button>
               <Button 
                 onClick={handleUploadSubmit}
