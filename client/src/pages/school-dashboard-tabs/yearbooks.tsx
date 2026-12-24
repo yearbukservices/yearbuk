@@ -57,6 +57,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [educationLevel, setEducationLevel] = useState<"primary" | "secondary">("secondary");
   const [saving, setSaving] = useState(false);
   const [uploadingBookId, setUploadingBookId] = useState<string | null>(null);
+  const [openingBookId, setOpeningBookId] = useState<string | null>(null);
   const [bookPendingDeletion, setBookPendingDeletion] = useState<BookRecord | null>(null);
   const [deletingBookId, setDeletingBookId] = useState<string | null>(null);
 
@@ -225,13 +226,36 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     }
   };
 
-  const openBook = (book: BookRecord) => {
+  const openBook = async (book: BookRecord) => {
+    if (!resolvedSchoolId || !user?.id) return;
     if (book.bookType === "yearbook" && book.yearbookId) {
       setLocation(`/yearbook-manage/${book.publicationYear || book.yearbook?.year}?school=${resolvedSchoolId}&yearbook=${book.yearbookId}`);
-    } else if (book.bookType === "yearbuk") {
+      return;
+    }
+    if (book.bookType === "yearbuk") {
       setLocation(`/yearbook-builder/${resolvedSchoolId}/${book.id}`);
-    } else if (book.bookType === "other" && book.yearbookId) {
-      setLocation(`/yearbook-manage/${book.publicationYear || book.yearbook?.year}?school=${resolvedSchoolId}&yearbook=${book.yearbookId}`);
+      return;
+    }
+    if (book.bookType === "other") {
+      setOpeningBookId(book.id);
+      try {
+        const response = await fetch(`/api/schools/${resolvedSchoolId}/books/${book.id}/initialize-pages`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${user.id}`,
+            ...(user.authVersion !== undefined ? { "X-Auth-Version": String(user.authVersion) } : {}),
+          },
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.message || "Could not open publication manager");
+        await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books"] });
+        setLocation(`/yearbook-manage/${payload.publicationYear}?school=${resolvedSchoolId}&yearbook=${payload.yearbookId}`);
+      } catch (error: any) {
+        toast({ title: "Could not open publication", description: error.message, variant: "destructive" });
+      } finally {
+        setOpeningBookId(null);
+      }
     }
   };
 
@@ -311,31 +335,17 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                   {book.fileName && <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {book.fileName}</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-                  {book.bookType !== "other" || !!book.yearbookId ? (
+                  {(
                     <>
-                      <Button size="sm" onClick={() => openBook(book)} className="bg-blue-600/80 hover:bg-blue-600">
-                        {book.bookType === "yearbuk" ? "Manage Interactive" : book.bookType === "other" ? "Manage Publication" : "Manage Yearbook"}
+                      <Button size="sm" onClick={() => openBook(book)} disabled={openingBookId === book.id} className="bg-blue-600/80 hover:bg-blue-600">
+                        {openingBookId === book.id ? <><Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Opening…</> : book.bookType === "yearbuk" ? "Manage Interactive" : book.bookType === "other" ? "Manage Publication" : "Manage Yearbook"}
                       </Button>
+                      {book.bookType === "other" && book.fileUrl && <a href={book.fileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-blue-200 hover:text-white">View previous file <ExternalLink className="h-3 w-3" /></a>}
                       {book.bookType === "yearbuk" && book.status === "published" && (
                         <Button size="sm" variant="outline" onClick={() => setLocation(`/yearbuk/${resolvedSchoolId}/${book.id}`)} className="border-white/20 bg-transparent text-white hover:bg-white/5">
                           View live
                         </Button>
                       )}
-                    </>
-                  ) : (
-                    <>
-                      <label className="inline-flex cursor-pointer items-center rounded-md bg-blue-600/80 px-3 py-2 text-xs font-medium hover:bg-blue-600">
-                        {uploadingBookId === book.id ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="mr-2 h-3.5 w-3.5" />}
-                        {book.fileUrl ? "Replace file" : "Upload publication"}
-                        <input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png,.webp"
-                          className="hidden"
-                          disabled={uploadingBookId === book.id}
-                          onChange={(event) => uploadPublication(book.id, event.target.files?.[0])}
-                        />
-                      </label>
-                      {book.fileUrl && <a href={book.fileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-blue-200 hover:text-white">View file <ExternalLink className="h-3 w-3" /></a>}
                     </>
                   )}
                 </div>
