@@ -1834,7 +1834,15 @@ export default function YearbookManage() {
 
   // Drag and drop handlers
   const handleDragStart = (event: DragStartEvent) => {
+    overIdRef.current = null;
+    setIsOverDeleteZone(false);
     setActivePageId(event.active.id as string);
+  };
+
+  const handleDragCancel = () => {
+    setActivePageId(null);
+    overIdRef.current = null;
+    setIsOverDeleteZone(false);
   };
   
   const handleDragOver = (event: any) => {
@@ -2279,6 +2287,7 @@ interface SortablePageProps {
   totalPages: number;
   isPortraitViewport: boolean;
   isDragging?: boolean;
+  isOverDeleteZone?: boolean;
   editingPageId: string | null;
   tempPageNumber: number;
   onStartEditingPageNumber: (pageId: string, currentPageNumber: number) => void;
@@ -2297,6 +2306,7 @@ function SortablePage({
   totalPages,
   isPortraitViewport,
   isDragging = false,
+  isOverDeleteZone = false,
   editingPageId,
   tempPageNumber,
   onStartEditingPageNumber,
@@ -2322,11 +2332,20 @@ function SortablePage({
     },
   });
 
+  const isBeingPulledIntoTrash = isDragging && isOverDeleteZone;
+  const sortableTransform = CSS.Transform.toString(transform);
   const style = {
-    transform: CSS.Transform.toString(transform),
-    // Keep pointer-following immediate while dragging, then animate the card settling into its slot on release.
-    transition: isSortableDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)'),
-    willChange: isSortableDragging ? 'transform' : undefined,
+    transform: isBeingPulledIntoTrash
+      ? `${sortableTransform || 'translate3d(0, 0, 0)'} scale(0.16) rotate(-9deg)`
+      : sortableTransform,
+    opacity: isBeingPulledIntoTrash ? 0.22 : 1,
+    filter: isBeingPulledIntoTrash ? 'saturate(0.45)' : undefined,
+    // Keep normal pointer tracking immediate. Entering the trash gets a short
+    // swallow animation; releasing outside the zone restores the full card.
+    transition: isBeingPulledIntoTrash
+      ? 'transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 190ms ease, filter 190ms ease'
+      : (isSortableDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)')),
+    willChange: isSortableDragging ? 'transform, opacity' : undefined,
     zIndex: isSortableDragging ? 999 : 1,
   };
 
@@ -2496,6 +2515,8 @@ function SortablePendingPage({
   onManualPageChange,
   aspectRatio,
   index,
+  isDraggingToDelete = false,
+  isOverDeleteZone = false,
 }: {
   pendingPage: PendingPageUpload;
   onDelete: () => void;
@@ -2510,6 +2531,8 @@ function SortablePendingPage({
   onManualPageChange: (pageId: string, newPageNumber: number) => void;
   aspectRatio?: number | null;
   index: number;
+  isDraggingToDelete?: boolean;
+  isOverDeleteZone?: boolean;
 }) {
   const {
     attributes,
@@ -2527,11 +2550,18 @@ function SortablePendingPage({
     },
   });
 
+  const isBeingPulledIntoTrash = isDraggingToDelete && isOverDeleteZone;
+  const sortableTransform = CSS.Transform.toString(transform);
   const cardStyle = {
-    transform: CSS.Transform.toString(transform),
-    // Keep pointer-following immediate while dragging, then animate the card settling into its slot on release.
-    transition: isDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)'),
-    willChange: isDragging ? 'transform' : undefined,
+    transform: isBeingPulledIntoTrash
+      ? `${sortableTransform || 'translate3d(0, 0, 0)'} scale(0.16) rotate(-9deg)`
+      : sortableTransform,
+    opacity: isBeingPulledIntoTrash ? 0.22 : 1,
+    filter: isBeingPulledIntoTrash ? 'saturate(0.45)' : undefined,
+    transition: isBeingPulledIntoTrash
+      ? 'transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 190ms ease, filter 190ms ease'
+      : (isDragging ? 'none' : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)')),
+    willChange: isDragging ? 'transform, opacity' : undefined,
     zIndex: isDragging ? 999 : 1,
     aspectRatio: aspectRatio || '3/4',
   };
@@ -3632,6 +3662,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     onDragStart={handleDragStart}
                     onDragOver={handleDragOver}
                     onDragEnd={handleDragEnd}
+                    onDragCancel={handleDragCancel}
                     measuring={measuringConfig}
                     autoScroll={{
                       enabled: true,
@@ -3664,6 +3695,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                               totalPages={contentPageItems.length}
                               isPortraitViewport={isPortraitViewport}
                               isDragging={activePageId === item.id}
+                              isOverDeleteZone={isOverDeleteZone}
                               editingPageId={editingPageId}
                               tempPageNumber={tempPageNumber}
                               onStartEditingPageNumber={startEditingPageNumber}
@@ -3680,6 +3712,8 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                               totalPages={contentPageItems.length}
                               index={index}
                               isPortraitViewport={isPortraitViewport}
+                              isDraggingToDelete={activePageId === item.id}
+                              isOverDeleteZone={isOverDeleteZone}
                               editingPageId={editingPageId}
                               tempPageNumber={tempPageNumber}
                               onStartEditingPageNumber={startEditingPageNumber}
@@ -3801,6 +3835,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                                 totalPages={contentPageItems.length}
                                 isPortraitViewport={isPortraitViewport}
                                 isDragging={activePageId === item.id}
+                                isOverDeleteZone={isOverDeleteZone}
                                 editingPageId={editingPageId}
                                 tempPageNumber={tempPageNumber}
                                 onStartEditingPageNumber={startEditingPageNumber}
