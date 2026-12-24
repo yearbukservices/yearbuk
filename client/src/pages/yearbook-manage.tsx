@@ -61,7 +61,14 @@ const collisionDetectionStrategy: CollisionDetection = (args) => {
     return [deleteZoneCollision];
   }
 
-  return closestCenter(args);
+  // Never let closestCenter select the delete zone when the pointer is
+  // outside its actual bounds. Deletion must require a real pointer overlap.
+  return closestCenter({
+    ...args,
+    droppableContainers: args.droppableContainers.filter(
+      ({ id }) => id !== MOBILE_DELETE_DROP_ZONE_ID,
+    ),
+  });
 };
 
 interface User {
