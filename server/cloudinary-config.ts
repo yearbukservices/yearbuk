@@ -188,6 +188,7 @@ export const uploadPdfToCloudinary = async (
             // uses the same deterministic page identity within this upload run.
             let uploadedPage: any;
             let lastUploadError: unknown;
+            const pagePublicId = `page_${pageNumber}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
             for (let attempt = 1; attempt <= 3; attempt++) {
               try {
                 uploadedPage = await cloudinary.uploader.upload(pageUrl, {
@@ -195,7 +196,8 @@ export const uploadPdfToCloudinary = async (
                   resource_type: 'image',
                   format: 'jpg',
                   type: shouldAuthenticatePage ? 'authenticated' : 'upload',
-                  public_id: `page_${pageNumber}_${Date.now()}_${attempt}`
+                  public_id: pagePublicId,
+                  overwrite: true
                 });
                 break;
               } catch (uploadError) {
