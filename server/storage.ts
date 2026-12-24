@@ -2376,7 +2376,8 @@ export class DatabaseStorage implements IStorage {
       .where(
         and(
           eq(viewerYearPurchases.userId, userId),
-          eq(viewerYearPurchases.schoolId, schoolId)
+          eq(viewerYearPurchases.schoolId, schoolId),
+          isNull(viewerYearPurchases.organizationBookId)
         )
       );
     return result.map(({ purchase }) => purchase);
