@@ -5717,8 +5717,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const cartItemData = { ...req.body, userId: req.user.id };
       
-      // Alumni badge slots are retired; only yearbook products can be added.
+      // Alumni badge slots are retired; only supported publication products can be added.
       if (cartItemData.itemType === "badge_slot") return res.status(400).json({ message: "Alumni badge slots are no longer available" });
+      if (cartItemData.itemType === "other") {
+        if (typeof cartItemData.organizationBookId !== "string") {
+          return res.status(400).json({ message: "A publication ID is required" });
+        }
+        const [book] = await db.select().from(organizationBooks).where(and(
+          eq(organizationBooks.id, cartItemData.organizationBookId),
+          eq(organizationBooks.schoolId, cartItemData.schoolId),
+          eq(organizationBooks.bookType, "other"),
+          eq(organizationBooks.status, "published")
+        )).limit(1);
+        if (!book?.yearbookId) return res.status(404).json({ message: "Published Other publication not found" });
+        const [linkedYearbook] = await db.select().from(yearbooks).where(and(
+          eq(yearbooks.id, book.yearbookId),
+          eq(yearbooks.schoolId, book.schoolId),
+          eq(yearbooks.isPublished, true)
+        )).limit(1);
+        if (!linkedYearbook || linkedYearbook.isFree || !linkedYearbook.price) {
+          return res.status(400).json({ message: "This publication is not available for purchase" });
+        }
+        const currentPriceNgn = Number(linkedYearbook.price) * Number(req.body.exchangeRate || 1);
+        if (!Number.isFinite(currentPriceNgn) || currentPriceNgn < 1000 || currentPriceNgn > 250000) {
+          return res.status(400).json({ message: "This publication does not have a valid paid price" });
+        }
+        cartItemData.price = linkedYearbook.price;
+        cartItemData.year = book.publicationYear || linkedYearbook.year;
+        cartItemData.educationLevel = linkedYearbook.educationLevel || "secondary";
+        const [existingOther] = await db.select({ id: cartItems.id }).from(cartItems).where(and(
+          eq(cartItems.userId, req.user.id),
+          eq(cartItems.organizationBookId, book.id)
+        )).limit(1);
+        if (existingOther) return res.status(409).json({ message: "Publication already in cart" });
+      }
       // Check if item already exists in cart
       const educationLevel = cartItemData.educationLevel === "primary" ? "primary" : "secondary";
       cartItemData.educationLevel = educationLevel;
@@ -8943,8 +8975,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let splitCode = null;
       let subaccountCode = null;
       
-      // Check if this is a yearbook purchase (viewer buying yearbook from school)
-      const hasYearbookPurchase = cartItems.some((item: any) => !item.itemType || item.itemType === 'yearbook');
+      // Other publications use the same school revenue split as traditional Yearbooks.
+      const hasYearbookPurchase = cartItems.some((item: any) => !item.itemType || item.itemType === 'yearbook' || item.itemType === 'other');
       const hasYearPurchase = cartItems.some((item: any) => item.itemType === 'year');
       
       // Get school ID from cart items for yearbook purchases only
@@ -9263,6 +9295,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 });
               }
             }
+          } else if ((user.userType === "viewer" || user.userType === "user") && item.itemType === "other") {
+            // Fulfil an Other publication purchase against its unique organization book ID.
+            const [book] = await db.select().from(organizationBooks).where(and(
+              eq(organizationBooks.id, item.organizationBookId),
+              eq(organizationBooks.schoolId, item.schoolId),
+              eq(organizationBooks.bookType, "other"),
+              eq(organizationBooks.status, "published")
+            )).limit(1);
+            if (!book?.yearbookId) throw new Error("The purchased publication is no longer available.");
+            const [linkedYearbook] = await db.select().from(yearbooks).where(and(
+              eq(yearbooks.id, book.yearbookId),
+              eq(yearbooks.schoolId, book.schoolId),
+              eq(yearbooks.isPublished, true)
+            )).limit(1);
+            if (!linkedYearbook || linkedYearbook.isFree || !linkedYearbook.price || Number(linkedYearbook.price) !== Number(item.price)) {
+              throw new Error("The publication price or availability changed. Please refresh your cart and try again.");
+            }
+            await storage.createViewerYearPurchase({
+              userId,
+              schoolId: book.schoolId,
+              organizationBookId: book.id,
+              year: book.publicationYear || linkedYearbook.year,
+              educationLevel: linkedYearbook.educationLevel || "secondary",
+              purchased: true,
+              price: linkedYearbook.price,
+              purchaseDate: new Date(),
+              paymentReference: reference
+            });
           } else if ((user.userType === "viewer" || user.userType === "user") && (item.itemType === 'yearbook' || !item.itemType)) {
             // Regular User accounts purchase access to an already published yearbook.
             await storage.createViewerYearPurchase({
