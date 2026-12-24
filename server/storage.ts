@@ -3111,7 +3111,8 @@ export class DatabaseStorage implements IStorage {
         eq(viewerYearPurchases.schoolId, schoolId),
         eq(viewerYearPurchases.year, year),
         eq(viewerYearPurchases.educationLevel, educationLevel),
-        eq(viewerYearPurchases.purchased, true)
+        eq(viewerYearPurchases.purchased, true),
+        isNull(viewerYearPurchases.organizationBookId)
       )
     ).limit(1);
     
