@@ -137,11 +137,19 @@ export const uploadPdfToCloudinary = async (
           resource_type: 'image',
           pages: true
         });
-        pageCount = Number(pdfInfo.pages) || 1;
+        pageCount = Number(pdfInfo.pages) || 0;
       } catch (error) {
-        console.warn('⚠️  Could not retrieve PDF page count; assuming 1 page:', error);
-        pageCount = 1;
+        console.error('❌ Could not retrieve PDF page count from Cloudinary:', error);
+        throw new Error(`Could not determine the PDF page count: ${(error as Error).message}`);
       }
+    }
+    if (!Number.isInteger(pageCount) || pageCount < 1) {
+      throw new Error('Cloudinary did not return a valid PDF page count.');
+    }
+    // Protect the service from unexpectedly large PDFs that could monopolize
+    // the request and exhaust Cloudinary transformation capacity.
+    if (pageCount > 500) {
+      throw new Error(`PDF contains ${pageCount} pages; the maximum supported upload is 500 pages.`);
     }
     console.log(`📊 PDF has ${pageCount} page(s)`);
 
@@ -176,13 +184,30 @@ export const uploadPdfToCloudinary = async (
 
             // Covers are public; interior pages stay authenticated.
             const shouldAuthenticatePage = useAuthenticated && pageNumber !== 1 && pageNumber !== pageCount;
-            const uploadedPage = await cloudinary.uploader.upload(pageUrl, {
-              folder: folder,
-              resource_type: 'image',
-              format: 'jpg',
-              type: shouldAuthenticatePage ? 'authenticated' : 'upload',
-              public_id: `page_${pageNumber}_${Date.now()}`
-            });
+            // Retry transient Cloudinary conversion/upload failures. Each attempt
+            // uses the same deterministic page identity within this upload run.
+            let uploadedPage: any;
+            let lastUploadError: unknown;
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              try {
+                uploadedPage = await cloudinary.uploader.upload(pageUrl, {
+                  folder: folder,
+                  resource_type: 'image',
+                  format: 'jpg',
+                  type: shouldAuthenticatePage ? 'authenticated' : 'upload',
+                  public_id: `page_${pageNumber}_${Date.now()}_${attempt}`
+                });
+                break;
+              } catch (uploadError) {
+                lastUploadError = uploadError;
+                if (attempt < 3) {
+                  await new Promise(resolve => setTimeout(resolve, 750 * attempt));
+                }
+              }
+            }
+            if (!uploadedPage?.public_id) {
+              throw new Error(`Cloudinary upload failed after 3 attempts: ${(lastUploadError as Error)?.message || "unknown error"}`);
+            }
 
             uploadedPageAssets.push(uploadedPage.public_id);
 
