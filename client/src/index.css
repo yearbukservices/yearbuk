@@ -817,6 +817,10 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
   .portrait-delete-drop-zone.is-over svg {
     animation: none;
   }
+
+  .pages-grid [data-page-dragging="true"] {
+    transition: none !important;
+  }
 }
 
 /* Prevent iOS Safari from zooming the page when a form control receives focus.
