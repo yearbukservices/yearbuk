@@ -506,7 +506,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, userId, userType: user.userType });
     } catch (error) {
       console.error("DEBUG AUTH ERROR:", error);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: "PDF_PROCESSING_FAILED" });
     }
   });
   // Static uploads serving removed for security - all images now go through secure endpoints
