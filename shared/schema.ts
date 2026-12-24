@@ -407,9 +407,10 @@ export const viewerYearPurchases = pgTable("viewer_year_purchases", {
 export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  itemType: text("item_type").notNull().default("yearbook"), // yearbook or school year
-  schoolId: varchar("school_id").references(() => schools.id), // School associated with the yearbook
-  year: integer("year"), // Yearbook year
+  itemType: text("item_type").notNull().default("yearbook"), // yearbook | year | other
+  schoolId: varchar("school_id").references(() => schools.id), // Organization associated with the publication
+  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id),
+  year: integer("year"), // Publication year
   educationLevel: text("education_level").notNull().default("secondary"),
   quantity: integer("quantity").default(1),
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
