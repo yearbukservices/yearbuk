@@ -7601,10 +7601,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update yearbook price
-  app.patch("/api/yearbooks/:yearbookId/price", async (req, res) => {
+  app.patch("/api/yearbooks/:yearbookId/price", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
-      const { price, userId, exchangeRate } = req.body;
+      const userId = req.user.id;
+      const { price, exchangeRate } = req.body;
+      const yearbookForPricing = await storage.getYearbookById(yearbookId);
+      if (!yearbookForPricing) return res.status(404).json({ message: "Publication not found" });
+      if (!(await hasSchoolManagementAccess(req.user, yearbookForPricing.schoolId))) {
+        return res.status(403).json({ message: "Only organization managers can change publication pricing" });
+      }
       
       // Validate price
       const priceNum = Number(price);
@@ -7656,10 +7662,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update yearbook free status
-  app.patch("/api/yearbooks/:yearbookId/free-status", async (req, res) => {
+  app.patch("/api/yearbooks/:yearbookId/free-status", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
       const { isFree } = req.body;
+      const yearbookForPricing = await storage.getYearbookById(yearbookId);
+      if (!yearbookForPricing) return res.status(404).json({ message: "Publication not found" });
+      if (!(await hasSchoolManagementAccess(req.user, yearbookForPricing.schoolId))) {
+        return res.status(403).json({ message: "Only organization managers can change publication access settings" });
+      }
+      const [linkedOtherPublication] = await db.select({ id: organizationBooks.id })
+        .from(organizationBooks)
+        .where(and(
+          eq(organizationBooks.yearbookId, yearbookId),
+          eq(organizationBooks.bookType, "other")
+        )).limit(1);
+      if (linkedOtherPublication && isFree) {
+        return res.status(400).json({ message: "Other publications must remain paid. Set a price of at least ₦1,000 instead." });
+      }
       
       if (typeof isFree !== 'boolean') {
         return res.status(400).json({ message: "isFree must be a boolean value" });
