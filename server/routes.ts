@@ -6331,6 +6331,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Upgrade older Other publication slots to the shared page-based manager on demand.
+  app.post("/api/schools/:schoolId/books/:bookId/initialize-pages", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+        eq(organizationBooks.bookType, "other"),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "Other publication not found" });
+
+      if (book.yearbookId) {
+        const [linked] = await db.select({ id: yearbooks.id, year: yearbooks.year }).from(yearbooks).where(and(
+          eq(yearbooks.id, book.yearbookId),
+          eq(yearbooks.schoolId, schoolId),
+        )).limit(1);
+        if (linked) return res.json({ yearbookId: linked.id, publicationYear: linked.year });
+      }
+
+      const school = await storage.getSchoolById(schoolId);
+      if (!school || school.approvalStatus !== "approved") return res.status(404).json({ message: "Approved organization not found" });
+      const availableLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
+        ? school.educationLevels : ["secondary"];
+      const educationLevel = availableLevels.includes(book.educationLevel || "secondary")
+        ? (book.educationLevel || "secondary")
+        : availableLevels[0];
+      const publicationYear = book.publicationYear || new Date().getFullYear();
+
+      const result = await db.transaction(async (tx) => {
+        const [yearbook] = await tx.insert(yearbooks).values({
+          schoolId,
+          year: publicationYear,
+          title: book.title,
+          educationLevel,
+          isPublished: false,
+          isInitialized: false,
+        }).returning({ id: yearbooks.id, year: yearbooks.year });
+        const [updated] = await tx.update(organizationBooks).set({
+          yearbookId: yearbook.id,
+          publicationYear,
+          educationLevel,
+          status: "draft",
+          updatedAt: new Date(),
+        }).where(and(
+          eq(organizationBooks.id, book.id),
+          eq(organizationBooks.schoolId, schoolId),
+        )).returning();
+        return { yearbookId: yearbook.id, publicationYear: yearbook.year, book: updated };
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error initializing Other publication page manager:", error);
+      res.status(500).json({ message: "Could not prepare this publication for page-based management" });
+    }
+  });
+
   // Permanently remove any organization publication and the assets/records it owns.
   app.delete("/api/schools/:schoolId/books/:bookId", requireAuth, async (req: any, res) => {
     try {
