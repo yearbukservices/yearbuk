@@ -318,7 +318,28 @@ const canAccessYearbook = async (
     )) return true;
   }
 
-  // All non-admin Users use the existing purchase entitlement model.
+  // Other publications must be checked against their exact organization-book ID;
+  // a purchase for another publication in the same year must never unlock this one.
+  if (yearbook?.id && user.userType !== "school" && !isPlatformSuperAdmin(user)) {
+    const [otherPublication] = await db.select({ id: organizationBooks.id })
+      .from(organizationBooks)
+      .where(and(
+        eq(organizationBooks.yearbookId, yearbook.id),
+        eq(organizationBooks.bookType, "other")
+      )).limit(1);
+    if (otherPublication) {
+      const [purchase] = await db.select({ id: viewerYearPurchases.id })
+        .from(viewerYearPurchases)
+        .where(and(
+          eq(viewerYearPurchases.userId, user.id),
+          eq(viewerYearPurchases.organizationBookId, otherPublication.id),
+          eq(viewerYearPurchases.purchased, true)
+        )).limit(1);
+      return !!purchase;
+    }
+  }
+
+  // Traditional Yearbooks use the school/year/education-level entitlement.
   if (user.userType !== "school" && !isPlatformSuperAdmin(user)) {
     return storage.checkUserYearbookAccess(user.id, schoolId, year, yearbook?.educationLevel || "secondary");
   }
