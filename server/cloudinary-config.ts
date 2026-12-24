@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
+import { open } from 'node:fs/promises';
 import { queryClient } from './db';
 
 // Configure Cloudinary with environment variables
@@ -101,6 +102,27 @@ export const uploadPdfToCloudinary = async (
   const uploadedPageAssets: string[] = [];
   
   try {
+    // Reject mislabeled and truncated files before sending them to Cloudinary.
+    // Only bounded header/tail windows are read, even for large PDFs.
+    const pdfHandle = await open(filePath, "r");
+    try {
+      const stats = await pdfHandle.stat();
+      if (stats.size < 16) throw new Error("The uploaded file is too small to be a valid PDF.");
+      const header = Buffer.alloc(8);
+      await pdfHandle.read(header, 0, header.length, 0);
+      if (!header.toString("ascii").startsWith("%PDF-")) {
+        throw new Error("The uploaded file is not a valid PDF document.");
+      }
+      const tailLength = Math.min(2048, stats.size);
+      const tail = Buffer.alloc(tailLength);
+      await pdfHandle.read(tail, 0, tailLength, stats.size - tailLength);
+      if (!tail.toString("latin1").includes("%%EOF")) {
+        throw new Error("The PDF appears incomplete or truncated. Please export it again and retry.");
+      }
+    } finally {
+      await pdfHandle.close();
+    }
+
     console.log(`📄 Uploading PDF to Cloudinary: ${filePath}`);
     
     // Step 1: Upload PDF as PUBLIC first (required for transformation access)
@@ -148,8 +170,10 @@ export const uploadPdfToCloudinary = async (
     }
     // Protect the service from unexpectedly large PDFs that could monopolize
     // the request and exhaust Cloudinary transformation capacity.
-    if (pageCount > 500) {
-      throw new Error(`PDF contains ${pageCount} pages; the maximum supported upload is 500 pages.`);
+    const configuredMaxPages = Number(process.env.YEARBOOK_PDF_MAX_PAGES || 500);
+    const maxPages = Number.isInteger(configuredMaxPages) ? Math.max(1, Math.min(500, configuredMaxPages)) : 500;
+    if (pageCount > maxPages) {
+      throw new Error(`PDF contains ${pageCount} pages; the maximum supported upload is ${maxPages} pages.`);
     }
     console.log(`📊 PDF has ${pageCount} page(s)`);
 
@@ -160,7 +184,8 @@ export const uploadPdfToCloudinary = async (
     const pages: Array<{ url: string; secureUrl: string; publicId: string; pageNumber: number }> = [];
     // Track each successful upload immediately so a sibling failure in the same
     // concurrent batch cannot hide an asset from rollback cleanup.
-    const pageBatchSize = 3;
+    const configuredBatchSize = Number(process.env.YEARBOOK_PDF_CONVERSION_CONCURRENCY || 3);
+    const pageBatchSize = Number.isInteger(configuredBatchSize) ? Math.max(1, Math.min(5, configuredBatchSize)) : 3;
 
     for (let batchStart = 1; batchStart <= pageCount; batchStart += pageBatchSize) {
       const batchEnd = Math.min(batchStart + pageBatchSize - 1, pageCount);
