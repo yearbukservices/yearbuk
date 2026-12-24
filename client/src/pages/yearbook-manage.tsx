@@ -3762,7 +3762,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       autoScroll={{
                         enabled: true,
                         threshold: { x: 0.14, y: 0.14 },
-                        acceleration: 10,
+                        acceleration: 5,
                       }}
                     >
                       <div className={`portrait-grid-layout ${isPortraitViewport ? 'portrait-grid-layout--portrait' : ''}`}>
