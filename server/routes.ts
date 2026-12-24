@@ -6919,30 +6919,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (pageType === "back_cover" && i === pages.length - 1) break;
           }
 
-          const createdPages = await storage.createYearbookPages(pageRecords);
+          // Commit page rows, draft covers and the draft flag together. A database
+          // failure must not leave a half-created PDF upload behind.
+          const createdPages = await db.transaction(async (tx) => {
+            const insertedPages = await tx.insert(yearbookPages).values(pageRecords).returning();
+
+            if (pageType === "content" && insertedPages.length >= 2) {
+              const frontCover = insertedPages[0];
+              const backCover = insertedPages[insertedPages.length - 1];
+              await tx.update(yearbooks)
+                .set({
+                  draftFrontCoverUrl: frontCover.imageUrl,
+                  draftBackCoverUrl: backCover.imageUrl,
+                  hasUnsavedDrafts: true
+                })
+                .where(eq(yearbooks.id, yearbookId));
+            } else {
+              await tx.update(yearbooks)
+                .set({ hasUnsavedDrafts: true })
+                .where(eq(yearbooks.id, yearbookId));
+            }
+
+            return insertedPages;
+          });
           pageRecordsCreated = true;
 
-          // For content PDFs, automatically set front and back covers as DRAFTS
           if (pageType === "content" && createdPages.length >= 2) {
-            const frontCover = createdPages[0];
-            const backCover = createdPages[createdPages.length - 1];
-            
-            await storage.setDraftCovers(
-              yearbookId,
-              frontCover.imageUrl,
-              backCover.imageUrl
-            );
-            
-            console.log(`Auto-assigned DRAFT covers: front=${frontCover.imageUrl}, back=${backCover.imageUrl}`);
+            console.log(`Auto-assigned DRAFT covers: front=${createdPages[0].imageUrl}, back=${createdPages[createdPages.length - 1].imageUrl}`);
           }
-          
-          // Mark yearbook as having unsaved drafts
-          await db.update(yearbooks)
-            .set({ hasUnsavedDrafts: true })
-            .where(eq(yearbooks.id, yearbookId));
-          
-          // Clean up original PDF file
-          await fs.unlink(uploadedPdfPath);
+
+          // Local cleanup is best-effort. It must never turn a successful
+          // database commit into a misleading failed-upload response.
+          await fs.unlink(uploadedPdfPath).catch((cleanupError) => {
+            console.warn('Could not remove processed local PDF:', cleanupError);
+          });
           
           res.status(201).json({ 
             message: `PDF processed successfully via Cloudinary. Created ${createdPages.length} page(s).`,
