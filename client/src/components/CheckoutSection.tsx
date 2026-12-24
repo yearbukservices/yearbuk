@@ -261,6 +261,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
         lastName: user.userType === 'school' ? '' : customerData.lastName,
         phone: formatPhoneNumber(customerData.phone),
         amount: finalTotalNGN, // Send NGN amount to backend (already converted)
+        exchangeRate,
         cartItems: cartItems,
         userId: user.id,
         returnPath: window.location.pathname + window.location.search + window.location.hash
