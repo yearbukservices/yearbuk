@@ -26,7 +26,7 @@ type Affiliation = {
 };
 type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null; userType?: string | null };
 
-export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels, schoolName, schoolLogo, foundingYear }: { organizationId?: string; initialSection?: Relationship; schoolName?: string; schoolLogo?: string | null; foundingYear?: number | null }) {
+export default function SchoolAffiliations({ organizationId, initialSection = "alumni", schoolName, schoolLogo, foundingYear }: { organizationId?: string; initialSection?: Relationship; schoolName?: string; schoolLogo?: string | null; foundingYear?: number | null }) {
   const { toast } = useToast();
   const sectionStorageKey = organizationId ? `yearbuk:organization:${organizationId}:affiliations-section` : null;
   const [section, setSection] = useState<Relationship>(() => {
