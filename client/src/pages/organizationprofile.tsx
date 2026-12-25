@@ -746,7 +746,7 @@ export default function InstagramSchoolProfile({
                         <div>
                           <p className="font-semibold">{organization.name}</p>
                           <p className="text-sm text-white/75 capitalize">Verified {affiliation.relationshipType} connection</p>
-                          <p className="text-xs text-white/60 mt-1">{affiliation.educationLevel === "primary" ? "Primary" : "Secondary"} · {affiliation.admissionYear ?? "—"} – {endYear ?? (affiliation.relationshipType === "alumni" && affiliation.didNotGraduate ? "Did not graduate" : "—")}</p>
+                          <p className="text-xs text-white/60 mt-1">{affiliation.admissionYear ?? "—"} – {endYear ?? (affiliation.relationshipType === "alumni" && affiliation.didNotGraduate ? "Did not graduate" : "—")}</p>
                         </div>
                       </CardContent>
                     </Card>
