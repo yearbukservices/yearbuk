@@ -1802,7 +1802,7 @@ admissionYear,
           }
           await tx.insert(organizationAffiliations).values({
             organizationId, userId: request.userId, relationshipType: request.relationshipType,
-            educationLevel: request.educationLevel, admissionYear: request.admissionYear,
+            admissionYear: request.admissionYear,
             graduationYear: request.graduationYear, expectedGraduationYear: request.expectedGraduationYear,
             didNotGraduate: request.didNotGraduate, currentClass: request.currentClass,
             customDetails: request.customDetails, status: "active",
@@ -1931,7 +1931,6 @@ admissionYear,
             organizationId: invitation.organizationId,
             userId: req.user.id,
             relationshipType: invitation.relationshipType,
-            educationLevel: invitation.educationLevel,
             admissionYear: invitation.admissionYear,
             graduationYear: invitation.graduationYear,
             expectedGraduationYear: invitation.expectedGraduationYear,
@@ -3033,7 +3032,6 @@ admissionYear,
         username: users.username,
         fullName: users.fullName,
         profileImage: users.profileImage,
-        educationLevel: organizationAffiliations.educationLevel,
         admissionYear: organizationAffiliations.admissionYear,
         graduationYear: organizationAffiliations.graduationYear,
         expectedGraduationYear: organizationAffiliations.expectedGraduationYear,
@@ -5274,8 +5272,6 @@ admissionYear,
         organizationName: organizations.name,
         schoolId: schools.id,
         schoolName: schools.name,
-        educationLevels: schools.educationLevels,
-        affiliationEducationLevel: organizationAffiliations.educationLevel,
         affiliationId: organizationAffiliations.id,
       }).from(organizationAffiliations)
         .innerJoin(organizations, eq(organizationAffiliations.organizationId, organizations.id))
@@ -5288,16 +5284,7 @@ admissionYear,
         ));
       const grouped = new Map<string, any>();
       for (const row of rows as any[]) {
-        const existing = grouped.get(row.organizationId);
-        const level = row.affiliationEducationLevel;
-        if (!existing) {
-          grouped.set(row.organizationId, {
-            ...row,
-            educationLevels: level ? [level] : (row.educationLevels || ["secondary"]),
-          });
-        } else if (level && !existing.educationLevels.includes(level)) {
-          existing.educationLevels.push(level);
-        }
+        if (!grouped.has(row.organizationId)) grouped.set(row.organizationId, row);
       }
       res.setHeader("Cache-Control", "no-store");
       res.json({ organizations: Array.from(grouped.values()) });
@@ -5314,7 +5301,6 @@ admissionYear,
       const { title, description, taggedUserIds } = req.body || {};
       const year = Number(req.body?.year);
       const category = req.body?.category;
-      const educationLevel = req.body?.educationLevel || "secondary";
       const file = req.file;
       const allowedCategories = ['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'];
 
@@ -5325,26 +5311,19 @@ admissionYear,
       if (!allowedCategories.includes(category)) {
         return res.status(400).json({ message: "Choose a valid memory category" });
       }
-      if (!["primary", "secondary"].includes(educationLevel)) {
-        return res.status(400).json({ message: "Choose a valid education level" });
-      }
 
       const [affiliation] = await db.select({ id: organizationAffiliations.id })
         .from(organizationAffiliations)
         .where(and(
           eq(organizationAffiliations.organizationId, organizationId),
           eq(organizationAffiliations.userId, req.user.id),
-          eq(organizationAffiliations.status, "active"),
-          sql`(${organizationAffiliations.educationLevel} = ${educationLevel} OR ${organizationAffiliations.educationLevel} IS NULL)`
+          eq(organizationAffiliations.status, "active")
         )).limit(1);
       if (!affiliation) return res.status(403).json({ message: "An active school affiliation is required to upload here" });
 
       const [school] = await db.select().from(schools)
         .where(and(eq(schools.organizationId, organizationId), eq(schools.approvalStatus, "approved"))).limit(1);
       if (!school) return res.status(404).json({ message: "No approved school profile is linked to this organization" });
-      if (Array.isArray(school.educationLevels) && !school.educationLevels.includes(educationLevel)) {
-        return res.status(400).json({ message: "This school does not offer the selected education level" });
-      }
 
       const mediaType = file.mimetype.startsWith("video/") ? "video" : "image";
       uploadedFilePath = path.join(process.cwd(), "public/uploads/memories", file.filename);
