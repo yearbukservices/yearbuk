@@ -228,7 +228,6 @@ export const organizationBooks = pgTable("organization_books", {
   category: text("category"), // magazine | newsletter | journal | anniversary | event | special_edition | custom
   customCategory: text("custom_category"),
   title: text("title").notNull(),
-  description: text("description"),
   publicationYear: integer("publication_year"),
   yearbookId: varchar("yearbook_id").references(() => yearbooks.id),
   fileUrl: text("file_url"),
