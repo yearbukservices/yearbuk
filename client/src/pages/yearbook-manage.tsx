@@ -3131,144 +3131,56 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             {/* Table of Contents Card */}
             <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-4 flex h-[32rem] max-h-[32rem] min-h-0 flex-col overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 p-4 shadow-none lg:p-5">
               <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
-                <div className="min-w-0">
+                <div>
                   <h3 className="font-semibold text-white">Table of Contents</h3>
                   <p className="mt-0.5 text-xs text-white/45">Sections and page numbers</p>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => setShowTOCDialog(true)}
-                  className="h-8 w-8 shrink-0 bg-blue-600 p-0 text-white hover:bg-blue-700"
-                  aria-label="Add table of contents item"
-                  title="Add item"
-                  data-testid="button-add-toc-item"
-                >
+                <Button type="button" size="sm" onClick={() => setShowTOCDialog(true)} className="h-8 w-8 shrink-0 bg-blue-600 p-0 text-white hover:bg-blue-700" aria-label="Add table of contents item" title="Add item" data-testid="button-add-toc-item">
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
-
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1">
                 {yearbook?.tableOfContents?.map((item) => (
                   <div key={item.id} className="rounded-lg border border-white/10 bg-[#0b1d3a] p-2.5">
                     {editingTOCId === item.id ? (
                       <div className="space-y-2">
-                        <Input
-                          value={editingTOCData.title}
-                          onChange={(e) => setEditingTOCData({ ...editingTOCData, title: e.target.value })}
-                          placeholder="Section title"
-                          className="h-9 border-white/15 bg-slate-950/50 text-sm text-white"
-                        />
+                        <Input value={editingTOCData.title} onChange={(e) => setEditingTOCData({ ...editingTOCData, title: e.target.value })} placeholder="Section title" className="h-9 border-white/15 bg-slate-950/50 text-sm text-white" />
                         <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            min="1"
-                            value={editingTOCData.pageNumber}
-                            onChange={(e) => setEditingTOCData({ ...editingTOCData, pageNumber: parseInt(e.target.value, 10) || 1 })}
-                            className="h-9 w-24 border-white/15 bg-slate-950/50 text-sm text-white"
-                            aria-label="Content page number"
-                          />
+                          <Input type="number" min="1" value={editingTOCData.pageNumber} onChange={(e) => setEditingTOCData({ ...editingTOCData, pageNumber: parseInt(e.target.value, 10) || 1 })} className="h-9 w-24 border-white/15 bg-slate-950/50 text-sm text-white" aria-label="Content page number" />
                           <div className="ml-auto flex gap-1.5">
-                            <Button
-                              size="sm"
-                              className="h-8 bg-blue-600 px-3 text-white hover:bg-blue-700"
-                              onClick={() => updateTOCMutation.mutate({ tocId: item.id, updates: editingTOCData })}
-                              disabled={!editingTOCData.title.trim() || updateTOCMutation.isPending}
-                            >
-                              {updateTOCMutation.isPending ? "Saving..." : "Save"}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-8 border-white/15 bg-transparent px-3 text-white hover:bg-white/10"
-                              onClick={() => {
-                                setEditingTOCId(null);
-                                setEditingTOCData({ title: "", pageNumber: 1 });
-                              }}
-                            >
-                              Cancel
-                            </Button>
+                            <Button size="sm" className="h-8 bg-blue-600 px-3 text-white hover:bg-blue-700" onClick={() => updateTOCMutation.mutate({ tocId: item.id, updates: editingTOCData })} disabled={!editingTOCData.title.trim() || updateTOCMutation.isPending}>{updateTOCMutation.isPending ? "Saving..." : "Save"}</Button>
+                            <Button size="sm" variant="outline" className="h-8 border-white/15 bg-transparent px-3 text-white hover:bg-white/10" onClick={() => { setEditingTOCId(null); setEditingTOCData({ title: "", pageNumber: 1 }); }}>Cancel</Button>
                           </div>
                         </div>
                       </div>
                     ) : (
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md bg-blue-600/15 px-2 text-xs font-semibold tabular-nums text-blue-200">
-                          {item.pageNumber}
-                        </div>
-                        <p className="min-w-0 flex-1 truncate text-sm font-medium text-white" title={item.title}>
-                          {item.title}
-                        </p>
+                        <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md bg-blue-600/15 px-2 text-xs font-semibold tabular-nums text-blue-200">{item.pageNumber}</span>
+                        <p className="min-w-0 flex-1 truncate text-sm font-medium text-white" title={item.title}>{item.title}</p>
                         <div className="flex shrink-0 items-center gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setEditingTOCId(item.id);
-                              setEditingTOCData({ title: item.title, pageNumber: item.pageNumber });
-                            }}
-                            className="h-7 w-7 p-0 text-white/55 hover:bg-white/10 hover:text-white"
-                            title="Edit item"
-                            aria-label={`Edit ${item.title}`}
-                          >
-                            <Edit className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => deleteTOCMutation.mutate(item.id)}
-                            disabled={deleteTOCMutation.isPending}
-                            className="h-7 w-7 p-0 text-white/45 hover:bg-red-500/10 hover:text-red-300"
-                            title="Delete item"
-                            aria-label={`Delete ${item.title}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setEditingTOCId(item.id); setEditingTOCData({ title: item.title, pageNumber: item.pageNumber }); }} className="h-7 w-7 p-0 text-white/55 hover:bg-white/10 hover:text-white" title="Edit item" aria-label={`Edit ${item.title}`}><Edit className="h-3.5 w-3.5" /></Button>
+                          <Button size="sm" variant="ghost" onClick={() => deleteTOCMutation.mutate(item.id)} disabled={deleteTOCMutation.isPending} className="h-7 w-7 p-0 text-white/45 hover:bg-red-500/10 hover:text-red-300" title="Delete item" aria-label={`Delete ${item.title}`}><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
                       </div>
                     )}
                   </div>
                 ))}
-
                 {pendingTOCItems.map((item) => (
                   <div key={item.tempId} className="flex min-w-0 items-center gap-3 rounded-lg border border-blue-400/20 bg-blue-500/[0.06] p-2.5">
-                    <div className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md bg-blue-600/15 px-2 text-xs font-semibold tabular-nums text-blue-200">
-                      {item.pageNumber}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white" title={item.title}>{item.title}</p>
-                      <p className="text-[11px] text-blue-200/70">Pending changes</p>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setPendingTOCItems(prev => prev.filter(p => p.tempId !== item.tempId));
-                        if (pendingTOCItems.length === 1 && pendingPageUploads.length === 0) {
-                          setHasUnsavedChanges(false);
-                        }
-                      }}
-                      className="h-7 w-7 shrink-0 p-0 text-white/45 hover:bg-red-500/10 hover:text-red-300"
-                      title="Remove pending item"
-                      aria-label={`Remove pending ${item.title}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md bg-blue-600/15 px-2 text-xs font-semibold tabular-nums text-blue-200">{item.pageNumber}</span>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-white" title={item.title}>{item.title}</p><p className="text-[11px] text-blue-200/70">Pending changes</p></div>
+                    <Button size="sm" variant="ghost" onClick={() => { setPendingTOCItems(prev => prev.filter(p => p.tempId !== item.tempId)); if (pendingTOCItems.length === 1 && pendingPageUploads.length === 0) setHasUnsavedChanges(false); }} className="h-7 w-7 shrink-0 p-0 text-white/45 hover:bg-red-500/10 hover:text-red-300" title="Remove pending item" aria-label={`Remove pending ${item.title}`}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </div>
                 ))}
-
                 {(!yearbook?.tableOfContents || yearbook.tableOfContents.length === 0) && pendingTOCItems.length === 0 && (
                   <div className="flex h-full min-h-40 flex-col items-center justify-center px-4 text-center">
-                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.03]">
-                      <FileText className="h-4 w-4 text-white/40" />
-                    </div>
+                    <FileText className="mb-2 h-5 w-5 text-white/40" />
                     <p className="text-sm font-medium text-white/75">No contents yet</p>
                     <p className="mt-1 max-w-[14rem] text-xs leading-relaxed text-white/40">Add sections to help readers find important pages.</p>
                   </div>
                 )}
               </div>
             </div>
-
           </div>
           </div>
 
