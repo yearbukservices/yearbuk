@@ -365,7 +365,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 id="create-book-title" className="text-lg font-semibold text-white sm:text-xl">Create a Book</h3>
-                <p className="mt-1 text-xs leading-relaxed text-blue-200 sm:text-sm">Each book is its own publication slot. You can create multiple books for the same year.</p>
               </div>
               <button type="button" onClick={resetForm} disabled={saving} className="rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close"><span aria-hidden="true">×</span></button>
             </div>
