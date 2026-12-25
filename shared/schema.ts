@@ -232,7 +232,6 @@ export const organizationBooks = pgTable("organization_books", {
   title: text("title").notNull(),
   description: text("description"),
   publicationYear: integer("publication_year"),
-  educationLevel: text("education_level").default("secondary"),
   yearbookId: varchar("yearbook_id").references(() => yearbooks.id),
   fileUrl: text("file_url"),
   filePublicId: text("file_public_id"),
