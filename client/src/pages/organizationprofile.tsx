@@ -142,7 +142,7 @@ export default function InstagramSchoolProfile({
   });
 
   // Read approved school connections from the canonical School Affiliation System.
-  const { data: affiliationData, isLoading: affiliationsLoading } = useQuery<{ affiliations: Array<{ affiliation: { id: string; organizationId: string; relationshipType: "student" | "alumni"; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { id: string; name: string } }> }>({
+  const { data: affiliationData, isLoading: affiliationsLoading } = useQuery<{ affiliations: Array<{ affiliation: { id: string; organizationId: string; relationshipType: "student" | "alumni"; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { id: string; name: string } }> }>({
     queryKey: ["/api/me/affiliations"],
     enabled: !!user && !!profileData?.school.organizationId,
   });
