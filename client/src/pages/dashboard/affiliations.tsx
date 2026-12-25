@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { GraduationCap, Users, Search, Loader2, CheckCircle, XCircle, Trash2 } from "lucide-react";
 
-type SchoolResult = { id: string; organizationId?: string | null; name: string; city?: string; state?: string; country?: string; educationLevels?: Array<"primary" | "secondary"> };
+type SchoolResult = { id: string; organizationId?: string | null; name: string; city?: string; state?: string; country?: string };
 type Invitation = { invitation: { id: string; status: string; relationshipType: "student" | "alumni"; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; currentClass?: string | null }; organization: { id: string; name: string } };
 type Affiliation = { affiliation: { id: string; relationshipType: string; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; didNotGraduate?: boolean; status: string }; organization: { name: string } };
 
@@ -44,7 +44,7 @@ export default function UserAffiliationCenter() {
       return response.json();
     },
   });
-  const { data: requestData } = useQuery<{ requests: Array<{ request: { id: string; relationshipType: string; educationLevel?: string | null; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; status: string; createdAt?: string | null }; organization: { name: string } }> }>({
+  const { data: requestData } = useQuery<{ requests: Array<{ request: { id: string; relationshipType: string; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null; status: string; createdAt?: string | null }; organization: { name: string } }> }>({
     queryKey: ["/api/me/affiliation-requests"],
     queryFn: async () => {
       const user = JSON.parse(localStorage.getItem("user") || "{}");
