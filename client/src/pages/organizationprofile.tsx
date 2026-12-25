@@ -67,7 +67,6 @@ interface Memory {
 interface Yearbook {
   id: string;
   year: number;
-  educationLevel?: "primary" | "secondary";
   title: string;
   frontCoverUrl: string | null;
   backCoverUrl: string | null;
@@ -109,7 +108,7 @@ export default function InstagramSchoolProfile({
   const [yearbookSearchTerm, setYearbookSearchTerm] = useState(() => readSchoolProfileProgress(persistenceKey).yearbookSearchTerm || "");
   const [yearbookSortBy, setYearbookSortBy] = useState<'year-desc' | 'year-asc' | 'price-desc' | 'price-asc'>(() => readSchoolProfileProgress(persistenceKey).yearbookSortBy || 'year-desc');
   const [showCartPopup, setShowCartPopup] = useState(() => readSchoolProfileProgress(persistenceKey).showCartPopup || false);
-  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number, educationLevel: "primary" | "secondary"} | null>(() => readSchoolProfileProgress(persistenceKey).selectedYearForCart || null);
+  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number,} | null>(() => readSchoolProfileProgress(persistenceKey).selectedYearForCart || null);
   const [showJoinSchoolDialog, setShowJoinSchoolDialog] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -876,7 +875,7 @@ export default function InstagramSchoolProfile({
                     }
                   })
                   .map((yearbook) => {
-                    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === yearbook.year && p.schoolId === profileData?.school.id && (p.educationLevel || "secondary") === (yearbook.educationLevel || "secondary"));
+                    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === yearbook.year && p.schoolId === profileData?.school.id &&);
                     const viewerPurchased = !!viewerYearPurchase?.purchased;
                     const accessible = BETA_VERSION || yearbook.isFree || viewerPurchased;
                     const canPurchase = !BETA_VERSION && !yearbook.isFree && !viewerPurchased;
@@ -887,11 +886,11 @@ export default function InstagramSchoolProfile({
                             if (yearbook.isFree || accessible) {
                               if (!user && !yearbook.isFree) { setShowLoginDialog(true); return; }
                               onYearbookOpen?.();
-                              setLocation("/yearbook/" + school.id + "/" + yearbook.year + "?educationLevel=" + (yearbook.educationLevel || "secondary") + "&yearbookId=" + yearbook.id);
+                              setLocation("/yearbook/" + school.id + "/" + yearbook.year + "?yearbookId=" + yearbook.id);
                             } else if (!user) {
                               setShowLoginDialog(true);
                             } else if (canPurchase) {
-                              setSelectedYearForCart({ year: yearbook.year.toString(), price: parseFloat(yearbook.price || "0"), educationLevel: yearbook.educationLevel || "secondary" });
+                              setSelectedYearForCart({ year: yearbook.year.toString(), price: parseFloat(yearbook.price || "0") });
                               setShowCartPopup(true);
                             } else {
                               toast({ className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white", title: "Not available", description: "This yearbook is not yet available for purchase.", variant: "destructive" });
