@@ -328,7 +328,6 @@ export const tableOfContents = pgTable("table_of_contents", {
   yearbookId: varchar("yearbook_id").references(() => yearbooks.id).notNull(),
   title: text("title").notNull(),
   pageNumber: integer("page_number").notNull(),
-  description: text("description"),
   isDraft: boolean("is_draft").default(false), // True if this is a draft version not yet published
   publishedTocId: varchar("published_toc_id"), // Reference to published version if this is a draft
   createdAt: timestamp("created_at").defaultNow(),
