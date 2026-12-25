@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import LoadingSplash from "@/components/LoadingSplash";
@@ -651,9 +651,25 @@ export default function YearbookBuilder() {
     }
   }, [builderLoaded, isPublicRoute, builderViewStateKey, selectedNodeId, selected, expandedIds, content]);
 
-  const selectedNode = selectedNodeId ? findNode(content, selectedNodeId) : undefined;
-  const selectedNodeInGraduatingSet = selectedNode ? isWithinGraduatingSet(content, selectedNode.id) : false;
-  const selectedGraduatingSet = selectedNode ? findGraduatingSetForNode(content, selectedNode.id) : undefined;
+  const contentIndex = useMemo(() => {
+    const byId = new Map<string, ContentNode>();
+    const parentFolderById = new Map<string, string | null>();
+    const graduatingSetById = new Map<string, ContentNode | undefined>();
+    const visit = (nodes: ContentNode[], parentFolderId: string | null, inheritedSet: ContentNode | null) => {
+      for (const node of nodes) {
+        byId.set(node.id, node);
+        parentFolderById.set(node.id, parentFolderId);
+        const activeSet = node.kind === "folder" && node.folderType === "graduating-set" ? node : inheritedSet;
+        graduatingSetById.set(node.id, activeSet || undefined);
+        visit(node.children, node.kind === "folder" ? node.id : parentFolderId, activeSet);
+      }
+    };
+    visit(content, null, null);
+    return { byId, parentFolderById, graduatingSetById };
+  }, [content]);
+  const selectedNode = selectedNodeId ? contentIndex.byId.get(selectedNodeId) : undefined;
+  const selectedNodeInGraduatingSet = selectedNode ? Boolean(contentIndex.graduatingSetById.get(selectedNode.id)) : false;
+  const selectedGraduatingSet = selectedNode ? contentIndex.graduatingSetById.get(selectedNode.id) : undefined;
   const activeMemberFields = selectedNode?.kind === "user" ? (selectedNode.profileFields || selectedGraduatingSet?.profileFields || []) : [];
   const canEditProfileAnswers = Boolean(!isPublicRoute && selectedNode?.kind === "user" && activeMemberFields.length);
   const handleProfileAnswersChanged = useCallback((answers: Record<string, string>) => {
@@ -1207,7 +1223,7 @@ export default function YearbookBuilder() {
         <main className={isPublicRoute ? "min-w-0 overflow-hidden bg-[#f7f8fb]" : "min-w-0 overflow-hidden rounded-none border-y border-white/10 bg-[#0b1d3c]"}>
           {!isPublicRoute && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div><p className="text-sm font-semibold">Workspace preview</p></div><div className="hidden items-center gap-1 rounded-lg border border-white/10 bg-black/15 p-1 lg:flex">{([{ id: "desktop", icon: Monitor, label: "Desktop" }, { id: "mobile", icon: Smartphone, label: "Phone" }] as const).map((mode) => { const Icon = mode.icon; return <button key={mode.id} type="button" onClick={() => setPreviewMode(mode.id)} aria-label={mode.label + " preview"} className={`rounded-md p-2 transition ${previewMode === mode.id ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}><Icon className="h-4 w-4" /></button>; })}</div></div>}
           <div className={isPublicRoute ? (previewDarkMode ? "min-h-screen overflow-x-hidden bg-[#0b1220] p-0" : "min-h-screen overflow-x-hidden bg-[#f7f8fb] p-0") : previewMode === "mobile" ? "overflow-x-auto bg-[#08162e] p-0" : "overflow-x-auto bg-[#08162e] p-3 sm:p-5"}><div className={`yearbook-preview-shell mx-auto flex ${isPublicRoute ? "min-h-screen" : previewMode === "desktop" ? "min-h-[100dvh]" : "min-h-[680px]"} flex-col overflow-hidden text-slate-900 transition-all duration-300 ${previewDarkMode ? "yearbook-preview-dark bg-[#0b1220]" : "bg-[#f7f8fb]"} ${isPublicRoute ? "w-full max-w-none rounded-none border-0 shadow-none" : previewMode === "desktop" ? "w-full max-w-none rounded-xl border border-white/10 shadow-2xl" : "w-full max-w-[390px] rounded-none border-0 shadow-none"}`}>
-            <style>{`@keyframes yearbuk-preview-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } } .yearbuk-preview-page-enter { animation: yearbuk-preview-enter 140ms ease-out both; } @media (prefers-reduced-motion: reduce) { .yearbuk-preview-page-enter { animation: none; } } .yearbook-preview-dark { color-scheme: dark; color: #e2e8f0; } .yearbook-preview-dark .bg-white { background-color: #172338 !important; } .yearbook-preview-dark .bg-\\[\\#f7f8fb\\] { background-color: #0b1220 !important; } .yearbook-preview-dark .text-slate-900, .yearbook-preview-dark .text-slate-800, .yearbook-preview-dark .text-slate-700 { color: #e2e8f0 !important; } .yearbook-preview-dark .text-slate-600, .yearbook-preview-dark .text-slate-500, .yearbook-preview-dark .text-slate-400 { color: #a8b5c8 !important; } .yearbook-preview-dark .border-slate-200, .yearbook-preview-dark .border-slate-300 { border-color: #334155 !important; } .yearbook-preview-dark .bg-blue-50 { background-color: #1e3a5f !important; } .yearbook-preview-dark .text-blue-700 { color: #93c5fd !important; } .yearbook-preview-dark .hover\\:border-blue-300:hover { border-color: #60a5fa !important; } .yearbook-preview-dark .ring-offset-white { --tw-ring-offset-color: #0b1220 !important; } .yearbook-preview-dark input, .yearbook-preview-dark textarea, .yearbook-preview-dark select { color-scheme: dark; }`}</style>
+            <style>{`.yearbook-preview-dark { color-scheme: dark; color: #e2e8f0; } .yearbook-preview-dark .bg-white { background-color: #172338 !important; } .yearbook-preview-dark .bg-\\[\\#f7f8fb\\] { background-color: #0b1220 !important; } .yearbook-preview-dark .text-slate-900, .yearbook-preview-dark .text-slate-800, .yearbook-preview-dark .text-slate-700 { color: #e2e8f0 !important; } .yearbook-preview-dark .text-slate-600, .yearbook-preview-dark .text-slate-500, .yearbook-preview-dark .text-slate-400 { color: #a8b5c8 !important; } .yearbook-preview-dark .border-slate-200, .yearbook-preview-dark .border-slate-300 { border-color: #334155 !important; } .yearbook-preview-dark .bg-blue-50 { background-color: #1e3a5f !important; } .yearbook-preview-dark .text-blue-700 { color: #93c5fd !important; } .yearbook-preview-dark .hover\\:border-blue-300:hover { border-color: #60a5fa !important; } .yearbook-preview-dark .ring-offset-white { --tw-ring-offset-color: #0b1220 !important; } .yearbook-preview-dark input, .yearbook-preview-dark textarea, .yearbook-preview-dark select { color-scheme: dark; }`}</style>
             <div className={`flex items-center justify-between gap-3 border-b px-5 py-3 ${previewDarkMode ? "border-slate-700 bg-[#172338]" : "border-slate-200 bg-white"}`}>
               <div className="flex min-w-0 items-center gap-2">{organizationLogo ? <img src={organizationLogo} alt={`${organizationName} logo`} className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0b2450] text-xs font-bold uppercase text-white">{organizationName.trim().charAt(0) || "O"}</div>}<span className="truncate text-base font-semibold tracking-tight">{organizationName}</span></div>
               {isPublicRoute && !isOrganizationAccount && <button type="button" onClick={() => workspaceUser?.id ? void handleSaveToLibrary() : setLocation("/login")} disabled={librarySaving || librarySaved} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/15 bg-slate-950/40 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-default disabled:opacity-70" data-testid="button-save-yearbuk-to-library">
@@ -1217,10 +1233,10 @@ export default function YearbookBuilder() {
             </div>
             <div className="flex-1 p-4 sm:p-6 lg:p-8 xl:p-10">
               <div className={`mx-auto w-full max-w-[1100px] ${(isPublicRoute || previewMode === "desktop") ? "lg:max-w-[1500px] xl:max-w-[1600px]" : ""}`}>
-              <div key={selectedNodeId ?? "yearbook-home"} className="yearbuk-preview-page-enter">
+              <div className="min-w-0">
               {selectedNode ? (
                 <>
-                  {!(selectedNode.kind === "user" && selectedNodeInGraduatingSet) && <button type="button" onClick={() => setSelectedNodeId(findParentFolderId(content, selectedNode.id))} className="mb-4 text-xs font-medium text-blue-700 hover:underline">← Back to experience</button>}
+                  {!(selectedNode.kind === "user" && selectedNodeInGraduatingSet) && <button type="button" onClick={() => setSelectedNodeId(selectedParentFolderId)} className="mb-4 text-xs font-medium text-blue-700 hover:underline">← Back to experience</button>}
                   {selectedNode.kind === "folder" && selectedNode.folderType === "graduating-set" ? (
                     <div className={`relative mb-6 flex aspect-video w-full flex-col justify-between overflow-hidden rounded-2xl border px-4 py-4 sm:px-7 sm:py-6 ${previewDarkMode ? "border-amber-200/20 bg-gradient-to-br from-[#182a43] via-[#142238] to-[#253047]" : "border-amber-300/70 bg-gradient-to-br from-[#fffdf6] via-[#f8f1df] to-[#e9edf5]"}`}>
                       {selectedNode.imageUrl && <img src={selectedNode.imageUrl} alt="Graduating set group photograph" className="absolute inset-0 h-full w-full object-cover" />}
@@ -1289,7 +1305,7 @@ export default function YearbookBuilder() {
                         <div className="relative aspect-[4/3] h-auto w-full min-w-0 shrink-0 overflow-hidden bg-slate-900">
                           {selectedNode.graduationImageUrl ? <img src={selectedNode.graduationImageUrl} alt={`${selectedNode.name} in graduation attire`} className="absolute inset-0 h-full w-full object-cover object-top" loading="eager" /> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#18345b] to-[#526d91]"><UserRound className="h-20 w-20 text-white/45" /></div>}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                          <button type="button" onClick={() => setSelectedNodeId(findParentFolderId(content, selectedNode.id))} aria-label="Back to experience" className="absolute left-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><ArrowLeft className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => setSelectedNodeId(selectedParentFolderId)} aria-label="Back to experience" className="absolute left-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><ArrowLeft className="h-4 w-4" /></button>
                           <button type="button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={profileMenuOpen} className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white backdrop-blur-sm hover:bg-black/70"><Menu className="h-4 w-4" /></button>
                           {profileMenuOpen && <div className="absolute right-4 top-14 z-20 w-40 rounded-xl border border-white/15 bg-[#101827]/95 p-1 text-white shadow-xl"><button type="button" onClick={() => { changeProfileTab("contact"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Contact</button><button type="button" onClick={() => { changeProfileTab("autobiography"); setProfileMenuOpen(false); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Profile</button></div>}
                           <div className="absolute inset-x-0 bottom-3 px-4 text-center"><h2 className="text-lg font-bold text-white drop-shadow-lg">{selectedNode.name}</h2>{selectedNode.subtitle && <p className="mt-0.5 text-xs text-white/85">{selectedNode.subtitle}</p>}</div>
