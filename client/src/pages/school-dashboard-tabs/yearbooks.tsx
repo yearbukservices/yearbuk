@@ -105,11 +105,23 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
 
   const filteredBooks = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    if (!term) return books;
-    return books.filter((book) =>
-      [book.title, book.description, book.category, book.customCategory, book.publicationYear?.toString()]
-        .some((value) => String(value || "").toLowerCase().includes(term)),
-    );
+
+    return books
+      .map((book, originalIndex) => ({ book, originalIndex }))
+      .filter(({ book }) =>
+        !term ||
+        [book.title, book.description, book.category, book.customCategory, book.publicationYear?.toString()]
+          .some((value) => String(value || "").toLowerCase().includes(term)),
+      )
+      .sort((a, b) => {
+        const yearDifference =
+          (Number(b.book.publicationYear) || 0) -
+          (Number(a.book.publicationYear) || 0);
+
+        // Keep the API's existing order when publications share a year.
+        return yearDifference || a.originalIndex - b.originalIndex;
+      })
+      .map(({ book }) => book);
   }, [books, searchTerm]);
 
   const resetForm = () => {
