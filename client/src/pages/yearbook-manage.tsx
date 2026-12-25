@@ -3269,6 +3269,12 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </div>
             </div>
 
+          </div>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-1 min-w-0 flex flex-col gap-6 [@media(max-width:767px)_and_(orientation:portrait)]:contents">
+
             {/* Live Preview Card */}
             <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-2 bg-slate-950/40 border border-white/15 shadow-none rounded-xl min-w-0 overflow-hidden">
               <div className="p-4 border-b border-white/20">
