@@ -34,6 +34,7 @@ import {
 } from '@dnd-kit/core';
 import {
   arrayMove,
+  defaultAnimateLayoutChanges,
   SortableContext,
   sortableKeyboardCoordinates,
   rectSortingStrategy,
@@ -2241,9 +2242,12 @@ function SortablePage({
     isOver,
   } = useSortable({ 
     id: page.id,
+    // Animate layout changes even when the reorder comes from the arrow controls
+    // rather than a drag gesture.
+    animateLayoutChanges: (args) => defaultAnimateLayoutChanges({ ...args, wasDragging: true }),
     transition: {
-      duration: 220, // Smooth, short layout transition for arrow-based reordering
-      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      duration: 180,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
     },
   });
 
@@ -2258,7 +2262,7 @@ function SortablePage({
     opacity: isBeingPulledIntoTrash ? 0.22 : 1,
     transition: isSortableDragging
       ? 'scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1), rotate 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease'
-      : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)'),
+      : (transition || 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)'),
     willChange: isSortableDragging ? 'transform, scale, rotate, opacity' : undefined,
     zIndex: isSortableDragging ? 999 : 1,
   };
@@ -2460,9 +2464,11 @@ function SortablePendingPage({
     isOver,
   } = useSortable({ 
     id: pendingPage.tempId,
+    // Keep pending and published pages on the same quick reorder animation.
+    animateLayoutChanges: (args) => defaultAnimateLayoutChanges({ ...args, wasDragging: true }),
     transition: {
-      duration: 220, // Smooth, short layout transition for arrow-based reordering
-      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      duration: 180,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
     },
   });
 
@@ -2476,7 +2482,7 @@ function SortablePendingPage({
     opacity: isBeingPulledIntoTrash ? 0.22 : 1,
     transition: isDragging
       ? 'scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1), rotate 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease'
-      : (transition || 'transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)'),
+      : (transition || 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)'),
     willChange: isDragging ? 'transform, scale, rotate, opacity' : undefined,
     zIndex: isDragging ? 999 : 1,
     aspectRatio: aspectRatio || '3/4',
