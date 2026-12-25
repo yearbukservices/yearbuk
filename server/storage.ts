@@ -1998,6 +1998,31 @@ export class DatabaseStorage implements IStorage {
     } as any;
   }
 
+
+  // Table of contents operations (database-backed)
+  async createTableOfContentsItem(insertItem: InsertTableOfContents): Promise<TableOfContentsItem> {
+    const result = await db.insert(tableOfContents).values({
+      ...insertItem,
+      description: insertItem.description || null,
+    }).returning();
+    return result[0];
+  }
+
+  async updateTableOfContentsItem(tocId: string, updates: Partial<TableOfContentsItem>): Promise<TableOfContentsItem | undefined> {
+    const result = await db.update(tableOfContents)
+      .set(updates)
+      .where(eq(tableOfContents.id, tocId))
+      .returning();
+    return result[0];
+  }
+
+  async deleteTableOfContentsItem(tocId: string): Promise<boolean> {
+    const result = await db.delete(tableOfContents)
+      .where(eq(tableOfContents.id, tocId))
+      .returning({ id: tableOfContents.id });
+    return result.length > 0;
+  }
+
   async createYearbook(yearbook: InsertYearbook): Promise<Yearbook> {
     const result = await db.insert(yearbooks).values(yearbook).returning();
     return result[0];
