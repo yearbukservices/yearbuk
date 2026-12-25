@@ -5764,7 +5764,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         cartItemData.price = linkedYearbook.price;
         cartItemData.year = book.publicationYear || linkedYearbook.year;
-        cartItemData.educationLevel = linkedYearbook.educationLevel || "secondary";
         const [existingOther] = await db.select({ id: cartItems.id }).from(cartItems).where(and(
           eq(cartItems.userId, req.user.id),
           eq(cartItems.organizationBookId, book.id)
@@ -5942,7 +5941,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
       const publicationYear = req.body?.publicationYear === "" || req.body?.publicationYear == null
         ? null : Number(req.body.publicationYear);
-      const educationLevel = req.body?.educationLevel === "primary" ? "primary" : "secondary";
       const category = typeof req.body?.category === "string" ? req.body.category : null;
       const customCategory = typeof req.body?.customCategory === "string" ? req.body.customCategory.trim() : "";
 
@@ -5965,12 +5963,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Enter your custom publication category" });
       }
 
-      const availableLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
-        ? school.educationLevels : ["secondary"];
-      if (!availableLevels.includes(educationLevel)) {
-        return res.status(400).json({ message: "This organization does not offer the selected education level" });
-      }
-
       let yearbookId: string | null = null;
 
       // Traditional Yearbooks and Other publications share the same page-based
@@ -5978,7 +5970,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // category/type while this linked record powers the existing manager.
       if (bookType === "yearbook" || bookType === "other") {
         const [yearbook] = await db.insert(yearbooks).values({
-          schoolId, year: publicationYear!, title, educationLevel,
+          schoolId, year: publicationYear!, title,
           isPublished: false, isInitialized: false,
         }).returning();
         yearbookId = yearbook.id;
@@ -5987,7 +5979,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [book] = await db.insert(organizationBooks).values({
         schoolId, bookType, category: bookType === "other" ? category : null,
         customCategory: category === "custom" ? customCategory : null,
-        title, description: description || null, publicationYear, educationLevel,
+        title, description: description || null, publicationYear,
         yearbookId, status: "draft", createdBy: req.user.id,
       }).returning();
       res.status(201).json({ ...book });
@@ -6408,11 +6400,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const school = await storage.getSchoolById(schoolId);
       if (!school || school.approvalStatus !== "approved") return res.status(404).json({ message: "Approved organization not found" });
-      const availableLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
-        ? school.educationLevels : ["secondary"];
-      const educationLevel = availableLevels.includes(book.educationLevel || "secondary")
-        ? (book.educationLevel || "secondary")
-        : availableLevels[0];
       const publicationYear = book.publicationYear || new Date().getFullYear();
 
       const result = await db.transaction(async (tx) => {
@@ -6420,14 +6407,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           schoolId,
           year: publicationYear,
           title: book.title,
-          educationLevel,
           isPublished: false,
           isInitialized: false,
         }).returning({ id: yearbooks.id, year: yearbooks.year });
         const [updated] = await tx.update(organizationBooks).set({
           yearbookId: yearbook.id,
           publicationYear,
-          educationLevel,
           status: "draft",
           updatedAt: new Date(),
         }).where(and(
