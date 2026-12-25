@@ -232,8 +232,8 @@ export async function initializeDatabase() {
       await db.execute(sql`CREATE INDEX IF NOT EXISTS "organization_books_school_created_idx" ON "organization_books" ("school_id", "created_at")`);
       await db.execute(sql`
         INSERT INTO "organization_books"
-          ("school_id", "book_type", "title", "publication_year", "education_level", "yearbook_id", "status", "created_by")
-        SELECT y."school_id", 'yearbook', y."title", y."year", y."education_level", y."id",
+          ("school_id", "book_type", "title", "publication_year", "yearbook_id", "status", "created_by")
+        SELECT y."school_id", 'yearbook', y."title", y."year", y."id",
           CASE WHEN y."is_published" THEN 'published' ELSE 'draft' END,
           COALESCE(
             (SELECT u."id" FROM "users" u WHERE u."username" = s."username" LIMIT 1),
