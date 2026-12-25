@@ -198,6 +198,9 @@ export async function initializeDatabase() {
       await db.execute(sql`ALTER TABLE IF EXISTS "organization_books" DROP COLUMN IF EXISTS "education_level"`);
       console.log("✅ Removed legacy education-level columns from organization records");
 
+      // Table of contents entries use only a title and content-page number.
+      await db.execute(sql`ALTER TABLE IF EXISTS "table_of_contents" DROP COLUMN IF EXISTS "description"`);
+
       // Repair older databases that predate the account security columns.
       // This is idempotent and preserves all existing user records.
       await db.execute(sql`
