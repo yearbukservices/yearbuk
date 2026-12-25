@@ -193,11 +193,9 @@ export async function initializeDatabase() {
 
       // Education level is no longer part of affiliation or publication records.
       // Drop legacy columns only after the application schema has stopped referencing them.
-      await db.execute(sql`
-        ALTER TABLE IF EXISTS "organization_affiliation_requests" DROP COLUMN IF EXISTS "education_level";
-        ALTER TABLE IF EXISTS "organization_affiliations" DROP COLUMN IF EXISTS "education_level";
-        ALTER TABLE IF EXISTS "organization_books" DROP COLUMN IF EXISTS "education_level"
-      `);
+      await db.execute(sql`ALTER TABLE IF EXISTS "organization_affiliation_requests" DROP COLUMN IF EXISTS "education_level"`);
+      await db.execute(sql`ALTER TABLE IF EXISTS "organization_affiliations" DROP COLUMN IF EXISTS "education_level"`);
+      await db.execute(sql`ALTER TABLE IF EXISTS "organization_books" DROP COLUMN IF EXISTS "education_level"`);
       console.log("✅ Removed legacy education-level columns from organization records");
 
       // Repair older databases that predate the account security columns.
