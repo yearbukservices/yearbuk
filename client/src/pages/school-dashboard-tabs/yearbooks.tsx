@@ -411,6 +411,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                     <span className="mt-1 block text-xs text-white/60">Upload individual page images.</span>
                   </button>
                 </div>
+                <p className="text-xs leading-relaxed text-white/55">You can change this later in the publication&apos;s Settings.</p>
               </div>
             )}
 
