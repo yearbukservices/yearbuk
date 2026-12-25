@@ -59,7 +59,6 @@ const statements = [
     "category" text,
     "custom_category" text,
     "title" text NOT NULL,
-    "description" text,
     "publication_year" integer,
     "yearbook_id" varchar REFERENCES "yearbooks"("id"),
     "file_url" text,
@@ -72,6 +71,7 @@ const statements = [
     "updated_at" timestamp DEFAULT now()
   )`,
   `ALTER TABLE "organization_books" DROP COLUMN IF EXISTS "education_level"`,
+  `ALTER TABLE "organization_books" DROP COLUMN IF EXISTS "description"`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "builder_content" jsonb`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "published_content" jsonb`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "profile_responses" jsonb NOT NULL DEFAULT '{}'::jsonb`,
