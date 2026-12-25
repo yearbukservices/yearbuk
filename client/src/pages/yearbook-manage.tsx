@@ -3211,7 +3211,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                               pageNumber: item.pageNumber,
                             });
                           }}
-                          className="p-1 h-6 w-6"
+                          className="p-1 h-6 w-6 bg-transparent border-transparent text-white/70 hover:bg-white/10 hover:text-white" 
                           title="Edit item"
                         >
                           <Edit className="h-3 w-3" />
