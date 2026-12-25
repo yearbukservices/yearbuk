@@ -18,7 +18,6 @@ type BookRecord = {
   title: string;
   description?: string | null;
   publicationYear?: number | null;
-  educationLevel?: string | null;
   yearbookId?: string | null;
   fileUrl?: string | null;
   fileName?: string | null;
@@ -54,7 +53,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [publicationYear, setPublicationYear] = useState("");
-  const [educationLevel, setEducationLevel] = useState<"primary" | "secondary">("secondary");
   const [saving, setSaving] = useState(false);
   const [openingBookId, setOpeningBookId] = useState<string | null>(null);
   const [bookPendingDeletion, setBookPendingDeletion] = useState<BookRecord | null>(null);
@@ -80,23 +78,12 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     },
   });
 
-  const enabledEducationLevels: Array<"primary" | "secondary"> =
-    Array.isArray(school?.educationLevels) && school.educationLevels.length
-      ? school.educationLevels
-      : ["secondary"];
-
   const currentYear = CURRENT_YEAR;
   const foundingYear = Number(school?.yearFounded) || currentYear;
   const publicationYears = Array.from(
     { length: Math.max(1, currentYear - Math.min(foundingYear, currentYear) + 1) },
     (_, index) => Math.min(foundingYear, currentYear) + index,
   );
-
-  useEffect(() => {
-    if (!enabledEducationLevels.includes(educationLevel)) {
-      setEducationLevel(enabledEducationLevels[0] || "secondary");
-    }
-  }, [school?.id, school?.educationLevels?.join(","), educationLevel]);
 
   const { data: books = [], isLoading, isError } = useQuery<BookRecord[]>({
     queryKey: ["/api/schools", resolvedSchoolId, "books"],
@@ -154,7 +141,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
           title,
           description,
           publicationYear: publicationYear || null,
-          educationLevel,
         }),
       });
       const payload = await response.json();
@@ -305,7 +291,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                 {book.description && <p className="line-clamp-2 text-sm text-white/70">{book.description}</p>}
                 <div className="flex flex-wrap gap-3 text-xs text-blue-200">
                   {book.publicationYear && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {book.publicationYear}</span>}
-                  {book.educationLevel && book.bookType !== "other" && <span className="capitalize">{book.educationLevel}</span>}
                   {book.fileName && <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {book.fileName}</span>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
@@ -426,12 +411,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                   ))}
                 </select>
               </div>
-              {enabledEducationLevels.length > 1 && <div className="space-y-2">
-                <label htmlFor="book-level" className="text-sm font-medium text-white">Education level</label>
-                <select id="book-level" value={educationLevel} onChange={(event) => setEducationLevel(event.target.value as "primary" | "secondary")} className="h-10 w-full rounded-md border border-white/20 bg-slate-800 px-3 text-sm text-white">
-                  {enabledEducationLevels.map((level) => <option key={level} value={level}>{level === "primary" ? "Primary" : "Secondary"}</option>)}
-                </select>
-              </div>}
             </div>
 
             <div className="flex justify-end gap-2 border-t border-white/10 pt-3 sm:pt-4">
