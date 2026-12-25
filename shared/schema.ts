@@ -145,7 +145,6 @@ export const organizationAffiliationRequests = pgTable("organization_affiliation
   userId: varchar("user_id").references(() => users.id).notNull(),
   relationshipType: text("relationship_type").notNull(), // student | alumni
   initiatedBy: text("initiated_by").notNull().default("user"), // user | organization
-  educationLevel: text("education_level"), // primary | secondary | null when not applicable
   admissionYear: integer("admission_year"),
   graduationYear: integer("graduation_year"),
   expectedGraduationYear: integer("expected_graduation_year"),
@@ -166,7 +165,6 @@ export const organizationAffiliations = pgTable("organization_affiliations", {
   organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
   userId: varchar("user_id").references(() => users.id).notNull(),
   relationshipType: text("relationship_type").notNull(), // student | alumni
-  educationLevel: text("education_level"),
   admissionYear: integer("admission_year"),
   graduationYear: integer("graduation_year"),
   expectedGraduationYear: integer("expected_graduation_year"),
