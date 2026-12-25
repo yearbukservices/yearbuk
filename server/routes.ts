@@ -5886,7 +5886,6 @@ admissionYear,
 
       const bookType = req.body?.bookType;
       const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
-      const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
       const publicationYear = req.body?.publicationYear === "" || req.body?.publicationYear == null
         ? null : Number(req.body.publicationYear);
       const category = typeof req.body?.category === "string" ? req.body.category : null;
@@ -5932,7 +5931,7 @@ admissionYear,
       const [book] = await db.insert(organizationBooks).values({
         schoolId, bookType, category: bookType === "other" ? category : null,
         customCategory: category === "custom" ? customCategory : null,
-        title, description: description || null, publicationYear,
+        title, publicationYear,
         yearbookId, status: "draft", createdBy: req.user.id,
       }).returning();
       res.status(201).json({ ...book });
@@ -6250,7 +6249,7 @@ admissionYear,
       };
       collectVisibleResponses((book.publishedContent as any)?.content || []);
       res.json({
-        book: { id: book.id, title: book.title, description: book.description, publicationYear: book.publicationYear },
+        book: { id: book.id, title: book.title, publicationYear: book.publicationYear },
         builderContent: book.publishedContent || {},
         profileResponses: visibleProfileResponses,
         organization: branding ? { name: branding.organizationName || branding.schoolName, logo: branding.organizationLogo || branding.schoolLogo } : null,
