@@ -53,6 +53,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [publicationYear, setPublicationYear] = useState("");
+  const [uploadType, setUploadType] = useState<"pdf" | "image">("image");
   const [saving, setSaving] = useState(false);
   const [openingBookId, setOpeningBookId] = useState<string | null>(null);
   const [bookPendingDeletion, setBookPendingDeletion] = useState<BookRecord | null>(null);
@@ -131,6 +132,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     setTitle("");
     setDescription("");
     setPublicationYear("");
+    setUploadType("image");
     setShowCreate(false);
   };
 
@@ -153,6 +155,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
           title,
           description,
           publicationYear: publicationYear || null,
+          uploadType: bookType === "yearbook" || bookType === "other" ? uploadType : null,
         }),
       });
       const payload = await response.json();
@@ -394,6 +397,26 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                   {OTHER_CATEGORIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </select>
                 {category === "custom" && <Input value={customCategory} onChange={(event) => setCustomCategory(event.target.value)} placeholder="Enter your category" className="border-white/20 bg-white/10 text-white" required />}
+              </div>
+            )}
+
+
+            {(bookType === "yearbook" || bookType === "other") && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-white">Upload type</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" aria-pressed={uploadType === "pdf"} onClick={() => setUploadType("pdf")} className={`rounded-lg border p-3 text-left transition-colors ${uploadType === "pdf" ? "border-blue-400 bg-blue-500/10" : "border-white/15 bg-transparent hover:bg-white/5"}`}>
+                    <FileText className="mb-1 h-5 w-5 text-blue-200" />
+                    <span className="block text-sm font-semibold text-white">PDF</span>
+                    <span className="mt-1 block text-xs text-white/60">Upload a complete publication as one PDF.</span>
+                  </button>
+                  <button type="button" aria-pressed={uploadType === "image"} onClick={() => setUploadType("image")} className={`rounded-lg border p-3 text-left transition-colors ${uploadType === "image" ? "border-blue-400 bg-blue-500/10" : "border-white/15 bg-transparent hover:bg-white/5"}`}>
+                    <Layers3 className="mb-1 h-5 w-5 text-blue-200" />
+                    <span className="block text-sm font-semibold text-white">Images</span>
+                    <span className="mt-1 block text-xs text-white/60">Upload individual page images.</span>
+                  </button>
+                </div>
+                <p className="text-xs leading-relaxed text-white/55">You can change this later in the publication's Settings. Changing it after uploading content will remove the existing pages and files.</p>
               </div>
             )}
 
