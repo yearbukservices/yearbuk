@@ -108,7 +108,7 @@ export default function InstagramSchoolProfile({
   const [yearbookSearchTerm, setYearbookSearchTerm] = useState(() => readSchoolProfileProgress(persistenceKey).yearbookSearchTerm || "");
   const [yearbookSortBy, setYearbookSortBy] = useState<'year-desc' | 'year-asc' | 'price-desc' | 'price-asc'>(() => readSchoolProfileProgress(persistenceKey).yearbookSortBy || 'year-desc');
   const [showCartPopup, setShowCartPopup] = useState(() => readSchoolProfileProgress(persistenceKey).showCartPopup || false);
-  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number,} | null>(() => readSchoolProfileProgress(persistenceKey).selectedYearForCart || null);
+  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string; price: number} | null>(() => readSchoolProfileProgress(persistenceKey).selectedYearForCart || null);
   const [showJoinSchoolDialog, setShowJoinSchoolDialog] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -252,7 +252,6 @@ export default function InstagramSchoolProfile({
         userId: user.id,
         schoolId: profileData.school.id,
         year: parseInt(selectedYearForCart.year),
-        educationLevel: selectedYearForCart.educationLevel,
         price: selectedYearForCart.price.toString()
       };
       
@@ -875,7 +874,7 @@ export default function InstagramSchoolProfile({
                     }
                   })
                   .map((yearbook) => {
-                    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === yearbook.year && p.schoolId === profileData?.school.id &&);
+                    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === yearbook.year && p.schoolId === profileData?.school.id );
                     const viewerPurchased = !!viewerYearPurchase?.purchased;
                     const accessible = BETA_VERSION || yearbook.isFree || viewerPurchased;
                     const canPurchase = !BETA_VERSION && !yearbook.isFree && !viewerPurchased;
