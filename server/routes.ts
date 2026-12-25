@@ -5699,7 +5699,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         schoolId,
         organizationBookId: bookId,
         year: book.publicationYear || CURRENT_YEAR,
-        educationLevel: book.educationLevel || "secondary",
         purchased: true,
         purchaseDate: new Date(),
         price: "0.00",
@@ -5869,7 +5868,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             yearbook: {
               id: yearbook.id,
               year: yearbook.year,
-              educationLevel: yearbook.educationLevel || "secondary",
               frontCoverUrl: coverByYearbookId.get(yearbook.id) || yearbook.frontCoverUrl,
               isFree: yearbook.isFree,
               price: yearbook.price
