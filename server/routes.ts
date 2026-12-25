@@ -1465,13 +1465,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/organizations/:organizationId/affiliation-requests", requireAuth, async (req: any, res) => {
     try {
       const { organizationId } = req.params;
-      const { relationshipType, educationLevel, admissionYear, graduationYear,
+      const { relationshipType, admissionYear, graduationYear,
         expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {}, schoolId } = req.body || {};
       if (!["student", "alumni"].includes(relationshipType)) {
         return res.status(400).json({ message: "Choose Student or Alumni" });
-      }
-      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
-        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
       }
       if (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200) {
         return res.status(400).json({ message: "A valid year of admission is required" });
@@ -1547,25 +1544,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!organization || organization.approvalStatus !== "approved") {
         return res.status(404).json({ message: "Approved organization not found. The school or its linked organization may still be awaiting approval." });
       }
-      if (school && educationLevel) {
-        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length
-          ? school.educationLevels : ["secondary"];
-        if (!levels.includes(educationLevel)) {
-          return res.status(400).json({ message: "This school does not offer that education level" });
-        }
-      }
       const [existingPending] = await db.select().from(organizationAffiliationRequests)
         .where(and(eq(organizationAffiliationRequests.organizationId, organizationId),
           eq(organizationAffiliationRequests.userId, req.user.id),
           eq(organizationAffiliationRequests.relationshipType, relationshipType),
           eq(organizationAffiliationRequests.status, "pending"),
           eq(organizationAffiliationRequests.initiatedBy, "user"))).limit(1);
-      if (existingPending && (existingPending.educationLevel || null) === (educationLevel || null)) {
+      if (existingPending) {
         return res.status(409).json({ message: "You already have a pending request for this school relationship" });
       }
       const [request] = await db.insert(organizationAffiliationRequests).values({
         organizationId, userId: req.user.id, relationshipType, initiatedBy: "user",
-        educationLevel: educationLevel || null, admissionYear,
+admissionYear,
         graduationYear: relationshipType === "alumni" && !didNotGraduate ? graduationYear : null,
         expectedGraduationYear: relationshipType === "student" ? expectedGraduationYear : null,
         didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
@@ -1636,13 +1626,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!(await getOrganizationManager(organizationId, req.user.id))) {
         return res.status(403).json({ message: "Organization administrator access required" });
       }
-      const { userId, relationshipType, educationLevel, admissionYear, graduationYear,
+      const { userId, relationshipType, admissionYear, graduationYear,
         expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {} } = req.body || {};
       if (!userId || !["student", "alumni"].includes(relationshipType)) {
         return res.status(400).json({ message: "A user and Student or Alumni relationship are required" });
-      }
-      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
-        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
       }
       if (admissionYear != null && (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200)) {
         return res.status(400).json({ message: "Admission year must be a valid year" });
@@ -1658,10 +1645,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [targetUser] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
       if (!targetUser) return res.status(404).json({ message: "User not found" });
       const [school] = await db.select().from(schools).where(eq(schools.organizationId, organizationId)).limit(1);
-      if (school && educationLevel) {
-        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
-        if (!levels.includes(educationLevel)) return res.status(400).json({ message: "This school does not offer that education level" });
-      }
       const affiliation = await db.transaction(async (tx) => {
         await tx.execute(sql`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`);
         const [existing] = await tx.select().from(organizationAffiliations).where(and(
@@ -1735,9 +1718,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!userId || !["student", "alumni"].includes(relationshipType)) {
         return res.status(400).json({ message: "A user and Student or Alumni relationship are required" });
       }
-      if (educationLevel != null && !["primary", "secondary"].includes(educationLevel)) {
-        return res.status(400).json({ message: "Education level must be Primary or Secondary" });
-      }
       if (admissionYear != null && (!Number.isInteger(admissionYear) || admissionYear < 1900 || admissionYear > 2200)) {
         return res.status(400).json({ message: "Admission year must be a valid year" });
       }
@@ -1753,16 +1733,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!targetUser) return res.status(404).json({ message: "User not found" });
       const [school] = await db.select().from(schools)
         .where(eq(schools.organizationId, organizationId)).limit(1);
-      if (school && educationLevel) {
-        const levels = Array.isArray(school.educationLevels) && school.educationLevels.length
-          ? school.educationLevels : ["secondary"];
-        if (!levels.includes(educationLevel)) {
-          return res.status(400).json({ message: "This school does not offer that education level" });
-        }
-      }
       const [invitation] = await db.insert(organizationAffiliationRequests).values({
         organizationId, userId, relationshipType, initiatedBy: "organization",
-        educationLevel: educationLevel || null, admissionYear: admissionYear ?? null,
+admissionYear: admissionYear ?? null,
         graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
         expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
         didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
