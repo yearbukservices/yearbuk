@@ -61,7 +61,6 @@ const statements = [
     "title" text NOT NULL,
     "description" text,
     "publication_year" integer,
-    "education_level" text DEFAULT 'secondary',
     "yearbook_id" varchar REFERENCES "yearbooks"("id"),
     "file_url" text,
     "file_public_id" text,
