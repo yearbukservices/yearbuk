@@ -71,6 +71,7 @@ const statements = [
     "created_at" timestamp DEFAULT now(),
     "updated_at" timestamp DEFAULT now()
   )`,
+  `ALTER TABLE "organization_books" DROP COLUMN IF EXISTS "education_level"`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "builder_content" jsonb`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "published_content" jsonb`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "profile_responses" jsonb NOT NULL DEFAULT '{}'::jsonb`,
