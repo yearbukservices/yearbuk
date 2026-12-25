@@ -20,13 +20,13 @@ type AffiliationRequest = {
   status: string; createdAt?: string | null; reviewNotes?: string | null;
 };
 type Affiliation = {
-  id: string; userId: string; relationshipType: Relationship; educationLevel?: string | null;
+  id: string; userId: string; relationshipType: Relationship;
   admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null;
   didNotGraduate?: boolean; currentClass?: string | null; customDetails?: Record<string, unknown>; status: string;
 };
 type Person = { id: string; username: string; fullName: string; email?: string | null; profileImage?: string | null; userType?: string | null };
 
-export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels, schoolName, schoolLogo, foundingYear }: { organizationId?: string; initialSection?: Relationship; educationLevels?: Array<"primary" | "secondary">; schoolName?: string; schoolLogo?: string | null; foundingYear?: number | null }) {
+export default function SchoolAffiliations({ organizationId, initialSection = "alumni", educationLevels, schoolName, schoolLogo, foundingYear }: { organizationId?: string; initialSection?: Relationship; schoolName?: string; schoolLogo?: string | null; foundingYear?: number | null }) {
   const { toast } = useToast();
   const sectionStorageKey = organizationId ? `yearbuk:organization:${organizationId}:affiliations-section` : null;
   const [section, setSection] = useState<Relationship>(() => {
