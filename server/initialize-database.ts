@@ -222,7 +222,6 @@ export async function initializeDatabase() {
           "category" text,
           "custom_category" text,
           "title" text NOT NULL,
-          "description" text,
           "publication_year" integer,
           "yearbook_id" varchar REFERENCES "yearbooks"("id"),
           "file_url" text,
@@ -235,6 +234,7 @@ export async function initializeDatabase() {
           "updated_at" timestamp DEFAULT now()
         )
       `);
+      await db.execute(sql`ALTER TABLE "organization_books" DROP COLUMN IF EXISTS "description"`);
       await db.execute(sql`CREATE INDEX IF NOT EXISTS "organization_books_school_created_idx" ON "organization_books" ("school_id", "created_at")`);
       await db.execute(sql`
         INSERT INTO "organization_books"
