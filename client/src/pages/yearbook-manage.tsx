@@ -103,7 +103,6 @@ interface TableOfContentsItem {
   yearbookId: string;
   title: string;
   pageNumber: number;
-  description?: string;
   createdAt: Date;
 }
 
@@ -253,8 +252,7 @@ export default function YearbookManage() {
   const uploadedPageIdsRef = useRef<Set<string>>(new Set());
   const [newTOCItem, setNewTOCItem] = useState({
     title: "",
-    pageNumber: null as number | null,
-    description: ""
+    pageNumber: null as number | null
   });
 
   const allSelectedFilesUploaded =
@@ -292,8 +290,7 @@ export default function YearbookManage() {
   const [editingTOCId, setEditingTOCId] = useState<string | null>(null);
   const [editingTOCData, setEditingTOCData] = useState({
     title: "",
-    pageNumber: 1,
-    description: ""
+    pageNumber: 1
   });
   
   // Price management state
@@ -890,7 +887,7 @@ export default function YearbookManage() {
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Table of contents item added!" });
       setShowTOCDialog(false);
-      setNewTOCItem({ title: "", pageNumber: null, description: "" });
+      setNewTOCItem({ title: "", pageNumber: null });
     },
   });
 
@@ -3167,12 +3164,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           onChange={(e) => setEditingTOCData({ ...editingTOCData, pageNumber: parseInt(e.target.value) || 1 })}
                           className="text-xs w-20"
                         />
-                        <Input
-                          value={editingTOCData.description}
-                          onChange={(e) => setEditingTOCData({ ...editingTOCData, description: e.target.value })}
-                          placeholder="Description (optional)"
-                          className="text-xs flex-1"
-                        />
                       </div>
                       <div className="flex gap-1">
                         <Button
@@ -3189,7 +3180,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           variant="outline"
                           onClick={() => {
                             setEditingTOCId(null);
-                            setEditingTOCData({ title: "", pageNumber: 1, description: "" });
+                            setEditingTOCData({ title: "", pageNumber: 1 });
                           }}
                         >
                           Cancel
@@ -3202,9 +3193,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       <div className="flex-1">
                         <p className="font-medium text-sm text-white">{item.title}</p>
                         <p className="text-xs text-white/60">Content Page {item.pageNumber}</p>
-                        {item.description && (
-                          <p className="text-xs text-blue-50 mt-1">{item.description}</p>
-                        )}
                       </div>
                       <div className="flex gap-1 ml-2">
                         <Button
@@ -3215,7 +3203,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                             setEditingTOCData({
                               title: item.title,
                               pageNumber: item.pageNumber,
-                              description: item.description || ""
                             });
                           }}
                           className="p-1 h-6 w-6"
@@ -3247,9 +3234,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     <div className="flex-1">
                       <p className="font-medium text-sm text-white">{item.title}</p>
                       <p className="text-xs text-gray-50">Content Page {item.pageNumber} (Pending)</p>
-                      {item.description && (
-                        <p className="text-xs text-orange-500 mt-1">{item.description}</p>
-                      )}
                     </div>
                     <Button
                       size="sm"
@@ -4014,17 +3998,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <p className="text-xs text-gray-400 mt-1">
                 Page numbers refer to content pages only (covers are not counted)
               </p>
-            </div>
-            
-            <div>
-              <Label htmlFor="toc-description">Description (Optional)</Label>
-              <Input
-                id="toc-description"
-                value={newTOCItem.description}
-                onChange={(e) => setNewTOCItem({ ...newTOCItem, description: e.target.value })}
-                placeholder=""
-                className="bg-slate-950/40 border border-white/15 text-white placeholder:text-white/40 focus:border-white/30 focus:ring-white/10"
-              />
             </div>
             
             <div className="flex justify-end space-x-2">
