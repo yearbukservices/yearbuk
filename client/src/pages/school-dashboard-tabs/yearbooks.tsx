@@ -232,7 +232,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   };
 
   const bookTypeLabel = (type: BookType) =>
-    type === "yearbook" ? "Yearbook" : type === "yearbuk" ? "Interactive yearbook" : "Other publication";
+    type === "yearbook" ? "Yearbook" : type === "yearbuk" ? "Interactive" : "Other publication";
 
   return (
     <div className="flex min-h-[calc(100dvh-14rem)] flex-col space-y-6 lg:min-h-[calc(100dvh-11rem)]">
