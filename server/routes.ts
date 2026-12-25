@@ -1663,7 +1663,7 @@ admissionYear,
           if (otherStudent) throw new Error("This person is already an active student at another school. They must apply to the new school and receive approval before their current school record can move to Alumni.");
         }
         const [created] = await tx.insert(organizationAffiliations).values({
-          organizationId, userId, relationshipType, educationLevel: educationLevel || null,
+          organizationId, userId, relationshipType,
           admissionYear: admissionYear ?? null,
           graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
           expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
@@ -1713,7 +1713,7 @@ admissionYear,
       if (!(await getOrganizationManager(organizationId, req.user.id))) {
         return res.status(403).json({ message: "Organization administrator access required" });
       }
-      const { userId, relationshipType, educationLevel, admissionYear, graduationYear,
+      const { userId, relationshipType, admissionYear, graduationYear,
         expectedGraduationYear, didNotGraduate = false, currentClass, customDetails = {} } = req.body || {};
       if (!userId || !["student", "alumni"].includes(relationshipType)) {
         return res.status(400).json({ message: "A user and Student or Alumni relationship are required" });
@@ -1731,11 +1731,9 @@ admissionYear,
       }
       const [targetUser] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
       if (!targetUser) return res.status(404).json({ message: "User not found" });
-      const [school] = await db.select().from(schools)
-        .where(eq(schools.organizationId, organizationId)).limit(1);
       const [invitation] = await db.insert(organizationAffiliationRequests).values({
         organizationId, userId, relationshipType, initiatedBy: "organization",
-admissionYear: admissionYear ?? null,
+        admissionYear: admissionYear ?? null,
         graduationYear: relationshipType === "alumni" && !didNotGraduate ? (graduationYear ?? null) : null,
         expectedGraduationYear: relationshipType === "student" ? (expectedGraduationYear ?? null) : null,
         didNotGraduate: relationshipType === "alumni" ? !!didNotGraduate : false,
