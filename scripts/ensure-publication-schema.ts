@@ -90,6 +90,7 @@ const statements = [
     ON "yearbook_pages" ("yearbook_id", "page_number")`,
   `CREATE INDEX IF NOT EXISTS "table_of_contents_yearbook_page_order_idx"
     ON "table_of_contents" ("yearbook_id", "page_number")`,
+  `ALTER TABLE IF EXISTS "table_of_contents" DROP COLUMN IF EXISTS "description"`,
   `CREATE INDEX IF NOT EXISTS "viewer_year_purchases_user_yearbook_idx"
     ON "viewer_year_purchases" ("user_id", "school_id", "year", "education_level", "purchased")`,
   `CREATE TABLE IF NOT EXISTS "cloudinary_cleanup_queue" (
