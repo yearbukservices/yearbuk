@@ -16,7 +16,6 @@ type BookRecord = {
   category?: string | null;
   customCategory?: string | null;
   title: string;
-  description?: string | null;
   publicationYear?: number | null;
   yearbookId?: string | null;
   fileUrl?: string | null;
@@ -51,7 +50,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [category, setCategory] = useState("magazine");
   const [customCategory, setCustomCategory] = useState("");
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
   const [publicationYear, setPublicationYear] = useState("");
   const [uploadType, setUploadType] = useState<"pdf" | "image">("image");
   const [saving, setSaving] = useState(false);
@@ -111,7 +109,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       .map((book, originalIndex) => ({ book, originalIndex }))
       .filter(({ book }) =>
         !term ||
-        [book.title, book.description, book.category, book.customCategory, book.publicationYear?.toString()]
+        [book.title, book.category, book.customCategory, book.publicationYear?.toString()]
           .some((value) => String(value || "").toLowerCase().includes(term)),
       )
       .sort((a, b) => {
@@ -130,7 +128,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     setCategory("magazine");
     setCustomCategory("");
     setTitle("");
-    setDescription("");
     setPublicationYear("");
     setUploadType("image");
     setShowCreate(false);
@@ -153,7 +150,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
           category: bookType === "other" ? category : null,
           customCategory: bookType === "other" && category === "custom" ? customCategory : null,
           title,
-          description,
           publicationYear: publicationYear || null,
           uploadType: bookType === "yearbook" || bookType === "other" ? uploadType : null,
         }),
@@ -303,7 +299,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
-                {book.description && <p className="line-clamp-2 text-sm text-white/70">{book.description}</p>}
                 <div className="flex flex-wrap gap-3 text-xs text-blue-200">
                   {book.publicationYear && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {book.publicationYear}</span>}
                   {book.fileName && <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {book.fileName}</span>}
@@ -422,11 +417,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
             <div className="space-y-2">
               <label htmlFor="book-title" className="text-sm font-medium text-white">Book title</label>
               <Input id="book-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={bookType === "yearbook" ? "e.g. Class of 2027 Yearbook" : bookType === "yearbuk" ? "e.g. Class of 2027 Yearbuk" : "e.g. The School Magazine — Volume 1"} maxLength={180} required className="border-white/20 bg-white/10 text-white placeholder:text-white/45" />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="book-description" className="text-sm font-medium text-white">Description <span className="font-normal text-white/50">(optional)</span></label>
-              <textarea id="book-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={2} placeholder="What is this publication about?" className="w-full rounded-md border border-white/20 bg-transparent px-3 py-2 text-sm text-white placeholder:text-white/45" />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
