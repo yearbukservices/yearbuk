@@ -2701,8 +2701,8 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </div>
               <div className="ml-3">
                 <h1 className="text-sm sm:text-xl font-semibold text-white whitespace-nowrap">
-                  <span className="hidden sm:inline">Yearbook Manager - {school?.name} </span>
-                  <span className="sm:hidden">{year} Yearbook</span>
+                  <span className="hidden sm:inline">Publication Manager - {school?.name} </span>
+                  <span className="sm:hidden">{year} Publication</span>
                   <span className="hidden sm:inline">{year}</span>
                 </h1>
                 <p className="hidden sm:block text-sm text-white/80">
