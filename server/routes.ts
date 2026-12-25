@@ -5891,6 +5891,7 @@ admissionYear,
         ? null : Number(req.body.publicationYear);
       const category = typeof req.body?.category === "string" ? req.body.category : null;
       const customCategory = typeof req.body?.customCategory === "string" ? req.body.customCategory.trim() : "";
+      const uploadType = req.body?.uploadType;
 
       if (!["yearbook", "yearbuk", "other"].includes(bookType)) {
         return res.status(400).json({ message: "Choose a valid book type" });
@@ -5910,6 +5911,10 @@ admissionYear,
       if (bookType === "other" && category === "custom" && !customCategory) {
         return res.status(400).json({ message: "Enter your custom publication category" });
       }
+      if ((bookType === "yearbook" || bookType === "other") && !["pdf", "image"].includes(uploadType)) {
+        return res.status(400).json({ message: "Choose PDF or image upload type" });
+      }
+
 
       let yearbookId: string | null = null;
 
@@ -5919,7 +5924,7 @@ admissionYear,
       if (bookType === "yearbook" || bookType === "other") {
         const [yearbook] = await db.insert(yearbooks).values({
           schoolId, year: publicationYear!, title,
-          isPublished: false, isInitialized: false,
+          isPublished: false, isInitialized: false, uploadType,
         }).returning();
         yearbookId = yearbook.id;
       }
