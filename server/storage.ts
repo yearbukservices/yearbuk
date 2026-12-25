@@ -1141,7 +1141,6 @@ export class MemStorage implements IStorage {
       ...insertItem,
       id,
       createdAt: new Date(),
-      description: insertItem.description || null,
     };
     this.tableOfContents.set(id, item);
     return item;
