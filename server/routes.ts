@@ -7497,7 +7497,8 @@ admissionYear,
     try {
       const { yearbookId } = req.params;
       const tocItem = await storage.createTableOfContentsItem({
-        ...req.body,
+        title: String(req.body?.title || "").trim(),
+        pageNumber: Number(req.body?.pageNumber),
         yearbookId
       });
       res.status(201).json(tocItem);
@@ -7511,7 +7512,13 @@ admissionYear,
   app.patch("/api/yearbooks/table-of-contents/:tocId", async (req, res) => {
     try {
       const { tocId } = req.params;
-      const updatedItem = await storage.updateTableOfContentsItem(tocId, req.body);
+      const updates = {
+        ...(typeof req.body?.title === "string" ? { title: req.body.title.trim() } : {}),
+        ...(Number.isInteger(Number(req.body?.pageNumber)) && req.body?.pageNumber !== undefined
+          ? { pageNumber: Number(req.body.pageNumber) }
+          : {}),
+      };
+      const updatedItem = await storage.updateTableOfContentsItem(tocId, updates);
       if (!updatedItem) {
         return res.status(404).json({ message: "TOC item not found" });
       }
