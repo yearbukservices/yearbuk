@@ -191,6 +191,15 @@ export async function initializeDatabase() {
       `);
       console.log("✅ Verified memories.user_id column");
 
+      // Education level is no longer part of affiliation or publication records.
+      // Drop legacy columns only after the application schema has stopped referencing them.
+      await db.execute(sql`
+        ALTER TABLE IF EXISTS "organization_affiliation_requests" DROP COLUMN IF EXISTS "education_level";
+        ALTER TABLE IF EXISTS "organization_affiliations" DROP COLUMN IF EXISTS "education_level";
+        ALTER TABLE IF EXISTS "organization_books" DROP COLUMN IF EXISTS "education_level"
+      `);
+      console.log("✅ Removed legacy education-level columns from organization records");
+
       // Repair older databases that predate the account security columns.
       // This is idempotent and preserves all existing user records.
       await db.execute(sql`
@@ -217,7 +226,6 @@ export async function initializeDatabase() {
           "title" text NOT NULL,
           "description" text,
           "publication_year" integer,
-          "education_level" text DEFAULT 'secondary',
           "yearbook_id" varchar REFERENCES "yearbooks"("id"),
           "file_url" text,
           "file_public_id" text,
