@@ -671,6 +671,16 @@ export default function YearbookBuilder() {
   const selectedNodeInGraduatingSet = selectedNode ? Boolean(contentIndex.graduatingSetById.get(selectedNode.id)) : false;
   const selectedGraduatingSet = selectedNode ? contentIndex.graduatingSetById.get(selectedNode.id) : undefined;
   const activeMemberFields = selectedNode?.kind === "user" ? (selectedNode.profileFields || selectedGraduatingSet?.profileFields || []) : [];
+  const selectedParentFolderId = selectedNode ? contentIndex.parentFolderById.get(selectedNode.id) ?? null : null;
+  useEffect(() => {
+    if (!selectedNode) return;
+    const imageUrls = [selectedNode.imageUrl, selectedNode.graduationImageUrl, ...selectedNode.children.map((child) => child.imageUrl), ...selectedNode.children.map((child) => child.graduationImageUrl)].filter((url): url is string => Boolean(url));
+    for (const url of imageUrls) {
+      const image = new window.Image();
+      image.decoding = "async";
+      image.src = url;
+    }
+  }, [selectedNode]);
   const canEditProfileAnswers = Boolean(!isPublicRoute && selectedNode?.kind === "user" && activeMemberFields.length);
   const handleProfileAnswersChanged = useCallback((answers: Record<string, string>) => {
     if (!selectedNode) return;
