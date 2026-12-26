@@ -362,7 +362,7 @@ export default function GuestUpload() {
       toast({
         className: "bg-green-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "✅ Upload successful!",
-        description: "Your photo has been submitted and is pending school approval. You can upload another one if you'd like.",
+        description: "Your photo has been submitted and is pending Organization approval. You can upload another one if you'd like.",
         duration: 8000
       });
       
@@ -502,7 +502,7 @@ export default function GuestUpload() {
               Enter Upload Code
             </CardTitle>
             <p className="text-sm leading-relaxed text-white/70/65">
-              Please enter the upload code provided by your school to access the upload form.
+              Please enter the upload code provided by your Organization to access the upload form.
             </p>
           </CardHeader>
           <CardContent>
@@ -576,7 +576,7 @@ export default function GuestUpload() {
             <CheckCircle className="h-12 w-12 text-green-400 mx-auto mb-4" />
             <h1 className="text-xl font-bold text-white mb-2">Upload Successful!</h1>
             <p className="text-white/70 mb-4">
-              Your photo has been submitted and is pending approval by the school.
+              Your photo has been submitted and is pending approval by the Organization.
             </p>
             <Button
               variant="outline"
@@ -592,7 +592,7 @@ export default function GuestUpload() {
               Upload Another
             </Button>
             <p className="text-sm text-white/65 mt-4">
-              want to access your school memories and yearbooks?{" "}
+              want to access your Organization memories and yearbooks?{" "}
               <Link href="/viewer-signup" data-testid="link-create-account">
                 <span className="text-blue-300 hover:text-white underline cursor-pointer transition-colors">
                   create an account
@@ -630,7 +630,7 @@ export default function GuestUpload() {
                   Year: <span className="font-medium text-white">{linkInfo ? linkInfo.year : 'Loading...'}</span>
                 </p>
                 <p className="text-sm text-white/65">
-                  Share your memories! Your uploads will be reviewed by the school before appearing in the yearbook.
+                  Share your memories! Your uploads will be reviewed by the Organization before appearing in the yearbook.
                 </p>
               </div>
             </CardHeader>
@@ -974,13 +974,13 @@ export default function GuestUpload() {
             <CardContent className="p-4 sm:p-5">
               <div className="text-center space-y-2">
                 <p className="text-sm text-white/65">
-                  Your upload will be reviewed by the school administration
+                  Your upload will be reviewed by the Organization
                 </p>
                 <p className="text-sm text-white/65">
                   Only approved photos will appear in the memories section
                 </p>
                 <p className="text-sm text-white/65">
-                  Thank you for contributing to the school's memories!
+                  Thank you for contributing to the Organization's memories!
                 </p>
               </div>
             </CardContent>
