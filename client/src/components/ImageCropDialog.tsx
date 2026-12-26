@@ -416,10 +416,6 @@ export default function ImageCropDialog({
       // enabled, uncovered areas are letterboxed instead of stretching the
       // source image to fill the frame.
       if (isRectangular) {
-        if (allowFullImage) {
-          tempCtx.fillStyle = '#ffffff';
-          tempCtx.fillRect(0, 0, finalWidth, finalHeight);
-        }
         const outputScaleX = finalWidth / cropWidth;
         const outputScaleY = finalHeight / cropHeight;
         tempCtx.save();
@@ -453,13 +449,13 @@ export default function ImageCropDialog({
       }
 
       if (isRectangular) {
-        // Convert to blob as JPEG for rectangular memory images.
+        // Use PNG so any unused area around a full image stays transparent.
         tempCanvas.toBlob((blob) => {
           if (blob) {
             onSave(blob);
             if (closeOnSave) onClose();
           }
-        }, 'image/jpeg', 0.95);
+        }, 'image/png');
       } else {
         // Convert to blob as PNG to preserve the circular mask transparency.
         tempCanvas.toBlob((blob) => {
