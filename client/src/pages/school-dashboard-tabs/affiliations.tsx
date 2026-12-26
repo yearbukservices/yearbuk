@@ -222,9 +222,11 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
         {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : (
           <div className="grid gap-2 sm:grid-cols-2">
             {active.map(({affiliation, user}) => {
-              const endYear = affiliation.relationshipType === "student"
-                ? affiliation.expectedGraduationYear
-                : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
+              const endYear = affiliation.status === "removed"
+                ? (affiliation.graduationYear ?? (affiliation.relationshipType === "student" ? affiliation.expectedGraduationYear : null))
+                : affiliation.relationshipType === "student"
+                  ? affiliation.expectedGraduationYear
+                  : (affiliation.didNotGraduate ? null : affiliation.graduationYear);
               return (
                 <div key={affiliation.id} className="flex items-center gap-3 rounded-xl border border-white/15 bg-transparent p-3">
                   {user.profileImage ? (
