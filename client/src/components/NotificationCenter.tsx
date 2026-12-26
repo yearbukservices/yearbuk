@@ -79,10 +79,12 @@ export function NotificationCenter({ user, accountType, open, onOpenChange }: No
       if (!response.ok) throw new Error("Failed to fetch notifications");
       return response.json();
     },
-    // The reader header owns notification refresh scheduling. This
-    // observer shares its query cache without starting a second polling loop.
-    refetchInterval: false,
-    refetchOnWindowFocus: false,
+    // Keep the notification list and its header badge current while the
+    // dashboard is open, including when requests are submitted from another device.
+    refetchInterval: 5000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
   const invalidate = () => queryClient.invalidateQueries({queryKey});
   const markRead = useMutation({mutationFn:(id:string)=>apiRequest("PATCH",`/api/notifications/${id}/read`),onSuccess:invalidate});
