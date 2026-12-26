@@ -497,8 +497,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
   const startOrganizationUpload = () => {
     const year = Number(organizationYear);
     if (!selectedOrganization || !Number.isInteger(year) || year < minimumAcademicYear || year > CURRENT_YEAR) return;
-    const educationLevel = selectedOrganization.affiliationEducationLevel || selectedOrganization.educationLevels?.[0] || "secondary";
-    setLinkInfo({ organizationId: selectedOrganization.organizationId, organizationName: selectedOrganization.organizationName, schoolId: selectedOrganization.schoolId, year: Number(organizationYear), category: organizationCategory, educationLevel });
+    setLinkInfo({ organizationId: selectedOrganization.organizationId, organizationName: selectedOrganization.organizationName, schoolId: selectedOrganization.schoolId, year, category: organizationCategory });
     setCodeValidated(true);
   };
 
