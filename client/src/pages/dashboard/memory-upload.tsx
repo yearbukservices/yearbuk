@@ -10,6 +10,7 @@ import ImageCropDialog from "@/components/ImageCropDialog";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { CURRENT_YEAR, MIN_FOUNDING_YEAR } from "@shared/constants";
 
 const STORAGE_KEY = 'memory-upload-state';
 
@@ -21,7 +22,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
   const [uploadOrganizations, setUploadOrganizations] = useState<any[]>([]);
   const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
   const [organizationCategory, setOrganizationCategory] = useState("graduation");
-  const [organizationYear, setOrganizationYear] = useState(String(new Date().getFullYear()));
+  const [organizationYear, setOrganizationYear] = useState(String(CURRENT_YEAR));
   const [organizationsLoading, setOrganizationsLoading] = useState(false);
   
   // Memory Upload state - restored from localStorage
@@ -140,6 +141,7 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
         setUploadOrganizations(items);
         if (!selectedOrganizationId && items.length) {
           setSelectedOrganizationId(items[0].organizationId);
+          setOrganizationYear(String(CURRENT_YEAR));
         }
       } })
       .catch(() => { if (!cancelled) toast({ title: "Could not load schools", description: "Please try again.", variant: "destructive" }); })
@@ -487,8 +489,14 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
   };
 
   const selectedOrganization = uploadOrganizations.find(item => item.organizationId === selectedOrganizationId);
+  const minimumAcademicYear = Math.max(MIN_FOUNDING_YEAR, Number(selectedOrganization?.yearFounded) || MIN_FOUNDING_YEAR);
+  const academicYearOptions = Array.from(
+    { length: Math.max(0, CURRENT_YEAR - minimumAcademicYear + 1) },
+    (_, index) => CURRENT_YEAR - index
+  );
   const startOrganizationUpload = () => {
-    if (!selectedOrganization) return;
+    const year = Number(organizationYear);
+    if (!selectedOrganization || !Number.isInteger(year) || year < minimumAcademicYear || year > CURRENT_YEAR) return;
     const educationLevel = selectedOrganization.affiliationEducationLevel || selectedOrganization.educationLevels?.[0] || "secondary";
     setLinkInfo({ organizationId: selectedOrganization.organizationId, organizationName: selectedOrganization.organizationName, schoolId: selectedOrganization.schoolId, year: Number(organizationYear), category: organizationCategory, educationLevel });
     setCodeValidated(true);
@@ -529,16 +537,16 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
           {workflow === "organization" && !codeValidated && (
             <div className="space-y-5 rounded-xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
               <div><Label className="font-medium text-white">School / Organization</Label>
-                <select value={selectedOrganizationId} onChange={(event) => { const item = uploadOrganizations.find(org => org.organizationId === event.target.value); setSelectedOrganizationId(event.target.value); }} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" disabled={organizationsLoading || uploadOrganizations.length === 0}>
+                <select value={selectedOrganizationId} onChange={(event) => { setSelectedOrganizationId(event.target.value); setOrganizationYear(String(CURRENT_YEAR)); }} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" disabled={organizationsLoading || uploadOrganizations.length === 0}>
                   <option value="">{organizationsLoading ? "Loading your schools..." : uploadOrganizations.length ? "Select a school" : "No approved school affiliations found"}</option>
                   {uploadOrganizations.map(item => <option key={item.schoolId} value={item.organizationId}>{item.organizationName}</option>)}
                 </select>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div><Label className="font-medium text-white">Category</Label><select value={organizationCategory} onChange={event => setOrganizationCategory(event.target.value)} className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.05] p-3 text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"><option value="graduation">Graduation</option><option value="sports">Sports</option><option value="arts">Arts</option><option value="field_trips">Field Trips</option><option value="academic">Academic</option><option value="others">Others</option></select></div>
-                <div><Label className="font-medium text-white">Academic year</Label><Input type="number" min="1900" max="2200" value={organizationYear} onChange={event => setOrganizationYear(event.target.value)} className="mt-1.5 border-white/10 bg-white/[0.05] text-white placeholder:text-white/40 focus-visible:ring-blue-500" /></div>
+                <div><Label className="font-medium text-white">Academic year</Label><select value={organizationYear} onChange={event => setOrganizationYear(event.target.value)} disabled={!selectedOrganization || academicYearOptions.length === 0} className="mt-1.5 h-10 w-full rounded-md border border-white/10 bg-[#0b1d3a] px-3 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"><option value="">Select academic year</option>{academicYearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select><p className="mt-1 text-xs text-white/45">Choose a year from {minimumAcademicYear} to {CURRENT_YEAR}.</p></div>
               </div>
-              <div className="flex flex-wrap gap-2"><Button onClick={startOrganizationUpload} disabled={!selectedOrganization || !/^\d{4}$/.test(organizationYear) || Number(organizationYear) < 1900 || Number(organizationYear) > 2200} className="bg-blue-600 text-white hover:bg-blue-500">Continue to upload</Button><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/15 bg-white/[0.04] text-white hover:bg-white/10 hover:text-white">Back</Button></div>
+              <div className="flex flex-wrap gap-2"><Button onClick={startOrganizationUpload} disabled={!selectedOrganization || !/^\d{4}$/.test(organizationYear) || Number(organizationYear) < minimumAcademicYear || Number(organizationYear) > CURRENT_YEAR} className="bg-blue-600 text-white hover:bg-blue-500">Continue to upload</Button><Button variant="outline" onClick={() => setWorkflow("choose")} className="border-white/15 bg-white/[0.04] text-white hover:bg-white/10 hover:text-white">Back</Button></div>
             </div>
           )}
           {workflow === "code" && !codeValidated && <div className="mb-4"><Button variant="outline" onClick={() => setWorkflow("choose")} className="mb-1 border-white/15 bg-white/[0.04] text-white hover:bg-white/10 hover:text-white">Back to upload options</Button></div>}
