@@ -146,7 +146,7 @@ export default function JoinSchoolDialog({ open, onClose, school, registeredName
             </div>
           )}
           <div className="space-y-1">
-            <Label htmlFor="join-student-number" className="text-white">Student Registration / Matriculation Number</Label>
+            <Label htmlFor="join-student-number" className="text-white">Registration / Matriculation Number</Label>
             <Input id="join-student-number" value={studentNumber} onChange={(event) => setStudentNumber(event.target.value)} className="bg-white/10 border-white/20 text-white placeholder:text-white/50" />
           </div>
           <div className="space-y-1">
