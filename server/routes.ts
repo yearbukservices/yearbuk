@@ -5361,7 +5361,6 @@ admissionYear,
 
       const memoryData = {
         schoolId: school.id,
-        educationLevel,
         title: typeof title === "string" && title.trim() ? title.trim() : "Untitled",
         description: typeof description === "string" && description.trim() ? description.trim() : null,
         imageUrl: mediaType === "image" ? mediaUrl : null,
