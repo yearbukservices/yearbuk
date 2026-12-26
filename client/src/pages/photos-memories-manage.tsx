@@ -1970,6 +1970,7 @@ export default function PhotosMemoriesManage() {
                   <>
                     <Button
                       variant="outline"
+                      className="border border-white/15 bg-[#0b1d3a] text-white shadow-none hover:bg-white/10 hover:text-white"
                       onClick={() => {
                         setEditMemory(previewMemory);
                         setEditTitle(previewMemory.title);
