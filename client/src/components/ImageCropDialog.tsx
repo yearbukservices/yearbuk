@@ -393,52 +393,67 @@ export default function ImageCropDialog({
       tempCanvas.width = finalWidth;
       tempCanvas.height = finalHeight;
 
-      // Calculate the actual crop area in original image coordinates
+      // Match the exact image placement used by drawCanvas. The preview canvas
+      // may be larger than the image to hold the fixed-ratio crop frame; using
+      // canvasWidth/canvasHeight as the image dimensions here would stretch it.
       const baseScale = Math.min(500 / image.width, 500 / image.height);
       const imageWidth = image.width * baseScale;
       const imageHeight = image.height * baseScale;
-      const canvasWidth = allowFullImage ? Math.max(imageWidth, cropWidth) : imageWidth;
-      const canvasHeight = allowFullImage ? Math.max(imageHeight, cropHeight) : imageHeight;
-      
-      // Zoomed image dimensions in canvas pixels
-      const imgWidth = canvasWidth * zoom;
-      const imgHeight = canvasHeight * zoom;
-      
-      // Crop is centered on canvas
-      const cropCenterX = canvasWidth / 2;
-      const cropCenterY = canvasHeight / 2;
-      
-      // Image center position on canvas (offset by pan position)
-      const imgCenterX = cropCenterX + position.x;
-      const imgCenterY = cropCenterY + position.y;
-      
-      // Top-left corner of image on canvas
-      const imgX = imgCenterX - (imgWidth / 2);
-      const imgY = imgCenterY - (imgHeight / 2);
-      
-      // Crop area on canvas
+      const canvasWidth = Math.max(imageWidth, cropWidth);
+      const canvasHeight = Math.max(imageHeight, cropHeight);
+      const imgWidth = imageWidth * zoom;
+      const imgHeight = imageHeight * zoom;
+
       const cropX = (canvasWidth - cropWidth) / 2;
       const cropY = (canvasHeight - cropHeight) / 2;
-      
-      // What part of the zoomed image is in the crop area
-      const cropStartXInZoomedImage = cropX - imgX;
-      const cropStartYInZoomedImage = cropY - imgY;
-      
-      // Convert to original image coordinates
-      const sourceX = cropStartXInZoomedImage * (image.width / imgWidth);
-      const sourceY = cropStartYInZoomedImage * (image.height / imgHeight);
-      const sourceWidth = cropWidth * (image.width / imgWidth);
-      const sourceHeight = cropHeight * (image.height / imgHeight);
+      const cropCenterX = cropX + cropWidth / 2;
+      const cropCenterY = cropY + cropHeight / 2;
+      const imgX = cropCenterX - imgWidth / 2 + position.x;
+      const imgY = cropCenterY - imgHeight / 2 + position.y;
 
+      // Render the image into the fixed-ratio output frame using the same
+      // proportional width/height as the preview. When "use full image" is
+      // enabled, uncovered areas are letterboxed instead of stretching the
+      // source image to fill the frame.
       if (isRectangular) {
-        // Rectangular crop - no clipping needed
+        if (allowFullImage) {
+          tempCtx.fillStyle = '#ffffff';
+          tempCtx.fillRect(0, 0, finalWidth, finalHeight);
+        }
+        const outputScaleX = finalWidth / cropWidth;
+        const outputScaleY = finalHeight / cropHeight;
+        tempCtx.save();
+        tempCtx.beginPath();
+        tempCtx.rect(0, 0, finalWidth, finalHeight);
+        tempCtx.clip();
         tempCtx.drawImage(
           image,
-          sourceX, sourceY, sourceWidth, sourceHeight,
-          0, 0, finalWidth, finalHeight
+          (imgX - cropX) * outputScaleX,
+          (imgY - cropY) * outputScaleY,
+          imgWidth * outputScaleX,
+          imgHeight * outputScaleY
         );
-        
-        // Convert to blob as JPEG for banners
+        tempCtx.restore();
+      } else {
+        // Circular output uses the same proportional placement before masking.
+        const outputScaleX = finalWidth / cropWidth;
+        const outputScaleY = finalHeight / cropHeight;
+        tempCtx.save();
+        tempCtx.beginPath();
+        tempCtx.arc(finalWidth / 2, finalHeight / 2, finalWidth / 2, 0, 2 * Math.PI);
+        tempCtx.clip();
+        tempCtx.drawImage(
+          image,
+          (imgX - cropX) * outputScaleX,
+          (imgY - cropY) * outputScaleY,
+          imgWidth * outputScaleX,
+          imgHeight * outputScaleY
+        );
+        tempCtx.restore();
+      }
+
+      if (isRectangular) {
+        // Convert to blob as JPEG for rectangular memory images.
         tempCanvas.toBlob((blob) => {
           if (blob) {
             onSave(blob);
@@ -446,21 +461,7 @@ export default function ImageCropDialog({
           }
         }, 'image/jpeg', 0.95);
       } else {
-        // Create circular mask and draw the cropped portion
-        tempCtx.save();
-        tempCtx.beginPath();
-        tempCtx.arc(finalWidth / 2, finalHeight / 2, finalWidth / 2, 0, 2 * Math.PI);
-        tempCtx.clip();
-        
-        tempCtx.drawImage(
-          image,
-          sourceX, sourceY, sourceWidth, sourceHeight,
-          0, 0, finalWidth, finalHeight
-        );
-        
-        tempCtx.restore();
-
-        // Convert to blob as PNG to preserve transparency
+        // Convert to blob as PNG to preserve the circular mask transparency.
         tempCanvas.toBlob((blob) => {
           if (blob) {
             onSave(blob);
