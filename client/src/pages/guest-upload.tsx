@@ -549,7 +549,7 @@ export default function GuestUpload() {
             
             <div className="mt-5 text-center">
               <p className="text-sm text-white/55">
-                Don't have an upload code? Contact your school administration.
+                Don't have an upload code? Contact your Organization.
               </p>
               <p className="text-sm text-white/55 mt-2">
                 Have an account?{" "}
