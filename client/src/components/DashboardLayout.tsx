@@ -478,7 +478,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 data-testid="tab-alumni-students-desktop"
               >
                 <UserCheck className="h-5 w-5" />
-                <span>Alumni / Students</span>
+                <span>Alumni / Members</span>
               </button>
               <button
                 onClick={() => setLocation("/school-profile")}
@@ -623,7 +623,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                 data-testid="tab-alumni-students-mobile"
               >
                 <UserCheck className={`h-6 w-6 mb-1 ${location.startsWith("/alumni") || location.startsWith("/interactive-yearbooks") ? "text-white" : ""}`} />
-                <span className="max-w-[4.5rem] text-center text-[10px] leading-tight">Alumni / Students</span>
+                <span className="max-w-[4.5rem] text-center text-[10px] leading-tight">Alumni / Members</span>
               </button>
               <button
                 onClick={() => setLocation("/school-profile")}
