@@ -42,7 +42,7 @@ import crypto from "crypto";
 const connectionString = process.env.DATABASE_URL!;
 const queryClient = postgres(connectionString);
 const db = drizzle(queryClient);
-import { CURRENT_YEAR, BETA_VERSION } from "@shared/constants";
+import { CURRENT_YEAR, MIN_FOUNDING_YEAR, BETA_VERSION } from "@shared/constants";
 import { hashPassword, comparePassword } from "./password-utils";
 import { issueAuthToken } from "./auth-token";
 import { sendEmail } from "./utils/sendEmail";
@@ -5278,6 +5278,7 @@ admissionYear,
       const rows = await db.select({
         organizationId: organizations.id,
         organizationName: organizations.name,
+        yearFounded: organizations.yearFounded,
         schoolId: schools.id,
         schoolName: schools.name,
         affiliationId: organizationAffiliations.id,
@@ -5311,10 +5312,16 @@ admissionYear,
       const category = req.body?.category;
       const file = req.file;
       const allowedCategories = ['graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'];
+      const [organization] = await db.select({ yearFounded: organizations.yearFounded })
+        .from(organizations)
+        .where(eq(organizations.id, organizationId))
+        .limit(1);
 
       if (!file) return res.status(400).json({ message: "No file uploaded" });
-      if (!Number.isInteger(year) || year < 1900 || year > 2200) {
-        return res.status(400).json({ message: "Choose a valid academic year" });
+      if (!organization) return res.status(404).json({ message: "Organization not found" });
+      const minimumAcademicYear = Math.max(MIN_FOUNDING_YEAR, organization.yearFounded || MIN_FOUNDING_YEAR);
+      if (!Number.isInteger(year) || year < minimumAcademicYear || year > CURRENT_YEAR) {
+        return res.status(400).json({ message: `Choose an academic year between ${minimumAcademicYear} and ${CURRENT_YEAR}` });
       }
       if (!allowedCategories.includes(category)) {
         return res.status(400).json({ message: "Choose a valid memory category" });
