@@ -2012,7 +2012,10 @@ admissionYear,
 
   app.delete("/api/me/affiliations/:affiliationId", requireAuth, async (req: any, res) => {
     try {
-      const [removed] = await db.update(organizationAffiliations).set({ status: "removed" })
+      const [removed] = await db.update(organizationAffiliations).set({
+        status: "removed",
+        graduationYear: new Date().getFullYear(),
+      })
         .where(and(eq(organizationAffiliations.id, req.params.affiliationId),
           eq(organizationAffiliations.userId, req.user.id),
           eq(organizationAffiliations.status, "active"))).returning();
@@ -2039,7 +2042,12 @@ admissionYear,
       const [removed] = await db.update(organizationAffiliations).set(
         current.relationshipType === "student" && retainAsAlumni
           ? { relationshipType: "alumni", graduationYear: null, expectedGraduationYear: null }
-          : { status: "removed" }
+          : {
+              status: "removed",
+              graduationYear: current.relationshipType === "student"
+                ? new Date().getFullYear()
+                : current.graduationYear,
+            }
       ).where(and(eq(organizationAffiliations.id, affiliationId),
         eq(organizationAffiliations.organizationId, organizationId),
         eq(organizationAffiliations.status, "active"))).returning();
