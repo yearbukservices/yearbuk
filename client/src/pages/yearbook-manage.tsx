@@ -2204,6 +2204,7 @@ interface SortablePageProps {
   page: YearbookPage;
   index: number;
   onDelete: (pageId: string) => void;
+  allowDelete?: boolean;
   reorderPending: boolean;
   totalPages: number;
   isPortraitViewport: boolean;
@@ -2223,6 +2224,7 @@ function SortablePage({
   page, 
   index, 
   onDelete,
+  allowDelete = true,
   reorderPending,
   totalPages,
   isPortraitViewport,
@@ -2395,21 +2397,23 @@ function SortablePage({
           </Button>
         </div>
         
-        <div className="flex items-center gap-1">
-          <Button
-            size="sm"
-            variant="destructive"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(page.id);
-            }}
-            className="p-1 h-5 w-5"
-            title="Delete page"
-            data-testid={`button-delete-${page.id}`}
-          >
-            <Trash2 className="h-2 w-2" />
-          </Button>
-        </div>
+        {allowDelete && (
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(page.id);
+              }}
+              className="p-1 h-5 w-5"
+              title="Delete page"
+              data-testid={`button-delete-${page.id}`}
+            >
+              <Trash2 className="h-2 w-2" />
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -3527,10 +3531,10 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       <div className="flex-1">
                         <p className="text-sm text-white mb-1 font-medium">Page Organization</p>
                         <p className="text-xs text-white/60">
-                          Drag and drop pages to reorder them, or click preview to view a page and delete to remove it.
+                          {yearbook?.isPublished ? "Drag and drop pages to rearrange them. Edit the table of contents separately." : "Drag and drop pages to reorder them, or click preview to view a page and delete to remove it."}
                         </p>
                       </div>
-                      {(yearbook?.pages?.filter(p => p.pageType === "content").length || 0) > 0 && (
+                      {!yearbook?.isPublished && (yearbook?.pages?.filter(p => p.pageType === "content").length || 0) > 0 && (
                         <Button
                           variant="destructive"
                           size="sm"
@@ -3574,6 +3578,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                               page={item.data}
                               index={index}
                               onDelete={(pageId: string) => deletePageMutation.mutate(pageId)}
+                              allowDelete={!yearbook?.isPublished}
                               reorderPending={swapPagesMutation.isPending}
                               totalPages={contentPageItems.length}
                               isPortraitViewport={isPortraitViewport}
@@ -3608,6 +3613,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           )
                         ))}
 
+                        {!yearbook?.isPublished && (
                         <div className="border-2 border-dashed border-white/30 rounded-lg p-4 flex items-center justify-center w-full min-w-0" style={{ aspectRatio: yearbook?.detectedAspectRatio || '3/4' }}>
                           <Button
                             variant="ghost"
@@ -3619,9 +3625,10 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                             <span className="text-sm text-white/80">Add Page</span>
                           </Button>
                         </div>
+                        )}
                       </div>
                       </SortableContext>
-                      {isPortraitViewport && (
+                      {isPortraitViewport && !yearbook?.isPublished && (
                         <MobileDeleteDropZone isOver={isOverDeleteZone} />
                       )}
                     </div>
@@ -3640,7 +3647,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   </div>
                   
                   {/* Show the initial PDF upload prompt only until a PDF batch exists. */}
-                  {!yearbook?.pages?.some(page => !!page.pdfUploadBatchId) && (
+                  {!yearbook?.isPublished && !yearbook?.pages?.some(page => !!page.pdfUploadBatchId) && (
                     <div className="border-2 border-dashed border-white/30 rounded-lg p-8 text-center">
                       <FileText className="h-12 w-12 text-white/60 mx-auto mb-4" />
                       <h4 className="font-medium text-white mb-2">Upload Complete Yearbook PDF</h4>
@@ -3667,7 +3674,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         <h4 className="font-medium text-white">Extracted Pages ({yearbook.pages.length})</h4>
                         <p className="text-xs text-white/60 mt-1">Drag a content page to change its position. Covers stay in their cover slots.</p>
                       </div>
-                      {yearbook.pages.some(p => p.pdfUploadBatchId) && (
+                      {!yearbook?.isPublished && yearbook.pages.some(p => p.pdfUploadBatchId) && (
                         <Button
                           variant="destructive"
                           size="sm"
@@ -3711,6 +3718,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                                 page={item.data}
                                 index={index}
                                 onDelete={(pageId: string) => deletePageMutation.mutate(pageId)}
+                                allowDelete={!yearbook?.isPublished}
                                 reorderPending={swapPagesMutation.isPending}
                                 totalPages={contentPageItems.length}
                                 isPortraitViewport={isPortraitViewport}
@@ -3728,7 +3736,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                             ))}
                           </div>
                         </SortableContext>
-                        {isPortraitViewport && <MobileDeleteDropZone isOver={isOverDeleteZone} />}
+                        {isPortraitViewport && !yearbook?.isPublished && <MobileDeleteDropZone isOver={isOverDeleteZone} />}
                       </div>
                     </DndContext>
                   </div>
