@@ -340,7 +340,27 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
   };
 
 
-  // Success State
+  return (
+    <>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <Button 
+          onClick={() => setShowCheckout(true)}
+          className="w-full min-h-[56px] flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 text-base font-semibold text-white shadow-lg shadow-blue-950/30 transition-all duration-200 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl active:scale-[0.99]"
+          size="lg"
+          data-testid="button-checkout"
+        >
+          <ShoppingCart className="h-4 w-4 mr-2" />
+          Proceed to Checkout
+        </Button>
+        
+       
+      </div>
+
+      {/* Checkout Dialog */}
+      <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
+        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900/95 backdrop-blur-xl border border-white/20 text-white shadow-2xl p-4 sm:w-full sm:p-6 [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/25 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:backdrop-blur-xl [&>button:last-child]:shadow-lg [&>button:last-child]:transition-all [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:hover:border-white/40 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-blue-300" data-testid="checkout-dialog">
+          // Success State
+
             <div className="text-center space-y-4 py-8">
               <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
                 <CheckCircle className="h-8 w-8 text-green-600" />
