@@ -929,11 +929,14 @@ export default function InstagramSchoolProfile({
                         if (book.bookType === "yearbuk") {
                           onYearbookOpen?.();
                           setLocation(book.publicUrl || ("/yearbuk/" + school.id + "/" + book.id));
+                        } else if (book.bookType === "other" && book.yearbook?.id) {
+                          onYearbookOpen?.();
+                          setLocation(book.publicUrl || ("/yearbook/" + school.id + "/" + book.yearbook.year + "?yearbookId=" + encodeURIComponent(book.yearbook.id)));
                         } else if (book.fileUrl) {
                           window.open(book.fileUrl, "_blank", "noopener,noreferrer");
                         }
                       }}
-                      disabled={book.bookType !== "yearbuk" && !book.fileUrl}
+                      disabled={book.bookType !== "yearbuk" && !(book.bookType === "other" && book.yearbook?.id) && !book.fileUrl}
                       className="w-full h-full min-w-0 p-0 flex flex-col items-stretch overflow-hidden border border-white/15 bg-slate-950/40 text-white shadow-none transition-colors duration-200 hover:bg-white/10"
                       data-testid={"publication-" + book.id}
                     >
@@ -946,6 +949,8 @@ export default function InstagramSchoolProfile({
                             loading="lazy"
                             decoding="async"
                           />
+                        ) : book.bookType === "other" && book.yearbook?.frontCoverUrl ? (
+                          <img src={getPublicMemoryUrl(book.yearbook.frontCoverUrl) || book.yearbook.frontCoverUrl} alt={book.title + " cover"} className="h-full w-full object-contain" loading="lazy" decoding="async" />
                         ) : book.fileUrl && book.mimeType?.startsWith("image/") ? (
                           <img src={getPublicMemoryUrl(book.fileUrl) || book.fileUrl} alt={book.title} className="h-full w-full object-contain" loading="lazy" decoding="async" />
                         ) : (
