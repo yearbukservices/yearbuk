@@ -13,7 +13,7 @@ import type { School, Notification } from "@shared/schema";
 // Cart functionality - removed CheckoutOverlay
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { CURRENT_YEAR, BETA_VERSION } from "@shared/constants";
+import { CURRENT_YEAR } from "@shared/constants";
 import { formatNGN } from "@/lib/utils";
 import { getSecureImageUrl } from "@/lib/secure-image";
 
@@ -109,7 +109,7 @@ export default function YearbookFinder() {
     // Check if this year has been published by the school
     const publishedYearbook = publishedYearbooks.find((p: any) => p.year === year && p.isPublished);
     const isPublished = !!publishedYearbook;
-    const isFree = BETA_VERSION || publishedYearbook?.isFree || false;
+    const isFree = publishedYearbook?.isFree || false;
     
     // Get the actual yearbook price from the database, fallback to default if not found
     const yearbookPrice = publishedYearbook?.price || "1000";
