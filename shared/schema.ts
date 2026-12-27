@@ -570,11 +570,6 @@ export const insertYearPurchaseSchema = createInsertSchema(yearPurchases).omit({
   createdAt: true,
 });
 
-export const insertPublicationEntitlementSchema = createInsertSchema(publicationEntitlements).omit({
-  id: true,
-  grantedAt: true,
-});
-
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({
   id: true,
   addedAt: true,
@@ -799,6 +794,11 @@ export const publicationEntitlements = pgTable("publication_entitlements", {
     .where(sql`${table.revokedAt} IS NULL`),
   userIdx: index("publication_entitlements_user_idx").on(table.userId, table.grantedAt),
 }));
+
+export const insertPublicationEntitlementSchema = createInsertSchema(publicationEntitlements).omit({
+  id: true,
+  grantedAt: true,
+});
 
 export const publisherAgreementVersions = pgTable("publisher_agreement_versions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
