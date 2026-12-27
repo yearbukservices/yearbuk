@@ -5827,7 +5827,7 @@ admissionYear,
       const visible = rows.flatMap(book => {
         if (book.bookType === "yearbook" && book.yearbookId) {
           const yearbook = yearbookById.get(book.yearbookId);
-          if (!yearbook?.isPublished) return [];
+          if (!yearbook?.isPublished || !book.isAvailableForSale) return [];
           return [{
             ...book,
             status: "published",
@@ -5843,8 +5843,20 @@ admissionYear,
         if (book.bookType === "yearbuk" && book.status === "published") {
           return [{ ...book, status: "published", publicUrl: `/yearbuk/${schoolId}/${book.id}` }];
         }
-        if (book.bookType === "other" && book.fileUrl) {
-          return [{ ...book, status: "published" }];
+        if (book.bookType === "other" && book.yearbookId) {
+          const yearbook = yearbookById.get(book.yearbookId);
+          if (!yearbook?.isPublished || !book.isAvailableForSale) return [];
+          return [{
+            ...book,
+            status: "published",
+            yearbook: {
+              id: yearbook.id,
+              year: yearbook.year,
+              frontCoverUrl: coverByYearbookId.get(yearbook.id) || yearbook.frontCoverUrl,
+              isFree: yearbook.isFree,
+              price: yearbook.price
+            }
+          }];
         }
         return [];
       });
@@ -5857,6 +5869,40 @@ admissionYear,
 
   // Organization Books catalog: organizations create independent publication slots.
   const OTHER_BOOK_CATEGORIES = ["magazine", "newsletter", "journal", "anniversary", "event", "special_edition", "custom"];
+
+  app.patch("/api/schools/:schoolId/books/:bookId/sale-status", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId, bookId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ message: "Book management access required" });
+      }
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.id, bookId),
+        eq(organizationBooks.schoolId, schoolId),
+        inArray(organizationBooks.bookType, ["yearbook", "other"]),
+        eq(organizationBooks.status, "published"),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "Published publication not found" });
+      if (typeof req.body?.isAvailableForSale !== "boolean") {
+        return res.status(400).json({ message: "isAvailableForSale must be a boolean" });
+      }
+      if (req.body.isAvailableForSale) {
+        const school = await storage.getSchoolById(schoolId);
+        if (!school || school.deletedAt || school.subaccountStatus !== "active" ||
+            !school.paystackSubaccountCode || !school.paystackSubaccountCode.startsWith("ACCT_")) {
+          return res.status(403).json({ message: "An active Paystack subaccount is required before this publication can be offered for sale." });
+        }
+      }
+      const [updated] = await db.update(organizationBooks).set({
+        isAvailableForSale: req.body.isAvailableForSale,
+        updatedAt: new Date(),
+      }).where(eq(organizationBooks.id, bookId)).returning();
+      res.json({ success: true, publication: updated });
+    } catch (error) {
+      console.error("Error updating publication sale availability:", error);
+      res.status(500).json({ message: "Could not update sale availability" });
+    }
+  });
 
   app.get("/api/schools/:schoolId/books", requireAuth, async (req: any, res) => {
     try {
