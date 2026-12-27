@@ -6337,6 +6337,7 @@ admissionYear,
         eq(organizationBooks.bookType, "other"),
       )).limit(1);
       if (!book) return res.status(404).json({ message: "Other publication not found" });
+      if (book.status === "deleted") return res.status(410).json({ message: "This publication has been removed." });
 
       if (book.yearbookId) {
         const [linked] = await db.select({ id: yearbooks.id, year: yearbooks.year }).from(yearbooks).where(and(
@@ -6392,7 +6393,12 @@ admissionYear,
       )).limit(1);
       if (!book) return res.status(404).json({ message: "Book not found" });
 
-      if (book.status === "published") {
+      let linkedYearbook: typeof yearbooks.$inferSelect | null = null;
+      if (book.yearbookId) {
+        const [linked] = await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1);
+        linkedYearbook = linked || null;
+      }
+      if (book.status === "published" || linkedYearbook?.isPublished) {
         await db.update(organizationBooks).set({
           status: "deleted",
           isAvailableForSale: false,
@@ -6401,16 +6407,12 @@ admissionYear,
         return res.json({ success: true, deletedBookId: book.id, preservedForBuyers: true });
       }
 
-      let linkedYearbook: typeof yearbooks.$inferSelect | null = null;
+      
       let pages: (typeof yearbookPages.$inferSelect)[] = [];
       if ((book.bookType === "yearbook" || book.bookType === "other") && book.yearbookId) {
-        const [yearbook] = await db.select().from(yearbooks).where(and(
-          eq(yearbooks.id, book.yearbookId),
-          eq(yearbooks.schoolId, schoolId),
-        )).limit(1);
-        if (!yearbook) return res.status(404).json({ message: "The linked Yearbook no longer exists" });
-        linkedYearbook = yearbook;
-        pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbook.id));
+        if (!linkedYearbook) return res.status(404).json({ message: "The linked Yearbook no longer exists" });
+        if (linkedYearbook.schoolId !== schoolId) return res.status(404).json({ message: "The linked Yearbook no longer exists" });
+        pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, linkedYearbook.id));
       }
 
       const cloudinaryIds = new Set<string>();
@@ -6475,6 +6477,7 @@ admissionYear,
       )).limit(1);
       if (!book) return res.status(404).json({ message: "Book not found" });
       if (book.bookType !== "other") return res.status(400).json({ message: "Only Other publications accept a file upload here" });
+      if (book.status !== "draft") return res.status(403).json({ message: "Published or deleted publications cannot replace their original files." });
       if (!req.file) return res.status(400).json({ message: "Choose a file to upload" });
 
       const allowed = req.file.mimetype === "application/pdf" || req.file.mimetype.startsWith("image/");
