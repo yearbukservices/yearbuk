@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ShoppingCart, Eye, AlertTriangle, Settings, FileImage, FileText, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useCurrency } from "@/contexts/CurrencyContext";
+import { formatNGN } from "@/lib/utils";
 import type { CartItem } from "@shared/schema";
 import { BETA_VERSION } from "@shared/constants";
 
@@ -21,7 +21,6 @@ interface YearbookConfigDialogProps {
   schoolId: string;
   userId: string;
   isFree?: boolean;
-  educationLevel?: "primary" | "secondary";
   alreadyPurchased?: boolean;
 }
 
@@ -33,12 +32,10 @@ export function YearbookConfigDialog({
   schoolId,
   userId,
   isFree = false,
-  educationLevel = "secondary",
   alreadyPurchased = false
 }: YearbookConfigDialogProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { convertPrice, formatPrice } = useCurrency();
   
   const [uploadType, setUploadType] = useState<'image' | 'pdf' | null>(null);
 
@@ -52,7 +49,7 @@ export function YearbookConfigDialog({
     enabled: isOpen && !!schoolId && !BETA_VERSION
   });
 
-  const hasRevenueSharing = BETA_VERSION ? true : (school?.paystackSubaccountCode || school?.bankAccountNumber);
+  const hasRevenueSharing = BETA_VERSION ? true : (school?.subaccountStatus === "active" && school?.paystackSubaccountCode);
 
   const addToCartMutation = useMutation({
     mutationFn: async (cartData: { 
@@ -62,7 +59,6 @@ export function YearbookConfigDialog({
       price: string;
       uploadType: string;
       itemType: "year";
-      educationLevel: "primary" | "secondary";
     }) => {
       await apiRequest("POST", "/api/cart", cartData);
     },
@@ -80,7 +76,6 @@ export function YearbookConfigDialog({
         itemType: "year",
         orientation: '',
         uploadType: newCartItem.uploadType,
-        educationLevel: newCartItem.educationLevel,
         addedAt: new Date()
       };
 
@@ -92,7 +87,7 @@ export function YearbookConfigDialog({
       toast({
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Added to cart!",
-        description: `${year} ${educationLevel} yearbook has been configured and added to your cart.`,
+        description: `${year} Yearbook has been configured and added to your cart.`,
         action: (
           <Button 
             size="sm" 
@@ -134,7 +129,7 @@ export function YearbookConfigDialog({
   });
 
   const unlockMutation = useMutation({
-    mutationFn: async (data: { schoolId: string; year: number; uploadType: string; educationLevel: "primary" | "secondary"; alreadyPurchased: boolean }) => {
+    mutationFn: async (data: { schoolId: string; year: number; uploadType: string; alreadyPurchased: boolean }) => {
       if (!data.alreadyPurchased) {
         const purchaseRes = await fetch("/api/year-purchases", {
           method: "POST",
@@ -142,7 +137,6 @@ export function YearbookConfigDialog({
           body: JSON.stringify({
             schoolId: data.schoolId,
             year: data.year,
-            educationLevel: data.educationLevel,
             purchased: true,
             price: "0.00",
             purchaseDate: new Date().toISOString()
@@ -157,8 +151,7 @@ export function YearbookConfigDialog({
         body: JSON.stringify({
           schoolId: data.schoolId,
           year: data.year,
-          title: `${data.year} ${data.educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook`,
-          educationLevel: data.educationLevel,
+          title: `${data.year} Yearbook`,
           uploadType: data.uploadType,
           isInitialized: true
         })
@@ -174,12 +167,11 @@ export function YearbookConfigDialog({
         const nextYearbook = {
           id: createdYearbook.id,
           year: createdYearbook.year ?? parseInt(year),
-          educationLevel: createdYearbook.educationLevel || educationLevel,
           price: createdYearbook.price ?? null,
           isFree: createdYearbook.isFree ?? false
         };
         const existingIndex = current.findIndex((item) =>
-          item.id === nextYearbook.id || (Number(item.year) === Number(nextYearbook.year) && (item.educationLevel || "secondary") === educationLevel)
+          item.id === nextYearbook.id || Number(item.year) === Number(nextYearbook.year)
         );
         if (existingIndex === -1) return [...current, nextYearbook];
         const updated = [...current];
@@ -234,7 +226,6 @@ export function YearbookConfigDialog({
       price: isFree ? "0.00" : price.toString(),
       uploadType,
       itemType: "year",
-      educationLevel
     };
 
     addToCartMutation.mutate(cartData);
@@ -255,7 +246,6 @@ export function YearbookConfigDialog({
       schoolId,
       year: parseInt(year),
       uploadType,
-      educationLevel,
       alreadyPurchased
     });
   };
@@ -285,7 +275,7 @@ export function YearbookConfigDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center space-x-2 text-white text-base sm:text-lg">
               {BETA_VERSION ? <Lock className="h-4 w-4 sm:h-5 sm:w-5" /> : <Settings className="h-4 w-4 sm:h-5 sm:w-5" />}
-              <span>{BETA_VERSION ? "Unlock" : "Configure"} {year} {educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook</span>
+              <span>{BETA_VERSION ? "Unlock" : "Configure"} {year} Yearbook</span>
             </DialogTitle>
             <DialogDescription className="text-blue-50 text-xs sm:text-sm">
               {BETA_VERSION
@@ -314,7 +304,7 @@ export function YearbookConfigDialog({
                       You must set up revenue sharing before purchasing school years.
                     </p>
                     <p className="text-xs text-red-600 mt-2">
-                      Configure your bank account to receive 80% of yearbook sales.
+                      Configure your bank account to receive 95% of publication sales.
                     </p>
                   </div>
                 </div>
@@ -377,7 +367,7 @@ export function YearbookConfigDialog({
                           </div>
                         ) : (
                           <div className={`text-xl font-bold ${isFree ? 'text-green-400' : 'text-blue-50'}`}>
-                            {isFree ? "FREE" : formatPrice(convertPrice(price))}
+                            {isFree ? "FREE" : formatNGN(price)}
                           </div>
                         )}
                         {(isFree || BETA_VERSION) && (
