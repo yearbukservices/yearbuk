@@ -642,7 +642,10 @@ export default function YearbookManage() {
       !hasDraftState &&
       hasUnsavedChanges &&
       pendingPageUploads.length === 0 &&
-      pendingTOCItems.length === 0
+      pendingTOCItems.length === 0 &&
+      pendingPublishedEdits.pageOrder.length === 0 &&
+      pendingPublishedEdits.tocOperations.length === 0 &&
+      !pendingPublishedEdits.price
     ) {
       setHasUnsavedChanges(false);
     }
@@ -652,7 +655,8 @@ export default function YearbookManage() {
     hasDraftPages,
     hasUnsavedChanges,
     pendingPageUploads.length,
-    pendingTOCItems.length
+    pendingTOCItems.length,
+    pendingPublishedEdits
   ]);
 
   // Sync free status with yearbook data
@@ -1263,17 +1267,25 @@ export default function YearbookManage() {
       return { batch, result };
     },
     onSuccess: ({ batch }) => {
-      setPendingPublishedEdits(current => {
-        const next = {
-          pageOrder: current.pageOrder.filter(item => !batch.pageOrder.some(saved => saved.pageId === item.pageId && saved.pageNumber === item.pageNumber)),
-          tocOperations: current.tocOperations.filter(item => !batch.tocOperations.some(saved => JSON.stringify(saved) === JSON.stringify(item))),
-          price: current.price === batch.price ? undefined : current.price,
-        };
-        const hasRemaining = next.pageOrder.length > 0 || next.tocOperations.length > 0 || !!next.price;
-        setHasUnsavedChanges(hasRemaining);
-        return next;
-      });
-      if (batch.price && pendingPublishedEditsRef.current.price === batch.price) setPendingPrice(null);
+      const currentEdits = pendingPublishedEditsRef.current;
+      const nextEdits = {
+        pageOrder: currentEdits.pageOrder.filter(item => !batch.pageOrder.some(saved => saved.pageId === item.pageId && saved.pageNumber === item.pageNumber)),
+        tocOperations: currentEdits.tocOperations.filter(item => !batch.tocOperations.some(saved => JSON.stringify(saved) === JSON.stringify(item))),
+        price: currentEdits.price === batch.price ? undefined : currentEdits.price,
+      };
+      pendingPublishedEditsRef.current = nextEdits;
+      setPendingPublishedEdits(nextEdits);
+      setPendingTOCItems(current => current.filter(item =>
+        !batch.tocOperations.some(operation => operation.type === "create" && operation.tempId === item.tempId)
+      ));
+      const hasRemaining = nextEdits.pageOrder.length > 0 || nextEdits.tocOperations.length > 0 ||
+        !!nextEdits.price || pendingPageUploads.length > 0;
+      setHasUnsavedChanges(hasRemaining);
+      if (batch.price && pendingPublishedEditsRef.current.price !== batch.price) {
+        // A newer price edit was queued while this request was in flight.
+      } else if (batch.price) {
+        setPendingPrice(null);
+      }
       setAutoSaveRetryCount(0);
       setLastAutoSaved(new Date());
       setIsAutoSaving(false);
