@@ -1650,9 +1650,9 @@ export default function DynamicYearbookViewer() {
                   >
                   <Card className={isMobile
                     ? "w-full h-full min-h-0 overflow-y-auto overscroll-contain !rounded-none !bg-[#0b1d3a] border-r border-white/10 shadow-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
-                    : "sticky top-3 lg:top-6 bg-slate-950/40 border border-white/15 shadow-none"
+                    : "sticky top-3 lg:top-6 lg:h-[calc(100vh-3rem)] lg:flex lg:flex-col bg-slate-950/40 border border-white/15 shadow-none"
                   }>
-                    <CardContent className="p-4 sm:p-4">
+                    <CardContent className="p-4 sm:p-4 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
                       <div className="mb-4 flex items-center justify-between">
                         <h3 className="font-semibold text-white text-base">Navigation</h3>
                         {isMobile && <Button type="button" variant="ghost" size="icon" onClick={() => setIsNavigationOpen(false)} className="h-9 w-9 text-white hover:bg-white/10" aria-label="Close navigation"><X className="h-5 w-5" /></Button>}
@@ -1702,9 +1702,9 @@ export default function DynamicYearbookViewer() {
                       </div>
 
                       {/* Table of Contents */}
-                      <div>
-                        <h4 className="font-medium text-white mb-3">Table of Contents</h4>
-                        <div className="toc-scroll-container h-64 max-h-64 space-y-1 overflow-y-auto overscroll-contain pr-1 touch-pan-y" tabIndex={0} aria-label="Table of Contents">
+                      <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+                        <h4 className="font-medium text-white mb-3 shrink-0">Table of Contents</h4>
+                        <div className="toc-scroll-container min-h-0 space-y-1 overflow-y-auto overscroll-contain pr-1 touch-pan-y lg:flex-1" tabIndex={0} aria-label="Table of Contents">
                           {/* Front Cover (always first) */}
                           {frontCover && (
                             <button
