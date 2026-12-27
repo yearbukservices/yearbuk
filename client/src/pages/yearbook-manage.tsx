@@ -3234,7 +3234,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1">
               {/* Existing TOC items */}
               {yearbook?.tableOfContents?.map((item) => (
-                <div key={item.id} className="rounded-lg border border-white/10 bg-[#0b1d3a] p-2.5">
+                <div key={item.id} className="rounded-lg border border-white/10 bg-transparent p-2.5">
                   {editingTOCId === item.id ? (
                     // Edit mode
                     <div className="space-y-2">
