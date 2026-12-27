@@ -34,6 +34,7 @@ import {
   viewerYearPurchases,
   yearbookPriceHistory,
   tableOfContents,
+  publicationEntitlements,
 } from "@shared/schema";
 import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
 import crypto from "crypto";
@@ -5894,11 +5895,15 @@ admissionYear,
         return res.status(403).json({ message: "Book management access required" });
       }
       const school = await storage.getSchoolById(schoolId);
-      if (!school || school.approvalStatus !== "approved") {
+      if (!school || school.approvalStatus !== "approved" || school.deletedAt) {
         return res.status(404).json({ message: "Approved organization not found" });
       }
 
       const bookType = req.body?.bookType;
+      if ((bookType === "yearbook" || bookType === "other") &&
+          (!school.paystackSubaccountCode || school.subaccountStatus !== "active")) {
+        return res.status(403).json({ message: "An active Paystack subaccount is required before creating Yearbooks or Others." });
+      }
       const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
       const publicationYear = req.body?.publicationYear === "" || req.body?.publicationYear == null
         ? null : Number(req.body.publicationYear);
@@ -5946,7 +5951,7 @@ admissionYear,
         schoolId, bookType, category: bookType === "other" ? category : null,
         customCategory: category === "custom" ? customCategory : null,
         title, publicationYear,
-        yearbookId, status: "draft", createdBy: req.user.id,
+        yearbookId, status: "draft", isAvailableForSale: false, createdBy: req.user.id,
       }).returning();
       res.status(201).json({ ...book });
     } catch (error: any) {
@@ -6395,7 +6400,8 @@ admissionYear,
     }
   });
 
-  // Permanently remove any organization publication and the assets/records it owns.
+  // Published publications are soft-deleted so purchase and entitlement records
+  // can continue resolving the original content for buyers.
   app.delete("/api/schools/:schoolId/books/:bookId", requireAuth, async (req: any, res) => {
     try {
       const { schoolId, bookId } = req.params;
@@ -6408,6 +6414,15 @@ admissionYear,
         eq(organizationBooks.schoolId, schoolId),
       )).limit(1);
       if (!book) return res.status(404).json({ message: "Book not found" });
+
+      if (book.status === "published") {
+        await db.update(organizationBooks).set({
+          status: "deleted",
+          isAvailableForSale: false,
+          updatedAt: new Date(),
+        }).where(eq(organizationBooks.id, book.id));
+        return res.json({ success: true, deletedBookId: book.id, preservedForBuyers: true });
+      }
 
       let linkedYearbook: typeof yearbooks.$inferSelect | null = null;
       let pages: (typeof yearbookPages.$inferSelect)[] = [];
@@ -6786,18 +6801,55 @@ admissionYear,
     }
   });
 
-  app.patch("/api/yearbooks/:yearbookId/publish", async (req, res) => {
+  app.patch("/api/yearbooks/:yearbookId/publish", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
-      const { isPublished } = req.body;
-      const yearbook = await storage.updateYearbookPublishStatus(yearbookId, isPublished);
-      if (!yearbook) {
-        return res.status(404).json({ message: "Yearbook not found" });
+      const yearbook = await storage.getYearbookById(yearbookId);
+      if (!yearbook) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, yearbook.schoolId))) {
+        return res.status(403).json({ message: "Only organization managers can publish this Yearbook" });
       }
-      res.json(yearbook);
+      if (yearbook.isPublished) {
+        return res.status(409).json({ message: "This publication has already been published and cannot be republished." });
+      }
+      if (req.body?.isPublished !== true) {
+        return res.status(400).json({ message: "A publication cannot be unpublished after publishing." });
+      }
+
+      const [school] = await db.select().from(schools).where(eq(schools.id, yearbook.schoolId)).limit(1);
+      if (!school || !school.paystackSubaccountCode || school.subaccountStatus !== "active") {
+        return res.status(403).json({ message: "An active Paystack subaccount is required to publish this Yearbook." });
+      }
+
+      const [book] = await db.select().from(organizationBooks).where(and(
+        eq(organizationBooks.yearbookId, yearbookId),
+        eq(organizationBooks.schoolId, yearbook.schoolId),
+        inArray(organizationBooks.bookType, ["yearbook", "other"]),
+        eq(organizationBooks.status, "draft"),
+      )).limit(1);
+      if (!book) return res.status(404).json({ message: "Publication record not found." });
+
+      const pages = await storage.getYearbookPages(yearbookId);
+      const contentPages = pages.filter(page => page.pageType === "content" && page.status !== "draft_deleted");
+      const hasFrontCover = pages.some(page => page.pageType === "front_cover" && page.status !== "draft_deleted");
+      const hasBackCover = pages.some(page => page.pageType === "back_cover" && page.status !== "draft_deleted");
+      if (!contentPages.length || !hasFrontCover || !hasBackCover) {
+        return res.status(400).json({ message: "Add your content pages, front cover and back cover before publishing." });
+      }
+
+      // Publish once: pages are promoted from draft and the publication is
+      // permanently locked against content edits. Reordering and TOC edits stay allowed.
+      const yearbookUpdated = await storage.updateYearbookPublishStatus(yearbookId, true);
+      if (!yearbookUpdated) throw new Error("Could not publish the Yearbook.");
+      const [bookUpdated] = await db.update(organizationBooks).set({
+        status: "published",
+        isAvailableForSale: true,
+        updatedAt: new Date(),
+      }).where(eq(organizationBooks.id, book.id)).returning();
+      res.json({ ...yearbookUpdated, publication: bookUpdated });
     } catch (error) {
-      console.error("Error updating yearbook:", error);
-      res.status(500).json({ message: "Failed to update yearbook" });
+      console.error("Error publishing Yearbook:", error);
+      res.status(500).json({ message: "Failed to publish Yearbook" });
     }
   });
 
