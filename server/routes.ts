@@ -9098,7 +9098,7 @@ admissionYear,
           if (publicationSchool && publicationSchool.id !== book.schoolId) {
             return res.status(400).json({ status: false, message: "Please check out publications from one organization at a time." });
           }
-          publicationSchool = await storage.getSchoolById(book.schoolId);
+          if (!publicationSchool) publicationSchool = await storage.getSchoolById(book.schoolId);
           if (!publicationSchool || publicationSchool.deletedAt ||
               publicationSchool.subaccountStatus !== "active" ||
               !publicationSchool.paystackSubaccountCode ||
@@ -9175,7 +9175,6 @@ admissionYear,
       let splitCode = null;
       let subaccountCode = null;
       const hasYearbookPurchase = cartItems.some((item: any) => !item.itemType || item.itemType === "yearbook" || item.itemType === "other");
-      const hasYearPurchase = cartItems.some((item: any) => item.itemType === "year");
       const schoolId = isPublicationCart ? publicationSchool.id : (hasYearbookPurchase ? cartItems[0]?.schoolId : null);
 
       if (isPublicationCart) {
