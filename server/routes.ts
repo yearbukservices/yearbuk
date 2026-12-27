@@ -31,13 +31,13 @@ import {
   yearbooks,
   yearbookPages,
   memories,
-  viewerYearPurchases,
+  publicationEntitlements,
   yearbookPriceHistory,
   tableOfContents,
   paymentRecords,
   publicationTransactionItems,
   yearbookCodes,
-  viewerYearPurchases,
+  publicationEntitlements,
 } from "@shared/schema";
 import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
 import crypto from "crypto";
@@ -325,13 +325,12 @@ const canAccessYearbook = async (user: any, schoolId: string, year: number, year
     )).limit(1);
   if (!publication) return false;
 
-  const [entitlement] = await db.select({ id: viewerYearPurchases.id })
-    .from(viewerYearPurchases)
+  const [entitlement] = await db.select({ id: publicationEntitlements.id })
+    .from(publicationEntitlements)
     .where(and(
-      eq(viewerYearPurchases.userId, user.id),
-      eq(viewerYearPurchases.organizationBookId, publication.id),
-      eq(viewerYearPurchases.purchased, true),
-      sql`${viewerYearPurchases.revokedAt} IS NULL`,
+      eq(publicationEntitlements.userId, user.id),
+      eq(publicationEntitlements.organizationBookId, publication.id),
+      sql`${publicationEntitlements.revokedAt} IS NULL`,
     )).limit(1);
   return !!entitlement;
 };
@@ -5609,43 +5608,9 @@ admissionYear,
   });
 
 
-  // Save a published interactive Yearbuk to the same viewer Library records as traditional Yearbooks.
-  app.post("/api/library/yearbuks", requireAuth, async (req: any, res) => {
-    try {
-      const { schoolId, bookId } = req.body || {};
-      const userId = req.user?.id;
-      if (!userId || typeof schoolId !== "string" || typeof bookId !== "string") {
-        return res.status(400).json({ message: "A signed-in account and valid Yearbuk are required." });
-      }
-
-      const [book] = await db.select().from(organizationBooks).where(and(
-        eq(organizationBooks.id, bookId),
-        eq(organizationBooks.schoolId, schoolId),
-        eq(organizationBooks.bookType, "yearbuk"),
-        eq(organizationBooks.status, "published")
-      )).limit(1);
-      if (!book || !book.publishedContent) {
-        return res.status(404).json({ message: "Published Yearbuk not found." });
-      }
-
-      const existing = await storage.getAllViewerYearPurchases(userId);
-      const saved = existing.find((entry: any) => entry.organizationBookId === bookId);
-      if (saved) return res.json({ success: true, alreadySaved: true, item: saved });
-
-      const item = await storage.createViewerYearPurchase({
-        userId,
-        schoolId,
-        organizationBookId: bookId,
-        year: book.publicationYear || CURRENT_YEAR,
-        purchased: true,
-        purchaseDate: new Date(),
-        price: "0.00",
-      });
-      res.status(201).json({ success: true, item });
-    } catch (error) {
-      console.error("Error saving interactive Yearbuk to Library:", error);
-      res.status(500).json({ message: "Could not save this Yearbuk to your Library." });
-    }
+  // Free publications are viewable but cannot be claimed into Library.
+  app.post("/api/library/yearbuks", requireAuth, (_req, res) => {
+    return res.status(410).json({ message: "Free publications can be viewed while available, but cannot be claimed into Library." });
   });
 
   // Entitlements are created only by verified payment callbacks or atomic code redemption.
@@ -9332,15 +9297,11 @@ admissionYear,
                 .where(eq(yearbooks.id, book.yearbookId)).limit(1);
               if (!linkedYearbook) throw new Error("The purchased publication content could not be found.");
 
-              await tx.insert(viewerYearPurchases).values({
+              await tx.insert(publicationEntitlements).values({
                 userId: paymentRecord.userId,
-                schoolId: book.schoolId,
                 organizationBookId: book.id,
-                year: book.publicationYear || linkedYearbook.year,
-                purchased: true,
-                price: (Number(item.amountKobo) / 100).toFixed(2),
-                purchaseDate: new Date(),
-                paymentReference: reference,
+                transactionItemId: item.id,
+                grantedAt: new Date(),
               }).onConflictDoNothing();
             }
 
@@ -9407,44 +9368,6 @@ admissionYear,
                 });
               }
             }
-          } else if ((user.userType === "viewer" || user.userType === "user") && item.itemType === "other") {
-            // Fulfil an Other publication purchase against its unique organization book ID.
-            const [book] = await db.select().from(organizationBooks).where(and(
-              eq(organizationBooks.id, item.organizationBookId),
-              eq(organizationBooks.schoolId, item.schoolId),
-              eq(organizationBooks.bookType, "other"),
-              eq(organizationBooks.status, "published")
-            )).limit(1);
-            if (!book?.yearbookId) throw new Error("The purchased publication is no longer available.");
-            const [linkedYearbook] = await db.select().from(yearbooks).where(and(
-              eq(yearbooks.id, book.yearbookId),
-              eq(yearbooks.schoolId, book.schoolId),
-              eq(yearbooks.isPublished, true)
-            )).limit(1);
-            if (!linkedYearbook || linkedYearbook.isFree || !linkedYearbook.price || Number(linkedYearbook.price) !== Number(item.price)) {
-              throw new Error("The publication price or availability changed. Please refresh your cart and try again.");
-            }
-            await storage.createViewerYearPurchase({
-              userId,
-              schoolId: book.schoolId,
-              organizationBookId: book.id,
-              year: book.publicationYear || linkedYearbook.year,
-              purchased: true,
-              price: linkedYearbook.price,
-              purchaseDate: new Date(),
-              paymentReference: reference
-            });
-          } else if ((user.userType === "viewer" || user.userType === "user") && (item.itemType === 'yearbook' || !item.itemType)) {
-            // Regular User accounts purchase access to an already published yearbook.
-            await storage.createViewerYearPurchase({
-              userId: userId,
-              schoolId: item.schoolId,
-              year: item.year,
-              purchased: true,
-              price: item.price || "4.99",
-              purchaseDate: new Date(),
-              paymentReference: reference
-            });
           } else {
             throw new Error(`Invalid cart item type "${item.itemType}" for ${user.userType} account`);
           }
@@ -9533,8 +9456,6 @@ admissionYear,
         return raw.match(/.{1,4}/g)!.join("-");
       });
       const created = await db.insert(yearbookCodes).values(generatedCodes.map((code) => ({
-        schoolId: book.schoolId,
-        year: book.publicationYear || linkedYearbook.year,
         organizationBookId: book.id,
         createdBy: req.user.id,
         code,
@@ -9591,7 +9512,9 @@ admissionYear,
       const [code] = await db.select().from(yearbookCodes)
         .where(eq(yearbookCodes.id, req.params.codeId)).limit(1);
       if (!code) return res.status(404).json({ message: "Access code not found." });
-      if (!(await hasSchoolManagementAccess(req.user, code.schoolId))) {
+      const [book] = await db.select().from(organizationBooks)
+        .where(eq(organizationBooks.id, code.organizationBookId)).limit(1);
+      if (!book || !(await hasSchoolManagementAccess(req.user, book.schoolId))) {
         return res.status(403).json({ message: "Publication management access required." });
       }
       await db.update(yearbookCodes).set({ disabledAt: new Date() })
@@ -9624,13 +9547,12 @@ admissionYear,
           .where(eq(yearbooks.id, book.yearbookId)).limit(1);
         if (!yearbook) return { success: false, message: "Publication content could not be found." };
 
-        const [existingEntitlement] = await tx.select({ id: viewerYearPurchases.id })
-          .from(viewerYearPurchases)
+        const [existingEntitlement] = await tx.select({ id: publicationEntitlements.id })
+          .from(publicationEntitlements)
           .where(and(
-            eq(viewerYearPurchases.userId, req.user.id),
-            eq(viewerYearPurchases.organizationBookId, book.id),
-            eq(viewerYearPurchases.purchased, true),
-            sql`${viewerYearPurchases.revokedAt} IS NULL`,
+            eq(publicationEntitlements.userId, req.user.id),
+            eq(publicationEntitlements.organizationBookId, book.id),
+            sql`${publicationEntitlements.revokedAt} IS NULL`,
           )).limit(1);
         if (existingEntitlement) {
           return { success: true, alreadyOwned: true, message: "You already have access to this publication." };
@@ -9647,15 +9569,11 @@ admissionYear,
         )).returning();
         if (!claimedCode) return { success: false, message: "This access code has already been used." };
 
-        await tx.insert(viewerYearPurchases).values({
+        await tx.insert(publicationEntitlements).values({
           userId: req.user.id,
-          schoolId: book.schoolId,
           organizationBookId: book.id,
-          year: book.publicationYear || yearbook.year,
-          purchased: true,
-          purchaseDate: new Date(),
-          price: "0.00",
           accessCodeId: code.id,
+          grantedAt: new Date(),
         }).onConflictDoNothing();
 
         return { success: true, message: "Publication access granted successfully." };
@@ -9915,18 +9833,9 @@ admissionYear,
       }
 
       if (isRegularUserAccount(user)) {
-        const [purchase] = await db
-          .select({ id: viewerYearPurchases.id })
-          .from(viewerYearPurchases)
-          .where(and(
-            eq(viewerYearPurchases.userId, userId),
-            eq(viewerYearPurchases.schoolId, yearbook.schoolId),
-            eq(viewerYearPurchases.year, yearbook.year),
-            eq(viewerYearPurchases.purchased, true)
-          ))
-          .limit(1);
+        const hasAccess = await storage.checkUserYearbookAccess(userId, yearbook.schoolId, yearbook.year);
 
-        if (!purchase) {
+        if (!hasAccess) {
           return res.status(403).json({
             message: "You must purchase this yearbook to access its pages"
           });
@@ -10006,18 +9915,9 @@ admissionYear,
       }
 
       if (isRegularUserAccount(user)) {
-        const [purchase] = await db
-          .select({ id: viewerYearPurchases.id })
-          .from(viewerYearPurchases)
-          .where(and(
-            eq(viewerYearPurchases.userId, userId),
-            eq(viewerYearPurchases.schoolId, yearbook.schoolId),
-            eq(viewerYearPurchases.year, yearbook.year),
-            eq(viewerYearPurchases.purchased, true)
-          ))
-          .limit(1);
+        const hasAccess = await storage.checkUserYearbookAccess(userId, yearbook.schoolId, yearbook.year);
 
-        if (!purchase) {
+        if (!hasAccess) {
           return res.status(403).json({
             message: "You must purchase this yearbook to access its pages"
           });
