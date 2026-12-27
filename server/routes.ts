@@ -37,6 +37,8 @@ import {
   paymentRecords,
   publicationTransactionItems,
   yearbookCodes,
+  publisherAgreementVersions,
+  publisherAgreementAcceptances,
 } from "@shared/schema";
 import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
 import crypto from "crypto";
@@ -303,7 +305,6 @@ const canAccessYearbook = async (user: any, schoolId: string, year: number, year
   )).limit(1))[0];
   const school = await storage.getSchoolById(schoolId);
   if (!school) return false;
-  if (!school.deletedAt && yearbook?.isFree) return true;
 
   if (!school.deletedAt && school.organizationId) {
     const memberships = await db.select().from(organizationMemberships)
@@ -316,13 +317,21 @@ const canAccessYearbook = async (user: any, schoolId: string, year: number, year
   }
 
   if (user.userType === "school" || isPlatformSuperAdmin(user) || !yearbook?.id) return false;
-  const [publication] = await db.select({ id: organizationBooks.id })
+  const [publication] = await db.select({
+    id: organizationBooks.id,
+    status: organizationBooks.status,
+    isAvailableForSale: organizationBooks.isAvailableForSale,
+  })
     .from(organizationBooks)
     .where(and(
       eq(organizationBooks.yearbookId, yearbook.id),
       inArray(organizationBooks.bookType, ["yearbook", "other"]),
     )).limit(1);
   if (!publication) return false;
+
+  // Free access exists only while the organization keeps the publication published and available.
+  // Paid entitlements below survive delisting/deletion of the publication.
+  if (!school.deletedAt && yearbook.isFree && publication.status === "published" && publication.isAvailableForSale) return true;
 
   const [entitlement] = await db.select({ id: publicationEntitlements.id })
     .from(publicationEntitlements)
@@ -6777,6 +6786,22 @@ admissionYear,
       if (!school || !school.paystackSubaccountCode || school.subaccountStatus !== "active") {
         return res.status(403).json({ message: "An active Paystack subaccount is required to publish this Yearbook." });
       }
+      if (!yearbook.isFree) {
+        const [activeAgreement] = await db.select().from(publisherAgreementVersions)
+          .where(eq(publisherAgreementVersions.isActive, true)).limit(1);
+        if (!activeAgreement) {
+          return res.status(503).json({ code: "PUBLISHER_AGREEMENT_UNAVAILABLE", message: "The Publisher Agreement has not been configured yet. Paid publishing is temporarily unavailable." });
+        }
+        const [acceptance] = await db.select({ id: publisherAgreementAcceptances.id })
+          .from(publisherAgreementAcceptances)
+          .where(and(
+            eq(publisherAgreementAcceptances.schoolId, yearbook.schoolId),
+            eq(publisherAgreementAcceptances.agreementVersionId, activeAgreement.id),
+          )).limit(1);
+        if (!acceptance) {
+          return res.status(409).json({ code: "PUBLISHER_AGREEMENT_REQUIRED", agreementVersion: activeAgreement.version, message: "The organization must accept the current Publisher Agreement before publishing a paid Yearbook." });
+        }
+      }
 
       const [book] = await db.select().from(organizationBooks).where(and(
         eq(organizationBooks.yearbookId, yearbookId),
@@ -8878,6 +8903,62 @@ admissionYear,
     }
   });
 
+  // Paystack signs webhook bodies with HMAC-SHA512. Refunds revoke buyer access only
+  // after Paystack confirms the refund has fully covered the original checkout.
+  app.post("/api/payments/paystack-webhook", async (req: any, res) => {
+    try {
+      const secret = process.env.PAYSTACK_SECRET_KEY;
+      const signature = req.get("x-paystack-signature");
+      if (!secret || !signature || !Buffer.isBuffer(req.rawBody)) {
+        return res.status(401).json({ message: "Invalid webhook signature." });
+      }
+      const expected = crypto.createHmac("sha512", secret).update(req.rawBody).digest("hex");
+      const suppliedBuffer = Buffer.from(String(signature), "hex");
+      const expectedBuffer = Buffer.from(expected, "hex");
+      if (suppliedBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+        return res.status(401).json({ message: "Invalid webhook signature." });
+      }
+
+      if (req.body?.event !== "refund.processed") return res.sendStatus(200);
+      const refundData = req.body?.data || {};
+      const transactionReference = refundData.transaction?.reference || refundData.transaction_reference || refundData.reference;
+      if (!transactionReference) return res.sendStatus(200);
+
+      const paymentRecord = await storage.getPaymentByReference(String(transactionReference));
+      if (!paymentRecord) return res.sendStatus(200);
+      const refundAmount = Number(refundData.amount);
+      // A partial refund does not cancel the entire publication purchase.
+      if (Number.isFinite(refundAmount) && refundAmount < Number(paymentRecord.amount)) {
+        return res.sendStatus(200);
+      }
+
+      await db.transaction(async (tx) => {
+        const items = await tx.select({ id: publicationTransactionItems.id })
+          .from(publicationTransactionItems)
+          .where(eq(publicationTransactionItems.paymentRecordId, paymentRecord.id));
+        const itemIds = items.map(item => item.id);
+        if (itemIds.length) {
+          await tx.update(publicationTransactionItems)
+            .set({ refundedAt: new Date() })
+            .where(and(inArray(publicationTransactionItems.id, itemIds), sql`${publicationTransactionItems.refundedAt} IS NULL`));
+          await tx.update(publicationEntitlements).set({
+            revokedAt: new Date(),
+            revocationReason: "paystack_refund",
+          }).where(and(
+            inArray(publicationEntitlements.transactionItemId, itemIds),
+            sql`${publicationEntitlements.revokedAt} IS NULL`,
+          ));
+        }
+        await tx.update(paymentRecords).set({ status: "refunded", updatedAt: new Date() })
+          .where(eq(paymentRecords.id, paymentRecord.id));
+      });
+      return res.sendStatus(200);
+    } catch (error) {
+      console.error("Paystack refund webhook failed:", error);
+      return res.status(500).json({ message: "Could not process refund webhook." });
+    }
+  });
+
   // Initialize payment with Paystack (with revenue sharing)
   app.post("/api/payments/initialize", requireAuth, async (req: any, res) => {
     try {
@@ -9432,6 +9513,66 @@ admissionYear,
         status: false,
         message: 'Internal server error while getting payment status'
       });
+    }
+  });
+
+  // Publisher Agreement: organizations must accept the active version before their first paid publication.
+  app.get("/api/publisher-agreement/active", requireAuth, async (_req, res) => {
+    try {
+      const [agreement] = await db.select({
+        id: publisherAgreementVersions.id,
+        version: publisherAgreementVersions.version,
+        terms: publisherAgreementVersions.terms,
+        contentHash: publisherAgreementVersions.contentHash,
+      }).from(publisherAgreementVersions)
+        .where(eq(publisherAgreementVersions.isActive, true)).limit(1);
+      if (!agreement) return res.status(404).json({ message: "No active Publisher Agreement is configured." });
+      res.json(agreement);
+    } catch (error) {
+      console.error("Could not load Publisher Agreement:", error);
+      res.status(500).json({ message: "Could not load Publisher Agreement." });
+    }
+  });
+
+  app.get("/api/schools/:schoolId/publisher-agreement", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) return res.status(403).json({ message: "Organization management access required." });
+      const [agreement] = await db.select().from(publisherAgreementVersions)
+        .where(eq(publisherAgreementVersions.isActive, true)).limit(1);
+      if (!agreement) return res.status(404).json({ message: "No active Publisher Agreement is configured." });
+      const [acceptance] = await db.select({ id: publisherAgreementAcceptances.id, acceptedAt: publisherAgreementAcceptances.acceptedAt })
+        .from(publisherAgreementAcceptances)
+        .where(and(
+          eq(publisherAgreementAcceptances.schoolId, schoolId),
+          eq(publisherAgreementAcceptances.agreementVersionId, agreement.id),
+        )).limit(1);
+      res.json({ agreement, accepted: !!acceptance, acceptance: acceptance || null });
+    } catch (error) {
+      console.error("Could not load organization Publisher Agreement status:", error);
+      res.status(500).json({ message: "Could not load Publisher Agreement status." });
+    }
+  });
+
+  app.post("/api/schools/:schoolId/publisher-agreement/accept", requireAuth, async (req: any, res) => {
+    try {
+      const { schoolId } = req.params;
+      if (!(await hasSchoolManagementAccess(req.user, schoolId, ["owner", "admin"]))) return res.status(403).json({ message: "Only an organization owner or admin can accept the Publisher Agreement." });
+      const [agreement] = await db.select().from(publisherAgreementVersions)
+        .where(eq(publisherAgreementVersions.isActive, true)).limit(1);
+      if (!agreement) return res.status(404).json({ message: "No active Publisher Agreement is configured." });
+      if (req.body?.agreementVersionId !== agreement.id) return res.status(409).json({ message: "The Publisher Agreement has changed. Reload it before accepting." });
+      const [acceptance] = await db.insert(publisherAgreementAcceptances).values({
+        schoolId,
+        acceptedBy: req.user.id,
+        agreementVersionId: agreement.id,
+        ipAddress: req.ip || null,
+        userAgent: req.get("user-agent") || null,
+      }).onConflictDoNothing().returning();
+      res.json({ accepted: true, agreementVersion: agreement.version, acceptance: acceptance || null });
+    } catch (error) {
+      console.error("Could not record Publisher Agreement acceptance:", error);
+      res.status(500).json({ message: "Could not record Publisher Agreement acceptance." });
     }
   });
 
