@@ -908,7 +908,7 @@ export default function InstagramSchoolProfile({
                           <div className="p-2 sm:p-3 w-full text-center">
                             <span className={"text-base sm:text-lg font-bold block " + "text-white"}>{yearbook.year}</span>
                             <span className="text-xs mt-1 flex items-center justify-center text-center text-white">
-                              {accessible ? <><Eye className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="hidden sm:inline text-white">View Yearbook</span><span className="sm:hidden text-white">View</span></> : canPurchase ? <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatPrice(convertPrice(parseFloat(yearbook.price || "0")))}</span></> : null}
+                              {accessible ? <><Eye className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="hidden sm:inline text-white">View Yearbook</span><span className="sm:hidden text-white">View</span></> : canPurchase ? <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatPrice(parseFloat(yearbook.price || "0"))}</span></> : null}
                             </span>
                           </div>
                         </Button>
@@ -986,7 +986,7 @@ export default function InstagramSchoolProfile({
                           <span className="mt-1 block text-xs font-medium text-white/70">
                             {viewerPurchases.some((purchase: any) => purchase.organizationBookId === book.id && purchase.purchased)
                               ? "Purchased · View"
-                              : formatPrice(convertPrice(Number(book.yearbook?.price || 0)))}
+                              : formatPrice(Number(book.yearbook?.price || 0))}
                           </span>
                         )}
                       </div>
@@ -1088,7 +1088,7 @@ export default function InstagramSchoolProfile({
                 {school.name} - {selectedYearForCart.year} Academic Yearbook
               </h3>
               <p className="text-white/70 mb-4">
-                Yearbook Price: <span className="font-semibold text-blue-400">{formatPrice(convertPrice(selectedYearForCart.price))}</span>
+                Yearbook Price: <span className="font-semibold text-blue-400">{formatPrice(selectedYearForCart.price)}</span>
               </p>
               
               <div className="flex flex-col space-y-3">
