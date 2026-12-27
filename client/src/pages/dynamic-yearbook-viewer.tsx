@@ -176,7 +176,6 @@ export default function DynamicYearbookViewer() {
   const urlParams = new URLSearchParams(window.location.search);
   const schoolIdFromQuery = urlParams.get('school');
   const schoolId = schoolIdFromRoute || schoolIdFromQuery;
-  const educationLevel = urlParams.get('educationLevel') === 'primary' ? 'primary' : 'secondary';
   const yearbookId = urlParams.get('yearbookId');
   const isPreviewMode = urlParams.get('preview') === 'true';
   
@@ -301,8 +300,8 @@ export default function DynamicYearbookViewer() {
 
   // Fetch yearbook data - use regular endpoint for preview mode, published endpoint for viewers
   const apiEndpoint = isPreviewMode
-    ? `/api/yearbooks/${schoolId}/${year}?educationLevel=${educationLevel}&yearbookId=${yearbookId || ""}`
-    : `/api/published-yearbooks/${schoolId}/${year}?educationLevel=${educationLevel}&yearbookId=${yearbookId || ""}`;
+    ? `/api/yearbooks/${schoolId}/${year}?yearbookId=${yearbookId || ""}`
+    : `/api/published-yearbooks/${schoolId}/${year}?yearbookId=${yearbookId || ""}`;
   const { data: yearbook, isLoading: yearbookLoading } = useQuery<Yearbook>({
     queryKey: [apiEndpoint, user?.id],
     // Wait until local authentication state is restored. The query function
