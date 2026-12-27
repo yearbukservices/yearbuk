@@ -11,7 +11,6 @@ type SchoolRecord = {
   logo?: string | null;
   city?: string;
   state?: string | null;
-  educationLevels?: Array<"primary" | "secondary">;
 };
 type AffiliationInvitation = { invitation: { id: string; status: string; relationshipType: "student" | "alumni"; admissionYear?: number | null; graduationYear?: number | null; expectedGraduationYear?: number | null }; organization: { id: string; name: string; logo?: string | null } };
 type Affiliation = {
@@ -19,7 +18,6 @@ type Affiliation = {
     id: string;
     organizationId: string;
     relationshipType: "student" | "alumni";
-    educationLevel?: string | null;
     admissionYear?: number | null;
     graduationYear?: number | null;
     expectedGraduationYear?: number | null;
@@ -33,7 +31,6 @@ type AlumniMember = {
   username: string;
   fullName: string;
   profileImage?: string | null;
-  educationLevel?: string | null;
   admissionYear?: number | null;
   graduationYear?: number | null;
   expectedGraduationYear?: number | null;
@@ -160,7 +157,6 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey, isActive = t
       schoolName: school?.name || organization.name,
       schoolLogo: school?.logo || null,
       schoolUsername: school?.username || organization.slug,
-      educationLevel: affiliation.educationLevel === "primary" ? "Primary" : "Secondary",
       relationship: isStudent ? "Current student" : "Alumnus",
       years: `${affiliation.admissionYear ?? ""} – ${endYear ?? ""}`,
     };
@@ -251,7 +247,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey, isActive = t
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{badge.schoolName}</p>
-                    <p className="text-xs text-blue-200">{badge.educationLevel} · {badge.relationship}</p>
+                    <p className="text-xs text-blue-200">{badge.relationship}</p>
                     <p className="mt-1 text-sm">{badge.years}</p>
                   </div>
                 </a>
