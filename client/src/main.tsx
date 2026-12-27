@@ -27,8 +27,13 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   // The server validates signed, expiring auth tokens before translating them
   // into the legacy user-ID header consumed by existing route handlers.
   // Always replace stale/raw-ID Authorization values on app API requests.
-  if (authToken && isApiRequest && !isPublicAuthRequest) {
-    requestHeaders.set("Authorization", `Bearer ${authToken}`);
+  if (isApiRequest && !isPublicAuthRequest) {
+    if (authToken) {
+      requestHeaders.set("Authorization", `Bearer ${authToken}`);
+    } else {
+      // Never forward a stale raw user ID or malformed bearer value.
+      requestHeaders.delete("Authorization");
+    }
   }
 
   return originalFetch(input, { ...init, headers: requestHeaders });
