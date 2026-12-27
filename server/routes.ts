@@ -5784,9 +5784,9 @@ admissionYear,
     try {
       const { schoolId } = req.params;
       const school = await storage.getSchoolById(schoolId);
-      if (!school || school.deletedAt) return res.status(404).json({ message: "Organization not found" });
-      const school = await storage.getSchoolById(schoolId);
-      if (!school || school.approvalStatus !== "approved") return res.status(404).json({ message: "Organization not found" });
+      if (!school || school.deletedAt || school.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Organization not found" });
+      }
       const rows = await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId));
       const linkedYearbookIds = [...new Set(rows
         .filter(book => book.bookType === "yearbook" && book.yearbookId)
