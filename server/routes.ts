@@ -5745,7 +5745,7 @@ admissionYear,
       }
       const rows = await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId));
       const linkedYearbookIds = [...new Set(rows
-        .filter(book => book.bookType === "yearbook" && book.yearbookId)
+        .filter(book => (book.bookType === "yearbook" || book.bookType === "other") && book.yearbookId)
         .map(book => book.yearbookId as string))];
       const [linkedYearbooks, coverPages] = linkedYearbookIds.length
         ? await Promise.all([
@@ -5787,6 +5787,7 @@ admissionYear,
           return [{
             ...book,
             status: "published",
+            publicUrl: `/yearbook/${schoolId}/${yearbook.year}?yearbookId=${encodeURIComponent(yearbook.id)}`,
             yearbook: {
               id: yearbook.id,
               year: yearbook.year,
