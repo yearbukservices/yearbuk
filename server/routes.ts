@@ -5670,8 +5670,9 @@ admissionYear,
         if (!linkedYearbook || linkedYearbook.isFree || !linkedYearbook.price) {
           return res.status(400).json({ message: "This publication is not available for purchase" });
         }
-        if (!Number.isFinite(Number(linkedYearbook.price)) || Number(linkedYearbook.price) <= 0) {
-          return res.status(400).json({ message: "This publication does not have a valid paid price" });
+        const otherPrice = Number(linkedYearbook.price);
+        if (!Number.isFinite(otherPrice) || otherPrice < 1000 || otherPrice > 250000) {
+          return res.status(400).json({ message: "This publication must have a price between ₦1,000 and ₦250,000." });
         }
         const publisher = await storage.getSchoolById(book.schoolId);
         if (!publisher || publisher.deletedAt || publisher.subaccountStatus !== "active" || !publisher.paystackSubaccountCode) {
@@ -6801,6 +6802,10 @@ admissionYear,
         return res.status(403).json({ message: "An active Paystack subaccount is required to publish this Yearbook." });
       }
       if (!yearbook.isFree) {
+        const paidPrice = Number(yearbook.price);
+        if (!Number.isFinite(paidPrice) || paidPrice < 1000 || paidPrice > 250000) {
+          return res.status(400).json({ message: "Set a publication price between ₦1,000 and ₦250,000 before publishing." });
+        }
         const [activeAgreement] = await db.select().from(publisherAgreementVersions)
           .where(eq(publisherAgreementVersions.isActive, true)).limit(1);
         if (!activeAgreement) {
