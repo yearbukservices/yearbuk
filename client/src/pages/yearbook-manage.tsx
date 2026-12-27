@@ -4683,7 +4683,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             <section className="space-y-2">
               <h3 className="text-sm font-medium text-white">What you can change later</h3>
               <p className="text-sm leading-6 text-white/60">
-                You can rearrange the existing pages, change the price, and update other available Yearbook settings and details.
+                You can rearrange the existing pages, fully edit the table of contents, change the price, and update other available Yearbook settings and details.
               </p>
             </section>
 
