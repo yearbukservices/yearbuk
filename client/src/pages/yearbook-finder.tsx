@@ -13,8 +13,8 @@ import type { School, Notification } from "@shared/schema";
 // Cart functionality - removed CheckoutOverlay
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { CURRENT_YEAR, VIEWER_YEAR_PRICE, BETA_VERSION } from "@shared/constants";
-import { useCurrency } from "@/contexts/CurrencyContext";
+import { CURRENT_YEAR, BETA_VERSION } from "@shared/constants";
+import { formatNGN } from "@/lib/utils";
 import { getSecureImageUrl } from "@/lib/secure-image";
 
 export default function YearbookFinder() {
@@ -22,15 +22,13 @@ export default function YearbookFinder() {
   const [user, setUser] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSchoolId, setSelectedSchoolId] = useState("");
-  const [selectedEducationLevel, setSelectedEducationLevel] = useState<"primary" | "secondary">("secondary");
   const [showCartPopup, setShowCartPopup] = useState(false);
-  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number, educationLevel: "primary" | "secondary"} | null>(null);
+  const [selectedYearForCart, setSelectedYearForCart] = useState<{year: string, price: number} | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const [sortBy, setSortBy] = useState<'year-desc' | 'year-asc' | 'price-desc' | 'price-asc'>('year-desc');
   const { toast } = useToast();
-  const { convertPrice, formatPrice } = useCurrency();
 
   const currentYear = CURRENT_YEAR;
   
@@ -48,12 +46,6 @@ export default function YearbookFinder() {
     queryKey: ["/api/schools", selectedSchoolId],
     enabled: !!selectedSchoolId,
   });
-
-  useEffect(() => {
-    const levels = selectedSchool?.educationLevels?.length ? selectedSchool.educationLevels : ["secondary"];
-    if (!levels.includes(selectedEducationLevel)) setSelectedEducationLevel(levels[0] || "secondary");
-  }, [selectedSchool?.id, selectedSchool?.educationLevels?.join(","), selectedEducationLevel]);
-
 
   // Fetch notifications
   const { data: notifications = [] } = useQuery<Notification[]>({
@@ -115,16 +107,16 @@ export default function YearbookFinder() {
     const year = endYear - i;
     
     // Check if this year has been published by the school
-    const publishedYearbook = publishedYearbooks.find((p: any) => p.year === year && p.isPublished && (p.educationLevel || "secondary") === selectedEducationLevel);
+    const publishedYearbook = publishedYearbooks.find((p: any) => p.year === year && p.isPublished);
     const isPublished = !!publishedYearbook;
     const isFree = BETA_VERSION || publishedYearbook?.isFree || false;
     
     // Get the actual yearbook price from the database, fallback to default if not found
-    const yearbookPrice = publishedYearbook?.price || "14.99";
+    const yearbookPrice = publishedYearbook?.price || "1000";
     const frontCoverUrl = publishedYearbook?.frontCoverUrl || null;
     
     // Check if this year has been purchased by this viewer for this school
-    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === year && p.schoolId === selectedSchoolId && (p.educationLevel || "secondary") === selectedEducationLevel);
+    const viewerYearPurchase = viewerPurchases.find((p: any) => p.year === year && p.schoolId === selectedSchoolId);
     const viewerPurchased = !!viewerYearPurchase?.purchased;
     
     // Access logic: yearbook is accessible if it's published AND (it's free OR viewer purchased it)
@@ -230,7 +222,6 @@ export default function YearbookFinder() {
       setSelectedYearForCart({
         year: yearData.year.toString(),
         price: yearData.price,
-        educationLevel: selectedEducationLevel
       });
       setShowCartPopup(true);
       return;
@@ -249,7 +240,6 @@ export default function YearbookFinder() {
     // Include school parameter if available
     const query = new URLSearchParams();
     if (selectedSchoolId) query.set("school", selectedSchoolId);
-    query.set("educationLevel", selectedEducationLevel);
     setLocation(`/waibuk/${yearData.year}?${query.toString()}`);
   };
 
@@ -261,7 +251,6 @@ export default function YearbookFinder() {
         userId: user.id,
         schoolId: selectedSchoolId,
         year: parseInt(selectedYearForCart.year),
-        educationLevel: selectedYearForCart.educationLevel,
         price: selectedYearForCart.price.toString()
       };
       
@@ -477,15 +466,6 @@ export default function YearbookFinder() {
             </div>
           )}
 
-          {selectedSchool?.educationLevels?.length > 1 && (
-            <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Yearbook education level">
-              {selectedSchool?.educationLevels?.map((level) => (
-                <Button key={level} type="button" size="sm" variant={selectedEducationLevel === level ? "default" : "outline"} onClick={() => setSelectedEducationLevel(level)} aria-pressed={selectedEducationLevel === level}>
-                  {level === "primary" ? "Primary Yearbooks" : "Secondary Yearbooks"}
-                </Button>
-              ))}
-            </div>
-          )}
 
         </div>
 
@@ -612,7 +592,7 @@ export default function YearbookFinder() {
                           {yearData.accessible ? (
                             <><Eye className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="hidden sm:inline text-cyan-400">View Yearbook</span><span className="sm:hidden text-cyan-400">View</span></>
                           ) : yearData.canPurchase ? (
-                            <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatPrice(convertPrice(yearData.price))}</span></>
+                            <><ShoppingCart className="h-2 w-2 sm:h-3 sm:w-3 mr-1 flex-shrink-0 text-white" /><span className="text-white">{formatNGN(yearData.price)}</span></>
                           ) : null}
                         </span>
                       </div>
@@ -650,7 +630,7 @@ export default function YearbookFinder() {
                         )}
                         {yearData.canPurchase && (
                           <span className="text-sm font-semibold text-blue-600">
-                            {formatPrice(convertPrice(yearData.price))}
+                            {formatNGN(yearData.price)}
                           </span>
                         )}
                       </div>
@@ -697,10 +677,10 @@ export default function YearbookFinder() {
             <div className="bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-lg w-full max-w-md p-6">
               <div className="text-center">
                 <h3 className="text-lg font-semibold text-white mb-2">
-                  {selectedSchool?.name} - {selectedYearForCart.year} {selectedYearForCart.educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook
+                  {selectedSchool?.name} - {selectedYearForCart.year} Yearbook
                 </h3>
                 <p className="text-gray-50 mb-4">
-                  Yearbook Price: <span className="font-semibold text-blue-600">{formatPrice(convertPrice(selectedYearForCart.price))}</span>
+                  Yearbook Price: <span className="font-semibold text-blue-600">{formatNGN(selectedYearForCart.price)}</span>
                 </p>
                 
                 <div className="flex flex-col space-y-3">
