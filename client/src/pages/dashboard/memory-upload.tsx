@@ -422,7 +422,6 @@ export default function MemoryUploadPage({ onClose }: { onClose?: () => void } =
         if (linkInfo?.organizationId) {
           formData.append("year", String(linkInfo.year));
           formData.append("category", linkInfo.category);
-          formData.append("educationLevel", linkInfo.educationLevel || "secondary");
         }
         const response = await fetch(linkInfo?.organizationId ? `/api/organization-uploads/${linkInfo.organizationId}` : `/api/public-uploads/${uploadCode.replace(/-/g, '')}`, {
           method: 'POST',
