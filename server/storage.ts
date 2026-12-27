@@ -2845,11 +2845,12 @@ export class DatabaseStorage implements IStorage {
 
 
   async deleteSchool(id: string): Promise<boolean> {
-    const school = await db.select({ id: schools.id }).from(schools).where(eq(schools.id, id)).limit(1);
-    if (!school[0]) return false;
+    const [school] = await db.select({ id: schools.id }).from(schools).where(eq(schools.id, id)).limit(1);
+    if (!school) return false;
 
     const deletedPassword = await hashPassword("account-deleted-" + randomUUID());
     const anonymizedEmail = "deleted-school-" + id + "@example.invalid";
+    const deletedAt = new Date();
 
     await db.transaction(async (tx) => {
       const linkedUsers = await tx
@@ -2866,20 +2867,12 @@ export class DatabaseStorage implements IStorage {
         .from(memories)
         .where(eq(memories.schoolId, id));
       const memoryIds = schoolMemories.map((memory) => memory.id);
-
-      const schoolYearbooks = await tx
-        .select({ id: yearbooks.id })
-        .from(yearbooks)
-        .where(eq(yearbooks.schoolId, id));
-      const yearbookIds = schoolYearbooks.map((yearbook) => yearbook.id);
-
       const schoolAlumniRequests = await tx
         .select({ id: alumniRequests.id })
         .from(alumniRequests)
         .where(eq(alumniRequests.schoolId, id));
       const alumniRequestIds = schoolAlumniRequests.map((request) => request.id);
 
-      // Remove school-owned media and its tag relationships first.
       if (memoryIds.length > 0) {
         await tx.delete(photoTags).where(inArray(photoTags.memoryId, memoryIds));
         await tx.delete(memories).where(inArray(memories.id, memoryIds));
@@ -2889,7 +2882,6 @@ export class DatabaseStorage implements IStorage {
         await tx.update(alumniRequests).set({ reviewedBy: null }).where(inArray(alumniRequests.reviewedBy, linkedUserIds));
       }
 
-      // Remove school-specific alumni relationships without deleting viewer accounts.
       if (alumniRequestIds.length > 0) {
         await tx.delete(alumniBadges).where(inArray(alumniBadges.alumniRequestId, alumniRequestIds));
       }
@@ -2899,40 +2891,36 @@ export class DatabaseStorage implements IStorage {
         await tx.delete(loginActivity).where(inArray(loginActivity.userId, linkedUserIds));
         await tx.delete(passwordResetTokens).where(inArray(passwordResetTokens.userId, linkedUserIds));
       }
+
       await tx.delete(alumniRequests).where(eq(alumniRequests.schoolId, id));
       await tx.delete(alumniRequestBlocks).where(eq(alumniRequestBlocks.schoolId, id));
-      // Remove approval notifications that point to this school registration.
       await tx.delete(notifications).where(eq(notifications.relatedId, id));
-
-      // Remove yearbook-owned records before removing the yearbooks.
-      if (yearbookIds.length > 0) {
-        await tx.delete(yearbookPriceHistory).where(inArray(yearbookPriceHistory.yearbookId, yearbookIds));
-        await tx.delete(yearbookPages).where(inArray(yearbookPages.yearbookId, yearbookIds));
-        await tx.delete(tableOfContents).where(inArray(tableOfContents.yearbookId, yearbookIds));
-        await tx.delete(yearbooks).where(inArray(yearbooks.id, yearbookIds));
-      }
-
       await tx.delete(publicUploadLinks).where(eq(publicUploadLinks.schoolId, id));
       await tx.delete(schoolGalleryImages).where(eq(schoolGalleryImages.schoolId, id));
-      await tx.delete(yearbookCodes).where(eq(yearbookCodes.schoolId, id));
       await tx.delete(yearPurchases).where(eq(yearPurchases.schoolId, id));
-      await tx.delete(viewerYearPurchases).where(eq(viewerYearPurchases.schoolId, id));
       await tx.delete(cartItems).where(eq(cartItems.schoolId, id));
 
-      // Preserve financial records, but detach them from the deleted school.
-      await tx.update(paymentRecords).set({ schoolId: null }).where(eq(paymentRecords.schoolId, id));
-      if (schoolAdminIds.length > 0) {
-        await tx.update(paymentRecords)
-          .set({ email: anonymizedEmail, paystackData: null })
-          .where(inArray(paymentRecords.userId, schoolAdminIds));
-      }
+      // Preserve every publication and its page assets. Mark publications as
+      // deleted/unavailable, and disable unused codes without revoking redeemed access.
+      await tx.update(organizationBooks).set({
+        status: "deleted",
+        isAvailableForSale: false,
+        updatedAt: deletedAt,
+      }).where(eq(organizationBooks.schoolId, id));
+      await tx.update(yearbookCodes).set({ disabledAt: deletedAt }).where(eq(yearbookCodes.schoolId, id));
 
-      // Viewers remain independent accounts; only school ownership is removed.
+      // Keep buyer purchase rows and payment records intact. The school row is
+      // retained as a tombstone so Library can render "Deleted Account".
+      await tx.update(schools).set({
+        deletedAt,
+        subaccountStatus: "inactive",
+      }).where(eq(schools.id, id));
+
+      // Personal accounts remain independent; detach them from the deleted organization.
       if (linkedUserIds.length > 0) {
         await tx.update(users).set({ schoolId: null }).where(inArray(users.id, linkedUserIds));
       }
 
-      // Keep admin/payment foreign keys valid while making the school owner unusable.
       for (const schoolAdminId of schoolAdminIds) {
         await tx.update(users)
           .set({
@@ -2942,26 +2930,24 @@ export class DatabaseStorage implements IStorage {
             role: "deleted",
             firstName: "Deleted",
             middleName: null,
-            lastName: "School User",
-            fullName: "Deleted School User",
+            lastName: "Organization User",
+            fullName: "Deleted Organization User",
             dateOfBirth: "1970-01-01",
             email: anonymizedEmail,
             phoneNumber: null,
             preferredCurrency: "NGN",
             profileImage: null,
-              isEmailVerified: false,
+            isEmailVerified: false,
             emailVerificationToken: null,
             emailVerificationTokenExpiresAt: null,
             twoFactorCode: null,
             twoFactorCodeExpiresAt: null,
             twoFactorCodeSentAt: null,
             authVersion: sql`${users.authVersion} + 1`,
-            lastUsernameChange: new Date(),
+            lastUsernameChange: deletedAt,
           })
           .where(eq(users.id, schoolAdminId));
       }
-
-      await tx.delete(schools).where(eq(schools.id, id));
     });
 
     return true;
