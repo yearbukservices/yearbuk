@@ -11,8 +11,7 @@ import { CreditCard, ShoppingCart, CheckCircle, Loader2, Package, Truck, Refresh
 import type { CartItem } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { getUSDToNGNRate, convertUSDToNGN, formatNGN } from "@/lib/utils";
-import { useCurrency } from "@/contexts/CurrencyContext";
+import { formatNGN } from "@/lib/utils";
 
 interface CheckoutSectionProps {
   cartItems: CartItem[];
@@ -27,12 +26,9 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
   const [isProcessing, setIsProcessing] = useState(false);
   const [purchaseComplete, setPurchaseComplete] = useState(false);
   const [customerEmail, setCustomerEmail] = useState("");
-  const [exchangeRate, setExchangeRate] = useState<number>(1650); // Default rate
-  const [isLoadingRate, setIsLoadingRate] = useState(true);
   const [lastPaymentReference, setLastPaymentReference] = useState<string | null>(null);
   const [isCheckingPayment, setIsCheckingPayment] = useState(false);
   const { toast } = useToast();
-  const { convertPrice, formatPrice, userCurrency } = useCurrency();
 
   // Get user data first
   const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -88,38 +84,12 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
   const calculateSubtotal = () => total;
   const calculateFinalTotal = () => calculateSubtotal();
 
-  // Fetch exchange rate on component mount and check for stored payment reference
   useEffect(() => {
-    const fetchExchangeRate = async () => {
-      setIsLoadingRate(true);
-      try {
-        const rate = await getUSDToNGNRate();
-        setExchangeRate(rate);
-      } catch (error) {
-        console.error('Failed to fetch exchange rate:', error);
-        toast({
-          className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-          title: "Exchange rate error",
-          description: "Using approximate exchange rate. Please refresh if needed.",
-          variant: "destructive"
-        });
-      } finally {
-        setIsLoadingRate(false);
-      }
-    };
-
-    // Check for stored payment reference
     const storedReference = localStorage.getItem('lastPaymentReference');
-    if (storedReference) {
-      setLastPaymentReference(storedReference);
-    }
+    if (storedReference) setLastPaymentReference(storedReference);
+  }, []);
 
-    fetchExchangeRate();
-  }, [toast]);
-
-  // Calculate the total amount (already in correct format)
-  const finalTotalUSD = calculateFinalTotal();
-  const finalTotalNGN = convertUSDToNGN(finalTotalUSD, exchangeRate);
+  const finalTotalNGN = calculateFinalTotal();
 
   // Helper function to format phone number for Paystack (Nigerian format)
   const formatPhoneNumber = (phone: string) => {
@@ -261,7 +231,6 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
         lastName: user.userType === 'school' ? '' : customerData.lastName,
         phone: formatPhoneNumber(customerData.phone),
         amount: finalTotalNGN, // Send NGN amount to backend (already converted)
-        exchangeRate,
         cartItems: cartItems,
         userId: user.id,
         returnPath: window.location.pathname + window.location.search + window.location.hash
@@ -371,49 +340,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
   };
 
 
-  // Function to manually refresh exchange rate
-  const refreshExchangeRate = async () => {
-    setIsLoadingRate(true);
-    try {
-      const rate = await getUSDToNGNRate();
-      setExchangeRate(rate);
-      toast({
-        title: "Exchange rate updated",
-        description: `Naira pricing rate updated: ${formatNGN(rate)} per base unit.`
-      });
-    } catch (error) {
-      toast({
-        title: "Failed to update exchange rate",
-        description: "Please try again later.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsLoadingRate(false);
-    }
-  };
-
-
-  return (
-    <>
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Button 
-          onClick={() => setShowCheckout(true)}
-          className="w-full min-h-[56px] flex-1 rounded-xl bg-blue-600 px-6 py-4 text-base font-semibold text-white transition-colors duration-200 hover:bg-blue-500 active:bg-blue-700"
-          size="lg"
-          data-testid="button-checkout"
-        >
-          <ShoppingCart className="h-4 w-4 mr-2" />
-          Proceed to Checkout
-        </Button>
-        
-       
-      </div>
-
-      {/* Checkout Dialog */}
-      <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto bg-[#0b1d3a]/95 border border-white/15 text-white shadow-none p-4 sm:w-full sm:p-6 [&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-white/25 [&>button:last-child]:bg-white/10 [&>button:last-child]:p-2 [&>button:last-child]:text-white [&>button:last-child]:opacity-100 [&>button:last-child]:backdrop-blur-xl [&>button:last-child]:shadow-lg [&>button:last-child]:transition-all [&>button:last-child]:hover:bg-white/20 [&>button:last-child]:hover:border-white/40 [&>button:last-child]:focus-visible:ring-2 [&>button:last-child]:focus-visible:ring-blue-300" data-testid="checkout-dialog">
-          {purchaseComplete ? (
-            // Success State
+  // Success State
             <div className="text-center space-y-4 py-8">
               <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
                 <CheckCircle className="h-8 w-8 text-green-600" />
@@ -459,7 +386,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                             <p className="font-medium text-white">{item.itemType === "other" ? "Other publication" : `${item.year} Yearbook`}</p>
                             <p className="text-sm text-slate-400">Digital access</p>
                           </div>
-                          <span className="font-semibold text-white">{formatPrice(convertPrice(getCurrentPrice(item)))}</span>
+                          <span className="font-semibold text-white">{formatNGN(getCurrentPrice(item))}</span>
                         </div>
                       ))}
                       
@@ -468,17 +395,9 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                       <div className="space-y-2">
                         <div className="flex justify-between text-lg font-semibold text-white">
                           <span>Total:</span>
-                          <span>{formatPrice(convertPrice(finalTotalUSD))}</span>
+                          <span>{formatNGN(finalTotalNGN)}</span>
                         </div>
-                        {userCurrency === 'NGN' && (
-                          <div className="flex justify-between text-sm text-slate-400">
-                           
-                            <div className="flex items-center space-x-1">
-                           
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                    </div>
                     </CardContent>
                   </Card>
                 </div>
@@ -549,7 +468,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                 
                 <Button 
                   onClick={handleProcessPayment}
-                  disabled={isProcessing || isLoadingRate || isCheckingPayment}
+                  disabled={isProcessing || isCheckingPayment}
                   className="w-full min-w-0 flex-1 whitespace-normal bg-blue-600 text-white transition-colors duration-200 hover:bg-blue-500"
                   data-testid="button-process-payment"
                 >
@@ -558,15 +477,10 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                       Processing...
                     </>
-                  ) : isLoadingRate ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Loading rate...
-                    </>
                   ) : (
                     <>
                       <CreditCard className="h-4 w-4 mr-2" />
-                      Pay {formatPrice(convertPrice(finalTotalUSD))}
+                      Pay {formatNGN(finalTotalNGN)}
                     </>
                   )}
                 </Button>
