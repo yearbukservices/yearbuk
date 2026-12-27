@@ -8938,15 +8938,67 @@ admissionYear,
         return res.status(401).json({ message: "Invalid webhook signature." });
       }
 
-      if (req.body?.event !== "refund.processed") return res.sendStatus(200);
-      const refundData = req.body?.data || {};
-      const transactionReference = refundData.transaction?.reference || refundData.transaction_reference || refundData.reference;
+      const event = req.body?.event;
+      const eventData = req.body?.data || {};
+
+      // Successful-payment webhooks complete publication purchases even if the
+      // buyer closes the Paystack page before returning to Yearbuk.
+      if (event === "charge.success") {
+        const reference = String(eventData.reference || "");
+        if (!reference || eventData.status !== "success" || eventData.currency !== "NGN") return res.sendStatus(200);
+        const paymentRecord = await storage.getPaymentByReference(reference);
+        if (!paymentRecord) return res.sendStatus(200);
+        if (Number(eventData.amount) !== Number(paymentRecord.amount)) {
+          console.error("Paystack charge.success amount mismatch:", reference);
+          return res.status(400).json({ message: "Payment amount did not match the pending transaction." });
+        }
+
+        const items = await db.select().from(publicationTransactionItems)
+          .where(eq(publicationTransactionItems.paymentRecordId, paymentRecord.id));
+        if (!items.length) return res.sendStatus(200);
+
+        const fulfilled = await db.transaction(async (tx) => {
+          const [currentPayment] = await tx.select().from(paymentRecords)
+            .where(eq(paymentRecords.id, paymentRecord.id)).limit(1);
+          if (!currentPayment || currentPayment.status === "refunded") return false;
+
+          const currentItems = await tx.select().from(publicationTransactionItems)
+            .where(eq(publicationTransactionItems.paymentRecordId, paymentRecord.id));
+          if (currentItems.some(item => item.refundedAt)) return false;
+
+          for (const item of currentItems) {
+            const [book] = await tx.select().from(organizationBooks)
+              .where(eq(organizationBooks.id, item.organizationBookId)).limit(1);
+            if (!book?.yearbookId) throw new Error("The purchased publication content could not be found.");
+            const [linkedYearbook] = await tx.select({ id: yearbooks.id }).from(yearbooks)
+              .where(eq(yearbooks.id, book.yearbookId)).limit(1);
+            if (!linkedYearbook) throw new Error("The purchased publication content could not be found.");
+
+            await tx.insert(publicationEntitlements).values({
+              userId: paymentRecord.userId,
+              organizationBookId: book.id,
+              transactionItemId: item.id,
+              grantedAt: new Date(),
+            }).onConflictDoNothing();
+          }
+
+          await tx.update(paymentRecords).set({ status: "success", updatedAt: new Date() })
+            .where(eq(paymentRecords.id, paymentRecord.id));
+          return true;
+        });
+
+        if (fulfilled) await storage.clearUserCart(paymentRecord.userId);
+        return res.sendStatus(200);
+      }
+
+      if (event !== "refund.processed") return res.sendStatus(200);
+      const transactionReference = eventData.transaction?.reference || eventData.transaction_reference || eventData.reference;
       if (!transactionReference) return res.sendStatus(200);
 
       const paymentRecord = await storage.getPaymentByReference(String(transactionReference));
       if (!paymentRecord) return res.sendStatus(200);
-      const refundAmount = Number(refundData.amount);
-      // A partial refund does not cancel the entire publication purchase.
+      const refundAmount = Number(eventData.amount);
+      // A partial refund does not cancel the entire multi-publication checkout.
       if (Number.isFinite(refundAmount) && refundAmount < Number(paymentRecord.amount)) {
         return res.sendStatus(200);
       }
@@ -8973,8 +9025,8 @@ admissionYear,
       });
       return res.sendStatus(200);
     } catch (error) {
-      console.error("Paystack refund webhook failed:", error);
-      return res.status(500).json({ message: "Could not process refund webhook." });
+      console.error("Paystack webhook failed:", error);
+      return res.status(500).json({ message: "Could not process Paystack webhook." });
     }
   });
 
