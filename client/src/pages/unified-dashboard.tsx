@@ -66,7 +66,9 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
   const organizationContexts = organizationDashboardData?.contexts || [];
   const selectedOrganizationContext = organizationContexts.find((context) => context.organizationId === selectedOrganizationId) || organizationContexts[0];
   const isOrganizationManager = organizationContexts.length > 0;
-  const organizationMode = isOrganizationManager;
+  // Every school account uses the organization dashboard navigation; viewer accounts
+  // with an active organization-management membership use it as well.
+  const organizationMode = user?.userType === "school" || isOrganizationManager;
   useEffect(() => {
     if (organizationMode && (location === "/" || location === "/home")) setLocation("/search", { replace: true });
   }, [organizationMode, location, setLocation]);
