@@ -9011,6 +9011,16 @@ admissionYear,
           if (!linkedYearbook || linkedYearbook.isFree || !linkedYearbook.price) {
             return res.status(400).json({ status: false, message: "This publication is not currently available for purchase." });
           }
+          const [existingEntitlement] = await db.select({ id: publicationEntitlements.id })
+            .from(publicationEntitlements)
+            .where(and(
+              eq(publicationEntitlements.userId, userId),
+              eq(publicationEntitlements.organizationBookId, book.id),
+              sql`${publicationEntitlements.revokedAt} IS NULL`,
+            )).limit(1);
+          if (existingEntitlement) {
+            return res.status(409).json({ status: false, message: "You already own this publication." });
+          }
 
           const priceNaira = Number(linkedYearbook.price);
           if (!Number.isFinite(priceNaira) || priceNaira < 1000 || priceNaira > 250000) {
@@ -9344,6 +9354,11 @@ admissionYear,
         const hash = hashFragment ? `#${hashFragment}` : '';
         return `${appBaseUrl}${pathAndQuery}${separator}payment=${status}&reference=${encodeURIComponent(reference)}${hash}`;
       };
+
+      // A late callback must never restore access after a completed refund.
+      if (paymentRecord.status === "refunded" || publicationItems.some(item => item.refundedAt)) {
+        return res.redirect(buildPaymentRedirectUrl("failed"));
+      }
 
       // Paystack may retry callbacks, and users may refresh the callback URL.
       // Do not create duplicate year-purchase rows for an already processed payment.
