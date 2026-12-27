@@ -806,29 +806,6 @@ export const publicationTransactionItems = pgTable("publication_transaction_item
   publicationIdx: index("publication_transaction_items_publication_idx").on(table.organizationBookId),
 }));
 
-// Entitlements are the single access-control source for paid and code-granted
-// publications. Exactly one grant source is required for each entitlement.
-export const publicationEntitlements = pgTable("publication_entitlements", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
-  transactionItemId: varchar("transaction_item_id").references(() => publicationTransactionItems.id),
-  accessCodeId: varchar("access_code_id"),
-  grantedAt: timestamp("granted_at").notNull().defaultNow(),
-  revokedAt: timestamp("revoked_at"),
-  revocationReason: text("revocation_reason"),
-}, (table) => ({
-  activeUserPublicationUnique: uniqueIndex("publication_entitlements_active_user_publication_unique")
-    .on(table.userId, table.organizationBookId)
-    .where(sql`${table.revokedAt} IS NULL`),
-  userIdx: index("publication_entitlements_user_idx").on(table.userId, table.grantedAt),
-  sourceCheck: check("publication_entitlements_single_source_check", sql`(
-    (${table.transactionItemId} IS NOT NULL AND ${table.accessCodeId} IS NULL)
-    OR
-    (${table.transactionItemId} IS NULL AND ${table.accessCodeId} IS NOT NULL)
-  )`),
-}));
-
 // Existing access-code behaviour is retained, but codes now identify a
 // publication directly and are single-use. Redemption is linked to entitlement.
 export const publicationAccessCodes = pgTable("publication_access_codes", {
@@ -842,6 +819,29 @@ export const publicationAccessCodes = pgTable("publication_access_codes", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => ({
   publicationCreatedIdx: index("publication_access_codes_publication_created_idx").on(table.organizationBookId, table.createdAt),
+}));
+
+// Entitlements are the single access-control source for paid and code-granted
+// publications. Exactly one grant source is required for each entitlement.
+export const publicationEntitlements = pgTable("publication_entitlements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
+  transactionItemId: varchar("transaction_item_id").references(() => publicationTransactionItems.id),
+  accessCodeId: varchar("access_code_id").references(() => publicationAccessCodes.id),
+  grantedAt: timestamp("granted_at").notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at"),
+  revocationReason: text("revocation_reason"),
+}, (table) => ({
+  activeUserPublicationUnique: uniqueIndex("publication_entitlements_active_user_publication_unique")
+    .on(table.userId, table.organizationBookId)
+    .where(sql`${table.revokedAt} IS NULL`),
+  userIdx: index("publication_entitlements_user_idx").on(table.userId, table.grantedAt),
+  sourceCheck: check("publication_entitlements_single_source_check", sql`(
+    (${table.transactionItemId} IS NOT NULL AND ${table.accessCodeId} IS NULL)
+    OR
+    (${table.transactionItemId} IS NULL AND ${table.accessCodeId} IS NOT NULL)
+  )`),
 }));
 
 export const publisherAgreementVersions = pgTable("publisher_agreement_versions", {
