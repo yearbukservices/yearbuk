@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json, jsonb, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, jsonb, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex, index, check } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { VIEWER_YEAR_PRICE } from "./constants";
@@ -82,7 +82,7 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
   bankAccountNumber: text("bank_account_number"), // School's bank account number
   bankCode: text("bank_code"), // Bank code for the school's account
   subaccountStatus: text("subaccount_status").default("pending"), // 'pending', 'active', 'failed'
-  revenueSharePercentage: integer("revenue_share_percentage").default(80), // School's share percentage (default 80%)
+  revenueSharePercentage: integer("revenue_share_percentage").default(95), // Fixed organization share for new publication sales
   lastBankAccountChange: timestamp("last_bank_account_change"), // Track when bank account was last changed (for 30-day restriction)
   lastSchoolNameChange: timestamp("last_school_name_change"), // Track when school name was last changed (for 30-day restriction)
   // School profile fields
@@ -90,6 +90,7 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
   coverPhotoCloudinaryId: text("cover_photo_cloudinary_id"), // Cloudinary public ID for cover photo
   motto: text("motto"), // School motto/slogan
   aboutDescription: text("about_description"), // About the school description for profile page
+  deletedAt: timestamp("deleted_at"), // Soft deletion preserves buyer-facing publication history
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -238,6 +239,7 @@ export const organizationBooks = pgTable("organization_books", {
   publishedContent: jsonb("published_content").$type<Record<string, unknown>>(),
   profileResponses: jsonb("profile_responses").$type<Record<string, Record<string, string>>>().notNull().default({}),
   status: text("status").notNull().default("draft"),
+  isAvailableForSale: boolean("is_available_for_sale").notNull().default(false),
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -767,3 +769,112 @@ export const cloudinaryCleanupQueue = pgTable("cloudinary_cleanup_queue", {
   assetUnique: uniqueIndex("cloudinary_cleanup_asset_unique").on(table.publicId, table.resourceType),
   dueIndex: index("cloudinary_cleanup_due_idx").on(table.nextAttemptAt, table.lockedAt),
 }));
+
+
+// Publication commerce records. organization_books is the canonical publication
+// identity; yearbooks/yearbook_pages remain the existing page-content model.
+export const publicationTransactions = pgTable("publication_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  reference: text("reference").notNull().unique(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  amountKobo: bigint("amount_kobo", { mode: "number" }).notNull(),
+  organizationShareKobo: bigint("organization_share_kobo", { mode: "number" }).notNull(),
+  yearbukShareKobo: bigint("yearbuk_share_kobo", { mode: "number" }).notNull(),
+  paystackSubaccountCode: text("paystack_subaccount_code").notNull(),
+  status: text("status").notNull().default("pending"), // pending | successful | failed | partially_refunded | refunded
+  paystackData: jsonb("paystack_data").$type<Record<string, unknown> | null>(),
+  verifiedAt: timestamp("verified_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  userCreatedIdx: index("publication_transactions_user_created_idx").on(table.userId, table.createdAt),
+  schoolCreatedIdx: index("publication_transactions_school_created_idx").on(table.schoolId, table.createdAt),
+}));
+
+// One row per publication purchased within a Paystack checkout. This is the
+// purchase ledger; a separate purchases table would duplicate this record.
+export const publicationTransactionItems = pgTable("publication_transaction_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  transactionId: varchar("transaction_id").references(() => publicationTransactions.id).notNull(),
+  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
+  amountKobo: bigint("amount_kobo", { mode: "number" }).notNull(),
+  refundedAt: timestamp("refunded_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  transactionPublicationUnique: uniqueIndex("publication_transaction_items_unique").on(table.transactionId, table.organizationBookId),
+  publicationIdx: index("publication_transaction_items_publication_idx").on(table.organizationBookId),
+}));
+
+// Entitlements are the single access-control source for paid and code-granted
+// publications. Exactly one grant source is required for each entitlement.
+export const publicationEntitlements = pgTable("publication_entitlements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
+  transactionItemId: varchar("transaction_item_id").references(() => publicationTransactionItems.id),
+  accessCodeId: varchar("access_code_id"),
+  grantedAt: timestamp("granted_at").notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at"),
+  revocationReason: text("revocation_reason"),
+}, (table) => ({
+  activeUserPublicationUnique: uniqueIndex("publication_entitlements_active_user_publication_unique")
+    .on(table.userId, table.organizationBookId)
+    .where(sql`${table.revokedAt} IS NULL`),
+  userIdx: index("publication_entitlements_user_idx").on(table.userId, table.grantedAt),
+  sourceCheck: check("publication_entitlements_single_source_check", sql`(
+    (${table.transactionItemId} IS NOT NULL AND ${table.accessCodeId} IS NULL)
+    OR
+    (${table.transactionItemId} IS NULL AND ${table.accessCodeId} IS NOT NULL)
+  )`),
+}));
+
+// Existing access-code behaviour is retained, but codes now identify a
+// publication directly and are single-use. Redemption is linked to entitlement.
+export const publicationAccessCodes = pgTable("publication_access_codes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
+  code: varchar("code", { length: 32 }).notNull().unique(),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  redeemedBy: varchar("redeemed_by").references(() => users.id),
+  redeemedAt: timestamp("redeemed_at"),
+  disabledAt: timestamp("disabled_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  publicationCreatedIdx: index("publication_access_codes_publication_created_idx").on(table.organizationBookId, table.createdAt),
+}));
+
+export const publisherAgreementVersions = pgTable("publisher_agreement_versions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  version: text("version").notNull().unique(),
+  terms: text("terms").notNull(),
+  contentHash: text("content_hash").notNull(),
+  isActive: boolean("is_active").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  oneActiveVersion: uniqueIndex("publisher_agreement_one_active_version_unique")
+    .on(table.isActive)
+    .where(sql`${table.isActive} = true`),
+}));
+
+export const publisherAgreementAcceptances = pgTable("publisher_agreement_acceptances", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  acceptedBy: varchar("accepted_by").references(() => users.id).notNull(),
+  agreementVersionId: varchar("agreement_version_id").references(() => publisherAgreementVersions.id).notNull(),
+  acceptedAt: timestamp("accepted_at").notNull().defaultNow(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+}, (table) => ({
+  organizationVersionUnique: uniqueIndex("publisher_agreement_acceptance_org_version_unique")
+    .on(table.schoolId, table.agreementVersionId),
+}));
+
+export type PublicationTransaction = typeof publicationTransactions.$inferSelect;
+export type InsertPublicationTransaction = typeof publicationTransactions.$inferInsert;
+export type PublicationTransactionItem = typeof publicationTransactionItems.$inferSelect;
+export type InsertPublicationTransactionItem = typeof publicationTransactionItems.$inferInsert;
+export type PublicationEntitlement = typeof publicationEntitlements.$inferSelect;
+export type PublicationAccessCode = typeof publicationAccessCodes.$inferSelect;
+export type PublisherAgreementVersion = typeof publisherAgreementVersions.$inferSelect;
+export type PublisherAgreementAcceptance = typeof publisherAgreementAcceptances.$inferSelect;
