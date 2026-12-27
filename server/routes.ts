@@ -8549,7 +8549,7 @@ admissionYear,
         business_name: school.name,
         settlement_bank: bankCode,
         account_number: bankAccountNumber,
-        percentage_charge: 80, // School gets 80%
+        percentage_charge: 95, // Organization receives 95%
         description: `Revenue sharing subaccount for ${school.name}`,
         primary_contact_email: school.email,
         primary_contact_name: school.name,
@@ -9078,9 +9078,9 @@ admissionYear,
       const totalAmountKobo = Math.round(amount * 100);
       
       // Determine if revenue sharing should apply
-      // Revenue sharing (80% school, 20% platform) ONLY applies to YEARBOOK purchases by VIEWERS
+      // Revenue sharing (95% organization, 5% Yearbuk) applies to paid publication purchases
       // Year purchases by schools: 100% to platform (NO subaccount)
-      // Yearbook purchases by viewers: 80% to school, 20% to platform (USE subaccount)
+      // Paid Yearbook and Other purchases: 95% to organization, 5% to Yearbuk
       
       let platformAmount = 0;
       let schoolAmount = 0;
