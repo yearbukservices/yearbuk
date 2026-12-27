@@ -190,7 +190,10 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       try {
         const url = `/api/memories/school/${schoolId}/pending-count`;
         console.log('Fetching pending memories from:', url);
-        const res = await fetch(url, { headers: { Authorization: `Bearer ${user?.id}` } });
+        const authToken = localStorage.getItem("authToken");
+        const res = await fetch(url, {
+          headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+        });
         console.log('Response status:', res.status);
         if (!res.ok) {
           const error = await res.text();
