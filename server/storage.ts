@@ -2214,9 +2214,15 @@ export class DatabaseStorage implements IStorage {
       isPublished: yearbooks.isPublished,
       price: yearbooks.price,
       isFree: yearbooks.isFree
-    }).from(yearbooks).where(
-      and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.isPublished, true))
-    );
+    }).from(yearbooks)
+      .innerJoin(organizationBooks, eq(organizationBooks.yearbookId, yearbooks.id))
+      .where(and(
+        eq(yearbooks.schoolId, schoolId),
+        eq(yearbooks.isPublished, true),
+        inArray(organizationBooks.bookType, ["yearbook", "other"]),
+        eq(organizationBooks.status, "published"),
+        eq(organizationBooks.isAvailableForSale, true),
+      ));
     
     // Only expose published yearbooks that still have at least one page.
     // A school can delete every page after publishing, and viewers should not see
@@ -2917,15 +2923,18 @@ export class DatabaseStorage implements IStorage {
 
     const school = await this.getSchoolById(schoolId);
     if (!school) return false;
-    if (!school.deletedAt && yearbook.isFree) return true;
 
-    const [publication] = await db.select({ id: organizationBooks.id })
-      .from(organizationBooks)
+    const [publication] = await db.select({
+      id: organizationBooks.id,
+      status: organizationBooks.status,
+      isAvailableForSale: organizationBooks.isAvailableForSale,
+    }).from(organizationBooks)
       .where(and(
         eq(organizationBooks.yearbookId, yearbook.id),
         inArray(organizationBooks.bookType, ["yearbook", "other"]),
       )).limit(1);
     if (!publication) return false;
+    if (!school.deletedAt && yearbook.isFree && publication.status === "published" && publication.isAvailableForSale) return true;
 
     const [entitlement] = await db.select({ id: publicationEntitlements.id })
       .from(publicationEntitlements)
