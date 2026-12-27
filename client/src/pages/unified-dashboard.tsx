@@ -51,7 +51,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
       return response.json();
     },
   });
-  const { data: schoolAffiliationContext } = useQuery<{ organizationId: string; schoolId: string; schoolName: string; educationLevels: Array<"primary" | "secondary"> }>({
+  const { data: schoolAffiliationContext } = useQuery<{ organizationId: string; schoolId: string; schoolName: string }>({
     queryKey: ["/api/me/school-affiliation-context"],
     enabled: !!user && user.userType === "school" && !!user.schoolId,
     queryFn: async () => {
@@ -224,7 +224,7 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
     data: schoolData,
     isLoading: schoolDataLoading,
     isError: schoolDataError,
-  } = useQuery<{ id: string; username: string; name?: string; logo?: string | null; educationLevels?: Array<"primary" | "secondary"> }>({
+  } = useQuery<{ id: string; username: string; name?: string; logo?: string | null }>({
     queryKey: ["/api/schools", schoolLookupId],
     enabled: !!schoolLookupId && userType === "school" && (activeTab === "profile" || activeTab === "alumni" || activeTab === "alumni-students"),
   });
@@ -249,7 +249,6 @@ export default function UnifiedDashboard({ forceSchoolProfile, forceViewerProfil
               key={schoolAffiliationsSection}
               organizationId={dashboardUser?.activeOrganizationId || selectedOrganizationContext?.organizationId || schoolAffiliationContext?.organizationId}
               initialSection={schoolAffiliationsSection}
-              educationLevels={schoolData?.educationLevels}
               schoolName={schoolData?.name}
               schoolLogo={schoolData?.logo}
               foundingYear={schoolData?.yearFounded}
