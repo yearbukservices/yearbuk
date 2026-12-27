@@ -606,7 +606,22 @@ export type InsertYearPurchase = z.infer<typeof insertYearPurchaseSchema>;
 export type YearPurchase = typeof yearPurchases.$inferSelect;
 export type InsertPublicationEntitlement = z.infer<typeof insertPublicationEntitlementSchema>;
 export type PublicationEntitlement = typeof publicationEntitlements.$inferSelect;
-export type ViewerYearPurchase = PublicationEntitlement;
+export type ViewerYearPurchase = PublicationEntitlement & {
+  schoolId?: string;
+  year?: number;
+  purchased?: boolean;
+  purchaseDate?: Date | null;
+  price?: string | null;
+  paymentReference?: string | null;
+  school?: any;
+  publicationType?: string;
+  bookTitle?: string;
+  yearbookId?: string | null;
+  publicationYear?: number;
+};
+export type InsertViewerYearPurchase = InsertPublicationEntitlement & Partial<Pick<ViewerYearPurchase,
+  "schoolId" | "year" | "purchased" | "purchaseDate" | "price" | "paymentReference"
+>>;
 export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
 export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;
