@@ -2364,7 +2364,6 @@ export class DatabaseStorage implements IStorage {
     return result.filter(yearbook => yearbookIdsWithPages.has(yearbook.id)).map(yearbook => ({ 
       id: yearbook.id,
       year: yearbook.year,
-      educationLevel: yearbook.educationLevel || "secondary",
       title: yearbook.title,
       isPublished: true,
       price: yearbook.price || "14.99",
