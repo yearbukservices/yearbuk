@@ -168,8 +168,8 @@ export interface IStorage {
   addCartItem(cartItem: InsertCartItem): Promise<CartItem>;
   removeCartItem(cartItemId: string): Promise<boolean>;
   clearCart(userId: string): Promise<boolean>;
-  deleteCartItemsBySchoolAndYear(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<number>;
-  getCartItem(userId: string, schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<CartItem | undefined>;
+  deleteCartItemsBySchoolAndYear(schoolId: string, year: number): Promise<number>;
+  getCartItem(userId: string, schoolId: string, year: number): Promise<CartItem | undefined>;
   
   getNotificationsByUser(userId: string): Promise<Notification[]>;
   getAllNotifications(): Promise<Notification[]>;
@@ -180,10 +180,10 @@ export interface IStorage {
   deleteOldNotifications(daysOld: number): Promise<number>;
   
   // Yearbook operations
-  getYearbook(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<Yearbook | undefined>;
+  getYearbook(schoolId: string, year: number): Promise<Yearbook | undefined>;
   getYearbookById(id: string): Promise<Yearbook | undefined>;
-  getYearbookBySchoolAndYear(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<Yearbook | undefined>;
-  getPublishedYearbook(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<Yearbook | undefined>;
+  getYearbookBySchoolAndYear(schoolId: string, year: number): Promise<Yearbook | undefined>;
+  getPublishedYearbook(schoolId: string, year: number): Promise<Yearbook | undefined>;
   createYearbook(yearbook: InsertYearbook): Promise<Yearbook>;
   updateYearbook(yearbookId: string, updates: Partial<Yearbook>): Promise<Yearbook | undefined>;
   updateYearbookPublishStatus(yearbookId: string, isPublished: boolean): Promise<Yearbook | undefined>;
@@ -238,12 +238,12 @@ export interface IStorage {
   clearUserCart(userId: string): Promise<boolean>;
 
   // Yearbook code operations
-  createYearbookCodes(schoolId: string, year: number, count: number, educationLevel?: "primary" | "secondary"): Promise<YearbookCode[]>;
-  redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number; educationLevel?: "primary" | "secondary" }>;
+  createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]>;
+  redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }>;
   getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]>;
-  checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<boolean>;
+  checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean>;
   deleteYearbookCode(codeId: string): Promise<void>;
-  deleteAllYearbookCodes(schoolId: string, year: number, educationLevel?: "primary" | "secondary"): Promise<void>;
+  deleteAllYearbookCodes(schoolId: string, year: number): Promise<void>;
   getViewerPaymentHistory(userId: string): Promise<Array<ViewerYearPurchase & { schoolName: string }>>;
   
   // Public upload link operations
@@ -496,7 +496,6 @@ export class MemStorage implements IStorage {
     const school: School = { 
       ...insertSchool, 
       id,
-      educationLevels: insertSchool.educationLevels ?? ["secondary"],
       createdAt: new Date(),
       address: insertSchool.address ?? null,
       state: insertSchool.state ?? null
@@ -732,7 +731,6 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
       purchaseDate: insertPurchase.purchaseDate ? new Date(insertPurchase.purchaseDate) : null,
       price: insertPurchase.price ?? null,
-      educationLevel: insertPurchase.educationLevel || "secondary",
       paymentReference: insertPurchase.paymentReference ?? null,
     };
     this.yearPurchases.set(id, purchase);
@@ -807,7 +805,6 @@ export class MemStorage implements IStorage {
       createdAt: new Date(),
       purchaseDate: insertPurchase.purchaseDate ?? null,
       price: insertPurchase.price ?? "4.99",
-      educationLevel: insertPurchase.educationLevel || "secondary",
       paymentReference: insertPurchase.paymentReference ?? null,
     };
     this.viewerYearPurchases.set(id, purchase);
@@ -842,7 +839,6 @@ export class MemStorage implements IStorage {
       itemType: insertCartItem.itemType || "yearbook",
       quantity: insertCartItem.quantity ?? 1,
       price: insertCartItem.price ?? "4.99",
-      educationLevel: insertCartItem.educationLevel || "secondary",
       addedAt: new Date(),
     };
     this.cartItems.set(id, cartItem);
@@ -886,9 +882,9 @@ export class MemStorage implements IStorage {
     return updatedSchool;
   }
 
-  async deleteCartItemsBySchoolAndYear(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<number> {
+  async deleteCartItemsBySchoolAndYear(schoolId: string, year: number): Promise<number> {
     const itemsToDelete = Array.from(this.cartItems.entries()).filter(
-      ([, item]) => item.schoolId === schoolId && item.year === year && (item.educationLevel || "secondary") === educationLevel
+      ([, item]) => item.schoolId === schoolId && item.year === year
     );
     
     for (const [cartItemId] of itemsToDelete) {
@@ -898,9 +894,9 @@ export class MemStorage implements IStorage {
     return itemsToDelete.length;
   }
 
-  async getCartItem(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<CartItem | undefined> {
+  async getCartItem(userId: string, schoolId: string, year: number): Promise<CartItem | undefined> {
     return Array.from(this.cartItems.values()).find(
-      (item) => item.userId === userId && item.schoolId === schoolId && item.year === year && (item.educationLevel || "secondary") === educationLevel
+      (item) => item.userId === userId && item.schoolId === schoolId && item.year === year
     );
   }
 
@@ -1011,9 +1007,9 @@ export class MemStorage implements IStorage {
   }
 
   // Yearbook operations
-  async getYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
+  async getYearbook(schoolId: string, year: number): Promise<Yearbook | undefined> {
     const yearbook = Array.from(this.yearbooks.values()).find(
-      (yb) => yb.schoolId === schoolId && yb.year === year && (yb.educationLevel || "secondary") === educationLevel
+      (yb) => yb.schoolId === schoolId && yb.year === year
     );
     
     if (!yearbook) return undefined;
@@ -1038,9 +1034,9 @@ export class MemStorage implements IStorage {
     return this.yearbooks.get(id);
   }
 
-  async getPublishedYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
+  async getPublishedYearbook(schoolId: string, year: number): Promise<Yearbook | undefined> {
     const yearbook = Array.from(this.yearbooks.values()).find(
-      (yb) => yb.schoolId === schoolId && yb.year === year && (yb.educationLevel || "secondary") === educationLevel && yb.isPublished === true
+      (yb) => yb.schoolId === schoolId && yb.year === year && yb.isPublished === true
     );
     
     if (!yearbook) return undefined;
@@ -1066,7 +1062,6 @@ export class MemStorage implements IStorage {
     const yearbook: Yearbook = {
       ...insertYearbook,
       id,
-      educationLevel: insertYearbook.educationLevel || "secondary",
       isPublished: insertYearbook.isPublished ?? false,
       isInitialized: insertYearbook.isInitialized ?? false,
       frontCoverUrl: insertYearbook.frontCoverUrl || null,
@@ -1092,8 +1087,8 @@ export class MemStorage implements IStorage {
     return updatedYearbook;
   }
 
-  async getYearbookBySchoolAndYear(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
-    return this.getYearbook(schoolId, year, educationLevel);
+  async getYearbookBySchoolAndYear(schoolId: string, year: number): Promise<Yearbook | undefined> {
+    return this.getYearbook(schoolId, year);
   }
 
   async updateYearbook(yearbookId: string, updates: Partial<Yearbook>): Promise<Yearbook | undefined> {
@@ -1231,7 +1226,7 @@ export class MemStorage implements IStorage {
   }
 
   // Yearbook code operations
-  async createYearbookCodes(schoolId: string, year: number, count: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<YearbookCode[]> {
+  async createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]> {
     const codes: YearbookCode[] = [];
     
     for (let i = 0; i < count; i++) {
@@ -1250,7 +1245,6 @@ export class MemStorage implements IStorage {
         id,
         schoolId,
         year,
-        educationLevel,
         code,
         isUsed: false,
         usedBy: null,
@@ -1265,7 +1259,7 @@ export class MemStorage implements IStorage {
     return codes;
   }
 
-  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number; educationLevel?: "primary" | "secondary" }> {
+  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }> {
     // Find the code
     const yearbookCode = Array.from(this.yearbookCodes.values()).find(c => c.code === code);
     
@@ -1278,7 +1272,7 @@ export class MemStorage implements IStorage {
     }
     
     // Check if user already has access to this year for this school
-    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year, yearbookCode.educationLevel || "secondary");
+    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year);
     if (hasAccess) {
       const school = await this.getSchool(yearbookCode.schoolId);
       return { 
@@ -1298,28 +1292,27 @@ export class MemStorage implements IStorage {
       userId,
       schoolId: yearbookCode.schoolId,
       year: yearbookCode.year,
-      educationLevel: yearbookCode.educationLevel || "secondary",
       purchased: true,
       price: "0.00" // Free access via code
     });
     
-    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year, educationLevel: yearbookCode.educationLevel || "secondary" };
+    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year };
   }
 
   async getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]> {
     return Array.from(this.yearbookCodes.values()).filter(c => c.schoolId === schoolId);
   }
 
-  async checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
+  async checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean> {
     // First check if the requested education-level yearbook is free for all viewers
-    const yearbook = await this.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
+    const yearbook = await this.getYearbookBySchoolAndYear(schoolId, year);
     if (yearbook?.isFree) {
       return true; // Free yearbook, all logged-in users have access
     }
     
     // Check if user has purchased access to this year
     const purchase = Array.from(this.viewerYearPurchases.values()).find(
-      p => p.userId === userId && p.schoolId === schoolId && p.year === year && (p.educationLevel || "secondary") === educationLevel && p.purchased
+      p => p.userId === userId && p.schoolId === schoolId && p.year === year && p.purchased
     );
     return !!purchase;
   }
@@ -1328,9 +1321,9 @@ export class MemStorage implements IStorage {
     this.yearbookCodes.delete(codeId);
   }
 
-  async deleteAllYearbookCodes(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<void> {
+  async deleteAllYearbookCodes(schoolId: string, year: number): Promise<void> {
     const codesToDelete = Array.from(this.yearbookCodes.values())
-      .filter(c => c.schoolId === schoolId && c.year === year && (c.educationLevel || "secondary") === educationLevel);
+      .filter(c => c.schoolId === schoolId && c.year === year);
     
     codesToDelete.forEach(code => {
       this.yearbookCodes.delete(code.id);
@@ -1990,13 +1983,13 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async getYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
-    return this.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
+  async getYearbook(schoolId: string, year: number): Promise<Yearbook | undefined> {
+    return this.getYearbookBySchoolAndYear(schoolId, year);
   }
 
-  async getYearbookBySchoolAndYear(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
+  async getYearbookBySchoolAndYear(schoolId: string, year: number): Promise<Yearbook | undefined> {
     const result = await db.select().from(yearbooks).where(
-      and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.year, year), eq(yearbooks.educationLevel, educationLevel))
+      and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.year, year))
     ).limit(1);
     
     const yearbook = result[0];
@@ -2050,11 +2043,10 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async getAllYearbooksForSchool(schoolId: string): Promise<{ id: string; year: number; educationLevel: "primary" | "secondary"; price: string | null; isFree: boolean; isPublished: boolean; pageCount: number }[]> {
+  async getAllYearbooksForSchool(schoolId: string): Promise<{ id: string; year: number; price: string | null; isFree: boolean; isPublished: boolean; pageCount: number }[]> {
     const result = await db.select({
       id: yearbooks.id,
       year: yearbooks.year,
-      educationLevel: yearbooks.educationLevel,
       price: yearbooks.price,
       isFree: yearbooks.isFree,
       isPublished: yearbooks.isPublished
@@ -2080,7 +2072,6 @@ export class DatabaseStorage implements IStorage {
     return result.map(yb => ({
       id: yb.id,
       year: yb.year,
-      educationLevel: yb.educationLevel || "secondary",
       price: yb.price,
       isFree: yb.isFree || false,
       isPublished: yb.isPublished || false,
@@ -2088,12 +2079,11 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getPublishedYearbook(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<Yearbook | undefined> {
+  async getPublishedYearbook(schoolId: string, year: number): Promise<Yearbook | undefined> {
     const result = await db.select().from(yearbooks).where(
       and(
         eq(yearbooks.schoolId, schoolId),
         eq(yearbooks.year, year),
-        eq(yearbooks.educationLevel, educationLevel),
         eq(yearbooks.isPublished, true)
       )
     ).limit(1);
@@ -2341,11 +2331,10 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getAllPublishedYearbooks(schoolId: string): Promise<{ id: string; year: number; educationLevel: "primary" | "secondary"; title: string | null; isPublished: boolean; price: string; isFree: boolean; frontCoverUrl: string | null }[]> {
+  async getAllPublishedYearbooks(schoolId: string): Promise<{ id: string; year: number; title: string | null; isPublished: boolean; price: string; isFree: boolean; frontCoverUrl: string | null }[]> {
     const result = await db.select({
       id: yearbooks.id,
       year: yearbooks.year,
-      educationLevel: yearbooks.educationLevel,
       title: yearbooks.title,
       isPublished: yearbooks.isPublished,
       price: yearbooks.price,
@@ -2395,7 +2384,6 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(yearbooks, and(
         eq(yearbooks.schoolId, viewerYearPurchases.schoolId),
         eq(yearbooks.year, viewerYearPurchases.year),
-        eq(yearbooks.educationLevel, viewerYearPurchases.educationLevel),
         eq(yearbooks.isPublished, true)
       ))
       .where(
@@ -2416,7 +2404,6 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(yearbooks, and(
         eq(yearbooks.schoolId, viewerYearPurchases.schoolId),
         eq(yearbooks.year, viewerYearPurchases.year),
-        eq(yearbooks.educationLevel, viewerYearPurchases.educationLevel),
         eq(yearbooks.isPublished, true)
       ))
       .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
@@ -2443,7 +2430,7 @@ export class DatabaseStorage implements IStorage {
 
     const uniqueTraditional = new Map<string, (typeof traditionalPurchases)[number]>();
     for (const entry of traditionalPurchases) {
-      const key = `${entry.purchase.schoolId}:${entry.purchase.year}:${entry.purchase.educationLevel || "secondary"}`;
+      const key = `${entry.purchase.schoolId}:${entry.purchase.year}`;
       const previous = uniqueTraditional.get(key);
       const previousTime = previous?.purchase.purchaseDate ? new Date(previous.purchase.purchaseDate).getTime() : 0;
       const currentTime = entry.purchase.purchaseDate ? new Date(entry.purchase.purchaseDate).getTime() : 0;
@@ -2503,24 +2490,22 @@ export class DatabaseStorage implements IStorage {
     return true;
   }
 
-  async deleteCartItemsBySchoolAndYear(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<number> {
+  async deleteCartItemsBySchoolAndYear(schoolId: string, year: number): Promise<number> {
     const result = await db.delete(cartItems)
       .where(and(
         eq(cartItems.schoolId, schoolId),
         eq(cartItems.year, year),
-        eq(cartItems.educationLevel, educationLevel)
       ))
       .returning();
     return result.length;
   }
 
-  async getCartItem(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<CartItem | undefined> {
+  async getCartItem(userId: string, schoolId: string, year: number): Promise<CartItem | undefined> {
     const result = await db.select().from(cartItems).where(
       and(
         eq(cartItems.userId, userId),
         eq(cartItems.schoolId, schoolId),
         eq(cartItems.year, year),
-        eq(cartItems.educationLevel, educationLevel)
       )
     ).limit(1);
     return result[0];
@@ -3023,7 +3008,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Yearbook code operations
-  async createYearbookCodes(schoolId: string, year: number, count: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<YearbookCode[]> {
+  async createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]> {
     const codes: YearbookCode[] = [];
     
     for (let i = 0; i < count; i++) {
@@ -3044,7 +3029,6 @@ export class DatabaseStorage implements IStorage {
       const result = await db.insert(yearbookCodes).values({
         schoolId,
         year,
-        educationLevel,
         code,
       }).returning();
       
@@ -3054,7 +3038,7 @@ export class DatabaseStorage implements IStorage {
     return codes;
   }
 
-  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number; educationLevel?: "primary" | "secondary" }> {
+  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }> {
     // Find the code
     const result = await db.select().from(yearbookCodes).where(eq(yearbookCodes.code, code)).limit(1);
     const yearbookCode = result[0];
@@ -3068,7 +3052,7 @@ export class DatabaseStorage implements IStorage {
     }
     
     // Check if user already has access to this year for this school
-    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year, yearbookCode.educationLevel || "secondary");
+    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year);
     if (hasAccess) {
       return { 
         success: false, 
@@ -3090,20 +3074,19 @@ export class DatabaseStorage implements IStorage {
       userId,
       schoolId: yearbookCode.schoolId,
       year: yearbookCode.year,
-      educationLevel: yearbookCode.educationLevel || "secondary",
       purchased: true,
       price: "0.00", // Free access via code
       purchaseDate: new Date()
     });
     
-    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year, educationLevel: yearbookCode.educationLevel || "secondary" };
+    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year };
   }
 
   async getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]> {
     return await db.select().from(yearbookCodes).where(eq(yearbookCodes.schoolId, schoolId));
   }
 
-  async checkUserYearbookAccess(userId: string, schoolId: string, year: number, _legacyEducationLevel?: "primary" | "secondary"): Promise<boolean> {
+  async checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean> {
     const [yearbook] = await db.select().from(yearbooks).where(and(
       eq(yearbooks.schoolId, schoolId),
       eq(yearbooks.year, year),
@@ -3135,12 +3118,11 @@ export class DatabaseStorage implements IStorage {
     await db.delete(yearbookCodes).where(eq(yearbookCodes.id, codeId));
   }
 
-  async deleteAllYearbookCodes(schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<void> {
+  async deleteAllYearbookCodes(schoolId: string, year: number): Promise<void> {
     await db.delete(yearbookCodes).where(
       and(
         eq(yearbookCodes.schoolId, schoolId),
         eq(yearbookCodes.year, year),
-        eq(yearbookCodes.educationLevel, educationLevel)
       )
     );
   }
