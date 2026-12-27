@@ -34,6 +34,8 @@ import {
   viewerYearPurchases,
   yearbookPriceHistory,
   tableOfContents,
+  paymentRecords,
+  publicationTransactionItems,
 } from "@shared/schema";
 import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
 import crypto from "crypto";
@@ -8572,6 +8574,7 @@ admissionYear,
       const paystackResult = await paystackResponse.json();
 
       if (!paystackResult.status) {
+        if (pendingPaymentRecord) await storage.updatePaymentStatus(reference, "failed");
         return res.status(400).json({
           status: false,
           message: 'Failed to create subaccount with Paystack',
@@ -9026,7 +9029,88 @@ admissionYear,
     try {
       const { email, firstName, lastName, phone, amount, cartItems, returnPath } = req.body;
       const userId = req.user.id;
-      if (Array.isArray(cartItems) && cartItems.some((item: any) => item.itemType === "other")) {
+      const isPublicationCart = (req.user.userType === "viewer" || req.user.userType === "user") &&
+        Array.isArray(cartItems) && cartItems.length > 0 &&
+        cartItems.every((item: any) => item.itemType === "yearbook" || item.itemType === "other" || !item.itemType);
+      let resolvedPublicationItems: Array<{ organizationBookId: string; amountKobo: number; schoolId: string; bookType: string }> = [];
+      let publicationSchool: any = null;
+      let authoritativePublicationAmountKobo: number | null = null;
+
+      if (isPublicationCart) {
+        for (const item of cartItems) {
+          const requestedType = item.itemType === "other" ? "other" : "yearbook";
+          let book: typeof organizationBooks.$inferSelect | undefined;
+
+          if (item.organizationBookId) {
+            const [matchedBook] = await db.select().from(organizationBooks).where(and(
+              eq(organizationBooks.id, item.organizationBookId),
+              eq(organizationBooks.schoolId, item.schoolId),
+              eq(organizationBooks.bookType, requestedType),
+            )).limit(1);
+            book = matchedBook;
+          } else if (requestedType === "yearbook" && item.schoolId && Number.isInteger(Number(item.year))) {
+            const [matchedYearbook] = await db.select().from(yearbooks).where(and(
+              eq(yearbooks.schoolId, item.schoolId),
+              eq(yearbooks.year, Number(item.year)),
+              eq(yearbooks.isPublished, true),
+            )).limit(1);
+            if (matchedYearbook) {
+              const [matchedBook] = await db.select().from(organizationBooks).where(and(
+                eq(organizationBooks.yearbookId, matchedYearbook.id),
+                eq(organizationBooks.schoolId, item.schoolId),
+                eq(organizationBooks.bookType, "yearbook"),
+              )).limit(1);
+              book = matchedBook;
+            }
+          }
+
+          if (!book || book.status !== "published" || !book.isAvailableForSale || !book.yearbookId) {
+            return res.status(400).json({ status: false, message: "A publication in your cart is no longer available for purchase." });
+          }
+
+          const [linkedYearbook] = await db.select().from(yearbooks).where(and(
+            eq(yearbooks.id, book.yearbookId),
+            eq(yearbooks.schoolId, book.schoolId),
+            eq(yearbooks.isPublished, true),
+          )).limit(1);
+          if (!linkedYearbook || linkedYearbook.isFree || !linkedYearbook.price) {
+            return res.status(400).json({ status: false, message: "This publication is not currently available for purchase." });
+          }
+
+          const priceNaira = Number(linkedYearbook.price);
+          if (!Number.isFinite(priceNaira) || priceNaira < 1000 || priceNaira > 250000) {
+            return res.status(400).json({ status: false, message: "Publication price must be between ₦1,000 and ₦250,000." });
+          }
+          if (Number(item.quantity ?? 1) !== 1) {
+            return res.status(400).json({ status: false, message: "A publication can only be purchased once per checkout." });
+          }
+
+          if (publicationSchool && publicationSchool.id !== book.schoolId) {
+            return res.status(400).json({ status: false, message: "Please check out publications from one organization at a time." });
+          }
+          publicationSchool = await storage.getSchoolById(book.schoolId);
+          if (!publicationSchool || publicationSchool.deletedAt ||
+              publicationSchool.subaccountStatus !== "active" ||
+              !publicationSchool.paystackSubaccountCode ||
+              !publicationSchool.paystackSubaccountCode.startsWith("ACCT_")) {
+            return res.status(403).json({ status: false, message: "This organization cannot accept purchases right now." });
+          }
+
+          resolvedPublicationItems.push({
+            organizationBookId: book.id,
+            schoolId: book.schoolId,
+            bookType: book.bookType,
+            amountKobo: Math.round(priceNaira * 100),
+          });
+        }
+
+        if (new Set(resolvedPublicationItems.map(item => item.organizationBookId)).size !== resolvedPublicationItems.length) {
+          return res.status(400).json({ status: false, message: "Your cart contains the same publication more than once." });
+        }
+        authoritativePublicationAmountKobo = resolvedPublicationItems.reduce((sum, item) => sum + item.amountKobo, 0);
+      }
+
+      if (!isPublicationCart && Array.isArray(cartItems) && cartItems.some((item: any) => item.itemType === "other")) {
         if (cartItems.some((item: any) => item.itemType !== "other")) {
           return res.status(400).json({ status: false, message: "Other publications must be checked out separately for now." });
         }
@@ -9060,7 +9144,7 @@ admissionYear,
       }
       
       // Validate required fields - lastName is optional for school accounts
-      if (!email || !firstName || !phone || !amount || !cartItems || !userId) {
+      if (!email || !phone || !Array.isArray(cartItems) || cartItems.length === 0 || !userId || (!isPublicationCart && !amount)) {
         return res.status(400).json({ 
           status: false, 
           message: "Missing required fields: email, firstName, phone, amount, cartItems, userId" 
@@ -9075,59 +9159,24 @@ admissionYear,
       const reference = `yearbook_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       
       // Calculate total amount in kobo
-      const totalAmountKobo = Math.round(amount * 100);
-      
-      // Determine if revenue sharing should apply
-      // Revenue sharing (95% organization, 5% Yearbuk) applies to paid publication purchases
-      // Year purchases by schools: 100% to platform (NO subaccount)
-      // Paid Yearbook and Other purchases: 95% to organization, 5% to Yearbuk
-      
+      const totalAmountKobo = authoritativePublicationAmountKobo ?? Math.round(Number(amount) * 100);
       let platformAmount = 0;
       let schoolAmount = 0;
       let splitCode = null;
       let subaccountCode = null;
-      
-      // Other publications use the same school revenue split as traditional Yearbooks.
-      const hasYearbookPurchase = cartItems.some((item: any) => !item.itemType || item.itemType === 'yearbook' || item.itemType === 'other');
-      const hasYearPurchase = cartItems.some((item: any) => item.itemType === 'year');
-      
-      // Get school ID from cart items for yearbook purchases only
-      const schoolId = hasYearbookPurchase ? cartItems[0]?.schoolId : null;
-      
-      // Apply revenue sharing ONLY for yearbook purchases by viewers
-      if (hasYearbookPurchase && !hasYearPurchase && schoolId) {
-        // This is a viewer buying a yearbook - apply 80/20 split
-        const platformPercentage = 20;
-        const schoolPercentage = 80;
-        
-        platformAmount = Math.round(totalAmountKobo * (platformPercentage / 100));
+      const hasYearbookPurchase = cartItems.some((item: any) => !item.itemType || item.itemType === "yearbook" || item.itemType === "other");
+      const hasYearPurchase = cartItems.some((item: any) => item.itemType === "year");
+      const schoolId = isPublicationCart ? publicationSchool.id : (hasYearbookPurchase ? cartItems[0]?.schoolId : null);
+
+      if (isPublicationCart) {
+        platformAmount = Math.round(totalAmountKobo * 0.05);
         schoolAmount = totalAmountKobo - platformAmount;
-        
-        const school = await storage.getSchoolById(schoolId);
-        
-        // Only use subaccount if it's properly configured and starts with ACCT_
-        // Paystack subaccount codes always start with ACCT_
-        if (school && school.paystackSubaccountCode && 
-            school.paystackSubaccountCode.startsWith('ACCT_')) {
-          subaccountCode = school.paystackSubaccountCode;
-        } else {
-          // If no valid subaccount, don't use revenue sharing
-          // Platform gets 100% for now (school can set up subaccount later)
-          platformAmount = totalAmountKobo;
-          schoolAmount = 0;
-          subaccountCode = null;
-          
-          if (process.env.NODE_ENV === 'development') {
-            console.log('⚠️  No valid Paystack subaccount found for school. Platform receives 100%.');
-          }
-        }
+        subaccountCode = publicationSchool.paystackSubaccountCode;
       } else {
-        // Year purchase or mixed cart: 100% to platform
         platformAmount = totalAmountKobo;
         schoolAmount = 0;
-        subaccountCode = null; // Do NOT use subaccount
       }
-      
+
       // Helper function to format phone number for Paystack (Nigerian format)
       const formatPhoneForPaystack = (phoneNumber: string) => {
         if (!phoneNumber) return "";
@@ -9216,6 +9265,29 @@ admissionYear,
         })
       };
 
+      let pendingPaymentRecord: Awaited<ReturnType<typeof storage.createPaymentRecord>> | null = null;
+      if (isPublicationCart) {
+        pendingPaymentRecord = await storage.createPaymentRecord({
+          reference,
+          email,
+          amount: totalAmountKobo,
+          userId,
+          status: "pending",
+          cartItems: JSON.stringify(resolvedPublicationItems),
+          schoolId,
+          splitCode,
+          subaccountCode,
+          platformAmount,
+          schoolAmount,
+          splitStatus: "pending",
+        });
+        await db.insert(publicationTransactionItems).values(resolvedPublicationItems.map(item => ({
+          paymentRecordId: pendingPaymentRecord!.id,
+          organizationBookId: item.organizationBookId,
+          amountKobo: item.amountKobo,
+        })));
+      }
+
       const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
         method: 'POST',
         headers: {
@@ -9235,21 +9307,27 @@ admissionYear,
         });
       }
 
-      // Store payment record in database for tracking
-      await storage.createPaymentRecord({
-        reference,
-        email,
-        amount: totalAmountKobo,
-        userId,
-        status: 'pending',
-        cartItems: JSON.stringify(cartItems),
-        paystackData: JSON.stringify(paystackResult.data),
-        schoolId,
-        splitCode,
-        platformAmount,
-        schoolAmount,
-        splitStatus: 'pending'
-      });
+      if (!pendingPaymentRecord) {
+        await storage.createPaymentRecord({
+          reference,
+          email,
+          amount: totalAmountKobo,
+          userId,
+          status: "pending",
+          cartItems: JSON.stringify(cartItems),
+          paystackData: JSON.stringify(paystackResult.data),
+          schoolId,
+          splitCode,
+          subaccountCode,
+          platformAmount,
+          schoolAmount,
+          splitStatus: "pending",
+        });
+      } else {
+        await db.update(paymentRecords)
+          .set({ paystackData: JSON.stringify(paystackResult.data) })
+          .where(eq(paymentRecords.id, pendingPaymentRecord.id));
+      }
 
       res.json({
         status: true,
