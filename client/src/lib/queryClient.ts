@@ -19,19 +19,19 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  // Get user data from localStorage to include user ID in authorization header
+  // The existing server middleware authenticates Bearer user IDs.
+  // Keep shared requests consistent with direct authenticated requests.
   const userData = localStorage.getItem("user");
   const storedUser = userData ? JSON.parse(userData) : null;
   const userId = storedUser?.id || null;
-  const authToken = localStorage.getItem("authToken");
-  
+
   const headers: Record<string, string> = {};
   if (data) {
     headers["Content-Type"] = "application/json";
   }
   const isPublicAuthRequest = ["/api/auth/login", "/api/auth/verify-2fa", "/api/auth/resend-2fa"].includes(url.split("?")[0]);
-  if (userId && authToken && !isPublicAuthRequest) {
-    headers["Authorization"] = `Bearer ${authToken}`;
+  if (userId && !isPublicAuthRequest) {
+    headers["Authorization"] = `Bearer ${userId}`;
   }
 
   const res = await fetch(url, {
@@ -54,11 +54,10 @@ export const getQueryFn: <T>(options: {
     const userData = localStorage.getItem("user");
     const storedUser = userData ? JSON.parse(userData) : null;
     const userId = storedUser?.id || null;
-    const authToken = localStorage.getItem("authToken");
-    
+
     const headers: Record<string, string> = {};
-    if (userId && authToken) {
-      headers["Authorization"] = `Bearer ${authToken}`;
+    if (userId) {
+      headers["Authorization"] = `Bearer ${userId}`;
     }
 
     const res = await fetch(queryKey.join("/") as string, {
