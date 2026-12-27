@@ -32,33 +32,13 @@ const statements = [
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "publication_transaction_items_unique" ON "publication_transaction_items" ("payment_record_id", "organization_book_id")`,
   `CREATE INDEX IF NOT EXISTS "publication_transaction_items_publication_idx" ON "publication_transaction_items" ("organization_book_id")`,
-  `CREATE TABLE IF NOT EXISTS "publication_access_codes" (
-    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
-    "organization_book_id" varchar NOT NULL REFERENCES "organization_books"("id"),
-    "code" varchar(32) NOT NULL UNIQUE,
-    "created_by" varchar NOT NULL REFERENCES "users"("id"),
-    "redeemed_by" varchar REFERENCES "users"("id"),
-    "redeemed_at" timestamp,
-    "disabled_at" timestamp,
-    "created_at" timestamp NOT NULL DEFAULT now()
-  )`,
-  `CREATE INDEX IF NOT EXISTS "publication_access_codes_publication_created_idx" ON "publication_access_codes" ("organization_book_id", "created_at")`,
-  `CREATE TABLE IF NOT EXISTS "publication_entitlements" (
-    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
-    "user_id" varchar NOT NULL REFERENCES "users"("id"),
-    "organization_book_id" varchar NOT NULL REFERENCES "organization_books"("id"),
-    "transaction_item_id" varchar REFERENCES "publication_transaction_items"("id"),
-    "access_code_id" varchar REFERENCES "publication_access_codes"("id"),
-    "granted_at" timestamp NOT NULL DEFAULT now(),
-    "revoked_at" timestamp,
-    "revocation_reason" text,
-    CONSTRAINT "publication_entitlements_single_source_check" CHECK (
-      ("transaction_item_id" IS NOT NULL AND "access_code_id" IS NULL)
-      OR ("transaction_item_id" IS NULL AND "access_code_id" IS NOT NULL)
-    )
-  )`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS "publication_entitlements_active_user_publication_unique" ON "publication_entitlements" ("user_id", "organization_book_id") WHERE "revoked_at" IS NULL`,
-  `CREATE INDEX IF NOT EXISTS "publication_entitlements_user_idx" ON "publication_entitlements" ("user_id", "granted_at")`,
+  `ALTER TABLE "viewer_year_purchases" ADD COLUMN IF NOT EXISTS "access_code_id" varchar`,
+  `ALTER TABLE "viewer_year_purchases" ADD COLUMN IF NOT EXISTS "revoked_at" timestamp`,
+  `ALTER TABLE "viewer_year_purchases" ADD COLUMN IF NOT EXISTS "revocation_reason" text`,
+  `ALTER TABLE "yearbook_codes" ADD COLUMN IF NOT EXISTS "organization_book_id" varchar REFERENCES "organization_books"("id")`,
+  `ALTER TABLE "yearbook_codes" ADD COLUMN IF NOT EXISTS "created_by" varchar REFERENCES "users"("id")`,
+  `ALTER TABLE "yearbook_codes" ADD COLUMN IF NOT EXISTS "disabled_at" timestamp`,
+  `CREATE INDEX IF NOT EXISTS "yearbook_codes_publication_idx" ON "yearbook_codes" ("organization_book_id") WHERE "organization_book_id" IS NOT NULL`,
   `CREATE TABLE IF NOT EXISTS "publisher_agreement_versions" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
     "version" text NOT NULL UNIQUE,
