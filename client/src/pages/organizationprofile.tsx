@@ -925,13 +925,32 @@ export default function InstagramSchoolProfile({
                       style={{ order: bookOrder.get("publication:" + book.id) ?? 0 }}
                       type="button"
                       variant="outline"
-                      onClick={() => {
+                      onClick={async () => {
                         if (book.bookType === "yearbuk") {
                           onYearbookOpen?.();
                           setLocation(book.publicUrl || ("/yearbuk/" + school.id + "/" + book.id));
                         } else if (book.bookType === "other" && book.yearbook?.id) {
-                          onYearbookOpen?.();
-                          setLocation(book.publicUrl || ("/yearbook/" + school.id + "/" + book.yearbook.year + "?yearbookId=" + encodeURIComponent(book.yearbook.id)));
+                          if (!user) { setShowLoginDialog(true); return; }
+                          const owned = viewerPurchases.some((purchase: any) => purchase.organizationBookId === book.id && purchase.purchased);
+                          if (owned) {
+                            onYearbookOpen?.();
+                            setLocation(book.publicUrl || ("/yearbook/" + school.id + "/" + book.yearbook.year + "?yearbookId=" + encodeURIComponent(book.yearbook.id)));
+                            return;
+                          }
+                          try {
+                            await apiRequest("POST", "/api/cart", {
+                              itemType: "other",
+                              organizationBookId: book.id,
+                              schoolId: school.id,
+                              year: book.publicationYear || book.yearbook.year,
+                              quantity: 1,
+                              price: book.yearbook.price,
+                            });
+                            toast({ className: "bg-blue-600/60 border border-white/20 text-white", title: "Added to cart", description: book.title + " has been added to your cart." });
+                            setLocation("/cart");
+                          } catch (error: any) {
+                            toast({ className: "bg-red-600/60 border border-white/20 text-white", title: "Could not add publication", description: error?.message || "Please try again.", variant: "destructive" });
+                          }
                         } else if (book.fileUrl) {
                           window.open(book.fileUrl, "_blank", "noopener,noreferrer");
                         }
@@ -963,6 +982,13 @@ export default function InstagramSchoolProfile({
                           {book.bookType === "yearbuk" ? "Interactive Yearbuk" : book.category === "custom" ? (book.customCategory || "Publication") : ({ magazine: "Magazine", newsletter: "Newsletter", journal: "Journal", anniversary: "Anniversary book", event: "Event publication", special_edition: "Special edition" } as Record<string, string>)[book.category] || "Publication"}
                           {book.publicationYear ? " · " + book.publicationYear : ""}
                         </span>
+                        {book.bookType === "other" && (
+                          <span className="mt-1 block text-xs font-medium text-white/70">
+                            {viewerPurchases.some((purchase: any) => purchase.organizationBookId === book.id && purchase.purchased)
+                              ? "Purchased · View"
+                              : formatPrice(convertPrice(Number(book.yearbook?.price || 0)))}
+                          </span>
+                        )}
                       </div>
                     </Button>
                   ))}
