@@ -273,7 +273,7 @@ const hasSchoolManagementAccess = async (
   if (isPlatformSuperAdmin(user)) return true;
 
   const school = await storage.getSchoolById(schoolId);
-  if (!school) return false;
+  if (!school || school.deletedAt) return false;
   // Retain a narrow fallback only for pre-migration schools that have no canonical Organization yet.
   // The original school administrator identity remains a valid manager for
   // its linked school during the staged organization-account transition.
@@ -302,10 +302,11 @@ const canAccessYearbook = async (user: any, schoolId: string, year: number, year
     eq(yearbooks.year, year),
     eq(yearbooks.isPublished, true),
   )).limit(1))[0];
-  if (yearbook?.isFree) return true;
-
   const school = await storage.getSchoolById(schoolId);
-  if (school?.organizationId) {
+  if (!school) return false;
+  if (!school.deletedAt && yearbook?.isFree) return true;
+
+  if (!school.deletedAt && school.organizationId) {
     const memberships = await db.select().from(organizationMemberships)
       .where(eq(organizationMemberships.userId, user.id));
     if (memberships.some((membership: any) =>
