@@ -7741,26 +7741,19 @@ admissionYear,
     try {
       const { yearbookId } = req.params;
       const userId = req.user.id;
-      const { price, exchangeRate } = req.body;
+      const { price } = req.body;
       const yearbookForPricing = await storage.getYearbookById(yearbookId);
       if (!yearbookForPricing) return res.status(404).json({ message: "Publication not found" });
       if (!(await hasSchoolManagementAccess(req.user, yearbookForPricing.schoolId))) {
         return res.status(403).json({ message: "Only organization managers can change publication pricing" });
       }
       
-      // Validate price
       const priceNum = Number(price);
-      const rateNum = Number(exchangeRate);
-      const priceNgn = priceNum * rateNum;
-      if (!Number.isFinite(priceNum) || !Number.isFinite(rateNum)) {
-        return res.status(400).json({ message: "Invalid price format" });
-      }
-      
-      if (rateNum < 500 || rateNum > 5000 || priceNgn < 1000 || priceNgn > 250000) {
+      if (!Number.isFinite(priceNum) || priceNum < 1000 || priceNum > 250000) {
         return res.status(400).json({ message: "Price must be between ₦1,000 and ₦250,000." });
       }
-      
-      const result = await storage.updateYearbookPrice(yearbookId, price, userId, rateNum);
+
+      const result = await storage.updateYearbookPrice(yearbookId, priceNum.toFixed(2), userId);
       
       if (!result.success) {
         return res.status(400).json({ message: result.message });
