@@ -37,7 +37,7 @@ import {
   paymentRecords,
   publicationTransactionItems,
 } from "@shared/schema";
-import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
+import { and, eq, sql, ilike, or, inArray, desc, isNull } from "drizzle-orm";
 import crypto from "crypto";
 
 // Database connection for direct queries
@@ -9394,6 +9394,8 @@ admissionYear,
           message: 'Payment record not found'
         });
       }
+      const publicationItems = await db.select().from(publicationTransactionItems)
+        .where(eq(publicationTransactionItems.paymentRecordId, paymentRecord.id));
 
       // Use the original in-app route after verification, defaulting to the cart.
       const appBaseUrl = getAppBaseUrl(req);
@@ -9411,7 +9413,7 @@ admissionYear,
 
       // Paystack may retry callbacks, and users may refresh the callback URL.
       // Do not create duplicate year-purchase rows for an already processed payment.
-      if (paymentRecord.status === 'success') {
+      if (paymentRecord.status === 'success' && publicationItems.length === 0) {
         return res.redirect(buildPaymentRedirectUrl('success'));
       }
       
@@ -9429,7 +9431,47 @@ admissionYear,
       // Check if payment was successful
       // Paystack can return different success messages: "Successful", "Approved", "Payment authorized."
       if (paymentData.status === 'success') {
-        // Update payment status in database
+        if (paymentData.reference !== reference ||
+            paymentData.currency !== "NGN" ||
+            Number(paymentData.amount) !== Number(paymentRecord.amount)) {
+          return res.status(400).json({ status: false, message: "Paystack payment details did not match the recorded transaction." });
+        }
+
+        if (publicationItems.length > 0) {
+          // Fulfil a publication purchase atomically. Retrying a callback repairs
+          // missing entitlements without creating duplicate access records.
+          await db.transaction(async (tx) => {
+            for (const item of publicationItems) {
+              const [book] = await tx.select().from(organizationBooks)
+                .where(eq(organizationBooks.id, item.organizationBookId)).limit(1);
+              if (!book?.yearbookId) throw new Error("The purchased publication content could not be found.");
+              const [linkedYearbook] = await tx.select().from(yearbooks)
+                .where(eq(yearbooks.id, book.yearbookId)).limit(1);
+              if (!linkedYearbook) throw new Error("The purchased publication content could not be found.");
+
+              await tx.insert(viewerYearPurchases).values({
+                userId: paymentRecord.userId,
+                schoolId: book.schoolId,
+                organizationBookId: book.id,
+                year: book.publicationYear || linkedYearbook.year,
+                purchased: true,
+                price: (Number(item.amountKobo) / 100).toFixed(2),
+                purchaseDate: new Date(),
+                paymentReference: reference,
+              }).onConflictDoNothing();
+            }
+
+            await tx.update(paymentRecords).set({
+              status: "success",
+              updatedAt: new Date(),
+            }).where(eq(paymentRecords.id, paymentRecord.id));
+          });
+
+          await storage.clearUserCart(paymentRecord.userId);
+          return res.redirect(buildPaymentRedirectUrl('success'));
+        }
+
+        // Update payment status in database for non-publication charges.
         await storage.updatePaymentStatus(reference, 'success');
 
         // Process the cart items and create purchases
