@@ -811,8 +811,6 @@ export const publisherAgreementAcceptances = pgTable("publisher_agreement_accept
     .on(table.schoolId, table.agreementVersionId),
 }));
 
-export type PublicationTransaction = typeof publicationTransactions.$inferSelect;
-export type InsertPublicationTransaction = typeof publicationTransactions.$inferInsert;
 export type PublicationTransactionItem = typeof publicationTransactionItems.$inferSelect;
 export type InsertPublicationTransactionItem = typeof publicationTransactionItems.$inferInsert;
 export type PublisherAgreementVersion = typeof publisherAgreementVersions.$inferSelect;
