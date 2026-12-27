@@ -8384,7 +8384,7 @@ admissionYear,
       console.error("Error toggling year lock:", error);
       res.status(500).json({ message: "Failed to update year status." });
     }
-  });;
+  });
 
   // Paystack Payment Integration Routes
   
