@@ -3456,7 +3456,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     ) : (
                       <Button
                         
-                       className={yearbook?.isPublished ? "hidden" : "h-10 w-10 px-0 sm:w-auto sm:px-4 text-blue-50 bg-blue-500/40 backdrop-blur-lg border border-blue-500 shadow-2xl cursor-pointer transition-all hover:bg-blue-410 hover:scale-105 hover:border-blue-700 hover:scale-105 transition-all duration-200"}
+                       className={yearbook?.isPublished ? "hidden" : "h-10 w-10 px-0 sm:w-auto sm:px-4 bg-blue-600 hover:bg-blue-700 text-white"}
                         onClick={() => {
                           setSelectedPageType("front_cover");
                           setShowUploadDialog(true);
@@ -3502,7 +3502,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       </div>
                     ) : (
                       <Button
-                        className={yearbook?.isPublished ? "hidden" : "h-10 w-10 px-0 sm:w-auto sm:px-4 text-blue-50 bg-blue-500/40 backdrop-blur-lg border border-blue-500 shadow-2xl cursor-pointer transition-all hover:bg-blue-410 hover:scale-105 hover:border-blue-700 hover:scale-105 transition-all duration-200"}
+                        className={yearbook?.isPublished ? "hidden" : "h-10 w-10 px-0 sm:w-auto sm:px-4 bg-blue-600 hover:bg-blue-700 text-white"}
                         onClick={() => {
                           setSelectedPageType("back_cover");
                           setShowUploadDialog(true);
