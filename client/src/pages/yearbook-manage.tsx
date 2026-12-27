@@ -695,6 +695,9 @@ export default function YearbookManage() {
   // Upload page mutation
   const uploadPageMutation = useMutation({
     mutationFn: async ({ file, pageType, title, yearbookId }: { file: File; pageType: string; title: string; yearbookId: string }) => {
+      if (yearbook?.isPublished) {
+        throw new Error("Published Yearbooks are locked. You can only rearrange pages and edit the table of contents.");
+      }
       const uploadFile = await prepareYearbookImageForUpload(file);
       // Set progress for PDF processing
       if (file.type === 'application/pdf') {
@@ -854,23 +857,14 @@ export default function YearbookManage() {
   // Add table of contents item mutation
   const addTOCMutation = useMutation({
     mutationFn: async (tocData: typeof newTOCItem) => {
-      // If yearbook is published, queue the change for "Save Changes"
-      if (yearbook?.isPublished) {
-        setPendingTOCItems(prev => [...prev, { ...tocData, tempId: Date.now() }]);
-        setHasUnsavedChanges(true);
-        return Promise.resolve({ tempId: Date.now() });
-      }
-      
-      // For unpublished yearbooks, add immediately
+      // TOC edits remain available after publication and are saved immediately.
       return apiRequest("POST", `/api/yearbooks/${yearbook?.id}/table-of-contents`, {
         ...tocData,
         yearbookId: yearbook?.id
       });
     },
     onSuccess: () => {
-      if (!yearbook?.isPublished) {
-        queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      }
+      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
       toast({
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Table of contents item added!" });
