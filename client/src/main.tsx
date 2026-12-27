@@ -16,14 +16,15 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   }
 
   const requestHeaders = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
-  const authToken = localStorage.getItem("authToken");
   const requestUrl = input instanceof Request ? input.url : String(input);
   const isApiRequest = requestUrl.includes("/api/");
-  const isPublicAuthRequest = /\/api\/auth\//.test(requestUrl);
+  const isPublicAuthRequest = /\\/api\\/auth\\//.test(requestUrl);
 
-  if (storedUser?.id && authToken && isApiRequest && !isPublicAuthRequest && !requestHeaders.has("Authorization")) {
-    requestHeaders.set("Authorization", `Bearer ${authToken}`);
-    requestHeaders.delete("X-Auth-Version");
+  // Server requireAuth resolves the Bearer value as the user's database ID.
+  // Do not substitute the signed authToken for requests that omit an explicit
+  // Authorization header.
+  if (storedUser?.id && isApiRequest && !isPublicAuthRequest && !requestHeaders.has("Authorization")) {
+    requestHeaders.set("Authorization", `Bearer ${storedUser.id}`);
   }
 
   return originalFetch(input, { ...init, headers: requestHeaders });
