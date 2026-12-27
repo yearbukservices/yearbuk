@@ -4309,14 +4309,15 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
         }
         setShowSettingsDialog(open);
       }}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden bg-[#0b1d3a] border-white/10 text-white">
+        <DialogContent className="flex max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100vw-1rem)] max-w-lg flex-col overflow-hidden bg-[#0b1d3a] border-white/10 text-white sm:w-[calc(100vw-2rem)]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Settings className="h-5 w-5" />
               Yearbook Settings
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+            <div className="space-y-5">
 
             {/* Upload Type */}
             <div className="space-y-2">
@@ -4583,7 +4584,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               )}
             </div>
 
-            <div className="flex gap-3 pt-1">
+            </div>
+          </div>
+
+          <div className="shrink-0 border-t border-white/10 pt-3 pb-[env(safe-area-inset-bottom)]">
+            <div className="flex gap-3">
               <Button
                 onClick={async () => {
                   if (!yearbook?.id || isSavingSettings) return;
