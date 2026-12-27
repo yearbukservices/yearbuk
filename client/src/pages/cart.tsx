@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { CheckoutSection } from "@/components/CheckoutSection";
 import { navigateBack, navigateWithTracking } from "@/lib/navigation";
-import { useCurrency } from "@/contexts/CurrencyContext";
+import { formatNGN } from "@/lib/utils";
 
 export default function Cart() {
   const [, setLocation] = useLocation();
@@ -19,7 +19,6 @@ export default function Cart() {
   const [showHamburgerMenu, setShowHamburgerMenu] = useAnimatedDropdown("hamburger");
   const [showNotifications, setShowNotifications] = useAnimatedDropdown("notification");
   const { toast } = useToast();
-  const { convertPrice, formatPrice } = useCurrency();
 
   // Set custom page title
   useEffect(() => {
@@ -51,12 +50,12 @@ export default function Cart() {
   // Fetch current yearbook prices for items in cart
   const yearbookCartItems = cartItems.filter(item => item.itemType === 'yearbook' || item.itemType === 'year');
   const { data: currentYearbooks = [] } = useQuery<any[]>({
-    queryKey: ["/api/cart-yearbook-prices", yearbookCartItems.map(i => `${i.schoolId}-${i.year}-${i.educationLevel || "secondary"}`).join(',')],
+    queryKey: ["/api/cart-yearbook-prices", yearbookCartItems.map(i => `${i.schoolId}-${i.year}`).join(',')],
     enabled: yearbookCartItems.length > 0,
     queryFn: async () => {
       const promises = yearbookCartItems.map(async (item) => {
         try {
-          const res = await fetch(`/api/yearbooks/${item.schoolId}/${item.year}?educationLevel=${item.educationLevel || "secondary"}`);
+          const res = await fetch(`/api/yearbooks/${item.schoolId}/${item.year}`);
           if (!res.ok) return null;
           return res.json();
         } catch {
@@ -322,7 +321,7 @@ export default function Cart() {
   const getCurrentPrice = (item: CartItem): number => {
     // For yearbooks, use current yearbook price
     const currentYearbook = currentYearbooks.find(
-      yb => yb.schoolId === item.schoolId && yb.year === item.year && (yb.educationLevel || "secondary") === (item.educationLevel || "secondary")
+      yb => yb.schoolId === item.schoolId && yb.year === item.year
     );
     
     if (currentYearbook?.price) {
@@ -540,13 +539,13 @@ export default function Cart() {
                           <BookOpen className="h-5 w-5 text-blue-300" />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="font-medium text-white">{item.itemType === "other" ? "Other publication" : `${getSchoolName(item.schoolId || "")} — ${item.year} ${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"}`}</h4>
+                          <h4 className="font-medium text-white">{item.itemType === "other" ? "Other publication" : `${getSchoolName(item.schoolId || "")} — ${item.year} Yearbook`}</h4>
                           <p className="mt-1 text-sm text-slate-400">{getSchoolName(item.schoolId || "")}</p>
-                          <span className="mt-2 inline-flex rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">{item.itemType === "other" ? "Other publication" : `${(item.educationLevel || "secondary") === "primary" ? "Primary" : "Secondary"} Yearbook`}</span>
+                          <span className="mt-2 inline-flex rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300">{item.itemType === "other" ? "Other publication" : "Yearbook"}</span>
                         </div>
                       </div>
                       <div className="flex items-center justify-between gap-4 sm:justify-end">
-                        <span className="text-lg font-semibold tabular-nums text-white">{formatPrice(convertPrice(getCurrentPrice(item)))}</span>
+                        <span className="text-lg font-semibold tabular-nums text-white">{formatNGN(getCurrentPrice(item))}</span>
                         <Button onClick={() => handleRemoveItem(item.id)} variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-slate-500 hover:bg-red-500/10 hover:text-red-300" aria-label="Remove item" data-testid={`button-remove-${item.id}`}><Trash2 className="h-4 w-4" /></Button>
                       </div>
                     </article>
@@ -556,10 +555,10 @@ export default function Cart() {
               <aside className="rounded-2xl border border-white/10 bg-[#0d1b31] p-5 shadow-xl shadow-black/10 sm:p-6 lg:sticky lg:top-6">
                 <h3 className="text-base font-semibold text-white">Order summary</h3>
                 <div className="mt-6 space-y-3 text-sm">
-                  <div className="flex justify-between gap-3 text-slate-400"><span>Items ({cartItems.length})</span><span className="font-medium tabular-nums text-slate-200">{formatPrice(convertPrice(calculateTotal()))}</span></div>
+                  <div className="flex justify-between gap-3 text-slate-400"><span>Items ({cartItems.length})</span><span className="font-medium tabular-nums text-slate-200">{formatNGN(calculateTotal())}</span></div>
                 </div>
                 <div className="my-5 border-t border-white/10" />
-                <div className="flex items-end justify-between gap-3"><span className="text-sm font-medium text-slate-300">Total</span><span className="text-2xl font-semibold tracking-tight tabular-nums text-white">{formatPrice(convertPrice(calculateTotal()))}</span></div>
+                <div className="flex items-end justify-between gap-3"><span className="text-sm font-medium text-slate-300">Total</span><span className="text-2xl font-semibold tracking-tight tabular-nums text-white">{formatNGN(calculateTotal())}</span></div>
                 <div className="mt-6"><CheckoutSection cartItems={cartItems} total={calculateTotal()} userType={user?.userType || "viewer"} onContinueShopping={handleContinueShopping} getCurrentPrice={getCurrentPrice} /></div>
               </aside>
             </div>
