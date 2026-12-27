@@ -39,8 +39,8 @@ export default function LibraryPage({ persistenceKey, isActive = true }: { persi
   // are separate publications and must remain unique by organization book ID.
   const uniquePurchasedYearbooks = Array.from(
     purchasedYearbooks.reduce((unique: Map<string, any>, yearbook: any) => {
-      const key = yearbook.publicationType === "yearbuk" && yearbook.organizationBookId
-        ? `yearbuk:${yearbook.organizationBookId}`
+      const key = ["yearbuk", "other"].includes(yearbook.publicationType) && yearbook.organizationBookId
+        ? `${yearbook.publicationType}:${yearbook.organizationBookId}`
         : `yearbook:${yearbook.schoolId}:${yearbook.year}`;
       if (!unique.has(key)) {
         unique.set(key, yearbook);
@@ -160,29 +160,30 @@ export default function LibraryPage({ persistenceKey, isActive = true }: { persi
                 {isExpanded && (
                   <div className="mt-4 space-y-2 border-t border-white/20 pt-4">
                     {schoolYearbooks
-                      .sort((a: any, b: any) => b.year - a.year)
+                      .sort((a: any, b: any) => Number(b.publicationYear || b.year || 0) - Number(a.publicationYear || a.year || 0))
                       .map((yearbook: any) => (
                         <button
-                          key={yearbook.publicationType === "yearbuk"
-                            ? `${schoolName}-yearbuk-${yearbook.organizationBookId}`
+                          key={["yearbuk", "other"].includes(yearbook.publicationType) && yearbook.organizationBookId
+                            ? `${schoolName}-${yearbook.publicationType}-${yearbook.organizationBookId}`
                             : `${schoolName}-yearbook-${yearbook.year}`}
                           onClick={() => {
                             if (yearbook.publicationType === "yearbuk" && yearbook.organizationBookId) {
                               setLocation(`/yearbuk/${schoolInfo?.id}/${yearbook.organizationBookId}`);
+                            } else if (yearbook.publicationType === "other" && yearbook.yearbookId) {
+                              setLocation(`/yearbook/${schoolInfo?.id}/${yearbook.year}?yearbookId=${encodeURIComponent(yearbook.yearbookId)}`);
                             } else {
                               setLocation(`/yearbook/${schoolInfo?.id}/${yearbook.year}`);
                             }
                           }}
                           className="w-full flex items-center justify-between p-3 rounded-xl border border-white/15 bg-slate-950/40 text-white transition-colors hover:bg-white/10"
-                          data-testid={`button-library-year-${yearbook.year}`}
+                          data-testid={`button-library-publication-${yearbook.organizationBookId || yearbook.year}`}
                         >
                           <div className="flex items-center space-x-3">
                             <BookOpen className="h-4 w-4 text-blue-300" />
                             <span className="text-sm font-medium text-white">
-                              {yearbook.publicationType === "yearbuk"
-                                ? (yearbook.bookTitle || "Interactive Yearbuk")
-                                : `${yearbook.year} Academic Year`}
-                            </span>
+                              {["yearbuk", "other"].includes(yearbook.publicationType)
+                                ? (yearbook.bookTitle || (yearbook.publicationType === "yearbuk" ? "Interactive Yearbuk" : "Other Publication"))
+                                : `${yearbook.year} Academic Year`}</span>
                           </div>
                           <span className="text-xs text-white/60">
                             {new Date(yearbook.purchaseDate).toLocaleDateString()}
