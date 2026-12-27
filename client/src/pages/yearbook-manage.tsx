@@ -50,6 +50,15 @@ const navigateToSchoolDashboardYears = (setLocation: any) => {
   setLocation("/yearbooks");
 };
 
+const getYearbookUploadAuthHeader = (): string | null => {
+  try {
+    const storedUser = JSON.parse(localStorage.getItem("user") || "null");
+    return storedUser?.id ? `Bearer ${storedUser.id}` : null;
+  } catch {
+    return null;
+  }
+};
+
 const MOBILE_DELETE_DROP_ZONE_ID = 'mobile-delete-drop-zone';
 
 const collisionDetectionStrategy: CollisionDetection = (args) => {
@@ -719,8 +728,11 @@ export default function YearbookManage() {
         formData.append("pageType", pageType);
         formData.append("title", title);
         
+        const authHeader = getYearbookUploadAuthHeader();
+        if (!authHeader) throw new Error("Authentication required. Please sign in again.");
         const response = await fetch(`/api/yearbooks/${yearbookId}/upload-page`, {
           method: "POST",
+          headers: { Authorization: authHeader },
           body: formData,
         });
         
@@ -768,8 +780,11 @@ export default function YearbookManage() {
       formData.append("pageType", pageType);
       formData.append("title", title);
       
+      const authHeader = getYearbookUploadAuthHeader();
+      if (!authHeader) throw new Error("Authentication required. Please sign in again.");
       const response = await fetch(`/api/yearbooks/${yearbookId}/upload-page`, {
         method: "POST",
+        headers: { Authorization: authHeader },
         body: formData,
       });
       
@@ -1477,6 +1492,12 @@ export default function YearbookManage() {
       });
       
       xhr.open('POST', `/api/yearbooks/${yearbookId}/upload-page`);
+      const authHeader = getYearbookUploadAuthHeader();
+      if (!authHeader) {
+        reject(new Error("Authentication required. Please sign in again."));
+        return;
+      }
+      xhr.setRequestHeader("Authorization", authHeader);
       xhr.send(formData);
     });
   };
