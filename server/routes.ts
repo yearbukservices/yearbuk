@@ -7013,16 +7013,6 @@ admissionYear,
 
         let updatedPrice: string | null = null;
         if (priceNum !== null && Number(target.price || 0) !== priceNum) {
-          const fortyEightHoursAgo = new Date(Date.now() - 48 * 60 * 60 * 1000);
-          const recentChanges = await tx.select({ id: yearbookPriceHistory.id })
-            .from(yearbookPriceHistory)
-            .where(and(
-              eq(yearbookPriceHistory.yearbookId, yearbookId),
-              sql`${yearbookPriceHistory.changedAt} > ${fortyEightHoursAgo}`
-            ));
-          if (recentChanges.length >= 3) {
-            throw new Error("PRICE_CHANGE_LIMIT");
-          }
           updatedPrice = priceNum!.toFixed(2);
           await tx.update(yearbooks).set({ price: updatedPrice }).where(eq(yearbooks.id, yearbookId));
           await tx.insert(yearbookPriceHistory).values({
@@ -7038,11 +7028,6 @@ admissionYear,
 
       return res.json({ success: true, ...result, savedAt: new Date().toISOString() });
     } catch (error: any) {
-      if (error?.message === "PRICE_CHANGE_LIMIT") {
-        return res.status(400).json({
-          message: "You've reached the maximum number of price changes. Please wait 48 hours before making another update.",
-        });
-      }
       console.error("Error saving published Yearbook changes:", error);
       return res.status(500).json({ message: "Failed to save Yearbook changes. Your edits are still available to retry." });
     }
