@@ -932,6 +932,7 @@ export default function YearbookManage() {
           const agreement = await response.json();
           setPublisherAgreement(agreement);
           setShowPublisherAgreementDialog(true);
+          return;
         } catch (agreementError: any) {
           toast({
             className: "bg-red-600/60 border border-white/20 text-white",
