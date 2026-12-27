@@ -5903,7 +5903,7 @@ admissionYear,
         const yearbook = book.yearbookId ? yearbookById.get(book.yearbookId) : undefined;
         return {
           ...book,
-          status: yearbook ? (yearbook.isPublished ? "published" : "draft") : book.status,
+          status: book.status === "deleted" ? "deleted" : (yearbook ? (yearbook.isPublished ? "published" : "draft") : book.status),
           yearbook: yearbook || null,
         };
       });
