@@ -35,6 +35,7 @@ const statements = [
   `ALTER TABLE "viewer_year_purchases" ADD COLUMN IF NOT EXISTS "access_code_id" varchar`,
   `ALTER TABLE "viewer_year_purchases" ADD COLUMN IF NOT EXISTS "revoked_at" timestamp`,
   `ALTER TABLE "viewer_year_purchases" ADD COLUMN IF NOT EXISTS "revocation_reason" text`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "viewer_year_purchases_active_publication_unique" ON "viewer_year_purchases" ("user_id", "organization_book_id") WHERE "organization_book_id" IS NOT NULL AND "purchased" = true AND "revoked_at" IS NULL`,
   `ALTER TABLE "yearbook_codes" ADD COLUMN IF NOT EXISTS "organization_book_id" varchar REFERENCES "organization_books"("id")`,
   `ALTER TABLE "yearbook_codes" ADD COLUMN IF NOT EXISTS "created_by" varchar REFERENCES "users"("id")`,
   `ALTER TABLE "yearbook_codes" ADD COLUMN IF NOT EXISTS "disabled_at" timestamp`,
