@@ -7,24 +7,28 @@ import logoImage from "@assets/tab_logo_good.png";
 // feature-specific fetches that do not go through apiRequest.
 const originalFetch = window.fetch.bind(window);
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-  let storedUser: { id?: string } | null = null;
+  let authToken: string | null = null;
   try {
-    const userData = localStorage.getItem("user");
-    storedUser = userData ? JSON.parse(userData) : null;
+    authToken = localStorage.getItem("authToken");
   } catch {
-    storedUser = null;
+    authToken = null;
   }
 
   const requestHeaders = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
   const requestUrl = input instanceof Request ? input.url : String(input);
   const isApiRequest = requestUrl.includes("/api/");
-  const isPublicAuthRequest = requestUrl.includes("/api/auth/");
+  const publicAuthPaths = [
+    "/api/auth/login",
+    "/api/auth/verify-2fa",
+    "/api/auth/resend-2fa",
+  ];
+  const isPublicAuthRequest = publicAuthPaths.some((path) => requestUrl.includes(path));
 
-  // Server requireAuth resolves the Bearer value as the user's database ID.
-  // Do not substitute the signed authToken for requests that omit an explicit
-  // Authorization header.
-  if (storedUser?.id && isApiRequest && !isPublicAuthRequest && !requestHeaders.has("Authorization")) {
-    requestHeaders.set("Authorization", `Bearer ${storedUser.id}`);
+  // The server validates signed, expiring auth tokens before translating them
+  // into the legacy user-ID header consumed by existing route handlers.
+  // Always replace stale/raw-ID Authorization values on app API requests.
+  if (authToken && isApiRequest && !isPublicAuthRequest) {
+    requestHeaders.set("Authorization", `Bearer ${authToken}`);
   }
 
   return originalFetch(input, { ...init, headers: requestHeaders });
