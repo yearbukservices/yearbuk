@@ -37,7 +37,7 @@ import {
   paymentRecords,
   publicationTransactionItems,
 } from "@shared/schema";
-import { and, eq, sql, ilike, or, inArray, desc, isNull } from "drizzle-orm";
+import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
 import crypto from "crypto";
 
 // Database connection for direct queries
