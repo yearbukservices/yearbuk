@@ -41,7 +41,7 @@ export default function LibraryPage({ persistenceKey, isActive = true }: { persi
     purchasedYearbooks.reduce((unique: Map<string, any>, yearbook: any) => {
       const key = yearbook.publicationType === "yearbuk" && yearbook.organizationBookId
         ? `yearbuk:${yearbook.organizationBookId}`
-        : `yearbook:${yearbook.schoolId}:${yearbook.year}:${yearbook.educationLevel || "secondary"}`;
+        : `yearbook:${yearbook.schoolId}:${yearbook.year}`;
       if (!unique.has(key)) {
         unique.set(key, yearbook);
       }
@@ -165,7 +165,7 @@ export default function LibraryPage({ persistenceKey, isActive = true }: { persi
                         <button
                           key={yearbook.publicationType === "yearbuk"
                             ? `${schoolName}-yearbuk-${yearbook.organizationBookId}`
-                            : `${schoolName}-yearbook-${yearbook.year}-${yearbook.educationLevel || "secondary"}`}
+                            : `${schoolName}-yearbook-${yearbook.year}`}
                           onClick={() => {
                             if (yearbook.publicationType === "yearbuk" && yearbook.organizationBookId) {
                               setLocation(`/yearbuk/${schoolInfo?.id}/${yearbook.organizationBookId}`);
