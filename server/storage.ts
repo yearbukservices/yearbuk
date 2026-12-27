@@ -2606,7 +2606,7 @@ export class DatabaseStorage implements IStorage {
       await tx.delete(alumniRequestBlocks).where(eq(alumniRequestBlocks.userId, userId));
       await tx.delete(notifications).where(eq(notifications.userId, userId));
       await tx.delete(recentSearches).where(eq(recentSearches.userId, userId));
-      await tx.delete(viewerYearPurchases).where(eq(viewerYearPurchases.userId, userId));
+      await tx.delete(publicationEntitlements).where(eq(publicationEntitlements.userId, userId));
       await tx.delete(cartItems).where(eq(cartItems.userId, userId));
       await tx.delete(loginActivity).where(eq(loginActivity.userId, userId));
       await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
@@ -2664,7 +2664,7 @@ export class DatabaseStorage implements IStorage {
       await tx.delete(alumniRequestBlocks).where(eq(alumniRequestBlocks.userId, userId));
       await tx.delete(notifications).where(eq(notifications.userId, userId));
       await tx.delete(recentSearches).where(eq(recentSearches.userId, userId));
-      await tx.delete(viewerYearPurchases).where(eq(viewerYearPurchases.userId, userId));
+      await tx.delete(publicationEntitlements).where(eq(publicationEntitlements.userId, userId));
       await tx.delete(cartItems).where(eq(cartItems.userId, userId));
       await tx.delete(loginActivity).where(eq(loginActivity.userId, userId));
       await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
@@ -2773,7 +2773,13 @@ export class DatabaseStorage implements IStorage {
         isAvailableForSale: false,
         updatedAt: deletedAt,
       }).where(eq(organizationBooks.schoolId, id));
-      await tx.update(yearbookCodes).set({ disabledAt: deletedAt }).where(eq(yearbookCodes.schoolId, id));
+      const organizationBookRows = await tx.select({ id: organizationBooks.id })
+        .from(organizationBooks).where(eq(organizationBooks.schoolId, id));
+      const organizationBookIds = organizationBookRows.map((book) => book.id);
+      if (organizationBookIds.length > 0) {
+        await tx.update(yearbookCodes).set({ disabledAt: deletedAt })
+          .where(inArray(yearbookCodes.organizationBookId, organizationBookIds));
+      }
 
       // Keep buyer purchase rows and payment records intact. The school row is
       // retained as a tombstone so Library can render "Deleted Account".
@@ -2888,82 +2894,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Yearbook code operations
-  async createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]> {
-    const codes: YearbookCode[] = [];
-    
-    for (let i = 0; i < count; i++) {
-      let code: string;
-      let attempts = 0;
-      
-      // Generate unique code
-      do {
-        code = this.generateYearbookCode();
-        attempts++;
-        if (attempts > 100) throw new Error('Unable to generate unique code after 100 attempts');
-        
-        // Check if code exists in database
-        const existing = await db.select().from(yearbookCodes).where(eq(yearbookCodes.code, code)).limit(1);
-        if (existing.length === 0) break;
-      } while (true);
-      
-      const result = await db.insert(yearbookCodes).values({
-        schoolId,
-        year,
-        code,
-      }).returning();
-      
-      codes.push(result[0]);
-    }
-    
-    return codes;
-  }
-
-  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }> {
-    // Find the code
-    const result = await db.select().from(yearbookCodes).where(eq(yearbookCodes.code, code)).limit(1);
-    const yearbookCode = result[0];
-    
-    if (!yearbookCode) {
-      return { success: false, message: 'Invalid code' };
-    }
-    
-    if (yearbookCode.isUsed) {
-      return { success: false, message: 'Code has already been used' };
-    }
-    
-    // Check if user already has access to this year for this school
-    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year);
-    if (hasAccess) {
-      return { 
-        success: false, 
-        message: `${yearbookCode.year} yearbook is already unlocked` 
-      };
-    }
-    
-    // Mark code as used
-    await db.update(yearbookCodes)
-      .set({ 
-        isUsed: true, 
-        usedBy: userId, 
-        usedAt: new Date() 
-      })
-      .where(eq(yearbookCodes.id, yearbookCode.id));
-    
-    // Create viewer year purchase record to grant access
-    await db.insert(viewerYearPurchases).values({
-      userId,
-      schoolId: yearbookCode.schoolId,
-      year: yearbookCode.year,
-      purchased: true,
-      price: "0.00", // Free access via code
-      purchaseDate: new Date()
-    });
-    
-    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year };
-  }
-
   async getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]> {
-    return await db.select().from(yearbookCodes).where(eq(yearbookCodes.schoolId, schoolId));
+    const rows = await db.select({ code: yearbookCodes, book: organizationBooks })
+      .from(yearbookCodes)
+      .innerJoin(organizationBooks, eq(organizationBooks.id, yearbookCodes.organizationBookId))
+      .where(eq(organizationBooks.schoolId, schoolId))
+      .orderBy(desc(yearbookCodes.createdAt));
+    return rows.map(({ code, book }) => ({
+      ...code,
+      publicationTitle: book.title,
+      publicationType: book.bookType,
+    })) as YearbookCode[];
   }
 
   async checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean> {
@@ -2973,7 +2914,10 @@ export class DatabaseStorage implements IStorage {
       eq(yearbooks.isPublished, true),
     )).limit(1);
     if (!yearbook) return false;
-    if (yearbook.isFree) return true;
+
+    const school = await this.getSchoolById(schoolId);
+    if (!school) return false;
+    if (!school.deletedAt && yearbook.isFree) return true;
 
     const [publication] = await db.select({ id: organizationBooks.id })
       .from(organizationBooks)
@@ -2983,50 +2927,49 @@ export class DatabaseStorage implements IStorage {
       )).limit(1);
     if (!publication) return false;
 
-    const [entitlement] = await db.select({ id: viewerYearPurchases.id })
-      .from(viewerYearPurchases)
+    const [entitlement] = await db.select({ id: publicationEntitlements.id })
+      .from(publicationEntitlements)
       .where(and(
-        eq(viewerYearPurchases.userId, userId),
-        eq(viewerYearPurchases.organizationBookId, publication.id),
-        eq(viewerYearPurchases.purchased, true),
-        isNull(viewerYearPurchases.revokedAt),
+        eq(publicationEntitlements.userId, userId),
+        eq(publicationEntitlements.organizationBookId, publication.id),
+        isNull(publicationEntitlements.revokedAt),
       )).limit(1);
     return !!entitlement;
   }
 
-  async deleteYearbookCode(codeId: string): Promise<void> {
-    await db.delete(yearbookCodes).where(eq(yearbookCodes.id, codeId));
-  }
-
-  async deleteAllYearbookCodes(schoolId: string, year: number): Promise<void> {
-    await db.delete(yearbookCodes).where(
-      and(
-        eq(yearbookCodes.schoolId, schoolId),
-        eq(yearbookCodes.year, year),
-      )
-    );
-  }
-
   async getViewerPaymentHistory(userId: string): Promise<Array<ViewerYearPurchase & { schoolName: string }>> {
-    const purchases = await db
-      .select({
-        purchase: viewerYearPurchases,
-        schoolName: schools.name
-      })
-      .from(viewerYearPurchases)
-      .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
-      .where(
-        and(
-          eq(viewerYearPurchases.userId, userId),
-          isNotNull(viewerYearPurchases.paymentReference)
-        )
-      )
-      .orderBy(desc(viewerYearPurchases.purchaseDate));
+    const rows = await db.select({
+      entitlement: publicationEntitlements,
+      school: schools,
+      book: organizationBooks,
+      yearbook: yearbooks,
+      item: publicationTransactionItems,
+      payment: paymentRecords,
+    })
+      .from(publicationEntitlements)
+      .innerJoin(organizationBooks, eq(organizationBooks.id, publicationEntitlements.organizationBookId))
+      .leftJoin(schools, eq(schools.id, organizationBooks.schoolId))
+      .leftJoin(yearbooks, eq(yearbooks.id, organizationBooks.yearbookId))
+      .innerJoin(publicationTransactionItems, eq(publicationTransactionItems.id, publicationEntitlements.transactionItemId))
+      .innerJoin(paymentRecords, eq(paymentRecords.id, publicationTransactionItems.paymentRecordId))
+      .where(eq(publicationEntitlements.userId, userId))
+      .orderBy(desc(publicationEntitlements.grantedAt));
 
-    return purchases.map(p => ({
-      ...p.purchase,
-      schoolName: p.schoolName || 'Unknown School'
-    }));
+    return rows.map(({ entitlement, school, book, yearbook, item, payment }) => ({
+      ...entitlement,
+      schoolId: book.schoolId,
+      year: book.publicationYear || yearbook?.year,
+      purchased: true,
+      purchaseDate: entitlement.grantedAt,
+      price: (Number(item.amountKobo) / 100).toFixed(2),
+      paymentReference: payment.reference,
+      schoolName: school?.deletedAt ? "Deleted Account" : (school?.name || "Deleted Account"),
+      publicationType: book.bookType,
+      bookTitle: book.title,
+      organizationBookId: book.id,
+      yearbookId: yearbook?.id || book.yearbookId,
+      publicationYear: book.publicationYear || yearbook?.year,
+    })) as Array<ViewerYearPurchase & { schoolName: string }>;
   }
 
   // Helper function to generate 16-character alphanumeric code in XXXX-XXXX-XXXX-XXXX format
