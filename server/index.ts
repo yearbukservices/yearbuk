@@ -11,7 +11,10 @@ import { verifyAuthToken } from "./auth-token";
 
 
 const app = express();
-app.use(express.json({ limit: "25mb" }));
+app.use(express.json({
+  limit: "25mb",
+  verify: (req: any, _res, buffer) => { req.rawBody = Buffer.from(buffer); },
+}));
 app.use(express.urlencoded({ extended: false }));
 
 // Remove direct static file access to uploads for security
