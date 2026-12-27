@@ -483,6 +483,7 @@ export const paymentRecords = pgTable("payment_records", {
   // Revenue sharing fields
   schoolId: varchar("school_id").references(() => schools.id), // School involved in the transaction
   splitCode: text("split_code"), // Paystack split code used for revenue sharing
+  subaccountCode: text("subaccount_code"), // Paystack subaccount used for this transaction
   platformAmount: bigint("platform_amount", { mode: "number" }), // Platform's share in kobo
   schoolAmount: bigint("school_amount", { mode: "number" }), // School's share in kobo
   splitStatus: text("split_status").default("pending"), // 'pending', 'completed', 'failed'
@@ -771,38 +772,18 @@ export const cloudinaryCleanupQueue = pgTable("cloudinary_cleanup_queue", {
 }));
 
 
-// Publication commerce records. organization_books is the canonical publication
-// identity; yearbooks/yearbook_pages remain the existing page-content model.
-export const publicationTransactions = pgTable("publication_transactions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  reference: text("reference").notNull().unique(),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  amountKobo: bigint("amount_kobo", { mode: "number" }).notNull(),
-  organizationShareKobo: bigint("organization_share_kobo", { mode: "number" }).notNull(),
-  yearbukShareKobo: bigint("yearbuk_share_kobo", { mode: "number" }).notNull(),
-  paystackSubaccountCode: text("paystack_subaccount_code").notNull(),
-  status: text("status").notNull().default("pending"), // pending | successful | failed | partially_refunded | refunded
-  paystackData: jsonb("paystack_data").$type<Record<string, unknown> | null>(),
-  verifiedAt: timestamp("verified_at"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-}, (table) => ({
-  userCreatedIdx: index("publication_transactions_user_created_idx").on(table.userId, table.createdAt),
-  schoolCreatedIdx: index("publication_transactions_school_created_idx").on(table.schoolId, table.createdAt),
-}));
-
+// Publication commerce records reuse payment_records as the transaction header.
 // One row per publication purchased within a Paystack checkout. This is the
 // purchase ledger; a separate purchases table would duplicate this record.
 export const publicationTransactionItems = pgTable("publication_transaction_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  transactionId: varchar("transaction_id").references(() => publicationTransactions.id).notNull(),
+  paymentRecordId: varchar("payment_record_id").references(() => paymentRecords.id).notNull(),
   organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
   amountKobo: bigint("amount_kobo", { mode: "number" }).notNull(),
   refundedAt: timestamp("refunded_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (table) => ({
-  transactionPublicationUnique: uniqueIndex("publication_transaction_items_unique").on(table.transactionId, table.organizationBookId),
+  transactionPublicationUnique: uniqueIndex("publication_transaction_items_unique").on(table.paymentRecordId, table.organizationBookId),
   publicationIdx: index("publication_transaction_items_publication_idx").on(table.organizationBookId),
 }));
 
