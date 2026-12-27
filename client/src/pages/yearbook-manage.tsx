@@ -315,6 +315,9 @@ export default function YearbookManage() {
   const [isFreeYearbook, setIsFreeYearbook] = useState(false);
   const [pendingUploadType, setPendingUploadType] = useState<string | null>(null);
   const [showUploadTypeConfirm, setShowUploadTypeConfirm] = useState(false);
+  const [publisherAgreement, setPublisherAgreement] = useState<any>(null);
+  const [showPublisherAgreementDialog, setShowPublisherAgreementDialog] = useState(false);
+  const [isAcceptingPublisherAgreement, setIsAcceptingPublisherAgreement] = useState(false);
 
   // Live preview state
   const [previewCurrentIndex, setPreviewCurrentIndex] = useState(0);
@@ -921,10 +924,30 @@ export default function YearbookManage() {
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Yearbook published successfully!", description: "Viewers can now access this yearbook." });
     },
-    onError: () => {
-      toast({ 
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Publish failed", description: "Please ensure you have uploaded front and back covers.", variant: "destructive" });
+    onError: async (error: any) => {
+      const message = error?.message || "Please try again.";
+      if (message.includes("PUBLISHER_AGREEMENT_REQUIRED") || message.includes("Publisher Agreement")) {
+        try {
+          const response = await apiRequest("GET", "/api/publisher-agreement/active");
+          const agreement = await response.json();
+          setPublisherAgreement(agreement);
+          setShowPublisherAgreementDialog(true);
+        } catch (agreementError: any) {
+          toast({
+            className: "bg-red-600/60 border border-white/20 text-white",
+            title: "Publisher Agreement unavailable",
+            description: agreementError?.message || message,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+      toast({
+        className: "bg-red-600/60 border border-white/20 text-white",
+        title: "Publish failed",
+        description: message.replace(/^\\d+: /, "").slice(0, 220),
+        variant: "destructive",
+      });
     },
   });
 
@@ -4599,6 +4622,42 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showPublisherAgreementDialog} onOpenChange={setShowPublisherAgreementDialog}>
+        <DialogContent className="max-w-2xl bg-[#0b1d3a] border border-white/15 text-white">
+          <DialogHeader>
+            <DialogTitle className="text-white">Publisher Agreement</DialogTitle>
+          </DialogHeader>
+          {publisherAgreement && (
+            <div className="space-y-4">
+              <p className="text-xs text-white/50">Version {publisherAgreement.version}</p>
+              <div className="max-h-[55vh] overflow-y-auto rounded-lg border border-white/10 bg-slate-950/40 p-4 text-sm leading-6 text-white/80 whitespace-pre-wrap">
+                {publisherAgreement.terms}
+              </div>
+              <p className="text-xs text-white/50">Acceptance is recorded against this organization and the current agreement version.</p>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10" onClick={() => setShowPublisherAgreementDialog(false)} disabled={isAcceptingPublisherAgreement}>Cancel</Button>
+                <Button className="bg-blue-600 text-white hover:bg-blue-700" disabled={isAcceptingPublisherAgreement} onClick={async () => {
+                  if (!schoolId || !publisherAgreement?.id) return;
+                  setIsAcceptingPublisherAgreement(true);
+                  try {
+                    await apiRequest("POST", `/api/schools/${schoolId}/publisher-agreement/accept`, { agreementVersionId: publisherAgreement.id });
+                    setShowPublisherAgreementDialog(false);
+                    toast({ className: "bg-blue-600/60 border border-white/20 text-white", title: "Publisher Agreement accepted" });
+                    publishMutation.mutate();
+                  } catch (error: any) {
+                    toast({ className: "bg-red-600/60 border border-white/20 text-white", title: "Could not record acceptance", description: error?.message || "Please try again.", variant: "destructive" });
+                  } finally {
+                    setIsAcceptingPublisherAgreement(false);
+                  }
+                }}>
+                  {isAcceptingPublisherAgreement ? "Recording..." : "I agree and continue"}
+                </Button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
