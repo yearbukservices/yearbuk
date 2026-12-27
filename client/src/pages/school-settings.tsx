@@ -204,18 +204,16 @@ export default function SchoolSettings() {
   const [isVerifyingTwoFactor, setIsVerifyingTwoFactor] = useState(false);
 
   // Yearbook codes state
-  const [selectedYear, setSelectedYear] = useState<number>(CURRENT_YEAR);
-  const [selectedCodeEducationLevel, setSelectedCodeEducationLevel] = useState<"primary" | "secondary">("secondary");
+  const [selectedCodePublicationId, setSelectedCodePublicationId] = useState("");
   const [codeCount, setCodeCount] = useState<number>(10);
   const [isCustomCodeCount, setIsCustomCodeCount] = useState<boolean>(false);
   const [customCodeCount, setCustomCodeCount] = useState<string>("");
   const [isGeneratingCodes, setIsGeneratingCodes] = useState(false);
   const [generatedCodes, setGeneratedCodes] = useState<YearbookCode[]>([]);
-  const [yearSearchQuery, setYearSearchQuery] = useState<string>("");
   
   // Delete dialog state
   const [codeToDelete, setCodeToDelete] = useState<YearbookCode | null>(null);
-  const [yearToDeleteAll, setYearToDeleteAll] = useState<{ year: number; educationLevel: "primary" | "secondary" } | null>(null);
+  const [publicationToDeleteAll, setPublicationToDeleteAll] = useState<{ id: string; title: string } | null>(null);
   const [isDeletingCode, setIsDeletingCode] = useState(false);
 
   // Logo crop dialog state
@@ -377,14 +375,6 @@ export default function SchoolSettings() {
     queryKey: ["/api/schools", user?.schoolId],
     enabled: !!user?.schoolId,
   });
-  const codeEducationLevels: Array<"primary" | "secondary"> =
-    Array.isArray(school?.educationLevels) && school.educationLevels.length ? school.educationLevels : ["secondary"];
-  useEffect(() => {
-    if (!codeEducationLevels.includes(selectedCodeEducationLevel)) {
-      setSelectedCodeEducationLevel(codeEducationLevels[0] || "secondary");
-    }
-  }, [school?.id, school?.educationLevels?.join(","), selectedCodeEducationLevel]);
-
   const schoolUsername = user?.username || school?.username || "your organization username";
   const isDeleteConfirmationValid = deleteSchoolUsername === schoolUsername && deleteSchoolPassword.length > 0;
 
@@ -595,6 +585,24 @@ export default function SchoolSettings() {
     queryKey: ["/api/yearbook-codes/school", user?.schoolId],
     enabled: !!user?.schoolId && activeTab === "codes",
   });
+
+  const { data: codePublications = [] } = useQuery<any[]>({
+    queryKey: ["/api/schools", user?.schoolId, "books"],
+    enabled: !!user?.schoolId && activeTab === "codes",
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/schools/${user.schoolId}/books`);
+      if (!response.ok) throw new Error("Could not load publications");
+      return response.json();
+    },
+  });
+  const codeEligiblePublications = codePublications.filter((book: any) =>
+    ["yearbook", "other"].includes(book.bookType) && book.status === "published" && !!book.yearbookId
+  );
+  useEffect(() => {
+    if (!codeEligiblePublications.some((book: any) => book.id === selectedCodePublicationId)) {
+      setSelectedCodePublicationId(codeEligiblePublications[0]?.id || "");
+    }
+  }, [user?.schoolId, codeEligiblePublications.map((book: any) => book.id).join(","), selectedCodePublicationId]);
 
   // Fetch payment history (for payments tab)
   const { data: paymentHistory = [], isLoading: loadingPayments } = useQuery<any[]>({
@@ -1891,36 +1899,33 @@ export default function SchoolSettings() {
     </div>
   );
 
-  // Generate yearbook codes
+  // Generate publication access codes
   const generateCodes = async () => {
-    if (!user?.schoolId) return;
-    
+    if (!user?.schoolId || !selectedCodePublicationId) return;
+    const selectedPublication = codeEligiblePublications.find((book: any) => book.id === selectedCodePublicationId);
+    if (!selectedPublication) return;
+
     setIsGeneratingCodes(true);
     try {
       const response = await apiRequest("POST", "/api/yearbook-codes/create", {
-        schoolId: user.schoolId,
-        year: selectedYear,
+        organizationBookId: selectedCodePublicationId,
         count: codeCount,
-        educationLevel: selectedCodeEducationLevel
       });
-      
       const data = await response.json();
-      
       if (data.codes) {
         setGeneratedCodes(data.codes);
         toast({
-          className: "bg-blue-600  border border-white/10 shadow-none text-white",
+          className: "bg-blue-600 border border-white/10 shadow-none text-white",
           title: "Codes Generated!",
-          description: `Successfully generated ${codeCount} ${selectedCodeEducationLevel} yearbook codes for ${selectedYear}`,
+          description: `Successfully generated ${codeCount} access codes for ${selectedPublication.title}.`,
         });
-        // Refresh existing codes
         queryClient.invalidateQueries({ queryKey: ["/api/yearbook-codes/school", user.schoolId] });
       } else {
         throw new Error(data.message || "Failed to generate codes");
       }
     } catch (error: any) {
       toast({
-        className: "bg-red-600  border border-white/10 shadow-none text-white",
+        className: "bg-red-600 border border-white/10 shadow-none text-white",
         title: "Generation Failed",
         description: error.message || "Failed to generate codes",
         variant: "destructive"
@@ -1976,26 +1981,22 @@ export default function SchoolSettings() {
     }
   };
 
-  // Delete all codes for a year
+  // Disable all unused codes for one publication. Redeemed access remains intact.
   const handleDeleteAllCodes = async () => {
-    if (!yearToDeleteAll || !user?.id || !user?.schoolId) return;
-    
+    if (!publicationToDeleteAll || !user?.schoolId) return;
     setIsDeletingCode(true);
     try {
-      await apiRequest("DELETE", `/api/yearbook-codes/school/${user.schoolId}/year/${yearToDeleteAll.year}?educationLevel=${yearToDeleteAll.educationLevel}`);
-      
+      await apiRequest("DELETE", `/api/yearbook-codes/publication/${publicationToDeleteAll.id}`);
       toast({
-        title: "All codes deleted",
-        description: `All ${yearToDeleteAll.educationLevel} codes for year ${yearToDeleteAll.year} have been deleted`,
+        title: "Unused codes disabled",
+        description: `Unused codes for ${publicationToDeleteAll.title} have been disabled.`,
       });
-      
-      // Refresh codes list
-      queryClient.invalidateQueries({ queryKey: [`/api/yearbook-codes/school/${user.schoolId}`] });
-      setYearToDeleteAll(null);
-    } catch (error) {
+      queryClient.invalidateQueries({ queryKey: ["/api/yearbook-codes/school", user.schoolId] });
+      setPublicationToDeleteAll(null);
+    } catch (error: any) {
       toast({
-        title: "Failed to delete codes",
-        description: "Could not delete the codes. Please try again.",
+        title: "Failed to disable codes",
+        description: error.message || "Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -2206,63 +2207,24 @@ export default function SchoolSettings() {
           </CardHeader>
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0">
             <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
-              {/* Year Selection */}
-              <div className="space-y-2">
-                <Label htmlFor="year-select" className="text-sm font-medium text-white">
-                  Yearbook Year
-                </Label>
-                <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(parseInt(value))}>
-                  <SelectTrigger className="bg-[#0b1d3a]  border border-white/10 text-white" data-testid="select-yearbook-year">
-                    <SelectValue placeholder="Select year" />
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="code-publication-select" className="text-sm font-medium text-white">Publication</Label>
+                <Select value={selectedCodePublicationId} onValueChange={(value) => { setSelectedCodePublicationId(value); setGeneratedCodes([]); }}>
+                  <SelectTrigger id="code-publication-select" className="bg-[#0b1d3a] border border-white/10 text-white" data-testid="select-code-publication">
+                    <SelectValue placeholder="Select a published Yearbook or Other" />
                   </SelectTrigger>
-                  <SelectContent className="bg-blue-600  border border-white/10">
-                    
-                    <div className="max-h-60 overflow-y-auto">
-                      {(() => {
-                        const foundingYear = school?.yearFounded || 1980;
-                        const years: number[] = [];
-                        for (let year = CURRENT_YEAR; year >= foundingYear; year--) {
-                          years.push(year);
-                        }
-                        
-                        const filteredYears = yearSearchQuery 
-                          ? years.filter(year => year.toString().includes(yearSearchQuery))
-                          : years;
-                        
-                        return filteredYears.length > 0 ? (
-                          filteredYears.map(year => (
-                            <SelectItem key={year} value={year.toString()} className="text-white hover:bg-blue-600/15">
-                              {year}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <div className="px-2 py-4 text-center text-white/60 text-sm">
-                            No years found
-                          </div>
-                        );
-                      })()}
-                    </div>
+                  <SelectContent className="bg-blue-600 border border-white/10">
+                    {codeEligiblePublications.map((book: any) => (
+                      <SelectItem key={book.id} value={book.id} className="text-white hover:bg-blue-600/15">
+                        {book.title} · {book.bookType === "other" ? "Other" : "Yearbook"} ({book.publicationYear})
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                {codeEligiblePublications.length === 0 && (
+                  <p className="text-xs text-white/50">Publish a Yearbook or Other before generating access codes.</p>
+                )}
               </div>
-
-              {codeEducationLevels.length > 1 && (
-                <div className="space-y-2">
-                  <Label htmlFor="code-education-level" className="text-sm font-medium text-white">Education Section</Label>
-                  <Select value={selectedCodeEducationLevel} onValueChange={(value) => { setSelectedCodeEducationLevel(value as "primary" | "secondary"); setGeneratedCodes([]); }}>
-                    <SelectTrigger id="code-education-level" className="bg-[#0b1d3a]  border border-white/10 text-white" data-testid="select-code-education-level">
-                      <SelectValue placeholder="Select section" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-blue-600  border border-white/10">
-                      {codeEducationLevels.map((level) => (
-                        <SelectItem key={level} value={level} className="text-white hover:bg-blue-600/15">
-                          {level === "primary" ? "Primary" : "Secondary"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
 
               {/* Code Count */}
               <div className="space-y-2">
@@ -2395,81 +2357,45 @@ export default function SchoolSettings() {
               </div>
             ) : existingCodes && existingCodes.length > 0 ? (
               <div className="space-y-4">
-                {/* Group codes by year */}
+                {/* Group codes by publication */}
                 {Object.entries(
                   existingCodes.reduce((acc: Record<string, YearbookCode[]>, code: YearbookCode) => {
-                    const groupKey = `${code.year}:${code.educationLevel || "secondary"}`;
+                    const groupKey = code.organizationBookId || "unassigned";
                     if (!acc[groupKey]) acc[groupKey] = [];
                     acc[groupKey].push(code);
                     return acc;
                   }, {})
-                ).map(([groupKey, codes]: [string, YearbookCode[]]) => {
-                  const [year, educationLevel] = groupKey.split(":");
+                ).map(([publicationId, codes]: [string, YearbookCode[]]) => {
+                  const publication = codePublications.find((book: any) => book.id === publicationId);
+                  const publicationTitle = publication?.title || "Deleted Publication";
                   return (
-                  <div key={groupKey} className="bg-white/[0.05]  border border-white/10 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="font-medium text-white">Year {year} · {educationLevel === "primary" ? "Primary" : "Secondary"}</h4>
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm text-white/60">
-                          {codes.filter((c: YearbookCode) => c.isUsed).length}/{codes.length} used
-                        </span>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => setYearToDeleteAll({ year: parseInt(year), educationLevel: educationLevel as "primary" | "secondary" })}
-                          data-testid={`button-delete-all-${year}-${educationLevel}`}
-                        >
-                          <Trash2 className="h-4 w-4 mr-1" />
-                          Delete All
-                        </Button>
+                    <div key={publicationId} className="bg-white/[0.05] border border-white/10 rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-medium text-white">{publicationTitle}</h4>
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm text-white/60">{codes.filter((code: YearbookCode) => code.isUsed).length}/{codes.length} used</span>
+                          <Button variant="destructive" size="sm" onClick={() => setPublicationToDeleteAll({ id: publicationId, title: publicationTitle })} data-testid={`button-disable-all-codes-${publicationId}`}>
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Disable unused
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                    <div className="grid gap-3 max-h-96 overflow-y-auto">
-                      {codes.map((code: YearbookCode) => (
-                        <div
-                          key={code.id}
-                          className={`flex items-center justify-between p-4 rounded-lg ${
-                            code.isUsed 
-                              ? 'bg-red-500/20  border border-red-400/30' 
-                              : 'bg-green-500/20  border border-green-400/30'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-3">
-                            <code className="font-mono text-base font-bold text-white">
-                              {code.code}
-                            </code>
-                            <span className={`text-xs px-2 py-1 rounded ${
-                              code.isUsed 
-                                ? 'bg-red-500/30 text-red-200' 
-                                : 'bg-green-500/30 text-green-200'
-                            }`}>
-                              {code.isUsed ? 'Used' : 'Available'}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {!code.isUsed && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => copyToClipboard(code.code)}
-                                data-testid={`button-copy-${code.id}`}
-                              >
-                                <Copy className="h-4 w-4 text-white" />
+                      <div className="grid gap-3 max-h-96 overflow-y-auto">
+                        {codes.map((code: YearbookCode) => (
+                          <div key={code.id} className={`flex items-center justify-between p-4 rounded-lg ${code.isUsed ? "bg-red-500/20 border border-red-400/30" : code.disabledAt ? "bg-white/5 border border-white/10" : "bg-green-500/20 border border-green-400/30"}`}>
+                            <div className="flex items-center space-x-3">
+                              <code className="font-mono text-base font-bold text-white">{code.code}</code>
+                              <span className="text-xs text-white/70">{code.isUsed ? "Used" : code.disabledAt ? "Disabled" : "Available"}</span>
+                            </div>
+                            {!code.isUsed && !code.disabledAt && (
+                              <Button variant="ghost" size="sm" onClick={() => { setCodeToDelete(code); setShowDeleteCodeDialog(true); }}>
+                                Disable
                               </Button>
                             )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setCodeToDelete(code)}
-                              data-testid={`button-delete-${code.id}`}
-                            >
-                              <Trash2 className="h-4 w-4 text-red-400" />
-                            </Button>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
                   );
                 })}
               </div>
@@ -3407,28 +3333,19 @@ export default function SchoolSettings() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete All Codes Confirmation Dialog */}
-      <AlertDialog open={!!yearToDeleteAll} onOpenChange={(open) => !open && setYearToDeleteAll(null)}>
+      {/* Disable unused publication codes confirmation */}
+      <AlertDialog open={!!publicationToDeleteAll} onOpenChange={(open) => !open && setPublicationToDeleteAll(null)}>
         <AlertDialogContent className="bg-[#0b1d3a] border-white/10">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">Are you sure you want to delete all access codes?</AlertDialogTitle>
+            <AlertDialogTitle className="text-white">Disable unused access codes?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/70">
-              This action cannot be undone. All <span className="font-bold text-blue-300">{yearToDeleteAll?.educationLevel}</span> codes for year <span className="font-bold text-blue-300">{yearToDeleteAll?.year}</span> will be permanently deleted.
+              Unused codes for <span className="font-bold text-blue-300">{publicationToDeleteAll?.title}</span> will be disabled. Already redeemed access will remain valid.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel 
-              className="bg-[#0b1d3a] text-white border-white/10 hover:bg-blue-600/15"
-              disabled={isDeletingCode}
-            >
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteAllCodes}
-              disabled={isDeletingCode}
-              className="bg-red-600 text-white hover:bg-red-700"
-            >
-              {isDeletingCode ? "Deleting..." : "Delete All Codes"}
+            <AlertDialogCancel className="bg-[#0b1d3a] text-white border-white/10 hover:bg-blue-600/15" disabled={isDeletingCode}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteAllCodes} disabled={isDeletingCode} className="bg-red-600 text-white hover:bg-red-700">
+              {isDeletingCode ? "Disabling..." : "Disable Codes"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
