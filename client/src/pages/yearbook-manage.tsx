@@ -908,6 +908,10 @@ export default function YearbookManage() {
   // Queue published TOC edits; draft yearbooks keep their existing immediate-save flow.
   const addTOCMutation = useMutation({
     mutationFn: async (tocData: typeof newTOCItem) => {
+      if (!tocData.title.trim() || !Number.isInteger(Number(tocData.pageNumber)) ||
+          Number(tocData.pageNumber) < 1 || Number(tocData.pageNumber) > contentPageItems.length) {
+        throw new Error("Enter a section title and a valid content page number.");
+      }
       if (yearbook?.isPublished) {
         const tempId = crypto.randomUUID();
         const operation = { type: "create", tempId, title: tocData.title.trim(), pageNumber: Number(tocData.pageNumber) };
@@ -926,6 +930,9 @@ export default function YearbookManage() {
       }
       setShowTOCDialog(false);
       setNewTOCItem({ title: "", pageNumber: null });
+    },
+    onError: (error: any) => {
+      toast({ title: "Could not add section", description: error.message || "Please try again.", variant: "destructive" });
     },
   });
 
@@ -1281,11 +1288,7 @@ export default function YearbookManage() {
       const hasRemaining = nextEdits.pageOrder.length > 0 || nextEdits.tocOperations.length > 0 ||
         !!nextEdits.price || pendingPageUploads.length > 0;
       setHasUnsavedChanges(hasRemaining);
-      if (batch.price && pendingPublishedEditsRef.current.price !== batch.price) {
-        // A newer price edit was queued while this request was in flight.
-      } else if (batch.price) {
-        setPendingPrice(null);
-      }
+      if (batch.price && nextEdits.price === undefined) setPendingPrice(null);
       setAutoSaveRetryCount(0);
       setLastAutoSaved(new Date());
       setIsAutoSaving(false);
@@ -1305,7 +1308,14 @@ export default function YearbookManage() {
   useEffect(() => {
     const hasQueuedEdits = pendingPublishedEdits.pageOrder.length > 0 ||
       pendingPublishedEdits.tocOperations.length > 0 || !!pendingPublishedEdits.price;
-    if (!yearbook?.isPublished || !hasQueuedEdits || isUploading || autoSaveMutation.isPending) return;
+    if (!yearbook?.isPublished || isUploading || autoSaveMutation.isPending) return;
+    if (!hasQueuedEdits) {
+      if (autoSaveDebounceRef.current) clearTimeout(autoSaveDebounceRef.current);
+      if (autoSaveMaxWaitRef.current) clearTimeout(autoSaveMaxWaitRef.current);
+      autoSaveDebounceRef.current = null;
+      autoSaveMaxWaitRef.current = null;
+      return;
+    }
 
     if (autoSaveDebounceRef.current) clearTimeout(autoSaveDebounceRef.current);
     const retryDelay = autoSaveRetryCount > 0 ? Math.min(30000, 1000 * (2 ** autoSaveRetryCount)) : 4000;
@@ -1340,10 +1350,19 @@ export default function YearbookManage() {
     mutationFn: async ({ page1Id, page2Id, page1Number, page2Number }: {
       page1Id: string; page2Id: string; page1Number: number; page2Number: number;
     }) => {
-      queuePageOrderUpdates([
-        { pageId: page1Id, pageNumber: page2Number },
-        { pageId: page2Id, pageNumber: page1Number },
-      ]);
+      if (yearbook?.isPublished) {
+        queuePageOrderUpdates([
+          { pageId: page1Id, pageNumber: page2Number },
+          { pageId: page2Id, pageNumber: page1Number },
+        ]);
+      } else if (yearbook?.id) {
+        await apiRequest("POST", `/api/yearbooks/${yearbook.id}/pages/reorder`, {
+          updates: [
+            { pageId: page1Id, pageNumber: page2Number },
+            { pageId: page2Id, pageNumber: page1Number },
+          ],
+        });
+      }
       queryClient.setQueryData<Yearbook>(yearbookQueryKey, old => old ? ({
         ...old,
         pages: old.pages.map(page =>
@@ -1925,6 +1944,11 @@ export default function YearbookManage() {
         }),
       };
     });
+
+    if (yearbook?.isPublished) {
+      queuePageOrderUpdates(publishedUpdates);
+      return;
+    }
 
     try {
       await apiRequest("POST", `/api/yearbooks/${yearbook?.id}/pages/reorder`, {
