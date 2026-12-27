@@ -1394,7 +1394,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         joinedAt: new Date(),
       }).onConflictDoNothing();
 
-      res.json({ organizationId, schoolId: school.id, schoolName: school.name, educationLevels: school.educationLevels || ["secondary"] });
+      res.json({ organizationId, schoolId: school.id, schoolName: school.name });
     } catch (error) {
       console.error("Error resolving school affiliation context:", error);
       res.status(500).json({ message: "Could not load school affiliation workspace" });
@@ -2684,10 +2684,6 @@ admissionYear,
         if (req.file?.path) await fs.unlink(req.file.path).catch(() => {});
         return res.status(400).json({ message: "Choose a supported organization type." });
       }
-      const educationLevels: Array<"primary" | "secondary"> =
-        organizationType === "primary_school" ? ["primary"] :
-        organizationType === "combined_school" ? ["primary", "secondary"] :
-        organizationType === "secondary_school" ? ["secondary"] : [];
 
       // Validate required fields
       if (!username || !password || !schoolName || !country || !city || !email || !phoneNumber || !yearFounded) {
@@ -2761,7 +2757,6 @@ admissionYear,
         username,
         name: formatTitleCase(schoolName),
         organizationType,
-        educationLevels,
         address: address ? formatTitleCase(address) : undefined,
         country,
         state: state || undefined,
@@ -3815,7 +3810,6 @@ admissionYear,
           country: school.country,
           yearFounded: school.yearFounded,
           website: school.website,
-          educationLevels: school.educationLevels || ["secondary"]
         },
         yearbooks: publishedYearbooks,
         memories: formattedMemories
@@ -3985,7 +3979,6 @@ admissionYear,
         return {
           id: yearbook.id,
           year: yearbook.year,
-          educationLevel: yearbook.educationLevel || "secondary",
           title: yearbook.title,
           frontCoverUrl: covers?.front || yearbook.frontCoverUrl,
           backCoverUrl: covers?.back || yearbook.backCoverUrl,
@@ -5716,22 +5709,13 @@ admissionYear,
         if (existingOther) return res.status(409).json({ message: "Publication already in cart" });
       }
       // Check if item already exists in cart
-      const educationLevel = cartItemData.educationLevel === "primary" ? "primary" : "secondary";
-      cartItemData.educationLevel = educationLevel;
       const school = await storage.getSchool(cartItemData.schoolId);
       if (!school) return res.status(404).json({ message: "School not found" });
-      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
-        ? school.educationLevels
-        : ["secondary"];
-      if (!enabledLevels.includes(educationLevel)) {
-        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
-      }
       if (cartItemData.itemType !== "other") {
         const existingItem = await storage.getCartItem(
           cartItemData.userId,
           cartItemData.schoolId,
-          cartItemData.year,
-          educationLevel
+          cartItemData.year
         );
         if (existingItem) {
           return res.status(409).json({ message: "Item already in cart" });
@@ -6586,10 +6570,9 @@ admissionYear,
       const requestedYearbookId = typeof req.query.yearbookId === "string"
         ? req.query.yearbookId.trim()
         : "";
-      const requestedEducationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
       const yearbook = requestedYearbookId
         ? await storage.getYearbookById(requestedYearbookId)
-        : await storage.getYearbookBySchoolAndYear(schoolId, validYear, requestedEducationLevel);
+        : await storage.getYearbookBySchoolAndYear(schoolId, validYear);
 
       // Prefer the exact record from the list page, but verify it still belongs
       // to the requested school/year before returning any management data.
@@ -6686,7 +6669,6 @@ admissionYear,
         return res.status(400).json({ error: "Invalid or missing year parameter" });
       }
       
-      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
       const requestedYearbookId = typeof req.query.yearbookId === "string" ? req.query.yearbookId : "";
       let yearbook;
       if (requestedYearbookId) {
@@ -6699,21 +6681,19 @@ admissionYear,
           Number(yearbookRecord.year) === validYear &&
           yearbookRecord.isPublished
         ) {
-          if ((yearbookRecord.educationLevel || "secondary") === educationLevel) {
-            const [pages, tocItems] = await Promise.all([
-              storage.getYearbookPages(yearbookRecord.id),
-              db.select().from(tableOfContents).where(eq(tableOfContents.yearbookId, yearbookRecord.id))
-                .orderBy(tableOfContents.pageNumber)
-            ]);
-            yearbook = {
-              ...yearbookRecord,
-              pages,
-              tableOfContents: tocItems
-            };
-          }
+          const [pages, tocItems] = await Promise.all([
+            storage.getYearbookPages(yearbookRecord.id),
+            db.select().from(tableOfContents).where(eq(tableOfContents.yearbookId, yearbookRecord.id))
+              .orderBy(tableOfContents.pageNumber)
+          ]);
+          yearbook = {
+            ...yearbookRecord,
+            pages,
+            tableOfContents: tocItems
+          };
         }
       } else {
-        yearbook = await storage.getPublishedYearbook(schoolId, validYear, educationLevel);
+        yearbook = await storage.getPublishedYearbook(schoolId, validYear);
       }
       if (yearbook && (yearbook.schoolId !== schoolId || Number(yearbook.year) !== validYear || !yearbook.isPublished)) {
         yearbook = undefined;
@@ -6779,50 +6759,29 @@ admissionYear,
   app.get("/api/published-yearbooks-list/:schoolId", async (req, res) => {
     try {
       const { schoolId } = req.params;
-      const requestedEducationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
       const publishedYearbooks = await storage.getAllPublishedYearbooks(schoolId);
-      res.json(publishedYearbooks.filter(yearbook =>
-        (yearbook.educationLevel || "secondary") === requestedEducationLevel
-      ));
+      res.json(publishedYearbooks);
     } catch (error) {
       console.error("Error fetching all published yearbooks:", error);
       res.status(500).json({ message: "Failed to get published yearbooks" });
     }
   });
 
-  app.post("/api/yearbooks", async (req, res) => {
+  app.post("/api/yearbooks", requireAuth, async (req: any, res) => {
     try {
       const { year, schoolId } = req.body;
-      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
-      
-      // Validate required fields
-      if (!schoolId) {
-        return res.status(400).json({ error: "School ID is required" });
-      }
-      
-      // Validate year
-      if (!year || typeof year !== 'number' || isNaN(year) || year < 1900 || year > 2100) {
+      if (!schoolId) return res.status(400).json({ error: "School ID is required" });
+      if (!Number.isInteger(year) || year < 1900 || year > 2100) {
         return res.status(400).json({ error: "Invalid or missing year parameter" });
       }
-
+      if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
+        return res.status(403).json({ error: "Organization management access required" });
+      }
       const school = await storage.getSchool(schoolId);
-      if (!school) {
-        return res.status(404).json({ error: "School not found" });
-      }
-      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
-        ? school.educationLevels
-        : ["secondary"];
-      if (!enabledLevels.includes(educationLevel)) {
-        return res.status(400).json({ error: `This school does not have a ${educationLevel} section enabled` });
-      }
-
-      // A school may publish separate Primary and Secondary yearbooks for the same year.
-      const existing = await storage.getYearbook(schoolId, year, educationLevel);
-      if (existing) {
-        return res.status(200).json(existing);
-      }
-
-      const yearbook = await storage.createYearbook({ ...req.body, educationLevel });
+      if (!school) return res.status(404).json({ error: "Organization not found" });
+      const existing = await storage.getYearbook(schoolId, year);
+      if (existing) return res.status(200).json(existing);
+      const yearbook = await storage.createYearbook({ ...req.body, schoolId, year });
       res.status(201).json(yearbook);
     } catch (error) {
       console.error("Error creating yearbook:", error);
@@ -8350,7 +8309,6 @@ admissionYear,
   app.post("/api/super-admin/unlock-year", requireSuperAdmin, async (req, res) => {
     try {
       const { schoolId, year, unlock, orientation, uploadType } = req.body;
-      const educationLevel = req.body.educationLevel === "primary" ? "primary" : "secondary";
       
       if (!schoolId || !year || typeof unlock !== 'boolean') {
         return res.status(400).json({ message: "School ID, year, and unlock status are required" });
@@ -9502,7 +9460,6 @@ admissionYear,
             await storage.createYearPurchase({
               schoolId: item.schoolId,
               year: item.year,
-              educationLevel: item.educationLevel === "primary" ? "primary" : "secondary",
               purchased: true,
               price: item.price || "4.99",
               purchaseDate: new Date(),
@@ -9512,15 +9469,13 @@ admissionYear,
             // Initialize the workspace from the selected upload type. Orientation is optional
             // in the school setup dialog and can be selected later in yearbook management.
             if (item.uploadType) {
-              const educationLevel = item.educationLevel === "primary" ? "primary" : "secondary";
-              const existingYearbook = await storage.getYearbookBySchoolAndYear(item.schoolId, item.year, educationLevel);
+              const existingYearbook = await storage.getYearbookBySchoolAndYear(item.schoolId, item.year);
               
               if (!existingYearbook) {
                 await storage.createYearbook({
                   schoolId: item.schoolId,
                   year: item.year,
-                  educationLevel,
-                  title: `${item.year} ${educationLevel === "primary" ? "Primary" : "Secondary"} Yearbook`,
+                  title: `${item.year} Yearbook`,
                   isPublished: false,
                   isInitialized: true,
                   orientation: item.orientation || null,
@@ -9556,7 +9511,6 @@ admissionYear,
               schoolId: book.schoolId,
               organizationBookId: book.id,
               year: book.publicationYear || linkedYearbook.year,
-              educationLevel: linkedYearbook.educationLevel || "secondary",
               purchased: true,
               price: linkedYearbook.price,
               purchaseDate: new Date(),
@@ -9568,7 +9522,6 @@ admissionYear,
               userId: userId,
               schoolId: item.schoolId,
               year: item.year,
-              educationLevel: item.educationLevel || "secondary",
               purchased: true,
               price: item.price || "4.99",
               purchaseDate: new Date(),
@@ -9827,14 +9780,10 @@ admissionYear,
       const { schoolId, year } = req.params;
       
       // Fetch only metadata here; the full page list is queried once below.
-      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
-      const [yearbook] = await db.select().from(yearbooks).where(
-        and(
-          eq(yearbooks.schoolId, schoolId),
-          eq(yearbooks.year, parseInt(year)),
-          eq(yearbooks.educationLevel, educationLevel)
-        )
-      ).limit(1);
+      const [yearbook] = await db.select().from(yearbooks).where(and(
+        eq(yearbooks.schoolId, schoolId),
+        eq(yearbooks.year, parseInt(year))
+      )).limit(1);
       if (!yearbook) {
         return res.status(404).json({ message: "Yearbook not found" });
       }
@@ -9876,14 +9825,10 @@ admissionYear,
       const { schoolId, year } = req.params;
       
       // Cover responses need metadata only, not every page and TOC record.
-      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
-      const [yearbook] = await db.select().from(yearbooks).where(
-        and(
-          eq(yearbooks.schoolId, schoolId),
-          eq(yearbooks.year, parseInt(year)),
-          eq(yearbooks.educationLevel, educationLevel)
-        )
-      ).limit(1);
+      const [yearbook] = await db.select().from(yearbooks).where(and(
+        eq(yearbooks.schoolId, schoolId),
+        eq(yearbooks.year, parseInt(year))
+      )).limit(1);
       if (!yearbook) {
         return res.status(404).json({ message: "Yearbook not found" });
       }
@@ -9898,38 +9843,6 @@ admissionYear,
     } catch (error) {
       console.error('Error fetching front cover:', error);
       res.status(500).json({ message: "Failed to fetch front cover" });
-    }
-  });
-
-  // Delete a single yearbook code
-  app.delete("/api/yearbook-codes/:codeId", async (req, res) => {
-    const { codeId } = req.params;
-    
-    try {
-      await storage.deleteYearbookCode(codeId);
-      res.json({ message: "Code deleted successfully" });
-    } catch (error) {
-      console.error('Error deleting yearbook code:', error);
-      res.status(500).json({ message: "Failed to delete code" });
-    }
-  });
-
-  // Delete all codes for a school and year
-  app.delete("/api/yearbook-codes/school/:schoolId/year/:year", async (req, res) => {
-    const { schoolId, year } = req.params;
-    
-    const validYear = validateYear(year);
-    if (validYear === null) {
-      return res.status(400).json({ error: "Invalid or missing year parameter" });
-    }
-    
-    try {
-      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
-      await storage.deleteAllYearbookCodes(schoolId, validYear, educationLevel);
-      res.json({ message: "All codes deleted successfully" });
-    } catch (error) {
-      console.error('Error deleting all yearbook codes:', error);
-      res.status(500).json({ message: "Failed to delete codes" });
     }
   });
 
