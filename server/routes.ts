@@ -6548,6 +6548,18 @@ admissionYear,
     }
   });
 
+  // Get yearbook price history
+  app.get("/api/yearbooks/:yearbookId/price-history", async (req, res) => {
+    try {
+      const { yearbookId } = req.params;
+      const history = await storage.getYearbookPriceHistory(yearbookId);
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching price history:", error);
+      res.status(500).json({ message: "Failed to fetch price history" });
+    }
+  });
+
   app.get("/api/yearbooks/:schoolId/:year", async (req, res) => {
     try {
       const { schoolId, year } = req.params;
@@ -7740,18 +7752,6 @@ admissionYear,
     } catch (error) {
       console.error("Error updating yearbook price:", error);
       res.status(500).json({ message: "Failed to update yearbook price" });
-    }
-  });
-
-  // Get yearbook price history
-  app.get("/api/yearbooks/:yearbookId/price-history", async (req, res) => {
-    try {
-      const { yearbookId } = req.params;
-      const history = await storage.getYearbookPriceHistory(yearbookId);
-      res.json(history);
-    } catch (error) {
-      console.error("Error fetching price history:", error);
-      res.status(500).json({ message: "Failed to fetch price history" });
     }
   });
 
