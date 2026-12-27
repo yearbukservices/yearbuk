@@ -4217,17 +4217,7 @@ admissionYear,
         return res.status(404).json({ message: "School account was not deleted" });
       }
 
-      // Reuse the existing server-side Cloudinary cleanup. The account is already
-      // deleted transactionally; cleanup failures are logged for follow-up.
-      const schoolCode = (school as any).schoolCode || school.username;
-      deleteSchoolAssets(school.name, schoolCode)
-        .then((result) => {
-          if (!result.success) {
-            console.error("Cloudinary cleanup had errors for deleted school " + school.name + ":", result.errors);
-          }
-        })
-        .catch((error) => console.error("Cloudinary cleanup failed for deleted school " + school.name + ":", error));
-
+      // Published Yearbook and Other assets are deliberately retained for buyers.
       return res.json({ message: "School account deleted successfully" });
     } catch (error) {
       console.error("Error deleting school account:", error);
@@ -7944,20 +7934,7 @@ admissionYear,
       const success = await storage.deleteSchool(schoolId);
       
       if (success) {
-        // Asynchronously delete Cloudinary assets (don't wait for completion)
-        if (school) {
-          deleteSchoolAssets(school.name, school.schoolCode)
-            .then(result => {
-              if (result.success) {
-                console.log(`✅ Cloudinary cleanup complete for ${school.name}: ${result.deletedCount} assets deleted`);
-              } else {
-                console.error(`⚠️ Cloudinary cleanup had errors for ${school.name}:`, result.errors);
-              }
-            })
-            .catch(err => {
-              console.error(`❌ Cloudinary cleanup failed for ${school.name}:`, err);
-            });
-        }
+        // Published Yearbook and Other assets are retained to protect buyer access.
         
         // Log the admin action
         await storage.logAdminAction(
