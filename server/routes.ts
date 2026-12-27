@@ -9690,6 +9690,28 @@ admissionYear,
     }
   });
 
+  app.delete("/api/yearbook-codes/publication/:organizationBookId", requireAuth, async (req: any, res) => {
+    try {
+      const { organizationBookId } = req.params;
+      const [book] = await db.select().from(organizationBooks)
+        .where(eq(organizationBooks.id, organizationBookId)).limit(1);
+      if (!book) return res.status(404).json({ message: "Publication not found." });
+      if (!(await hasSchoolManagementAccess(req.user, book.schoolId))) {
+        return res.status(403).json({ message: "Publication management access required." });
+      }
+      const disabled = await db.update(yearbookCodes).set({ disabledAt: new Date() })
+        .where(and(
+          eq(yearbookCodes.organizationBookId, organizationBookId),
+          eq(yearbookCodes.isUsed, false),
+          sql`${yearbookCodes.disabledAt} IS NULL`,
+        )).returning({ id: yearbookCodes.id });
+      res.json({ success: true, disabledCount: disabled.length });
+    } catch (error) {
+      console.error("Error disabling publication access codes:", error);
+      res.status(500).json({ message: "Failed to disable publication access codes." });
+    }
+  });
+
   app.delete("/api/yearbook-codes/:codeId", requireAuth, async (req: any, res) => {
     try {
       const [code] = await db.select().from(yearbookCodes)
