@@ -927,8 +927,8 @@ export default function YearbookPreview() {
               {/* Left Column - Navigation */}
               {hasContent && (
                 <div className="lg:col-span-1 order-2 lg:order-1">
-                  <Card className="sticky top-3 lg:top-6 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
-                    <CardContent className="p-3 sm:p-4">
+                  <Card className="sticky top-3 lg:top-6 lg:h-[calc(100vh-3rem)] lg:flex lg:flex-col bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl">
+                    <CardContent className="p-3 sm:p-4 lg:flex lg:h-full lg:min-h-0 lg:flex-col">
                       <h3 className="font-semibold text-white mb-3 sm:mb-4 text-sm sm:text-base">Navigation</h3>
                       
                       {/* Page Controls */}
@@ -972,9 +972,9 @@ export default function YearbookPreview() {
                       </div>
 
                       {/* Table of Contents */}
-                      <div>
-                        <h4 className="font-medium text-white mb-3">Table of Contents</h4>
-                        <div className="toc-scroll-container h-64 max-h-64 space-y-1 overflow-y-auto overscroll-contain pr-1 touch-pan-y" tabIndex={0} aria-label="Table of Contents">
+                      <div className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+                        <h4 className="font-medium text-white mb-3 shrink-0">Table of Contents</h4>
+                        <div className="toc-scroll-container min-h-0 space-y-1 overflow-y-auto overscroll-contain pr-1 touch-pan-y lg:flex-1" tabIndex={0} aria-label="Table of Contents">
                           {/* Front Cover (always first) */}
                           {frontCover && (
                             <button
