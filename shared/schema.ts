@@ -402,6 +402,9 @@ export const viewerYearPurchases = pgTable("viewer_year_purchases", {
 }, (table) => ({
   userYearbookPurchaseLookupIdx: index("viewer_year_purchases_user_yearbook_idx")
     .on(table.userId, table.schoolId, table.year, table.educationLevel, table.purchased),
+  activePublicationEntitlementUnique: uniqueIndex("viewer_year_purchases_active_publication_unique")
+    .on(table.userId, table.organizationBookId)
+    .where(sql`${table.organizationBookId} IS NOT NULL AND ${table.purchased} = true AND ${table.revokedAt} IS NULL`),
 }));
 
 export const cartItems = pgTable("cart_items", {
