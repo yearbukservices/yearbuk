@@ -52,7 +52,7 @@ const navigateToSchoolDashboardYears = (setLocation: any) => {
 
 const getYearbookUploadAuthHeader = (): string | null => {
   try {
-    const storedUser = JSON.parse(localStorage.getItem("user") || "null");
+    const storedUser = JSON.parse(localStorage.getItem("userData") || "null");
     return storedUser?.id ? `Bearer ${storedUser.id}` : null;
   } catch {
     return null;
