@@ -339,6 +339,14 @@ export default function YearbookManage() {
         pageOrder: Array.from(merged, ([pageId, pageNumber]) => ({ pageId, pageNumber })),
       };
     });
+    const updatesById = new Map(updates.map(item => [item.pageId, item.pageNumber]));
+    queryClient.setQueryData<Yearbook>(yearbookQueryKey, old => old ? ({
+      ...old,
+      pages: old.pages.map(page => {
+        const pageNumber = updatesById.get(page.id);
+        return pageNumber === undefined ? page : { ...page, pageNumber };
+      }),
+    }) : old);
     setHasUnsavedChanges(true);
   };
   
