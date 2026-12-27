@@ -3873,7 +3873,6 @@ admissionYear,
           address: school.address,
           yearFounded: school.yearFounded,
           website: school.website,
-          educationLevels: school.educationLevels || ["secondary"]
         },
         yearbooks: publishedYearbooks,
         memories: formattedMemories
@@ -8305,168 +8304,87 @@ admissionYear,
     }
   });
 
-  // Unlock/lock year for a school (super admin)
-  app.post("/api/super-admin/unlock-year", requireSuperAdmin, async (req, res) => {
+  // Unlock/lock a year for an organization (super admin).
+  app.post("/api/super-admin/unlock-year", requireSuperAdmin, async (req: any, res) => {
     try {
       const { schoolId, year, unlock, orientation, uploadType } = req.body;
-      
-      if (!schoolId || !year || typeof unlock !== 'boolean') {
-        return res.status(400).json({ message: "School ID, year, and unlock status are required" });
+      if (!schoolId || !Number.isInteger(Number(year)) || typeof unlock !== "boolean") {
+        return res.status(400).json({ message: "Organization ID, year and unlock status are required." });
       }
-
-      // When unlocking, uploadType is required (orientation is no longer required)
       if (unlock && !uploadType) {
-        return res.status(400).json({ 
-          message: "Upload type is required when unlocking a year" 
-        });
+        return res.status(400).json({ message: "Upload type is required when unlocking a year." });
       }
 
       const school = await storage.getSchoolById(schoolId);
-      if (!school) {
-        return res.status(404).json({ message: "School not found" });
-      }
-      const enabledLevels = Array.isArray(school.educationLevels) && school.educationLevels.length
-        ? school.educationLevels
-        : ["secondary"];
-      if (!enabledLevels.includes(educationLevel)) {
-        return res.status(400).json({ message: `This school does not have a ${educationLevel} section enabled` });
-      }
+      if (!school) return res.status(404).json({ message: "Organization not found." });
 
-      // Check if a purchase record exists for this school/year
       const purchases = await storage.getYearPurchasesBySchool(schoolId);
-      let existingPurchase = purchases.find(p =>
-        Number(p.year) === Number(year) && (p.educationLevel || "secondary") === educationLevel
-      );
-      
+      const existingPurchase = purchases.find((purchase) => Number(purchase.year) === Number(year));
+
+      let purchase;
       if (existingPurchase) {
-        // Update existing purchase record
-        const updatedPurchase = await storage.updateYearPurchase(existingPurchase.id, unlock, unlock);
-        
-        // If unlocking, create or update yearbook with orientation and upload type
-        if (unlock) {
-          // Delete any cart items for this school and year
-          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel);
-          
-          // Check if yearbook exists
-          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
-          
-          if (existingYearbook) {
-            // Update existing yearbook with orientation, uploadType, and isInitialized
-            await storage.updateYearbook(existingYearbook.id, {
-              orientation,
-              uploadType,
-              isInitialized: true
-            });
-          } else {
-            // Create new yearbook
-            await storage.createYearbook({
-              schoolId,
-              year,
-              educationLevel,
-              title: `${school.name} ${year} ${educationLevel === "primary" ? "Primary" : "Secondary"}`,
-              orientation,
-              uploadType,
-              isInitialized: true,
-              isPublished: false
-            });
-          }
-        }
-        
-        // Log the admin action
-        await storage.logAdminAction(
-          req.superAdmin.id,
-          unlock ? 'unlocked_year' : 'locked_year',
-          'year_purchase',
-          existingPurchase.id,
-          { 
-            schoolName: school.name,
-            schoolId,
-            year,
-            previousStatus: existingPurchase.purchased,
-            newStatus: unlock,
-            orientation: unlock ? orientation : undefined,
-            uploadType: unlock ? uploadType : undefined,
-            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel) : 0
-          }
-        );
-        
-        res.json({ 
-          message: `Year ${year} ${unlock ? 'unlocked' : 'locked'} for ${school.name}`,
-          purchase: updatedPurchase,
-          orientation: unlock ? orientation : undefined,
-          uploadType: unlock ? uploadType : undefined
-        });
+        purchase = await storage.updateYearPurchase(existingPurchase.id, unlock, unlock);
       } else {
-        // Create new purchase record
-        const newPurchase = await storage.createYearPurchase({
+        purchase = await storage.createYearPurchase({
           schoolId,
-          year,
-          educationLevel,
+          year: Number(year),
           purchased: unlock,
           purchaseDate: unlock ? new Date() : null,
-          price: "14.99",
-          unlockedByAdmin: unlock
-        });
-        
-        // If unlocking, create yearbook with orientation and upload type
-        if (unlock) {
-          // Delete any cart items for this school and year
-          const deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel);
-          
-          // Check if yearbook exists
-          const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, year, educationLevel);
-          
-          if (existingYearbook) {
-            // Update existing yearbook
-            await storage.updateYearbook(existingYearbook.id, {
-              orientation,
-              uploadType,
-              isInitialized: true
-            });
-          } else {
-            // Create new yearbook
-            await storage.createYearbook({
-              schoolId,
-              year,
-              educationLevel,
-              title: `${school.name} ${year} ${educationLevel === "primary" ? "Primary" : "Secondary"}`,
-              orientation,
-              uploadType,
-              isInitialized: true,
-              isPublished: false
-            });
-          }
-        }
-        
-        // Log the admin action
-        await storage.logAdminAction(
-          req.superAdmin.id,
-          unlock ? 'unlocked_year' : 'locked_year',
-          'year_purchase', 
-          newPurchase.id,
-          { 
-            schoolName: school.name,
-            schoolId,
-            year,
-            newStatus: unlock,
-            orientation: unlock ? orientation : undefined,
-            uploadType: unlock ? uploadType : undefined,
-            deletedCartItems: unlock ? await storage.deleteCartItemsBySchoolAndYear(schoolId, year, educationLevel) : 0
-          }
-        );
-        
-        res.json({ 
-          message: `Year ${year} ${unlock ? 'unlocked' : 'locked'} for ${school.name}`,
-          purchase: newPurchase,
-          orientation: unlock ? orientation : undefined,
-          uploadType: unlock ? uploadType : undefined
+          price: "1000.00",
+          unlockedByAdmin: unlock,
         });
       }
+
+      let deletedCartItems = 0;
+      if (unlock) {
+        deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, Number(year));
+        const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, Number(year));
+        if (existingYearbook) {
+          await storage.updateYearbook(existingYearbook.id, {
+            orientation,
+            uploadType,
+            isInitialized: true,
+          });
+        } else {
+          await storage.createYearbook({
+            schoolId,
+            year: Number(year),
+            title: `${school.name} ${year} Yearbook`,
+            orientation,
+            uploadType,
+            isInitialized: true,
+            isPublished: false,
+          });
+        }
+      }
+
+      await storage.logAdminAction(
+        req.superAdmin.id,
+        unlock ? "unlocked_year" : "locked_year",
+        "year_purchase",
+        purchase.id,
+        {
+          schoolName: school.name,
+          schoolId,
+          year: Number(year),
+          newStatus: unlock,
+          orientation: unlock ? orientation : undefined,
+          uploadType: unlock ? uploadType : undefined,
+          deletedCartItems,
+        }
+      );
+
+      res.json({
+        message: `Year ${year} ${unlock ? "unlocked" : "locked"} for ${school.name}`,
+        purchase,
+        orientation: unlock ? orientation : undefined,
+        uploadType: unlock ? uploadType : undefined,
+      });
     } catch (error) {
       console.error("Error toggling year lock:", error);
-      res.status(500).json({ message: "Failed to update year status" });
+      res.status(500).json({ message: "Failed to update year status." });
     }
-  });
+  });;
 
   // Paystack Payment Integration Routes
   
