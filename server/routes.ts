@@ -6854,9 +6854,13 @@ admissionYear,
   });
 
   // Draft management routes
-  app.post("/api/yearbooks/:yearbookId/publish-drafts", async (req, res) => {
+  app.post("/api/yearbooks/:yearbookId/publish-drafts", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (target.isPublished) return res.status(403).json({ message: "Published pages are locked and cannot be edited." });
       const result = await storage.publishDrafts(yearbookId);
       if (!result.success) {
         return res.status(400).json({ message: result.message });
@@ -6868,9 +6872,13 @@ admissionYear,
     }
   });
 
-  app.post("/api/yearbooks/:yearbookId/discard-drafts", async (req, res) => {
+  app.post("/api/yearbooks/:yearbookId/discard-drafts", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (target.isPublished) return res.status(403).json({ message: "Published pages cannot be discarded or replaced." });
       const result = await storage.discardDrafts(yearbookId);
       if (!result.success) {
         return res.status(400).json({ message: result.message });
@@ -6882,9 +6890,13 @@ admissionYear,
     }
   });
 
-  app.patch("/api/yearbooks/:yearbookId/auto-save", async (req, res) => {
+  app.patch("/api/yearbooks/:yearbookId/auto-save", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (target.isPublished) return res.status(403).json({ message: "Published Yearbooks no longer have editable page drafts." });
       const { isAutoSave } = req.body;
       const yearbook = await storage.updateDraftTimestamp(yearbookId, isAutoSave !== false);
       if (!yearbook) {
@@ -6897,9 +6909,13 @@ admissionYear,
     }
   });
 
-  app.post("/api/yearbooks/:yearbookId/upload-page", upload.single('file'), async (req, res) => {
+  app.post("/api/yearbooks/:yearbookId/upload-page", requireAuth, upload.single('file'), async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (target.isPublished) return res.status(403).json({ message: "This publication is locked after publishing. Pages and covers cannot be changed." });
       const { pageType, title, pageNumber: customPageNumber } = req.body;
       
       if (!req.file) {
@@ -7221,17 +7237,19 @@ admissionYear,
     }
   });
 
-  app.delete("/api/yearbooks/pages/:pageId", async (req, res) => {
+  app.delete("/api/yearbooks/pages/:pageId", requireAuth, async (req: any, res) => {
     try {
       const { pageId } = req.params;
-      
-      // Get page data before deletion
       const page = await storage.getYearbookPageById(pageId);
       if (!page) {
         return res.status(404).json({ message: "Page not found" });
       }
+      const parentYearbook = await storage.getYearbookById(page.yearbookId);
+      if (!parentYearbook) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, parentYearbook.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (parentYearbook.isPublished) return res.status(403).json({ message: "Published pages cannot be deleted." });
       
-      // Deletion is immediate for published and unpublished pages.
+      // Draft-page deletion is immediate.
       const success = await storage.deleteYearbookPage(pageId);
       if (!success) {
         return res.status(500).json({ message: "Failed to delete page from database" });
@@ -7359,16 +7377,18 @@ admissionYear,
   });
 
   // Delete all pages from a PDF upload batch
-  app.delete("/api/yearbooks/pdf-batch/:batchId(*)", async (req, res) => {
+  app.delete("/api/yearbooks/pdf-batch/:batchId(*)", requireAuth, async (req: any, res) => {
     try {
       const { batchId } = req.params;
-      
-      // Get all pages with this batch ID
       const pages = await storage.getPagesByBatchId(batchId);
       
       if (!pages || pages.length === 0) {
         return res.status(404).json({ message: "No pages found for this PDF upload" });
       }
+      const parentYearbook = await storage.getYearbookById(pages[0].yearbookId);
+      if (!parentYearbook) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, parentYearbook.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (parentYearbook.isPublished) return res.status(403).json({ message: "Published pages cannot be deleted." });
       
       console.log(`Deleting ${pages.length} pages from PDF batch: ${batchId}`);
       
@@ -7441,9 +7461,13 @@ admissionYear,
   });
 
   // Reset upload type — deletes all pages and updates uploadType
-  app.delete("/api/yearbooks/:yearbookId/reset-upload-type", async (req, res) => {
+  app.delete("/api/yearbooks/:yearbookId/reset-upload-type", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (target.isPublished) return res.status(403).json({ message: "Published pages and upload settings are locked." });
       const { newUploadType } = req.body;
 
       if (!newUploadType || !["image", "pdf"].includes(newUploadType)) {
@@ -7504,9 +7528,12 @@ admissionYear,
   });
 
   // Apply a complete page-order change atomically.
-  app.post("/api/yearbooks/:yearbookId/pages/reorder", async (req, res) => {
+  app.post("/api/yearbooks/:yearbookId/pages/reorder", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
       const updates = req.body?.updates;
 
       if (
@@ -7538,9 +7565,14 @@ admissionYear,
   });
 
   // Reorder yearbook page
-  app.patch("/api/yearbooks/pages/:pageId/reorder", async (req, res) => {
+  app.patch("/api/yearbooks/pages/:pageId/reorder", requireAuth, async (req: any, res) => {
     try {
       const { pageId } = req.params;
+      const currentPage = await storage.getYearbookPageById(pageId);
+      if (!currentPage) return res.status(404).json({ message: "Page not found" });
+      const target = await storage.getYearbookById(currentPage.yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
       const { pageNumber } = req.body;
 
       if (typeof pageNumber !== 'number' || pageNumber < 1) {
@@ -7559,9 +7591,12 @@ admissionYear,
     }
   });
 
-  app.post("/api/yearbooks/:yearbookId/table-of-contents", async (req, res) => {
+  app.post("/api/yearbooks/:yearbookId/table-of-contents", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
       const tocItem = await storage.createTableOfContentsItem({
         title: String(req.body?.title || "").trim(),
         pageNumber: Number(req.body?.pageNumber),
@@ -7575,9 +7610,14 @@ admissionYear,
   });
 
   // Update table of contents item
-  app.patch("/api/yearbooks/table-of-contents/:tocId", async (req, res) => {
+  app.patch("/api/yearbooks/table-of-contents/:tocId", requireAuth, async (req: any, res) => {
     try {
       const { tocId } = req.params;
+      const [existingToc] = await db.select().from(tableOfContents).where(eq(tableOfContents.id, tocId)).limit(1);
+      if (!existingToc) return res.status(404).json({ message: "TOC item not found" });
+      const target = await storage.getYearbookById(existingToc.yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
       const updates = {
         ...(typeof req.body?.title === "string" ? { title: req.body.title.trim() } : {}),
         ...(Number.isInteger(Number(req.body?.pageNumber)) && req.body?.pageNumber !== undefined
@@ -7596,9 +7636,14 @@ admissionYear,
   });
 
   // Delete table of contents item
-  app.delete("/api/yearbooks/table-of-contents/:tocId", async (req, res) => {
+  app.delete("/api/yearbooks/table-of-contents/:tocId", requireAuth, async (req: any, res) => {
     try {
       const { tocId } = req.params;
+      const [existingToc] = await db.select().from(tableOfContents).where(eq(tableOfContents.id, tocId)).limit(1);
+      if (!existingToc) return res.status(404).json({ message: "TOC item not found" });
+      const target = await storage.getYearbookById(existingToc.yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
       const success = await storage.deleteTableOfContentsItem(tocId);
       if (!success) {
         return res.status(404).json({ message: "TOC item not found" });
@@ -7611,9 +7656,13 @@ admissionYear,
   });
 
   // Update yearbook orientation, upload type, initialization status, and detected aspect ratio
-  app.patch("/api/yearbooks/:yearbookId", async (req, res) => {
+  app.patch("/api/yearbooks/:yearbookId", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (target.isPublished) return res.status(403).json({ message: "Published Yearbook setup and content cannot be changed." });
       const { orientation, uploadType, isInitialized, detectedAspectRatio } = req.body;
       
       console.log('📝 Updating yearbook setup:', { yearbookId, orientation, uploadType, isInitialized, detectedAspectRatio });
