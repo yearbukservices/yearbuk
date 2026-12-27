@@ -326,6 +326,7 @@ export default function YearbookManage() {
   const [showUploadTypeConfirm, setShowUploadTypeConfirm] = useState(false);
   const [publisherAgreement, setPublisherAgreement] = useState<any>(null);
   const [showPublishConfirmDialog, setShowPublishConfirmDialog] = useState(false);
+  const [hasConfirmedPublishLimits, setHasConfirmedPublishLimits] = useState(false);
   const [showPublisherAgreementDialog, setShowPublisherAgreementDialog] = useState(false);
   const [isAcceptingPublisherAgreement, setIsAcceptingPublisherAgreement] = useState(false);
 
@@ -4662,54 +4663,72 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
       </Dialog>
 
       <Dialog open={showPublishConfirmDialog} onOpenChange={(open) => {
-        if (!publishMutation.isPending) setShowPublishConfirmDialog(open);
+        if (publishMutation.isPending) return;
+        if (open) setHasConfirmedPublishLimits(false);
+        setShowPublishConfirmDialog(open);
       }}>
-        <DialogContent className="max-w-lg bg-[#0b1d3a] border border-white/15 text-white">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-white">
-              <AlertCircle className="h-5 w-5 text-amber-300" />
-              Confirm Yearbook publication
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm leading-6 text-white/75">
-              You are about to publish this Yearbook. It will become available to users under the price and settings you have selected. Publishing does not mean you lose control of it — you can continue managing it afterward.
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md gap-0 border border-white/10 bg-[#0b1d3a] p-0 text-white shadow-xl">
+          <div className="border-b border-white/10 px-5 py-4 sm:px-6">
+            <DialogHeader>
+              <DialogTitle className="text-left text-base font-semibold text-white">
+                Confirm Yearbook publication
+              </DialogTitle>
+            </DialogHeader>
+            <p className="mt-2 text-sm leading-6 text-white/60">
+              Publishing makes this Yearbook available to users at the price and settings you have selected. You can continue managing it after publication.
             </p>
-            <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
-              <p className="text-sm font-semibold text-white">What you can still change after publishing</p>
-              <p className="mt-1 text-sm leading-6 text-white/70">
-                You can rearrange the existing pages, change the price and update other available Yearbook settings and details.
+          </div>
+
+          <div className="space-y-4 px-5 py-5 sm:px-6">
+            <section className="space-y-2">
+              <h3 className="text-sm font-medium text-white">What you can change later</h3>
+              <p className="text-sm leading-6 text-white/60">
+                You can rearrange the existing pages, change the price, and update other available Yearbook settings and details.
               </p>
-            </div>
-            <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3">
-              <p className="text-sm font-semibold text-amber-200">Important: you cannot add or remove pages.</p>
-              <p className="mt-1 text-sm leading-6 text-white/70">
-                After publishing, the pages included in the Yearbook are fixed. You can change their order, but you cannot add new pages or delete existing ones. Make sure every page you want included is there before you publish.
+            </section>
+
+            <div className="h-px bg-white/10" />
+
+            <section className="space-y-2">
+              <h3 className="text-sm font-medium text-white">What cannot be changed</h3>
+              <p className="text-sm leading-6 text-white/60">
+                You cannot add new pages or remove existing pages after publishing. The pages included in the Yearbook are fixed, although you can still change their order.
               </p>
-            </div>
-            <p className="text-xs leading-5 text-white/50">
-              If you are not completely ready, choose “Go back and review” to return to the manager without publishing anything.
-            </p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button
-                variant="outline"
-                className="border-white/20 bg-white/5 text-white hover:bg-white/10"
+            </section>
+
+            <label className="flex cursor-pointer items-start gap-3 border-t border-white/10 pt-4">
+              <input
+                type="checkbox"
+                checked={hasConfirmedPublishLimits}
+                onChange={(event) => setHasConfirmedPublishLimits(event.target.checked)}
                 disabled={publishMutation.isPending}
-                onClick={() => setShowPublishConfirmDialog(false)}
-              >
-                Go back and review
-              </Button>
-              <Button
-                className="bg-blue-600 text-white hover:bg-blue-700"
-                disabled={publishMutation.isPending}
-                onClick={() => {
-                  setShowPublishConfirmDialog(false);
-                  publishMutation.mutate();
-                }}
-              >
-                {publishMutation.isPending ? "Publishing..." : "Confirm & Publish"}
-              </Button>
-            </div>
+                className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-white"
+              />
+              <span className="text-sm leading-6 text-white/75">
+                I understand that I can rearrange pages and change pricing after publication, but I cannot add or remove pages.
+              </span>
+            </label>
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-white/10 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <Button
+              variant="outline"
+              className="border-white/15 bg-transparent text-white/75 hover:bg-white/5 hover:text-white"
+              disabled={publishMutation.isPending}
+              onClick={() => setShowPublishConfirmDialog(false)}
+            >
+              Go back and review
+            </Button>
+            <Button
+              className="bg-blue-600 text-white hover:bg-blue-700"
+              disabled={publishMutation.isPending || !hasConfirmedPublishLimits}
+              onClick={() => {
+                setShowPublishConfirmDialog(false);
+                publishMutation.mutate();
+              }}
+            >
+              {publishMutation.isPending ? "Publishing..." : "Confirm & Publish"}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
