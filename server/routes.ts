@@ -6909,16 +6909,142 @@ admissionYear,
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
       if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
-      if (target.isPublished) return res.status(403).json({ message: "Published Yearbooks no longer have editable page drafts." });
-      const { isAutoSave } = req.body;
-      const yearbook = await storage.updateDraftTimestamp(yearbookId, isAutoSave !== false);
-      if (!yearbook) {
-        return res.status(404).json({ message: "Yearbook not found" });
+
+      // Draft yearbooks retain their existing timestamp-only auto-save behavior.
+      // Published yearbooks accept a single debounced batch of live, permitted edits.
+      if (!target.isPublished) {
+        const yearbook = await storage.updateDraftTimestamp(yearbookId, req.body?.isAutoSave !== false);
+        if (!yearbook) return res.status(404).json({ message: "Yearbook not found" });
+        return res.json(yearbook);
       }
-      res.json(yearbook);
-    } catch (error) {
-      console.error("Error updating draft timestamp:", error);
-      res.status(500).json({ message: "Failed to update draft timestamp" });
+
+      const pageOrder = req.body?.pageOrder ?? [];
+      const tocOperations = req.body?.tocOperations ?? [];
+      const requestedPrice = req.body?.price;
+
+      if (!Array.isArray(pageOrder) || pageOrder.length > 500 ||
+          pageOrder.some((item: any) => !item || typeof item.pageId !== "string" ||
+            !item.pageId || !Number.isInteger(item.pageNumber) || item.pageNumber < 1) ||
+          new Set(pageOrder.map((item: any) => item.pageId)).size !== pageOrder.length ||
+          new Set(pageOrder.map((item: any) => item.pageNumber)).size !== pageOrder.length) {
+        return res.status(400).json({ message: "Invalid page order changes." });
+      }
+
+      if (!Array.isArray(tocOperations) || tocOperations.length > 200) {
+        return res.status(400).json({ message: "Invalid table of contents changes." });
+      }
+
+      const tempIds = new Set<string>();
+      for (const operation of tocOperations) {
+        if (!operation || !["create", "update", "delete"].includes(operation.type)) {
+          return res.status(400).json({ message: "Invalid table of contents operation." });
+        }
+        if (operation.type === "create") {
+          if (typeof operation.tempId !== "string" || !operation.tempId ||
+              tempIds.has(operation.tempId) || typeof operation.title !== "string" ||
+              !operation.title.trim() || !Number.isInteger(operation.pageNumber) || operation.pageNumber < 1) {
+            return res.status(400).json({ message: "Invalid new table of contents item." });
+          }
+          tempIds.add(operation.tempId);
+        } else if (typeof operation.id !== "string" || !operation.id) {
+          return res.status(400).json({ message: "Invalid table of contents item." });
+        } else if (operation.type === "update" &&
+          ((operation.title !== undefined && (typeof operation.title !== "string" || !operation.title.trim())) ||
+           (operation.pageNumber !== undefined && (!Number.isInteger(operation.pageNumber) || operation.pageNumber < 1)) ||
+           (operation.title === undefined && operation.pageNumber === undefined))) {
+          return res.status(400).json({ message: "Invalid table of contents update." });
+        }
+      }
+
+      const priceNum = requestedPrice === undefined ? null : Number(requestedPrice);
+      if (requestedPrice !== undefined &&
+          (!Number.isFinite(priceNum) || priceNum! < 1000 || priceNum! > 250000)) {
+        return res.status(400).json({ message: "Price must be between ₦1,000 and ₦250,000." });
+      }
+
+      const pageIds = pageOrder.map((item: any) => item.pageId);
+      const tocIds = tocOperations
+        .filter((operation: any) => operation.type !== "create")
+        .map((operation: any) => operation.id);
+
+      const [existingPages, existingToc] = await Promise.all([
+        pageIds.length ? db.select({ id: yearbookPages.id, pageType: yearbookPages.pageType })
+          .from(yearbookPages).where(and(eq(yearbookPages.yearbookId, yearbookId), inArray(yearbookPages.id, pageIds))) : [],
+        tocIds.length ? db.select({ id: tableOfContents.id })
+          .from(tableOfContents).where(and(eq(tableOfContents.yearbookId, yearbookId), inArray(tableOfContents.id, tocIds))) : [],
+      ]);
+
+      if (existingPages.length !== pageOrder.length || existingPages.some(page => page.pageType !== "content")) {
+        return res.status(400).json({ message: "One or more pages cannot be reordered." });
+      }
+      if (existingToc.length !== tocIds.length || new Set(tocIds).size !== tocIds.length) {
+        return res.status(400).json({ message: "One or more table of contents items no longer exist." });
+      }
+
+      const result = await db.transaction(async (tx) => {
+        if (pageOrder.length) {
+          for (const item of pageOrder) {
+            await tx.update(yearbookPages).set({ pageNumber: item.pageNumber })
+              .where(and(eq(yearbookPages.id, item.pageId), eq(yearbookPages.yearbookId, yearbookId)));
+          }
+        }
+
+        const createdTOC: Array<{ tempId: string; item: any }> = [];
+        for (const operation of tocOperations) {
+          if (operation.type === "create") {
+            const [item] = await tx.insert(tableOfContents).values({
+              yearbookId,
+              title: operation.title.trim(),
+              pageNumber: operation.pageNumber,
+              description: null,
+            }).returning();
+            createdTOC.push({ tempId: operation.tempId, item });
+          } else if (operation.type === "update") {
+            const updates: any = {};
+            if (operation.title !== undefined) updates.title = operation.title.trim();
+            if (operation.pageNumber !== undefined) updates.pageNumber = operation.pageNumber;
+            await tx.update(tableOfContents).set(updates)
+              .where(and(eq(tableOfContents.id, operation.id), eq(tableOfContents.yearbookId, yearbookId)));
+          } else {
+            await tx.delete(tableOfContents)
+              .where(and(eq(tableOfContents.id, operation.id), eq(tableOfContents.yearbookId, yearbookId)));
+          }
+        }
+
+        let updatedPrice: string | null = null;
+        if (priceNum !== null && Number(target.price || 0) !== priceNum) {
+          const fortyEightHoursAgo = new Date(Date.now() - 48 * 60 * 60 * 1000);
+          const recentChanges = await tx.select({ id: yearbookPriceHistory.id })
+            .from(yearbookPriceHistory)
+            .where(and(
+              eq(yearbookPriceHistory.yearbookId, yearbookId),
+              sql`${yearbookPriceHistory.changedAt} > ${fortyEightHoursAgo}`
+            ));
+          if (recentChanges.length >= 3) {
+            throw new Error("PRICE_CHANGE_LIMIT");
+          }
+          updatedPrice = priceNum!.toFixed(2);
+          await tx.update(yearbooks).set({ price: updatedPrice }).where(eq(yearbooks.id, yearbookId));
+          await tx.insert(yearbookPriceHistory).values({
+            yearbookId,
+            oldPrice: target.price || "0.00",
+            newPrice: updatedPrice,
+            changedBy: req.user.id,
+          });
+        }
+
+        return { createdTOC, updatedPrice };
+      });
+
+      return res.json({ success: true, ...result, savedAt: new Date().toISOString() });
+    } catch (error: any) {
+      if (error?.message === "PRICE_CHANGE_LIMIT") {
+        return res.status(400).json({
+          message: "You've reached the maximum number of price changes. Please wait 48 hours before making another update.",
+        });
+      }
+      console.error("Error saving published Yearbook changes:", error);
+      return res.status(500).json({ message: "Failed to save Yearbook changes. Your edits are still available to retry." });
     }
   });
 
