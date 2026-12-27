@@ -45,7 +45,8 @@ import {
   alumniRequests,
   notifications,
   yearPurchases,
-  viewerYearPurchases,
+  publicationEntitlements,
+  publicationTransactionItems,
   organizationBooks,
   cartItems,
   alumniRequestBlocks,
@@ -2378,94 +2379,100 @@ export class DatabaseStorage implements IStorage {
 
   // Delegate remaining methods to MemStorage for now
   async getViewerYearPurchases(userId: string, schoolId: string): Promise<ViewerYearPurchase[]> {
-    const result = await db.select({ purchase: viewerYearPurchases })
-      .from(viewerYearPurchases)
-      .innerJoin(yearbooks, and(
-        eq(yearbooks.schoolId, viewerYearPurchases.schoolId),
-        eq(yearbooks.year, viewerYearPurchases.year),
-        eq(yearbooks.isPublished, true)
+    const rows = await db.select({
+      entitlement: publicationEntitlements,
+      school: schools,
+      book: organizationBooks,
+      yearbook: yearbooks,
+      item: publicationTransactionItems,
+      payment: paymentRecords,
+    })
+      .from(publicationEntitlements)
+      .innerJoin(organizationBooks, eq(organizationBooks.id, publicationEntitlements.organizationBookId))
+      .leftJoin(schools, eq(schools.id, organizationBooks.schoolId))
+      .leftJoin(yearbooks, eq(yearbooks.id, organizationBooks.yearbookId))
+      .leftJoin(publicationTransactionItems, eq(publicationTransactionItems.id, publicationEntitlements.transactionItemId))
+      .leftJoin(paymentRecords, eq(paymentRecords.id, publicationTransactionItems.paymentRecordId))
+      .where(and(
+        eq(publicationEntitlements.userId, userId),
+        eq(organizationBooks.schoolId, schoolId),
+        isNull(publicationEntitlements.revokedAt),
       ))
-      .where(
-        and(
-          eq(viewerYearPurchases.userId, userId),
-          eq(viewerYearPurchases.schoolId, schoolId),
-          isNull(viewerYearPurchases.organizationBookId)
-        )
-      );
-    return result.map(({ purchase }) => purchase);
+      .orderBy(desc(publicationEntitlements.grantedAt));
+
+    return rows.map(({ entitlement, school, book, yearbook, item, payment }) => ({
+      ...entitlement,
+      schoolId: book.schoolId,
+      year: book.publicationYear || yearbook?.year,
+      purchased: true,
+      purchaseDate: entitlement.grantedAt,
+      price: item ? (Number(item.amountKobo) / 100).toFixed(2) : "0.00",
+      paymentReference: payment?.reference || null,
+      school: school ? { ...school, name: school.deletedAt ? "Deleted Account" : school.name } : { name: "Deleted Account" },
+      publicationType: book.bookType,
+      bookTitle: book.title,
+      organizationBookId: book.id,
+      yearbookId: yearbook?.id || book.yearbookId,
+      publicationYear: book.publicationYear || yearbook?.year,
+    })) as ViewerYearPurchase[];
   }
 
   async getAllViewerYearPurchases(userId: string): Promise<ViewerYearPurchase[]> {
-    // These two publication types are independent; fetch them concurrently.
-    const [traditionalPurchases, interactiveYearbuks] = await Promise.all([
-      db.select({ purchase: viewerYearPurchases, school: schools })
-      .from(viewerYearPurchases)
-      .innerJoin(yearbooks, and(
-        eq(yearbooks.schoolId, viewerYearPurchases.schoolId),
-        eq(yearbooks.year, viewerYearPurchases.year),
-        eq(yearbooks.isPublished, true)
-      ))
-      .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
-      .where(and(
-        eq(viewerYearPurchases.userId, userId),
-        eq(viewerYearPurchases.purchased, true),
-        isNull(viewerYearPurchases.organizationBookId)
-      )),
-      db.select({
-      purchase: viewerYearPurchases,
+    const rows = await db.select({
+      entitlement: publicationEntitlements,
       school: schools,
       book: organizationBooks,
+      yearbook: yearbooks,
+      item: publicationTransactionItems,
+      payment: paymentRecords,
     })
-      .from(viewerYearPurchases)
-      .innerJoin(organizationBooks, eq(organizationBooks.id, viewerYearPurchases.organizationBookId))
-      .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
+      .from(publicationEntitlements)
+      .innerJoin(organizationBooks, eq(organizationBooks.id, publicationEntitlements.organizationBookId))
+      .leftJoin(schools, eq(schools.id, organizationBooks.schoolId))
+      .leftJoin(yearbooks, eq(yearbooks.id, organizationBooks.yearbookId))
+      .leftJoin(publicationTransactionItems, eq(publicationTransactionItems.id, publicationEntitlements.transactionItemId))
+      .leftJoin(paymentRecords, eq(paymentRecords.id, publicationTransactionItems.paymentRecordId))
       .where(and(
-        eq(viewerYearPurchases.userId, userId),
-        eq(viewerYearPurchases.purchased, true),
-        eq(organizationBooks.bookType, "yearbuk"),
-        eq(organizationBooks.status, "published")
-      )),
-    ]);
+        eq(publicationEntitlements.userId, userId),
+        isNull(publicationEntitlements.revokedAt),
+      ))
+      .orderBy(desc(publicationEntitlements.grantedAt));
 
-    const uniqueTraditional = new Map<string, (typeof traditionalPurchases)[number]>();
-    for (const entry of traditionalPurchases) {
-      const key = `${entry.purchase.schoolId}:${entry.purchase.year}`;
-      const previous = uniqueTraditional.get(key);
-      const previousTime = previous?.purchase.purchaseDate ? new Date(previous.purchase.purchaseDate).getTime() : 0;
-      const currentTime = entry.purchase.purchaseDate ? new Date(entry.purchase.purchaseDate).getTime() : 0;
-      if (!previous || currentTime >= previousTime) uniqueTraditional.set(key, entry);
-    }
-
-    return [
-      ...Array.from(uniqueTraditional.values()).map(({ purchase, school }) => ({
-        ...purchase,
-        school: school || null,
-        publicationType: "yearbook",
-      })),
-      ...interactiveYearbuks.map(({ purchase, school, book }) => ({
-        ...purchase,
-        school: school || null,
-        publicationType: "yearbuk",
-        bookTitle: book.title,
-        organizationBookId: book.id,
-      })),
-    ] as ViewerYearPurchase[];
+    return rows.map(({ entitlement, school, book, yearbook, item, payment }) => ({
+      ...entitlement,
+      schoolId: book.schoolId,
+      year: book.publicationYear || yearbook?.year,
+      purchased: true,
+      purchaseDate: entitlement.grantedAt,
+      price: item ? (Number(item.amountKobo) / 100).toFixed(2) : "0.00",
+      paymentReference: payment?.reference || null,
+      school: school ? { ...school, name: school.deletedAt ? "Deleted Account" : school.name } : { name: "Deleted Account" },
+      publicationType: book.bookType,
+      bookTitle: book.title,
+      organizationBookId: book.id,
+      yearbookId: yearbook?.id || book.yearbookId,
+      publicationYear: book.publicationYear || yearbook?.year,
+    })) as ViewerYearPurchase[];
   }
 
   async createViewerYearPurchase(purchase: InsertViewerYearPurchase): Promise<ViewerYearPurchase> {
-    const result = await db.insert(viewerYearPurchases).values(purchase).returning();
-    return result[0];
+    const [created] = await db.insert(publicationEntitlements).values({
+      userId: purchase.userId,
+      organizationBookId: purchase.organizationBookId!,
+      transactionItemId: purchase.transactionItemId ?? null,
+      accessCodeId: purchase.accessCodeId ?? null,
+      revokedAt: purchase.revokedAt ?? null,
+      revocationReason: purchase.revocationReason ?? null,
+    }).returning();
+    return created as ViewerYearPurchase;
   }
 
   async updateViewerYearPurchase(purchaseId: string, purchased: boolean): Promise<ViewerYearPurchase | undefined> {
-    const result = await db.update(viewerYearPurchases)
-      .set({ 
-        purchased, 
-        purchaseDate: purchased ? new Date() : null 
-      })
-      .where(eq(viewerYearPurchases.id, purchaseId))
-      .returning();
-    return result[0];
+    const [updated] = await db.update(publicationEntitlements).set({
+      revokedAt: purchased ? null : new Date(),
+      revocationReason: purchased ? null : "manual_revocation",
+    }).where(eq(publicationEntitlements.id, purchaseId)).returning();
+    return updated as ViewerYearPurchase | undefined;
   }
 
   // Cart operations
