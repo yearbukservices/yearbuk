@@ -3120,32 +3120,32 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(yearbookCodes).where(eq(yearbookCodes.schoolId, schoolId));
   }
 
-  async checkUserYearbookAccess(userId: string, schoolId: string, year: number, educationLevel: "primary" | "secondary" = "secondary"): Promise<boolean> {
-    // Access checks need only the free flag; avoid hydrating every page and TOC row.
-    const [yearbook] = await db.select({ isFree: yearbooks.isFree }).from(yearbooks).where(
-      and(
-        eq(yearbooks.schoolId, schoolId),
-        eq(yearbooks.year, year),
-        eq(yearbooks.educationLevel, educationLevel)
-      )
-    ).limit(1);
-    if (yearbook?.isFree) {
-      return true; // Free yearbook, all logged-in users have access
-    }
-    
-    // Check if user has purchased access to this year
-    const result = await db.select().from(viewerYearPurchases).where(
-      and(
+  async checkUserYearbookAccess(userId: string, schoolId: string, year: number, _legacyEducationLevel?: "primary" | "secondary"): Promise<boolean> {
+    const [yearbook] = await db.select().from(yearbooks).where(and(
+      eq(yearbooks.schoolId, schoolId),
+      eq(yearbooks.year, year),
+      eq(yearbooks.isPublished, true),
+    )).limit(1);
+    if (!yearbook) return false;
+    if (yearbook.isFree) return true;
+
+    const [publication] = await db.select({ id: organizationBooks.id })
+      .from(organizationBooks)
+      .where(and(
+        eq(organizationBooks.yearbookId, yearbook.id),
+        inArray(organizationBooks.bookType, ["yearbook", "other"]),
+      )).limit(1);
+    if (!publication) return false;
+
+    const [entitlement] = await db.select({ id: viewerYearPurchases.id })
+      .from(viewerYearPurchases)
+      .where(and(
         eq(viewerYearPurchases.userId, userId),
-        eq(viewerYearPurchases.schoolId, schoolId),
-        eq(viewerYearPurchases.year, year),
-        eq(viewerYearPurchases.educationLevel, educationLevel),
+        eq(viewerYearPurchases.organizationBookId, publication.id),
         eq(viewerYearPurchases.purchased, true),
-        isNull(viewerYearPurchases.organizationBookId)
-      )
-    ).limit(1);
-    
-    return result.length > 0;
+        isNull(viewerYearPurchases.revokedAt),
+      )).limit(1);
+    return !!entitlement;
   }
 
   async deleteYearbookCode(codeId: string): Promise<void> {
