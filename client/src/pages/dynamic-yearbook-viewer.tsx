@@ -1074,13 +1074,13 @@ export default function DynamicYearbookViewer() {
 
     if (viewMode === 'cover') {
       return (
-        <div className="flex justify-center items-center min-h-[60vh] sm:min-h-[70vh] relative">
+        <div className="flex h-[60vh] sm:h-[70vh] justify-center items-center relative">
           <div 
             ref={viewportRef}
-            className="relative overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
+            className="relative h-full overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 shadow-none w-full"
             style={{
               maxWidth: singlePageMaxWidth,
-              aspectRatio: pageAspectRatioStr,
+              height: '100%',
               // Keep vertical page scrolling native at fit-to-page size, while
               // routing pinch and drag gestures to the reader when zoomed.
               touchAction: 'none',
