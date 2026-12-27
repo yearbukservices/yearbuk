@@ -3332,12 +3332,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           ...current,
                           tocOperations: current.tocOperations.filter(operation => operation.tempId !== item.tempId),
                         }));
-                        if (pendingTOCItems.length === 1 && pendingPageUploads.length === 0) {
-                          setHasUnsavedChanges(false);
-                        }
+                        // The shared queue determines whether any other edits are still unsaved.
                       }}
                       className="p-1 h-6 w-6 ml-2"
                       title="Remove pending item"
+                      disabled={isAutoSaving}
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>
