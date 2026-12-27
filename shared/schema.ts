@@ -375,31 +375,9 @@ export const yearPurchases = pgTable("year_purchases", {
   purchaseDate: timestamp("purchase_date"),
   price: text("price"), // "14.99" or "0.00" for free
   paymentReference: text("payment_reference"), // Reference to payment record
-  accessCodeId: varchar("access_code_id"),
-  revokedAt: timestamp("revoked_at"),
-  revocationReason: text("revocation_reason"),
   unlockedByAdmin: boolean("unlocked_by_admin").default(false), // True if unlocked by admin, false if purchased
   createdAt: timestamp("created_at").defaultNow(),
 });
-
-export const viewerYearPurchases = pgTable("viewer_year_purchases", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  organizationBookId: varchar("organization_book_id"),
-  year: integer("year").notNull(),
-  purchased: boolean("purchased").default(false),
-  purchaseDate: timestamp("purchase_date"),
-  price: text("price").default(VIEWER_YEAR_PRICE.toString()),
-  paymentReference: text("payment_reference"), // Reference to payment record
-  createdAt: timestamp("created_at").defaultNow(),
-}, (table) => ({
-  userYearbookPurchaseLookupIdx: index("viewer_year_purchases_user_yearbook_idx")
-    .on(table.userId, table.schoolId, table.year, table.purchased),
-  activePublicationEntitlementUnique: uniqueIndex("viewer_year_purchases_active_publication_unique")
-    .on(table.userId, table.organizationBookId)
-    .where(sql`${table.organizationBookId} IS NOT NULL AND ${table.purchased} = true AND ${table.revokedAt} IS NULL`),
-}));
 
 export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -491,17 +469,17 @@ export const paymentRecords = pgTable("payment_records", {
 
 export const yearbookCodes = pgTable("yearbook_codes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  year: integer("year").notNull(), // Academic year this code unlocks
-  code: varchar("code", { length: 14 }).notNull().unique(), // 12-digit code in XXXX-XXXX-XXXX format
-  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id),
-  createdBy: varchar("created_by").references(() => users.id),
+  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
+  code: varchar("code", { length: 14 }).notNull().unique(),
+  createdBy: varchar("created_by").references(() => users.id).notNull(),
+  isUsed: boolean("is_used").notNull().default(false),
+  usedBy: varchar("used_by").references(() => users.id),
+  usedAt: timestamp("used_at"),
   disabledAt: timestamp("disabled_at"),
-  isUsed: boolean("is_used").default(false),
-  usedBy: varchar("used_by").references(() => users.id), // User who redeemed the code
-  usedAt: timestamp("used_at"), // When the code was redeemed
-  createdAt: timestamp("created_at").defaultNow(),
-});
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  publicationCreatedIdx: index("yearbook_codes_publication_created_idx").on(table.organizationBookId, table.createdAt),
+}));
 
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -592,9 +570,9 @@ export const insertYearPurchaseSchema = createInsertSchema(yearPurchases).omit({
   createdAt: true,
 });
 
-export const insertViewerYearPurchaseSchema = createInsertSchema(viewerYearPurchases).omit({
+export const insertPublicationEntitlementSchema = createInsertSchema(publicationEntitlements).omit({
   id: true,
-  createdAt: true,
+  grantedAt: true,
 });
 
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({
@@ -626,8 +604,9 @@ export const insertPublicUploadLinkSchema = createInsertSchema(publicUploadLinks
 
 export type InsertYearPurchase = z.infer<typeof insertYearPurchaseSchema>;
 export type YearPurchase = typeof yearPurchases.$inferSelect;
-export type InsertViewerYearPurchase = z.infer<typeof insertViewerYearPurchaseSchema>;
-export type ViewerYearPurchase = typeof viewerYearPurchases.$inferSelect;
+export type InsertPublicationEntitlement = z.infer<typeof insertPublicationEntitlementSchema>;
+export type PublicationEntitlement = typeof publicationEntitlements.$inferSelect;
+export type ViewerYearPurchase = PublicationEntitlement;
 export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type CartItem = typeof cartItems.$inferSelect;
 export type InsertAdminLog = z.infer<typeof insertAdminLogSchema>;
@@ -787,19 +766,23 @@ export const publicationTransactionItems = pgTable("publication_transaction_item
   publicationIdx: index("publication_transaction_items_publication_idx").on(table.organizationBookId),
 }));
 
-// Existing access-code behaviour is retained, but codes now identify a
-// publication directly and are single-use. Redemption is linked to entitlement.
-export const publicationAccessCodes = pgTable("publication_access_codes", {
+// One entitlement row is the sole source of a user's access to a publication.
+// The source is either a verified payment item or a redeemed access code.
+export const publicationEntitlements = pgTable("publication_entitlements", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
   organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
-  code: varchar("code", { length: 32 }).notNull().unique(),
-  createdBy: varchar("created_by").references(() => users.id).notNull(),
-  redeemedBy: varchar("redeemed_by").references(() => users.id),
-  redeemedAt: timestamp("redeemed_at"),
-  disabledAt: timestamp("disabled_at"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  transactionItemId: varchar("transaction_item_id").references(() => publicationTransactionItems.id),
+  accessCodeId: varchar("access_code_id").references(() => yearbookCodes.id),
+  grantedAt: timestamp("granted_at").notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at"),
+  revocationReason: text("revocation_reason"),
 }, (table) => ({
-  publicationCreatedIdx: index("publication_access_codes_publication_created_idx").on(table.organizationBookId, table.createdAt),
+  sourceCheck: check("publication_entitlements_source_check", sql`(${table.transactionItemId} IS NOT NULL AND ${table.accessCodeId} IS NULL) OR (${table.transactionItemId} IS NULL AND ${table.accessCodeId} IS NOT NULL)`),
+  activeUserPublicationUnique: uniqueIndex("publication_entitlements_active_user_publication_unique")
+    .on(table.userId, table.organizationBookId)
+    .where(sql`${table.revokedAt} IS NULL`),
+  userIdx: index("publication_entitlements_user_idx").on(table.userId, table.grantedAt),
 }));
 
 export const publisherAgreementVersions = pgTable("publisher_agreement_versions", {
