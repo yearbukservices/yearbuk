@@ -609,7 +609,7 @@ export default function InstagramSchoolProfile({
           </div>
 
           {/* School Info & Stats */}
-          <div className="flex-1 rounded-xl p-4 md:p-6 space-y-5 relative z-10 bg-[#0b1d3a] border border-white/10">
+          <div className="flex-1 rounded-xl px-4 py-3 md:px-6 md:py-4 space-y-4 relative z-10 bg-[#0b1d3a] border border-white/10">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <h1 className="text-2xl md:text-3xl font-bold text-white" data-testid="text-school-name">
