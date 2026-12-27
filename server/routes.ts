@@ -9727,8 +9727,7 @@ admissionYear,
     }
     
     try {
-      const educationLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
-      const hasAccess = await storage.checkUserYearbookAccess(userId, schoolId, validYear, educationLevel);
+      const hasAccess = await storage.checkUserYearbookAccess(userId, schoolId, validYear);
       res.json({ hasAccess });
     } catch (error) {
       console.error('Error checking yearbook access:', error);
