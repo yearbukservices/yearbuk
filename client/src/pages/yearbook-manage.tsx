@@ -4673,12 +4673,18 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-sm leading-6 text-white/75">
-              You are about to publish this Yearbook. Once published, it will become available to users under the price and settings you have selected.
+              You are about to publish this Yearbook. It will become available to users under the price and settings you have selected. Publishing does not mean you lose control of it — you can continue managing it afterward.
             </p>
-            <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3">
-              <p className="text-sm font-semibold text-amber-200">This is a one-time action.</p>
+            <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+              <p className="text-sm font-semibold text-white">What you can still change after publishing</p>
               <p className="mt-1 text-sm leading-6 text-white/70">
-                You will not be able to publish this Yearbook again. Make sure the pages, covers, details and price are correct before continuing.
+                You can rearrange the existing pages, change the price and update other available Yearbook settings and details.
+              </p>
+            </div>
+            <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3">
+              <p className="text-sm font-semibold text-amber-200">Important: you cannot add or remove pages.</p>
+              <p className="mt-1 text-sm leading-6 text-white/70">
+                After publishing, the pages included in the Yearbook are fixed. You can change their order, but you cannot add new pages or delete existing ones. Make sure every page you want included is there before you publish.
               </p>
             </div>
             <p className="text-xs leading-5 text-white/50">
