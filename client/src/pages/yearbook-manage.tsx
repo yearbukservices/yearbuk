@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { createImageThumbnailUrl, getSecureImageUrl } from "@/lib/secure-image";
-import { useCurrency } from "@/contexts/CurrencyContext";
+import { formatNGN } from "@/lib/utils";
 import { ArrowLeft, Upload, Plus, Trash2, Settings, Eye, BookOpen, FileText, Layers, Send as Publish, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Edit, Menu, ShoppingCart, LogOut, Home, Undo2, GripVertical, Wallet, Check, X, AlertCircle, Bell, ScanLine } from "lucide-react";
 import type { Notification } from "@shared/schema";
 import { BETA_VERSION } from "@shared/constants";
@@ -129,7 +129,6 @@ interface Yearbook {
 }
 
 export default function YearbookManage() {
-  const { exchangeRate, formatPrice, convertPrice } = useCurrency();
   const [, params] = useRoute("/yearbook-manage/:year");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -565,9 +564,9 @@ export default function YearbookManage() {
   // Initialize price input when yearbook loads
   useEffect(() => {
     if (yearbook?.price) {
-      setPriceInput(convertPrice(Number(yearbook.price)).toFixed(2));
+      setPriceInput(Number(yearbook.price).toFixed(2));
     }
-  }, [yearbook?.price, exchangeRate]);
+  }, [yearbook?.price]);
 
   // Sync settingsAspectRatio with loaded yearbook data
   useEffect(() => {
@@ -636,24 +635,12 @@ export default function YearbookManage() {
     },
   });
 
-  // Check if price can be increased (30-day cooldown)
-  const { data: canIncreasePrice } = useQuery({
-    queryKey: ["/api/yearbooks", yearbook?.id, "can-increase-price"],
-    enabled: !!yearbook?.id && isEditingPrice,
-    queryFn: async () => {
-      const res = await fetch(`/api/yearbooks/${yearbook?.id}/can-increase-price`);
-      if (!res.ok) return { canIncrease: true };
-      return res.json();
-    },
-  });
-
   // Update price mutation
   const updatePriceMutation = useMutation({
     mutationFn: async ({ yearbookId, price }: { yearbookId: string; price: string }) => {
       const response = await apiRequest("PATCH", `/api/yearbooks/${yearbookId}/price`, {
         price,
         userId: user?.id,
-        exchangeRate,
       });
       return response;
     },
@@ -665,7 +652,7 @@ export default function YearbookManage() {
       toast({ 
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Price updated successfully",
-        description: `Yearbook price is now ${formatPrice(Number(priceInput))}`,
+        description: `Yearbook price is now ${formatNGN(Number(priceInput))}`,
       });
     },
     onError: (error: any) => {
@@ -2019,7 +2006,7 @@ export default function YearbookManage() {
 
   const canPublish = yearbook?.pages?.some(p => p.pageType === "front_cover") && 
                     yearbook?.pages?.some(p => p.pageType === "back_cover") &&
-                    (BETA_VERSION || (yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000));
+                    (BETA_VERSION || (yearbook?.price && Number(yearbook.price) >= 1000 && Number(yearbook.price) <= 250000));
 
 interface PageNumberSwapDialogProps {
   pageId: string;
@@ -2859,14 +2846,14 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 {!BETA_VERSION && (
                   <div className="flex items-center space-x-2">
                     <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                      yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "bg-white/80" : "bg-white/20"
+                      yearbook?.price && Number(yearbook.price) >= 1000 && Number(yearbook.price) <= 250000 ? "bg-white/80" : "bg-white/20"
                     }`}>
-                      {yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 && (
+                      {yearbook?.price && Number(yearbook.price) >= 1000 && Number(yearbook.price) <= 250000 && (
                         <div className="w-2 h-2 bg-white rounded-full"></div>
                       )}
                     </div>
                     <span className={`text-sm ${
-                      yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "text-white" : "text-white/60"
+                      yearbook?.price && Number(yearbook.price) >= 1000 && Number(yearbook.price) <= 250000 ? "text-white" : "text-white/60"
                     }`}>
                       Price set
                     </span>
@@ -2996,7 +2983,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className={yearbook?.pages?.some(p => p.pageType === "front_cover") ? "text-white" : "text-white/60"}>● Front cover</div>
                   <div className={yearbook?.pages?.some(p => p.pageType === "back_cover") ? "text-white" : "text-white/60"}>● Back cover</div>
-                  {!BETA_VERSION && <div className={yearbook?.price && convertPrice(parseFloat(yearbook.price)) >= 1000 && convertPrice(parseFloat(yearbook.price)) <= 250000 ? "text-white" : "text-white/60"}>● Price set</div>}
+                  {!BETA_VERSION && <div className={yearbook?.price && Number(yearbook.price) >= 1000 && Number(yearbook.price) <= 250000 ? "text-white" : "text-white/60"}>● Price set</div>}
                   <div className="col-span-2 text-white/60">{canPublish ? "✓ Ready to publish!" : "Complete all items to enable publishing."}</div>
                 </div>
               </div>
@@ -3033,15 +3020,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       </p>
                     </div>
 
-                    {canIncreasePrice && !canIncreasePrice.canIncrease && (
-                      <div className="bg-orange-500/20 border border-orange-500/30 rounded p-2">
-                        <p className="text-xs text-orange-200 flex items-start gap-1">
-                          <AlertCircle className="h-3 w-3 mt-0.5 flex-shrink-0" />
-                          <span>{canIncreasePrice.message}</span>
-                        </p>
-                      </div>
-                    )}
-
                     <div className="flex gap-2">
                       <Button
                         size="sm"
@@ -3052,20 +3030,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                               className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
                               title: "Invalid price",
                               description: "Price must be between ₦1,000 and ₦250,000",
-                              variant: "destructive",
-                            });
-                            return;
-                          }
-                          
-                          const currentPrice = yearbook?.price ? convertPrice(parseFloat(yearbook.price)) : 0;
-                          const isIncrease = price > currentPrice;
-                          
-                          // Check if trying to increase within cooldown period
-                          if (isIncrease && canIncreasePrice && !canIncreasePrice.canIncrease) {
-                            toast({
-                              className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-                              title: "Price increase not allowed",
-                              description: canIncreasePrice.message,
                               variant: "destructive",
                             });
                             return;
@@ -3085,7 +3049,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          setPriceInput(yearbook?.price ? convertPrice(Number(yearbook.price)).toFixed(2) : "");
+                          setPriceInput(yearbook?.price ? Number(yearbook.price).toFixed(2) : "");
                           setIsEditingPrice(false);
                         }}
                         className="flex-1 bg-slate-950/40 border-white/15 text-white hover:bg-white/10 hover:text-white"
@@ -3099,7 +3063,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   <div>
                     <div className="flex items-baseline justify-between mb-3">
                       <span className="text-2xl font-bold text-white">
-                        {yearbook?.price ? formatPrice(convertPrice(Number(yearbook.price))) : "Not Set"}
+                        {yearbook?.price ? formatNGN(Number(yearbook.price)) : "Not Set"}
                       </span>
                       <Button
                         size="sm"
@@ -3119,7 +3083,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           {priceHistory.slice(0, 3).map((history: any, index: number) => (
                             <div key={index} className="text-xs text-white/70">
                               <div className="flex justify-between">
-                                <span>{formatPrice(convertPrice(Number(history.oldPrice)))} → {formatPrice(convertPrice(Number(history.newPrice)))}</span>
+                                <span>{formatNGN(Number(history.oldPrice))} → {formatNGN(Number(history.newPrice))}</span>
                               </div>
                               <div className="text-white/50">
                                 {new Date(history.changedAt).toLocaleDateString()}
@@ -4099,11 +4063,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             </p>
             <div className="flex items-center justify-between p-3 bg-white/10 rounded">
               <span className="text-white/80">Current Price:</span>
-              <span className="font-semibold text-lg">{yearbook?.price ? formatPrice(convertPrice(Number(yearbook.price))) : "Not Set"}</span>
+              <span className="font-semibold text-lg">{yearbook?.price ? formatNGN(Number(yearbook.price)) : "Not Set"}</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
               <span className="text-white/80">New Price:</span>
-              <span className="font-semibold text-lg">{formatPrice(Number(priceInput))}</span>
+              <span className="font-semibold text-lg">{formatNGN(Number(priceInput))}</span>
             </div>
             <div className="flex gap-3 mt-6">
               <Button
@@ -4111,7 +4075,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   if (yearbook?.id) {
                     updatePriceMutation.mutate({
                       yearbookId: yearbook.id,
-                      price: (parseFloat(priceInput) / exchangeRate).toFixed(2),
+                      price: parseFloat(priceInput).toFixed(2),
                     });
                   }
                   setShowPriceConfirmDialog(false);
