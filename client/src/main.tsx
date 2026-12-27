@@ -18,7 +18,7 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   const requestHeaders = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
   const requestUrl = input instanceof Request ? input.url : String(input);
   const isApiRequest = requestUrl.includes("/api/");
-  const isPublicAuthRequest = /\\/api\\/auth\\//.test(requestUrl);
+  const isPublicAuthRequest = requestUrl.includes("/api/auth/");
 
   // Server requireAuth resolves the Bearer value as the user's database ID.
   // Do not substitute the signed authToken for requests that omit an explicit
