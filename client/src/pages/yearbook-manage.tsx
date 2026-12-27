@@ -316,6 +316,7 @@ export default function YearbookManage() {
   const [pendingUploadType, setPendingUploadType] = useState<string | null>(null);
   const [showUploadTypeConfirm, setShowUploadTypeConfirm] = useState(false);
   const [publisherAgreement, setPublisherAgreement] = useState<any>(null);
+  const [showPublishConfirmDialog, setShowPublishConfirmDialog] = useState(false);
   const [showPublisherAgreementDialog, setShowPublisherAgreementDialog] = useState(false);
   const [isAcceptingPublisherAgreement, setIsAcceptingPublisherAgreement] = useState(false);
 
@@ -2899,7 +2900,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   if (yearbook?.isPublished) {
                     saveChangesMutation.mutate();
                   } else {
-                    publishMutation.mutate();
+                    setShowPublishConfirmDialog(true);
                   }
                 }}
                 disabled={isUploading || (yearbook?.isPublished ? 
@@ -4628,6 +4629,53 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 className="flex-1 text-white bg-white/10 backdrop-blur-lg border border-white/20 hover:bg-white/20"
               >
                 Cancel
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showPublishConfirmDialog} onOpenChange={(open) => {
+        if (!publishMutation.isPending) setShowPublishConfirmDialog(open);
+      }}>
+        <DialogContent className="max-w-lg bg-[#0b1d3a] border border-white/15 text-white">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-white">
+              <AlertCircle className="h-5 w-5 text-amber-300" />
+              Confirm Yearbook publication
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm leading-6 text-white/75">
+              You are about to publish this Yearbook. Once published, it will become available to users under the price and settings you have selected.
+            </p>
+            <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3">
+              <p className="text-sm font-semibold text-amber-200">This is a one-time action.</p>
+              <p className="mt-1 text-sm leading-6 text-white/70">
+                You will not be able to publish this Yearbook again. Make sure the pages, covers, details and price are correct before continuing.
+              </p>
+            </div>
+            <p className="text-xs leading-5 text-white/50">
+              If you are not completely ready, choose “Go back and review” to return to the manager without publishing anything.
+            </p>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                variant="outline"
+                className="border-white/20 bg-white/5 text-white hover:bg-white/10"
+                disabled={publishMutation.isPending}
+                onClick={() => setShowPublishConfirmDialog(false)}
+              >
+                Go back and review
+              </Button>
+              <Button
+                className="bg-blue-600 text-white hover:bg-blue-700"
+                disabled={publishMutation.isPending}
+                onClick={() => {
+                  setShowPublishConfirmDialog(false);
+                  publishMutation.mutate();
+                }}
+              >
+                {publishMutation.isPending ? "Publishing..." : "Confirm & Publish"}
               </Button>
             </div>
           </div>
