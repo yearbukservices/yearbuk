@@ -2915,28 +2915,42 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             
             {/* Action Buttons - Horizontal */}
             <div className="flex flex-wrap gap-2 lg:flex-shrink-0">
-              <Button
-                size="sm"
-                className="bg-white/10 border border-white/20 text-white shadow-none transition-colors hover:bg-white/15 hover:border-white/30"
-                onClick={() => {
-                  if (yearbook?.isPublished) {
-                    saveChangesMutation.mutate();
-                  } else {
-                    setShowPublishConfirmDialog(true);
-                  }
-                }}
-                disabled={isUploading || (yearbook?.isPublished ? 
-                  (!hasUnsavedChanges || saveChangesMutation.isPending) : 
-                  (!canPublish || publishMutation.isPending))
-                }
-                data-testid="button-publish-yearbook"
-              >
-                <Publish className="h-4 w-4 mr-1" />
-                {yearbook?.isPublished ? 
-                  (hasUnsavedChanges ? "Save" : "Saved") : 
-                  "Publish"
-                }
-              </Button>
+              {yearbook?.isPublished ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border border-white/10 bg-white/[0.03] text-white/45 shadow-none"
+                    disabled
+                    data-testid="button-publish-yearbook"
+                  >
+                    <Check className="mr-1 h-4 w-4" />
+                    Published
+                  </Button>
+                  {hasUnsavedChanges && (
+                    <Button
+                      size="sm"
+                      className="border border-white/20 bg-white/10 text-white shadow-none transition-colors hover:border-white/30 hover:bg-white/15"
+                      onClick={() => saveChangesMutation.mutate()}
+                      disabled={isUploading || saveChangesMutation.isPending}
+                      data-testid="button-save-yearbook-changes"
+                    >
+                      {saveChangesMutation.isPending ? "Saving..." : "Save changes"}
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <Button
+                  size="sm"
+                  className="bg-white/10 border border-white/20 text-white shadow-none transition-colors hover:bg-white/15 hover:border-white/30"
+                  onClick={() => setShowPublishConfirmDialog(true)}
+                  disabled={isUploading || !canPublish || publishMutation.isPending}
+                  data-testid="button-publish-yearbook"
+                >
+                  <Publish className="h-4 w-4 mr-1" />
+                  Publish
+                </Button>
+              )}
 
               {yearbook?.isPublished && hasUnsavedChanges && (
                 <Button
