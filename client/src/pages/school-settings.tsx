@@ -1156,7 +1156,7 @@ export default function SchoolSettings() {
                 <div className="bg-green-500/20  border border-green-400/30 rounded-lg p-4">
                   <h3 className="font-medium text-green-100 mb-2">Your revenue sharing is successfully configured!</h3>
                   <div className="text-sm text-green-200 space-y-1">
-                    <p><strong>Revenue Share:</strong> You receive {school?.revenueSharePercentage || 80}% of all yearbook sales</p>
+                    <p><strong>Revenue Share:</strong> You receive {school?.revenueSharePercentage || 95}% of all yearbook sales</p>
                     <p><strong>Bank Account:</strong> ****{school?.bankAccountNumber?.slice(-4)}</p>
                     <p><strong>Status:</strong> Active and ready to receive payments</p>
                   </div>
@@ -1166,7 +1166,7 @@ export default function SchoolSettings() {
                   <div>
                     <p className="font-medium text-white">How it works:</p>
                     <ul className="list-disc list-inside space-y-1 mt-1">
-                      <li>When viewers purchase yearbooks, 80% goes directly to your bank account</li>
+                      <li>When viewers purchase yearbooks, 95% goes directly to your bank account</li>
                       <li>Payments are processed automatically through Paystack</li>
                       <li>You'll receive settlements according to Paystack's schedule</li>
                     </ul>
@@ -1202,7 +1202,7 @@ export default function SchoolSettings() {
               <p className="text-sm text-white/70">
                 {isChangingAccount 
                   ? "Update your bank account details for receiving revenue payments." 
-                  : "Configure your bank account to automatically receive 80% of yearbook sales revenue."
+                  : "Configure your bank account to automatically receive 95% of publication sales revenue."
                 }
               </p>
               {isChangingAccount && (
@@ -1227,8 +1227,8 @@ export default function SchoolSettings() {
                     <div className="text-sm text-blue-200">
                       <p className="font-medium mb-1 text-white">Revenue Split Details:</p>
                       <ul className="space-y-1">
-                        <li>• <strong>Your organization receives:</strong> 80% of every yearbook sale</li>
-                        <li>• <strong>Platform fee:</strong> 20% (covers processing, hosting, and maintenance)</li>
+                        <li>• <strong>Your organization receives:</strong> 95% of every publication sale</li>
+                        <li>• <strong>Platform fee:</strong> 5% (Yearbuk platform share)</li>
                         <li>• <strong>Payment processor:</strong> Paystack (secure and reliable)</li>
                         <li>• <strong>Settlement:</strong> Automatic transfer to your bank account</li>
                       </ul>
