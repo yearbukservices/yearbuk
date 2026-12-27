@@ -317,6 +317,30 @@ export default function YearbookManage() {
   // Auto-save state
   const [lastAutoSaved, setLastAutoSaved] = useState<Date | null>(null);
   const [isAutoSaving, setIsAutoSaving] = useState(false);
+  const [pendingPublishedEdits, setPendingPublishedEdits] = useState<{
+    pageOrder: Array<{ pageId: string; pageNumber: number }>;
+    tocOperations: Array<any>;
+    price?: string;
+  }>({ pageOrder: [], tocOperations: [] });
+  const [pendingPrice, setPendingPrice] = useState<string | null>(null);
+  const [autoSaveRetryCount, setAutoSaveRetryCount] = useState(0);
+  const autoSaveDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoSaveMaxWaitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPublishedEditsRef = useRef(pendingPublishedEdits);
+  pendingPublishedEditsRef.current = pendingPublishedEdits;
+
+  const queuePageOrderUpdates = (updates: Array<{ pageId: string; pageNumber: number }>) => {
+    if (!updates.length) return;
+    setPendingPublishedEdits(current => {
+      const merged = new Map(current.pageOrder.map(item => [item.pageId, item.pageNumber]));
+      updates.forEach(item => merged.set(item.pageId, item.pageNumber));
+      return {
+        ...current,
+        pageOrder: Array.from(merged, ([pageId, pageNumber]) => ({ pageId, pageNumber })),
+      };
+    });
+    setHasUnsavedChanges(true);
+  };
   
   // Settings dialog state
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
@@ -649,21 +673,24 @@ export default function YearbookManage() {
     },
   });
 
-  // Update price mutation
+  // Published prices are queued with other edits and committed by the debounced batch.
   const updatePriceMutation = useMutation({
     mutationFn: async ({ yearbookId, price }: { yearbookId: string; price: string }) => {
-      const response = await apiRequest("PATCH", `/api/yearbooks/${yearbookId}/price`, {
-        price,
-        userId: user?.id,
-      });
-      return response;
+      if (yearbook?.isPublished) {
+        setPendingPublishedEdits(current => ({ ...current, price }));
+        setPendingPrice(price);
+        setHasUnsavedChanges(true);
+        return { queued: true };
+      }
+      return apiRequest("PATCH", `/api/yearbooks/${yearbookId}/price`, { price, userId: user?.id });
     },
-    onSuccess: () => {
+    onSuccess: (result: any) => {
+      setIsEditingPrice(false);
+      if (result?.queued) return;
       queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
       queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", yearbook?.id, "price-history"] });
       queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", yearbook?.id, "can-increase-price"] });
-      setIsEditingPrice(false);
-      toast({ 
+      toast({
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Price updated successfully",
         description: `Yearbook price is now ${formatNGN(Number(priceInput))}`,
@@ -874,58 +901,77 @@ export default function YearbookManage() {
     },
   });
 
-  // Add table of contents item mutation
+  // Queue published TOC edits; draft yearbooks keep their existing immediate-save flow.
   const addTOCMutation = useMutation({
     mutationFn: async (tocData: typeof newTOCItem) => {
-      // TOC edits remain available after publication and are saved immediately.
-      return apiRequest("POST", `/api/yearbooks/${yearbook?.id}/table-of-contents`, {
-        ...tocData,
-        yearbookId: yearbook?.id
-      });
+      if (yearbook?.isPublished) {
+        const tempId = crypto.randomUUID();
+        const operation = { type: "create", tempId, title: tocData.title.trim(), pageNumber: Number(tocData.pageNumber) };
+        setPendingPublishedEdits(current => ({ ...current, tocOperations: [...current.tocOperations, operation] }));
+        setHasUnsavedChanges(true);
+        return { queued: true, tempId, title: operation.title, pageNumber: operation.pageNumber };
+      }
+      return apiRequest("POST", `/api/yearbooks/${yearbook?.id}/table-of-contents`, { ...tocData, yearbookId: yearbook?.id });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Table of contents item added!" });
+    onSuccess: (result: any) => {
+      if (result?.queued) {
+        setPendingTOCItems(current => [...current, { tempId: result.tempId, title: result.title, pageNumber: result.pageNumber }]);
+      } else {
+        queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
+        toast({ className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white", title: "Table of contents item added!" });
+      }
       setShowTOCDialog(false);
       setNewTOCItem({ title: "", pageNumber: null });
     },
   });
 
-  // Update TOC item mutation
+  // Update TOC items locally, then persist them in the next published-edit batch.
   const updateTOCMutation = useMutation({
     mutationFn: async ({ tocId, updates }: { tocId: string, updates: any }) => {
+      if (yearbook?.isPublished) {
+        setPendingPublishedEdits(current => ({
+          ...current,
+          tocOperations: [...current.tocOperations.filter(item => !(item.type === "update" && item.id === tocId)), { type: "update", id: tocId, ...updates }],
+        }));
+        setHasUnsavedChanges(true);
+        queryClient.setQueryData<Yearbook>(yearbookQueryKey, old => old ? ({
+          ...old,
+          tableOfContents: old.tableOfContents.map(item => item.id === tocId ? { ...item, ...updates } : item),
+        }) : old);
+        return { queued: true };
+      }
       return apiRequest("PATCH", `/api/yearbooks/table-of-contents/${tocId}`, updates);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      toast({ 
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Table of contents item updated!" });
+    onSuccess: (result: any) => {
+      if (!result?.queued) queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
       setEditingTOCId(null);
+      if (!result?.queued) toast({ className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white", title: "Table of contents item updated!" });
     },
-    onError: () => {
-      toast({ title: "Update failed", description: "Please try again.", variant: "destructive" });
-    },
+    onError: () => toast({ title: "Update failed", description: "Please try again.", variant: "destructive" }),
   });
 
-  // Delete TOC item mutation
+  // Delete TOC items optimistically and include the deletion in the next batch.
   const deleteTOCMutation = useMutation({
     mutationFn: async (tocId: string) => {
+      if (yearbook?.isPublished) {
+        setPendingPublishedEdits(current => ({
+          ...current,
+          tocOperations: [...current.tocOperations.filter(item => !(item.type === "update" && item.id === tocId)), { type: "delete", id: tocId }],
+        }));
+        setHasUnsavedChanges(true);
+        queryClient.setQueryData<Yearbook>(yearbookQueryKey, old => old ? ({
+          ...old,
+          tableOfContents: old.tableOfContents.filter(item => item.id !== tocId),
+        }) : old);
+        return { queued: true };
+      }
       return apiRequest("DELETE", `/api/yearbooks/table-of-contents/${tocId}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", schoolId, year] });
-      toast({
-        className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Table of contents item deleted!" });
+    onSuccess: (result: any) => {
+      if (!result?.queued) queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
+      if (!result?.queued) toast({ className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white", title: "Table of contents item deleted!" });
     },
-    onError: () => {
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Delete failed", description: "Please try again.", variant: "destructive" });
-    },
+    onError: () => toast({ className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white", title: "Delete failed", description: "Please try again.", variant: "destructive" }),
   });
 
   // Publish yearbook mutation
@@ -1208,92 +1254,96 @@ export default function YearbookManage() {
     },
   });
 
-  // Auto-save mutation
+  // One debounced request persists page order, TOC operations, and pricing together.
   const autoSaveMutation = useMutation({
-    mutationFn: async () => {
-      if (!yearbook?.id || !hasUnsavedChanges) return;
-      
-      // Update draft timestamp on backend
-      const result = await apiRequest("PATCH", `/api/yearbooks/${yearbook.id}/auto-save`, {
-        isAutoSave: true
+    mutationFn: async (batch: typeof pendingPublishedEdits) => {
+      if (!yearbook?.id) throw new Error("Yearbook not found");
+      const response = await apiRequest("PATCH", `/api/yearbooks/${yearbook.id}/auto-save`, batch);
+      const result = await response.json();
+      return { batch, result };
+    },
+    onSuccess: ({ batch }) => {
+      setPendingPublishedEdits(current => {
+        const next = {
+          pageOrder: current.pageOrder.filter(item => !batch.pageOrder.some(saved => saved.pageId === item.pageId && saved.pageNumber === item.pageNumber)),
+          tocOperations: current.tocOperations.filter(item => !batch.tocOperations.some(saved => JSON.stringify(saved) === JSON.stringify(item))),
+          price: current.price === batch.price ? undefined : current.price,
+        };
+        const hasRemaining = next.pageOrder.length > 0 || next.tocOperations.length > 0 || !!next.price;
+        setHasUnsavedChanges(hasRemaining);
+        return next;
       });
-      return result;
-    },
-    onSuccess: () => {
-      const now = new Date();
-      setLastAutoSaved(now);
+      if (batch.price && pendingPublishedEditsRef.current.price === batch.price) setPendingPrice(null);
+      setAutoSaveRetryCount(0);
+      setLastAutoSaved(new Date());
       setIsAutoSaving(false);
+      if (autoSaveMaxWaitRef.current) clearTimeout(autoSaveMaxWaitRef.current);
+      autoSaveMaxWaitRef.current = null;
+      void queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
+      void queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", yearbook?.id, "price-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", yearbook?.id, "can-increase-price"] });
     },
-    onError: () => {
+    onError: (error: any) => {
       setIsAutoSaving(false);
+      setAutoSaveRetryCount(count => Math.min(count + 1, 5));
+      console.error("Published Yearbook auto-save failed; changes remain queued:", error);
     },
   });
 
-  // Auto-save effect - runs every 60 seconds when there are unsaved changes
   useEffect(() => {
-    if (!yearbook?.isPublished || !hasUnsavedChanges) {
-      return; // Only auto-save for published yearbooks with unsaved changes
+    const hasQueuedEdits = pendingPublishedEdits.pageOrder.length > 0 ||
+      pendingPublishedEdits.tocOperations.length > 0 || !!pendingPublishedEdits.price;
+    if (!yearbook?.isPublished || !hasQueuedEdits || isUploading || autoSaveMutation.isPending) return;
+
+    if (autoSaveDebounceRef.current) clearTimeout(autoSaveDebounceRef.current);
+    const retryDelay = autoSaveRetryCount > 0 ? Math.min(30000, 1000 * (2 ** autoSaveRetryCount)) : 4000;
+    autoSaveDebounceRef.current = setTimeout(() => {
+      if (!autoSaveMutation.isPending) {
+        setIsAutoSaving(true);
+        autoSaveMutation.mutate(pendingPublishedEditsRef.current);
+      }
+    }, retryDelay);
+
+    if (!autoSaveMaxWaitRef.current) {
+      autoSaveMaxWaitRef.current = setTimeout(() => {
+        if (!autoSaveMutation.isPending) {
+          setIsAutoSaving(true);
+          autoSaveMutation.mutate(pendingPublishedEditsRef.current);
+        }
+      }, 15000);
     }
 
-    // Auto-save every 60 seconds (1 minute)
-    const autoSaveInterval = setInterval(() => {
-      if (hasUnsavedChanges && !isAutoSaving && !saveChangesMutation.isPending) {
-        setIsAutoSaving(true);
-        autoSaveMutation.mutate();
-      }
-    }, 60000); // 60 seconds
+    return () => {
+      if (autoSaveDebounceRef.current) clearTimeout(autoSaveDebounceRef.current);
+    };
+  }, [pendingPublishedEdits, yearbook?.isPublished, isUploading, autoSaveRetryCount, autoSaveMutation.isPending]);
 
-    return () => clearInterval(autoSaveInterval);
-  }, [yearbook?.isPublished, hasUnsavedChanges, isAutoSaving, saveChangesMutation.isPending, autoSaveMutation]);
+  useEffect(() => () => {
+    if (autoSaveDebounceRef.current) clearTimeout(autoSaveDebounceRef.current);
+    if (autoSaveMaxWaitRef.current) clearTimeout(autoSaveMaxWaitRef.current);
+  }, []);
 
-  // Persist page swaps in one atomic batch and keep the cache optimistic.
+  // Apply page swaps optimistically and queue them for the shared debounced save.
   const swapPagesMutation = useMutation({
     mutationFn: async ({ page1Id, page2Id, page1Number, page2Number }: {
-      page1Id: string;
-      page2Id: string;
-      page1Number: number;
-      page2Number: number;
+      page1Id: string; page2Id: string; page1Number: number; page2Number: number;
     }) => {
-      if (!yearbook?.id) throw new Error("Yearbook not found");
-      return apiRequest("POST", `/api/yearbooks/${yearbook.id}/pages/reorder`, {
-        updates: [
-          { pageId: page1Id, pageNumber: page2Number },
-          { pageId: page2Id, pageNumber: page1Number },
-        ],
-      });
-    },
-    onMutate: async ({ page1Id, page2Id, page1Number, page2Number }) => {
-      await queryClient.cancelQueries({ queryKey: yearbookQueryKey });
-      const previousYearbook = queryClient.getQueryData<Yearbook>(yearbookQueryKey);
-      queryClient.setQueryData<Yearbook>(yearbookQueryKey, old => {
-        if (!old?.pages) return old;
-        return {
-          ...old,
-          pages: old.pages.map(page => {
-            if (page.id === page1Id) return { ...page, pageNumber: page2Number };
-            if (page.id === page2Id) return { ...page, pageNumber: page1Number };
-            return page;
-          }),
-        };
-      });
-      return { previousYearbook };
+      queuePageOrderUpdates([
+        { pageId: page1Id, pageNumber: page2Number },
+        { pageId: page2Id, pageNumber: page1Number },
+      ]);
+      queryClient.setQueryData<Yearbook>(yearbookQueryKey, old => old ? ({
+        ...old,
+        pages: old.pages.map(page =>
+          page.id === page1Id ? { ...page, pageNumber: page2Number } :
+          page.id === page2Id ? { ...page, pageNumber: page1Number } : page
+        ),
+      }) : old);
+      return true;
     },
     onSuccess: () => {
-      // The page order is already updated optimistically in the cache.
-      // Avoid a full yearbook refetch after every arrow click.
       setEditingPageId(null);
       setTempPageNumber(0);
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousYearbook) {
-        queryClient.setQueryData(yearbookQueryKey, context.previousYearbook);
-      }
-      toast({
-        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
-        title: "Failed to swap pages",
-        description: "Please try again.",
-        variant: "destructive",
-      });
     },
   });
 
@@ -1948,15 +1998,10 @@ export default function YearbookManage() {
     } else if (currentItem.type === 'published' && targetItem.type === 'pending') {
       // Persist the saved page first, then update the pending page from the latest state.
       try {
-        await apiRequest("POST", `/api/yearbooks/${yearbook?.id}/pages/reorder`, {
-          updates: [{ pageId: currentItem.id, pageNumber: targetPageNumber }],
-        });
+        queuePageOrderUpdates([{ pageId: currentItem.id, pageNumber: targetPageNumber }]);
         setPendingPageUploads(prev => prev.map(page =>
-          page.tempId === targetItem.id
-            ? { ...page, pageNumber: currentPageNumber }
-            : page
+          page.tempId === targetItem.id ? { ...page, pageNumber: currentPageNumber } : page
         ));
-        await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
       } catch (error: any) {
         toast({
           className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
@@ -1968,15 +2013,10 @@ export default function YearbookManage() {
     } else if (currentItem.type === 'pending' && targetItem.type === 'published') {
       // Persist the saved page first, then update the pending page from the latest state.
       try {
-        await apiRequest("POST", `/api/yearbooks/${yearbook?.id}/pages/reorder`, {
-          updates: [{ pageId: targetItem.id, pageNumber: currentPageNumber }],
-        });
+        queuePageOrderUpdates([{ pageId: targetItem.id, pageNumber: currentPageNumber }]);
         setPendingPageUploads(prev => prev.map(page =>
-          page.tempId === currentItem.id
-            ? { ...page, pageNumber: targetPageNumber }
-            : page
+          page.tempId === currentItem.id ? { ...page, pageNumber: targetPageNumber } : page
         ));
-        await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
       } catch (error: any) {
         toast({
           className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
@@ -2927,17 +2967,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     <Check className="mr-1 h-4 w-4" />
                     Published
                   </Button>
-                  {hasUnsavedChanges && (
-                    <Button
-                      size="sm"
-                      className="border border-white/20 bg-white/10 text-white shadow-none transition-colors hover:border-white/30 hover:bg-white/15"
-                      onClick={() => saveChangesMutation.mutate()}
-                      disabled={isUploading || saveChangesMutation.isPending}
-                      data-testid="button-save-yearbook-changes"
-                    >
-                      {saveChangesMutation.isPending ? "Saving..." : "Save changes"}
-                    </Button>
-                  )}
+
                 </>
               ) : (
                 <Button
@@ -2949,20 +2979,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 >
                   <Publish className="h-4 w-4 mr-1" />
                   Publish
-                </Button>
-              )}
-
-              {yearbook?.isPublished && hasUnsavedChanges && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="bg-white/5 border border-white/15 text-white/80 shadow-none transition-colors hover:bg-white/10 hover:text-white"
-                  onClick={() => setShowDiscardDialog(true)}
-                  disabled={discardChangesMutation.isPending}
-                  data-testid="button-discard-changes"
-                >
-                  <Undo2 className="h-4 w-4 mr-1" />
-                  {discardChangesMutation.isPending ? "Discarding..." : "Discard"}
                 </Button>
               )}
 
@@ -3000,17 +3016,17 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   {isAutoSaving ? (
                     <>
                       <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-                      <span className="text-blue-400 text-xs">Auto-saving...</span>
+                      <span className="text-blue-400 text-xs">Saving…</span>
                     </>
                   ) : hasUnsavedChanges ? (
                     <>
                       <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
-                      <span className="text-orange-400 text-xs">Unsaved changes</span>
+                      <span className="text-orange-400 text-xs">Changes queued</span>
                     </>
                   ) : (
                     <>
                       <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                      <span className="text-green-400 text-xs">All changes saved</span>
+                      <span className="text-green-400 text-xs">Saved</span>
                     </>
                   )}
                 </div>
@@ -3121,7 +3137,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   <div>
                     <div className="flex items-baseline justify-between mb-3">
                       <span className="text-2xl font-bold text-white">
-                        {yearbook?.price ? formatNGN(Number(yearbook.price)) : "Not Set"}
+                        {(pendingPrice ?? yearbook?.price) ? formatNGN(Number(pendingPrice ?? yearbook?.price)) : "Not Set"}
                       </span>
                       <Button
                         size="sm"
@@ -3268,6 +3284,10 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       variant="destructive"
                       onClick={() => {
                         setPendingTOCItems(prev => prev.filter(p => p.tempId !== item.tempId));
+                        setPendingPublishedEdits(current => ({
+                          ...current,
+                          tocOperations: current.tocOperations.filter(operation => operation.tempId !== item.tempId),
+                        }));
                         if (pendingTOCItems.length === 1 && pendingPageUploads.length === 0) {
                           setHasUnsavedChanges(false);
                         }
@@ -4125,7 +4145,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             </p>
             <div className="flex items-center justify-between p-3 bg-white/10 rounded">
               <span className="text-white/80">Current Price:</span>
-              <span className="font-semibold text-lg">{yearbook?.price ? formatNGN(Number(yearbook.price)) : "Not Set"}</span>
+              <span className="font-semibold text-lg">{(pendingPrice ?? yearbook?.price) ? formatNGN(Number(pendingPrice ?? yearbook?.price)) : "Not Set"}</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-slate-950/40 border border-white/15 rounded-xl shadow-none">
               <span className="text-white/80">New Price:</span>
