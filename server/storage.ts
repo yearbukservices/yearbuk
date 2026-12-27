@@ -2219,7 +2219,7 @@ export class DatabaseStorage implements IStorage {
       .where(and(
         eq(yearbooks.schoolId, schoolId),
         eq(yearbooks.isPublished, true),
-        inArray(organizationBooks.bookType, ["yearbook", "other"]),
+        eq(organizationBooks.bookType, "yearbook"),
         eq(organizationBooks.status, "published"),
         eq(organizationBooks.isAvailableForSale, true),
       ));
