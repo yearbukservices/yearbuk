@@ -380,6 +380,9 @@ export const yearPurchases = pgTable("year_purchases", {
   purchaseDate: timestamp("purchase_date"),
   price: text("price"), // "14.99" or "0.00" for free
   paymentReference: text("payment_reference"), // Reference to payment record
+  accessCodeId: varchar("access_code_id"),
+  revokedAt: timestamp("revoked_at"),
+  revocationReason: text("revocation_reason"),
   unlockedByAdmin: boolean("unlocked_by_admin").default(false), // True if unlocked by admin, false if purchased
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -497,6 +500,9 @@ export const yearbookCodes = pgTable("yearbook_codes", {
   educationLevel: text("education_level").notNull().default("secondary"),
   year: integer("year").notNull(), // Academic year this code unlocks
   code: varchar("code", { length: 14 }).notNull().unique(), // 12-digit code in XXXX-XXXX-XXXX format
+  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id),
+  createdBy: varchar("created_by").references(() => users.id),
+  disabledAt: timestamp("disabled_at"),
   isUsed: boolean("is_used").default(false),
   usedBy: varchar("used_by").references(() => users.id), // User who redeemed the code
   usedAt: timestamp("used_at"), // When the code was redeemed
@@ -802,29 +808,6 @@ export const publicationAccessCodes = pgTable("publication_access_codes", {
   publicationCreatedIdx: index("publication_access_codes_publication_created_idx").on(table.organizationBookId, table.createdAt),
 }));
 
-// Entitlements are the single access-control source for paid and code-granted
-// publications. Exactly one grant source is required for each entitlement.
-export const publicationEntitlements = pgTable("publication_entitlements", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
-  transactionItemId: varchar("transaction_item_id").references(() => publicationTransactionItems.id),
-  accessCodeId: varchar("access_code_id").references(() => publicationAccessCodes.id),
-  grantedAt: timestamp("granted_at").notNull().defaultNow(),
-  revokedAt: timestamp("revoked_at"),
-  revocationReason: text("revocation_reason"),
-}, (table) => ({
-  activeUserPublicationUnique: uniqueIndex("publication_entitlements_active_user_publication_unique")
-    .on(table.userId, table.organizationBookId)
-    .where(sql`${table.revokedAt} IS NULL`),
-  userIdx: index("publication_entitlements_user_idx").on(table.userId, table.grantedAt),
-  sourceCheck: check("publication_entitlements_single_source_check", sql`(
-    (${table.transactionItemId} IS NOT NULL AND ${table.accessCodeId} IS NULL)
-    OR
-    (${table.transactionItemId} IS NULL AND ${table.accessCodeId} IS NOT NULL)
-  )`),
-}));
-
 export const publisherAgreementVersions = pgTable("publisher_agreement_versions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   version: text("version").notNull().unique(),
@@ -855,7 +838,5 @@ export type PublicationTransaction = typeof publicationTransactions.$inferSelect
 export type InsertPublicationTransaction = typeof publicationTransactions.$inferInsert;
 export type PublicationTransactionItem = typeof publicationTransactionItems.$inferSelect;
 export type InsertPublicationTransactionItem = typeof publicationTransactionItems.$inferInsert;
-export type PublicationEntitlement = typeof publicationEntitlements.$inferSelect;
-export type PublicationAccessCode = typeof publicationAccessCodes.$inferSelect;
 export type PublisherAgreementVersion = typeof publisherAgreementVersions.$inferSelect;
 export type PublisherAgreementAcceptance = typeof publisherAgreementAcceptances.$inferSelect;
