@@ -5658,9 +5658,10 @@ admissionYear,
           eq(organizationBooks.id, cartItemData.organizationBookId),
           eq(organizationBooks.schoolId, cartItemData.schoolId),
           eq(organizationBooks.bookType, "other"),
-          eq(organizationBooks.status, "published")
+          eq(organizationBooks.status, "published"),
+          eq(organizationBooks.isAvailableForSale, true)
         )).limit(1);
-        if (!book?.yearbookId) return res.status(404).json({ message: "Published Other publication not found" });
+        if (!book?.yearbookId) return res.status(404).json({ message: "Published Other publication not found or no longer available for sale" });
         const [linkedYearbook] = await db.select().from(yearbooks).where(and(
           eq(yearbooks.id, book.yearbookId),
           eq(yearbooks.schoolId, book.schoolId),
@@ -5672,6 +5673,18 @@ admissionYear,
         if (!Number.isFinite(Number(linkedYearbook.price)) || Number(linkedYearbook.price) <= 0) {
           return res.status(400).json({ message: "This publication does not have a valid paid price" });
         }
+        const publisher = await storage.getSchoolById(book.schoolId);
+        if (!publisher || publisher.deletedAt || publisher.subaccountStatus !== "active" || !publisher.paystackSubaccountCode) {
+          return res.status(403).json({ message: "This organization cannot accept purchases right now." });
+        }
+        const [existingEntitlement] = await db.select({ id: publicationEntitlements.id })
+          .from(publicationEntitlements)
+          .where(and(
+            eq(publicationEntitlements.userId, req.user.id),
+            eq(publicationEntitlements.organizationBookId, book.id),
+            sql`${publicationEntitlements.revokedAt} IS NULL`,
+          )).limit(1);
+        if (existingEntitlement) return res.status(409).json({ message: "You already own this publication." });
         cartItemData.price = linkedYearbook.price;
         cartItemData.year = book.publicationYear || linkedYearbook.year;
         const [existingOther] = await db.select({ id: cartItems.id }).from(cartItems).where(and(
