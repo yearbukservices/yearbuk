@@ -412,28 +412,13 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
         <div className="flex flex-col gap-3">
           {userType === "school" ? (
             <>
-              {organizationMode ? (
-                <button
-                  onClick={() => { if ((userType === "viewer" ? location.split("?")[0] === "/search" : location === "/search") && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
-                  className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/10" : "bg-white/[0.025] border border-white/[0.06] text-white/70 hover:bg-white/[0.08] hover:border-white/15 hover:text-white"}`}
-                  data-testid="tab-search-desktop"
-                >
-                  <Search className="h-5 w-5" /><span>Search</span>
-                </button>
-              ) : (
-                <button
-                onClick={() => setLocation("/")}
-                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
-                  isActive("/") && location === "/"
-                    ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/10" 
-                    : "bg-white/[0.025] border border-white/[0.06] text-white/70 hover:bg-white/[0.08] hover:border-white/15 hover:text-white"
-                }`}
-                data-testid="tab-dashboard-desktop"
+              <button
+                onClick={() => { if (location.split("?")[0] === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
+                className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${isActive("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/10" : "bg-white/[0.025] border border-white/[0.06] text-white/70 hover:bg-white/[0.08] hover:border-white/15 hover:text-white"}`}
+                data-testid="tab-search-desktop"
               >
-                <Home className="h-5 w-5" />
-                <span>Dashboard</span>
+                <Search className="h-5 w-5" /><span>Search</span>
               </button>
-              )}
               <button
                 onClick={() => setLocation("/yearbooks")}
                 className={`px-4 py-3 text-sm font-medium rounded-xl flex items-center space-x-3 transition-all duration-300 ${
@@ -566,7 +551,7 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-[#0b1d3a] border-t border-white/10 z-20">
         <div className={userType === "school" ? "flex justify-around items-center px-2 py-3" : "grid grid-cols-5 place-items-center px-2 py-3"}>
           {userType === "school" ? (
-            <>              {organizationMode ? (
+            <> 
                 <button
                   onClick={() => { if (location.split("?")[0] === "/search" && onSearchTabClick) onSearchTabClick(); else setLocation("/search"); }}
                   className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${location.startsWith("/search") ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/10" : "border border-white/[0.06] bg-white/[0.025] text-white/65 hover:bg-white/[0.08] hover:border-white/15 hover:text-white"}`}
@@ -575,18 +560,6 @@ export function DashboardLayout({ children, userType = "viewer", onSearchTabClic
                   <Search className={`h-6 w-6 mb-1 ${location.startsWith("/search") ? "text-white" : ""}`} />
                   <span className="text-xs">Search</span>
                 </button>
-              ) : (
-                <button
-                onClick={() => setLocation("/")}
-                className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
-                  location === "/" ? "bg-white/15 backdrop-blur-xl border border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/10" : "border border-white/[0.06] bg-white/[0.025] text-white/65 hover:bg-white/[0.08] hover:border-white/15 hover:text-white"
-                }`}
-                data-testid="tab-dashboard-mobile"
-              >
-                <Home className={`h-6 w-6 mb-1 ${location === "/" ? "text-white" : ""}`} />
-                <span className="text-xs">Dashboard</span>
-              </button>
-              )}
               <button
                 onClick={() => setLocation("/yearbooks")}
                 className={`flex flex-col items-center justify-center px-2 py-2 rounded-lg transition-all duration-300 ${
