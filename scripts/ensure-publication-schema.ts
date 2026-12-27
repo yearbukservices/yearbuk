@@ -18,6 +18,83 @@ const sql = postgres(databaseUrl, {
 });
 
 const statements = [
+  `ALTER TABLE "schools" ADD COLUMN IF NOT EXISTS "deleted_at" timestamp`,
+  `ALTER TABLE "schools" ALTER COLUMN "revenue_share_percentage" SET DEFAULT 95`,
+  `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "is_available_for_sale" boolean NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS "publication_transactions" (
+    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+    "reference" text NOT NULL UNIQUE,
+    "user_id" varchar NOT NULL REFERENCES "users"("id"),
+    "school_id" varchar NOT NULL REFERENCES "schools"("id"),
+    "amount_kobo" bigint NOT NULL,
+    "organization_share_kobo" bigint NOT NULL,
+    "yearbuk_share_kobo" bigint NOT NULL,
+    "paystack_subaccount_code" text NOT NULL,
+    "status" text NOT NULL DEFAULT 'pending',
+    "paystack_data" jsonb,
+    "verified_at" timestamp,
+    "created_at" timestamp NOT NULL DEFAULT now(),
+    "updated_at" timestamp NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS "publication_transactions_user_created_idx" ON "publication_transactions" ("user_id", "created_at")`,
+  `CREATE INDEX IF NOT EXISTS "publication_transactions_school_created_idx" ON "publication_transactions" ("school_id", "created_at")`,
+  `CREATE TABLE IF NOT EXISTS "publication_transaction_items" (
+    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+    "transaction_id" varchar NOT NULL REFERENCES "publication_transactions"("id"),
+    "organization_book_id" varchar NOT NULL REFERENCES "organization_books"("id"),
+    "amount_kobo" bigint NOT NULL,
+    "refunded_at" timestamp,
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "publication_transaction_items_unique" ON "publication_transaction_items" ("transaction_id", "organization_book_id")`,
+  `CREATE INDEX IF NOT EXISTS "publication_transaction_items_publication_idx" ON "publication_transaction_items" ("organization_book_id")`,
+  `CREATE TABLE IF NOT EXISTS "publication_access_codes" (
+    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+    "organization_book_id" varchar NOT NULL REFERENCES "organization_books"("id"),
+    "code" varchar(32) NOT NULL UNIQUE,
+    "created_by" varchar NOT NULL REFERENCES "users"("id"),
+    "redeemed_by" varchar REFERENCES "users"("id"),
+    "redeemed_at" timestamp,
+    "disabled_at" timestamp,
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS "publication_access_codes_publication_created_idx" ON "publication_access_codes" ("organization_book_id", "created_at")`,
+  `CREATE TABLE IF NOT EXISTS "publication_entitlements" (
+    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+    "user_id" varchar NOT NULL REFERENCES "users"("id"),
+    "organization_book_id" varchar NOT NULL REFERENCES "organization_books"("id"),
+    "transaction_item_id" varchar REFERENCES "publication_transaction_items"("id"),
+    "access_code_id" varchar REFERENCES "publication_access_codes"("id"),
+    "granted_at" timestamp NOT NULL DEFAULT now(),
+    "revoked_at" timestamp,
+    "revocation_reason" text,
+    CONSTRAINT "publication_entitlements_single_source_check" CHECK (
+      ("transaction_item_id" IS NOT NULL AND "access_code_id" IS NULL)
+      OR ("transaction_item_id" IS NULL AND "access_code_id" IS NOT NULL)
+    )
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "publication_entitlements_active_user_publication_unique" ON "publication_entitlements" ("user_id", "organization_book_id") WHERE "revoked_at" IS NULL`,
+  `CREATE INDEX IF NOT EXISTS "publication_entitlements_user_idx" ON "publication_entitlements" ("user_id", "granted_at")`,
+  `CREATE TABLE IF NOT EXISTS "publisher_agreement_versions" (
+    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+    "version" text NOT NULL UNIQUE,
+    "terms" text NOT NULL,
+    "content_hash" text NOT NULL,
+    "is_active" boolean NOT NULL DEFAULT false,
+    "created_at" timestamp NOT NULL DEFAULT now()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "publisher_agreement_one_active_version_unique" ON "publisher_agreement_versions" ("is_active") WHERE "is_active" = true`,
+  `CREATE TABLE IF NOT EXISTS "publisher_agreement_acceptances" (
+    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
+    "school_id" varchar NOT NULL REFERENCES "schools"("id"),
+    "accepted_by" varchar NOT NULL REFERENCES "users"("id"),
+    "agreement_version_id" varchar NOT NULL REFERENCES "publisher_agreement_versions"("id"),
+    "accepted_at" timestamp NOT NULL DEFAULT now(),
+    "ip_address" text,
+    "user_agent" text,
+    CONSTRAINT "publisher_agreement_acceptance_org_version_unique" UNIQUE ("school_id", "agreement_version_id")
+  )`,
+
   `CREATE TABLE IF NOT EXISTS "community_groups" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
     "organization_id" varchar REFERENCES "organizations"("id"),
