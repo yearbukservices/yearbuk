@@ -187,7 +187,7 @@ export interface IStorage {
   createYearbook(yearbook: InsertYearbook): Promise<Yearbook>;
   updateYearbook(yearbookId: string, updates: Partial<Yearbook>): Promise<Yearbook | undefined>;
   updateYearbookPublishStatus(yearbookId: string, isPublished: boolean): Promise<Yearbook | undefined>;
-  updateYearbookPrice(yearbookId: string, newPrice: string, changedBy: string, exchangeRate: number): Promise<{ success: boolean; message: string; yearbook?: Yearbook }>;
+  updateYearbookPrice(yearbookId: string, newPrice: string, changedBy: string): Promise<{ success: boolean; message: string; yearbook?: Yearbook }>;
   getYearbookPriceHistory(yearbookId: string): Promise<YearbookPriceHistory[]>;
   canChangeYearbookPrice(yearbookId: string): Promise<{ canChange: boolean; message?: string; changesRemaining?: number }>;
   updateYearbookCovers(yearbookId: string, frontCoverUrl: string | null, backCoverUrl: string | null): Promise<Yearbook | undefined>;
@@ -2253,18 +2253,12 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async updateYearbookPrice(yearbookId: string, newPrice: string, changedBy: string, exchangeRate: number): Promise<{ success: boolean; message: string; yearbook?: Yearbook }> {
+  async updateYearbookPrice(yearbookId: string, newPrice: string, changedBy: string): Promise<{ success: boolean; message: string; yearbook?: Yearbook }> {
     const priceNum = Number(newPrice);
-    const rate = Number(exchangeRate);
-    const priceNgn = priceNum * rate;
-    
-    // Prices are stored in the legacy base currency, but all limits are NGN.
-    if (!Number.isFinite(priceNum) || !Number.isFinite(rate) || rate < 500 || rate > 5000 || priceNgn < 1000 || priceNgn > 250000) {
-      return { 
-        success: false, 
-        message: 'Price must be between ₦1,000 and ₦250,000.' 
-      };
+    if (!Number.isFinite(priceNum) || priceNum < 1000 || priceNum > 250000) {
+      return { success: false, message: "Price must be between ₦1,000 and ₦250,000." };
     }
+    const normalizedPrice = priceNum.toFixed(2);
 
     // Get current yearbook
     const [yearbook] = await db.select().from(yearbooks).where(eq(yearbooks.id, yearbookId)).limit(1);
@@ -2276,34 +2270,23 @@ export class DatabaseStorage implements IStorage {
     const isFirstTimePrice = !oldPrice;
     
     // Check if price is actually changing
-    if (!isFirstTimePrice && oldPrice === newPrice) {
+    if (!isFirstTimePrice && Number(oldPrice) === priceNum) {
       return { 
         success: false, 
         message: 'New price is the same as current price' 
       };
     }
     
-    // Check price change cooldown (3 changes per 48 hours) - only if updating existing price
-    if (!isFirstTimePrice) {
-      const canChange = await this.canChangeYearbookPrice(yearbookId);
-      if (!canChange.canChange) {
-        return { 
-          success: false, 
-          message: canChange.message || "You've reached the maximum number of price changes. Please wait 48 hours before making another update."
-        };
-      }
-    }
-    
     // Update price
     await db.update(yearbooks)
-      .set({ price: newPrice })
+      .set({ price: normalizedPrice })
       .where(eq(yearbooks.id, yearbookId));
 
     // Log price change in history (this creates the timestamp for cooldown tracking)
     await db.insert(yearbookPriceHistory).values({
       yearbookId,
       oldPrice: oldPrice || "0.00",
-      newPrice,
+      newPrice: normalizedPrice,
       changedBy
     });
 
