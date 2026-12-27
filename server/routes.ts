@@ -6742,7 +6742,10 @@ admissionYear,
         return res.status(403).json({ error: "Organization management access required" });
       }
       const school = await storage.getSchool(schoolId);
-      if (!school) return res.status(404).json({ error: "Organization not found" });
+      if (!school || school.deletedAt) return res.status(404).json({ error: "Organization not found" });
+      if (school.subaccountStatus !== "active" || !school.paystackSubaccountCode) {
+        return res.status(403).json({ error: "An active Paystack subaccount is required before creating a Yearbook." });
+      }
       const existing = await storage.getYearbook(schoolId, year);
       if (existing) return res.status(200).json(existing);
       const yearbook = await storage.createYearbook({ ...req.body, schoolId, year });
@@ -9121,7 +9124,7 @@ admissionYear,
           amount: totalAmountKobo,
           userId,
           status: "pending",
-          cartItems: JSON.stringify(resolvedPublicationItems),
+          cartItems: "[]",
           schoolId,
           splitCode,
           subaccountCode,
@@ -9450,6 +9453,9 @@ admissionYear,
       const [linkedYearbook] = await db.select().from(yearbooks)
         .where(eq(yearbooks.id, book.yearbookId)).limit(1);
       if (!linkedYearbook) return res.status(404).json({ message: "Publication content not found." });
+      if (linkedYearbook.isFree) {
+        return res.status(400).json({ message: "Access codes are only available for paid publications." });
+      }
 
       const generatedCodes = Array.from({ length: count }, () => {
         const raw = crypto.randomBytes(6).toString("hex").toUpperCase();
@@ -9545,7 +9551,9 @@ admissionYear,
         }
         const [yearbook] = await tx.select().from(yearbooks)
           .where(eq(yearbooks.id, book.yearbookId)).limit(1);
-        if (!yearbook) return { success: false, message: "Publication content could not be found." };
+        if (!yearbook || yearbook.isFree) {
+          return { success: false, message: "This access code cannot be redeemed for a free or unavailable publication." };
+        }
 
         const [existingEntitlement] = await tx.select({ id: publicationEntitlements.id })
           .from(publicationEntitlements)
