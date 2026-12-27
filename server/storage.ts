@@ -239,12 +239,8 @@ export interface IStorage {
   clearUserCart(userId: string): Promise<boolean>;
 
   // Yearbook code operations
-  createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]>;
-  redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }>;
   getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]>;
   checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean>;
-  deleteYearbookCode(codeId: string): Promise<void>;
-  deleteAllYearbookCodes(schoolId: string, year: number): Promise<void>;
   getViewerPaymentHistory(userId: string): Promise<Array<ViewerYearPurchase & { schoolName: string }>>;
   
   // Public upload link operations
@@ -760,41 +756,9 @@ export class MemStorage implements IStorage {
   }
 
   async getAllViewerYearPurchases(userId: string): Promise<ViewerYearPurchase[]> {
-    const rows = await db.select({
-      purchase: viewerYearPurchases,
-      school: schools,
-      book: organizationBooks,
-      yearbook: yearbooks,
-    })
-      .from(viewerYearPurchases)
-      .innerJoin(organizationBooks, eq(organizationBooks.id, viewerYearPurchases.organizationBookId))
-      .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
-      .leftJoin(yearbooks, eq(organizationBooks.yearbookId, yearbooks.id))
-      .where(and(
-        eq(viewerYearPurchases.userId, userId),
-        eq(viewerYearPurchases.purchased, true),
-        isNull(viewerYearPurchases.revokedAt),
-      ))
-      .orderBy(desc(viewerYearPurchases.purchaseDate));
-
-    return rows.map(({ purchase, school, book, yearbook }) => ({
-      ...purchase,
-      school: school ? {
-        ...school,
-        name: school.deletedAt ? "Deleted Account" : school.name,
-      } : { name: "Deleted Account" },
-      publicationType: book.bookType,
-      bookTitle: book.title,
-      organizationBookId: book.id,
-      yearbookId: yearbook?.id || book.yearbookId,
-      publicationYear: book.publicationYear || yearbook?.year || purchase.year,
-      yearbook: yearbook ? {
-        id: yearbook.id,
-        year: yearbook.year,
-        isFree: yearbook.isFree,
-        price: yearbook.price,
-      } : null,
-    })) as ViewerYearPurchase[];
+    return Array.from(this.viewerYearPurchases.values()).filter((purchase) =>
+      purchase.userId === userId && purchase.revokedAt == null && purchase.purchased !== false
+    );
   }
 
   async createViewerYearPurchase(insertPurchase: InsertViewerYearPurchase): Promise<ViewerYearPurchase> {
@@ -1227,108 +1191,18 @@ export class MemStorage implements IStorage {
   }
 
   // Yearbook code operations
-  async createYearbookCodes(schoolId: string, year: number, count: number): Promise<YearbookCode[]> {
-    const codes: YearbookCode[] = [];
-    
-    for (let i = 0; i < count; i++) {
-      let code: string;
-      let attempts = 0;
-      
-      // Generate unique code (check both memory and database)
-      do {
-        code = this.generateYearbookCode();
-        attempts++;
-        if (attempts > 100) throw new Error('Unable to generate unique code after 100 attempts');
-      } while (Array.from(this.yearbookCodes.values()).some(c => c.code === code));
-      
-      const id = randomUUID();
-      const yearbookCode: YearbookCode = {
-        id,
-        schoolId,
-        year,
-        code,
-        isUsed: false,
-        usedBy: null,
-        usedAt: null,
-        createdAt: new Date(),
-      };
-      
-      this.yearbookCodes.set(id, yearbookCode);
-      codes.push(yearbookCode);
-    }
-    
-    return codes;
-  }
-
-  async redeemYearbookCode(code: string, userId: string): Promise<{ success: boolean; message: string; year?: number }> {
-    // Find the code
-    const yearbookCode = Array.from(this.yearbookCodes.values()).find(c => c.code === code);
-    
-    if (!yearbookCode) {
-      return { success: false, message: 'Invalid code' };
-    }
-    
-    if (yearbookCode.isUsed) {
-      return { success: false, message: 'Code has already been used' };
-    }
-    
-    // Check if user already has access to this year for this school
-    const hasAccess = await this.checkUserYearbookAccess(userId, yearbookCode.schoolId, yearbookCode.year);
-    if (hasAccess) {
-      const school = await this.getSchool(yearbookCode.schoolId);
-      return { 
-        success: false, 
-        message: `${yearbookCode.year} yearbook is already unlocked` 
-      };
-    }
-    
-    // Mark code as used
-    yearbookCode.isUsed = true;
-    yearbookCode.usedBy = userId;
-    yearbookCode.usedAt = new Date();
-    this.yearbookCodes.set(yearbookCode.id, yearbookCode);
-    
-    // Create viewer year purchase record to grant access
-    await this.createViewerYearPurchase({
-      userId,
-      schoolId: yearbookCode.schoolId,
-      year: yearbookCode.year,
-      purchased: true,
-      price: "0.00" // Free access via code
-    });
-    
-    return { success: true, message: 'Code redeemed successfully', year: yearbookCode.year };
-  }
-
-  async getYearbookCodesBySchool(schoolId: string): Promise<YearbookCode[]> {
-    return Array.from(this.yearbookCodes.values()).filter(c => c.schoolId === schoolId);
+  async getYearbookCodesBySchool(_schoolId: string): Promise<YearbookCode[]> {
+    return Array.from(this.yearbookCodes.values());
   }
 
   async checkUserYearbookAccess(userId: string, schoolId: string, year: number): Promise<boolean> {
-    // First check if the requested education-level yearbook is free for all viewers
-    const yearbook = await this.getYearbookBySchoolAndYear(schoolId, year);
-    if (yearbook?.isFree) {
-      return true; // Free yearbook, all logged-in users have access
-    }
-    
-    // Check if user has purchased access to this year
-    const purchase = Array.from(this.viewerYearPurchases.values()).find(
-      p => p.userId === userId && p.schoolId === schoolId && p.year === year && p.purchased
+    return Array.from(this.viewerYearPurchases.values()).some((purchase) =>
+      purchase.userId === userId &&
+      purchase.schoolId === schoolId &&
+      purchase.year === year &&
+      purchase.revokedAt == null &&
+      purchase.purchased !== false
     );
-    return !!purchase;
-  }
-
-  async deleteYearbookCode(codeId: string): Promise<void> {
-    this.yearbookCodes.delete(codeId);
-  }
-
-  async deleteAllYearbookCodes(schoolId: string, year: number): Promise<void> {
-    const codesToDelete = Array.from(this.yearbookCodes.values())
-      .filter(c => c.schoolId === schoolId && c.year === year);
-    
-    codesToDelete.forEach(code => {
-      this.yearbookCodes.delete(code.id);
-    });
   }
 
   async getViewerPaymentHistory(userId: string): Promise<Array<ViewerYearPurchase & { schoolName: string }>> {
