@@ -292,23 +292,16 @@ const hasSchoolManagementAccess = async (
 };
 
 // Shared yearbook content authorization used by both API routes and image delivery.
-const canAccessYearbook = async (
-  user: any,
-  schoolId: string,
-  year: number,
-  yearbookOverride?: any
-): Promise<boolean> => {
+const canAccessYearbook = async (user: any, schoolId: string, year: number, yearbookOverride?: any): Promise<boolean> => {
   if (!user) return false;
-
-  // Super admins and active organization managers have unrestricted management access.
-  if (await hasSchoolManagementAccess(user, schoolId)) return true;
-
-  // Beta mode and explicitly free yearbooks are available to regular Users.
   if (BETA_VERSION) return true;
-  const yearbook = yearbookOverride ?? await storage.getYearbookBySchoolAndYear(schoolId, year, yearbookOverride?.educationLevel || "secondary");
+  const yearbook = yearbookOverride ?? (await db.select().from(yearbooks).where(and(
+    eq(yearbooks.schoolId, schoolId),
+    eq(yearbooks.year, year),
+    eq(yearbooks.isPublished, true),
+  )).limit(1))[0];
   if (yearbook?.isFree) return true;
 
-  // Organization owners/admins can manage yearbooks owned by their organization.
   const school = await storage.getSchoolById(schoolId);
   if (school?.organizationId) {
     const memberships = await db.select().from(organizationMemberships)
@@ -320,33 +313,24 @@ const canAccessYearbook = async (
     )) return true;
   }
 
-  // Other publications must be checked against their exact organization-book ID;
-  // a purchase for another publication in the same year must never unlock this one.
-  if (yearbook?.id && user.userType !== "school" && !isPlatformSuperAdmin(user)) {
-    const [otherPublication] = await db.select({ id: organizationBooks.id })
-      .from(organizationBooks)
-      .where(and(
-        eq(organizationBooks.yearbookId, yearbook.id),
-        eq(organizationBooks.bookType, "other")
-      )).limit(1);
-    if (otherPublication) {
-      const [purchase] = await db.select({ id: viewerYearPurchases.id })
-        .from(viewerYearPurchases)
-        .where(and(
-          eq(viewerYearPurchases.userId, user.id),
-          eq(viewerYearPurchases.organizationBookId, otherPublication.id),
-          eq(viewerYearPurchases.purchased, true)
-        )).limit(1);
-      return !!purchase;
-    }
-  }
+  if (user.userType === "school" || isPlatformSuperAdmin(user) || !yearbook?.id) return false;
+  const [publication] = await db.select({ id: organizationBooks.id })
+    .from(organizationBooks)
+    .where(and(
+      eq(organizationBooks.yearbookId, yearbook.id),
+      inArray(organizationBooks.bookType, ["yearbook", "other"]),
+    )).limit(1);
+  if (!publication) return false;
 
-  // Traditional Yearbooks use the school/year/education-level entitlement.
-  if (user.userType !== "school" && !isPlatformSuperAdmin(user)) {
-    return storage.checkUserYearbookAccess(user.id, schoolId, year, yearbook?.educationLevel || "secondary");
-  }
-
-  return false;
+  const [entitlement] = await db.select({ id: viewerYearPurchases.id })
+    .from(viewerYearPurchases)
+    .where(and(
+      eq(viewerYearPurchases.userId, user.id),
+      eq(viewerYearPurchases.organizationBookId, publication.id),
+      eq(viewerYearPurchases.purchased, true),
+      sql`${viewerYearPurchases.revokedAt} IS NULL`,
+    )).limit(1);
+  return !!entitlement;
 };
 
 // Yearbook Access Control Middleware
@@ -354,18 +338,21 @@ const checkYearbookAccess = async (req: any, res: any, next: any) => {
   try {
     const { schoolId, year } = req.params;
     const yearNumber = parseInt(year);
-    const requestedLevel = req.query.educationLevel === "primary" ? "primary" : "secondary";
-    const yearbook = await storage.getYearbookBySchoolAndYear(schoolId, yearNumber, requestedLevel);
+    const [yearbook] = await db.select().from(yearbooks).where(and(
+      eq(yearbooks.schoolId, schoolId),
+      eq(yearbooks.year, yearNumber),
+      eq(yearbooks.isPublished, true),
+    )).limit(1);
 
     if (await canAccessYearbook(req.user, schoolId, yearNumber, yearbook)) {
       req.hasAccess = true;
       return next();
     }
 
-    return res.status(403).json({ message: 'You do not have access to this yearbook' });
+    return res.status(403).json({ message: "You do not have access to this publication" });
   } catch (error) {
-    console.error('Error checking yearbook access:', error);
-    return res.status(500).json({ message: 'Error checking access' });
+    console.error("Error checking publication access:", error);
+    return res.status(500).json({ message: "Error checking access" });
   }
 };
 
