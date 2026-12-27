@@ -37,7 +37,6 @@ import {
   paymentRecords,
   publicationTransactionItems,
   yearbookCodes,
-  publicationEntitlements,
 } from "@shared/schema";
 import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
 import crypto from "crypto";
