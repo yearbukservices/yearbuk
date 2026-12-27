@@ -21,7 +21,7 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   const isApiRequest = requestUrl.includes("/api/");
   const isPublicAuthRequest = /\/api\/auth\//.test(requestUrl);
 
-  if (storedUser?.id && authToken && isApiRequest && !isPublicAuthRequest) {
+  if (storedUser?.id && authToken && isApiRequest && !isPublicAuthRequest && !requestHeaders.has("Authorization")) {
     requestHeaders.set("Authorization", `Bearer ${authToken}`);
     requestHeaders.delete("X-Auth-Version");
   }
