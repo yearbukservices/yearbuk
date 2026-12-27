@@ -761,23 +761,41 @@ export class MemStorage implements IStorage {
   }
 
   async getAllViewerYearPurchases(userId: string): Promise<ViewerYearPurchase[]> {
-    // Get all purchases for this user with school information
-    const purchases = Array.from(this.viewerYearPurchases.values()).filter(
-      (purchase) => purchase.userId === userId && purchase.purchased === true
-    );
-    
-    // Add school information to each purchase for Library display
-    const purchasesWithSchoolInfo = await Promise.all(
-      purchases.map(async (purchase) => {
-        const school = this.schools.get(purchase.schoolId);
-        return {
-          ...purchase,
-          school: school || null,
-        };
-      })
-    );
-    
-    return purchasesWithSchoolInfo;
+    const rows = await db.select({
+      purchase: viewerYearPurchases,
+      school: schools,
+      book: organizationBooks,
+      yearbook: yearbooks,
+    })
+      .from(viewerYearPurchases)
+      .innerJoin(organizationBooks, eq(organizationBooks.id, viewerYearPurchases.organizationBookId))
+      .leftJoin(schools, eq(viewerYearPurchases.schoolId, schools.id))
+      .leftJoin(yearbooks, eq(organizationBooks.yearbookId, yearbooks.id))
+      .where(and(
+        eq(viewerYearPurchases.userId, userId),
+        eq(viewerYearPurchases.purchased, true),
+        isNull(viewerYearPurchases.revokedAt),
+      ))
+      .orderBy(desc(viewerYearPurchases.purchaseDate));
+
+    return rows.map(({ purchase, school, book, yearbook }) => ({
+      ...purchase,
+      school: school ? {
+        ...school,
+        name: school.deletedAt ? "Deleted Account" : school.name,
+      } : { name: "Deleted Account" },
+      publicationType: book.bookType,
+      bookTitle: book.title,
+      organizationBookId: book.id,
+      yearbookId: yearbook?.id || book.yearbookId,
+      publicationYear: book.publicationYear || yearbook?.year || purchase.year,
+      yearbook: yearbook ? {
+        id: yearbook.id,
+        year: yearbook.year,
+        isFree: yearbook.isFree,
+        price: yearbook.price,
+      } : null,
+    })) as ViewerYearPurchase[];
   }
 
   async createViewerYearPurchase(insertPurchase: InsertViewerYearPurchase): Promise<ViewerYearPurchase> {
