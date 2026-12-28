@@ -61,6 +61,17 @@ app.use(async (req, res, next) => {
       return res.status(401).json({ message: "Session expired. Please log in again." });
     }
 
+    // <img> requests cannot attach the app's bearer header. A short-lived,
+    // HttpOnly cookie lets the protected image route revalidate the same
+    // signed session without exposing a reusable image URL.
+    res.cookie("yearbook_image_session", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      path: "/api/yearbook-page-image",
+      maxAge: 5 * 60 * 1000,
+    });
+
     // Existing route handlers still consume an internal user ID. Only this
     // trusted middleware may translate a verified token into that legacy form.
     req.headers.authorization = `Bearer ${claims.userId}`;
