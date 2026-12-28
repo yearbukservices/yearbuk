@@ -6857,7 +6857,24 @@ admissionYear,
           transformation: [{ width: 1600, crop: "limit", quality: 82 }],
           resourceType: "image",
         });
-        const originResponse = await fetch(originUrl);
+        let originResponse = await fetch(originUrl);
+
+        // Older Yearbook assets may still use Cloudinary's public upload type.
+        // Resolve those legacy URLs only server-side while the asset migration
+        // is pending; never return the origin URL to the browser.
+        if (!originResponse.ok && page.imageUrl) {
+          try {
+            const storedImageUrl = new URL(String(page.imageUrl));
+            if (
+              storedImageUrl.protocol === "https:" &&
+              storedImageUrl.hostname === "res.cloudinary.com"
+            ) {
+              originResponse = await fetch(storedImageUrl.toString());
+            }
+          } catch {
+            // Keep the authenticated-origin failure below.
+          }
+        }
         if (!originResponse.ok) {
           throw new Error(`Protected image origin returned ${originResponse.status}`);
         }
