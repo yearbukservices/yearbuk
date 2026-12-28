@@ -6677,7 +6677,7 @@ admissionYear,
 
       let userId = req.headers["x-user-id"] as string || req.query.userId as string;
       if (!userId && req.headers.authorization) {
-        userId = String(req.headers.authorization).replace(/^Bearer\\s+/i, "");
+        userId = String(req.headers.authorization).replace(/^Bearer\s+/i, "");
       }
       const user = userId ? await storage.getUserById(userId) : undefined;
       if (await canAccessYearbook(user, yearbook.schoolId, Number(yearbook.year), yearbook)) {
