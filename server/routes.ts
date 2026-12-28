@@ -6778,9 +6778,7 @@ admissionYear,
         // This short-lived authenticated Cloudinary URL is used only server-side.
         const originUrl = generateSignedUrl(page.cloudinaryPublicId, {
           expirySeconds: 60,
-          width: 1600,
-          crop: "limit",
-          quality: 82,
+          transformation: [{ width: 1600, crop: "limit", quality: 82 }],
           resourceType: "image",
         });
         const originResponse = await fetch(originUrl);
