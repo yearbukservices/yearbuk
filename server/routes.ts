@@ -401,21 +401,21 @@ const getYearbookImageSessionUser = async (
   req: any,
   cookieName = "yearbook_image_session"
 ): Promise<any | undefined> => {
+  // Authorization carries the signed application token, not a raw user ID.
+  // Resolve both supported session transports through the same signature,
+  // expiry, account-status, and auth-version validation.
   const authHeader = req.headers.authorization;
-  const headerUserId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+  const bearerToken = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
     ? authHeader.slice(7).trim()
     : "";
-  if (headerUserId) {
-    return await storage.getUserById(headerUserId);
-  }
 
   const cookieHeader = typeof req.headers.cookie === "string" ? req.headers.cookie : "";
   const sessionCookie = cookieHeader
     .split(";")
     .map((part: string) => part.trim())
     .find((part: string) => part.startsWith(`${cookieName}=`));
-  const token = sessionCookie ? sessionCookie.slice(cookieName.length + 1) : "";
-  const claims = token ? verifyAuthToken(token) : null;
+  const cookieToken = sessionCookie ? sessionCookie.slice(cookieName.length + 1) : "";
+  const claims = verifyAuthToken(bearerToken || cookieToken);
   if (!claims) return undefined;
 
   const user = await storage.getUserById(claims.userId);
@@ -6720,11 +6720,7 @@ admissionYear,
       // imageUrl for full-page preview and uses thumbnailUrl only in grids.
       // Only the globally validated bearer session may identify a viewer.
       // Never accept x-user-id or userId query parameters for access decisions.
-      const authHeader = req.headers.authorization;
-      const userId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
-        ? authHeader.slice(7).trim()
-        : "";
-      const user = userId ? await storage.getUserById(userId) : undefined;
+      const user = await getYearbookImageSessionUser(req);
       // Organization managers and purchasers both receive protected
       // same-origin image endpoints; only the server resolves Cloudinary URLs.
       const hasManagementAccess = await hasSchoolManagementAccess(user, schoolId);
