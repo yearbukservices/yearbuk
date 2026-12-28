@@ -22,6 +22,7 @@ const statements = [
   `ALTER TABLE "schools" ADD COLUMN IF NOT EXISTS "deleted_at" timestamp`,
   `ALTER TABLE "schools" ALTER COLUMN "revenue_share_percentage" SET DEFAULT 95`,
   `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "is_available_for_sale" boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "is_active" boolean NOT NULL DEFAULT true`,
   `ALTER TABLE "payment_records" ADD COLUMN IF NOT EXISTS "subaccount_code" text`,
   `ALTER TABLE "organization_books" DROP COLUMN IF EXISTS "education_level"`,
   `ALTER TABLE "yearbooks" DROP COLUMN IF EXISTS "education_level"`,
