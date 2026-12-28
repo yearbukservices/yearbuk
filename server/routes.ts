@@ -7937,8 +7937,20 @@ admissionYear,
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
       if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
-      if (target.isPublished) return res.status(403).json({ message: "Published Yearbook setup and content cannot be changed." });
       const { orientation, uploadType, isInitialized, detectedAspectRatio } = req.body;
+
+      // Publishing locks upload/setup changes, but managers may still adjust
+      // the page aspect ratio to correct how existing pages are displayed.
+      if (target.isPublished) {
+        const requestedFields = Object.keys(req.body || {});
+        const isAspectRatioOnlyUpdate =
+          requestedFields.length === 1 && requestedFields[0] === "detectedAspectRatio";
+        if (!isAspectRatioOnlyUpdate) {
+          return res.status(403).json({
+            message: "Published Yearbooks only allow page aspect ratio changes. Upload and setup settings are locked.",
+          });
+        }
+      }
       
       console.log('📝 Updating yearbook setup:', { yearbookId, orientation, uploadType, isInitialized, detectedAspectRatio });
       
