@@ -3185,7 +3185,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             </div>
 
             {/* Table of Contents Card */}
-            <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-4 flex h-[32rem] max-h-[32rem] min-h-0 flex-col overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 p-4 shadow-none lg:p-5">
+            <div className="[@media(max-width:767px)_and_(orientation:portrait)]:order-4 flex h-[32rem] max-h-[32rem] min-h-0 flex-col self-start overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 p-4 shadow-none lg:h-fit lg:max-h-none lg:p-5">
               <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
                 <h3 className="font-semibold text-white">Table of Contents</h3>
                 <Button
@@ -3199,7 +3199,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 </Button>
               </div>
 
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1">
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1 lg:min-h-0 lg:flex-none lg:overflow-visible">
               {/* Existing TOC items */}
               {yearbook?.tableOfContents?.map((item) => (
                 <div key={item.id} className="rounded-lg border border-white/10 bg-transparent p-2.5">
@@ -3221,25 +3221,31 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                           className="text-xs w-20"
                         />
                       </div>
-                      <div className="flex gap-1">
+                      <div className="flex items-center gap-1">
                         <Button
                           size="sm"
                           onClick={() => {
                             updateTOCMutation.mutate({ tocId: item.id, updates: editingTOCData });
                           }}
                           disabled={!editingTOCData.title || updateTOCMutation.isPending}
+                          className="h-7 w-7 rounded-md bg-blue-600 p-0 text-white hover:bg-blue-700"
+                          title="Save changes"
+                          aria-label="Save changes"
                         >
-                          Save
+                          <Check className="h-4 w-4" />
                         </Button>
                         <Button
                           size="sm"
-                          variant="outline"
+                          variant="ghost"
                           onClick={() => {
                             setEditingTOCId(null);
                             setEditingTOCData({ title: "", pageNumber: 1 });
                           }}
+                          className="h-7 w-7 rounded-md bg-transparent p-0 text-white/70 hover:bg-white/10 hover:text-white"
+                          title="Cancel editing"
+                          aria-label="Cancel editing"
                         >
-                          Cancel
+                          <X className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
