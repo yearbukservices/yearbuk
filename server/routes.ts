@@ -6692,7 +6692,12 @@ admissionYear,
         ? authHeader.slice(7).trim()
         : "";
       const user = userId ? await storage.getUserById(userId) : undefined;
-      const hasContentAccess = await canAccessYearbook(user, schoolId, validYear, yearbook);
+      // Organization managers need the original page URLs in the management
+      // editor. Purchasers use the authenticated image-delivery endpoint so
+      // their delivered pixels receive the individual trace watermark.
+      const hasManagementAccess = await hasSchoolManagementAccess(user, schoolId);
+      const hasContentAccess = hasManagementAccess ||
+        await canAccessYearbook(user, schoolId, validYear, yearbook);
       const thumbnailTransformation = [
         { width: 400, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
       ];
@@ -6714,7 +6719,7 @@ admissionYear,
             };
           }
 
-          if (page.pageType === "content" && hasContentAccess) {
+          if (page.pageType === "content" && hasContentAccess && !hasManagementAccess) {
             return {
               ...page,
               imageUrl: null,
