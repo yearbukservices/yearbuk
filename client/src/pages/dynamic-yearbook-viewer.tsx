@@ -311,10 +311,11 @@ export default function DynamicYearbookViewer() {
     queryFn: async () => {
       const userData = localStorage.getItem("user");
       const storedUser = userData ? JSON.parse(userData) : null;
+      const authToken = localStorage.getItem("authToken");
       const headers: Record<string, string> = {};
-      if (storedUser?.id) {
-        headers["Authorization"] = `Bearer ${storedUser.id}`;
-        if (storedUser.authVersion !== undefined) {
+      if (authToken) {
+        headers["Authorization"] = `Bearer ${authToken}`;
+        if (storedUser?.authVersion !== undefined) {
           headers["X-Auth-Version"] = String(storedUser.authVersion);
         }
       }
