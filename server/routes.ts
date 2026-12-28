@@ -407,6 +407,11 @@ const getYearbookImageSessionUser = async (
   // Authorization carries the signed application token, not a raw user ID.
   // Resolve both supported session transports through the same signature,
   // expiry, account-status, and auth-version validation.
+  // The global auth middleware has already verified the signed token before
+  // translating Authorization into a legacy internal user ID. Prefer that
+  // trusted user object; native image requests still authenticate via cookie.
+  if (req.authenticatedUser) return req.authenticatedUser;
+
   const authHeader = req.headers.authorization;
   const bearerToken = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
     ? authHeader.slice(7).trim()
