@@ -42,6 +42,7 @@ import {
 } from "@shared/schema";
 import { and, eq, sql, ilike, or, inArray, desc } from "drizzle-orm";
 import crypto from "crypto";
+import { verifyAuthToken } from "./auth-token";
 
 // Database connection for direct queries
 const connectionString = process.env.DATABASE_URL!;
@@ -6719,14 +6720,19 @@ admissionYear,
             };
           }
 
-          if (page.pageType === "content" && hasContentAccess && !hasManagementAccess) {
+          if (page.pageType === "content" && hasContentAccess) {
+            const protectedImageUrl = `/api/yearbook-page-image/${encodeURIComponent(page.id)}`;
             return {
               ...page,
-              imageUrl: null,
-              viewerUrl: `/api/yearbook-page-image/${encodeURIComponent(page.id)}`,
+              // Management screens use imageUrl directly; purchaser viewers
+              // use viewerUrl. Both point to the same session-checked endpoint.
+              imageUrl: hasManagementAccess ? protectedImageUrl : null,
+              viewerUrl: protectedImageUrl,
               viewerSrcSet: undefined,
               cloudinaryPublicId: null,
-              thumbnailUrl: null
+              thumbnailUrl: hasManagementAccess
+                ? `${protectedImageUrl}?variant=thumbnail`
+                : null
             };
           }
 
@@ -6772,14 +6778,36 @@ admissionYear,
   app.get("/api/yearbook-page-image/:pageId", async (req, res) => {
     try {
       const authHeader = req.headers.authorization;
-      const userId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+      const headerUserId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
         ? authHeader.slice(7).trim()
         : "";
-      if (!userId) {
-        return res.status(401).json({ message: "Sign in to view this Yearbook page." });
-      }
+      let user = headerUserId ? await storage.getUserById(headerUserId) : undefined;
 
-      const user = await storage.getUserById(userId);
+      // Browser <img> elements cannot send Authorization headers. Accept only
+      // the short-lived HttpOnly cookie issued after global bearer validation.
+      if (!user) {
+        const cookieHeader = typeof req.headers.cookie === "string" ? req.headers.cookie : "";
+        const imageSessionCookie = cookieHeader
+          .split(";")
+          .map((part: string) => part.trim())
+          .find((part: string) => part.startsWith("yearbook_image_session="));
+        const imageSessionToken = imageSessionCookie
+          ? imageSessionCookie.slice("yearbook_image_session=".length)
+          : "";
+        const claims = imageSessionToken ? verifyAuthToken(imageSessionToken) : null;
+        if (!claims) {
+          return res.status(401).json({ message: "Sign in to view this Yearbook page." });
+        }
+        user = await storage.getUserById(claims.userId);
+        if (
+          !user ||
+          user.userType === "deleted" ||
+          user.role === "deleted" ||
+          Number(user.authVersion ?? 0) !== claims.authVersion
+        ) {
+          return res.status(401).json({ message: "Your session is no longer valid." });
+        }
+      }
       if (!user) return res.status(401).json({ message: "Your session is no longer valid." });
 
       const page = await storage.getYearbookPageById(req.params.pageId);
@@ -6788,11 +6816,16 @@ admissionYear,
       }
 
       const yearbook = await storage.getYearbookById(page.yearbookId);
-      if (!yearbook || !yearbook.isPublished) {
+      if (!yearbook) {
+        return res.status(404).json({ message: "Yearbook not found." });
+      }
+
+      const hasManagementAccess = await hasSchoolManagementAccess(user, yearbook.schoolId);
+      if (!yearbook.isPublished && !hasManagementAccess) {
         return res.status(404).json({ message: "Published Yearbook not found." });
       }
 
-      const hasFullAccess = await canAccessYearbook(
+      const hasFullAccess = hasManagementAccess || await canAccessYearbook(
         user,
         yearbook.schoolId,
         Number(yearbook.year),
@@ -6852,10 +6885,11 @@ admissionYear,
       // Normalize and stamp the delivered pixels server-side. The short trace
       // code is derived from the account and publication, so it adds no schema
       // fields and does not expose the user's email or other private details.
+      const isThumbnail = req.query.variant === "thumbnail";
       let imagePipeline = sharp(sourceBuffer)
         .rotate()
-        .resize({ width: 1600, withoutEnlargement: true });
-      if (hasFullAccess) {
+        .resize({ width: isThumbnail ? 400 : 1600, withoutEnlargement: true });
+      if (hasFullAccess && !hasManagementAccess) {
         const traceCode = crypto
           .createHash("sha256")
           .update(`${user.id}:${yearbook.id}`)
