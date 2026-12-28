@@ -1133,6 +1133,9 @@ export default function YearbookManage() {
   // Reset upload type mutation — deletes all pages and switches the upload type
   const resetUploadTypeMutation = useMutation({
     mutationFn: async (newUploadType: string) => {
+      if (yearbook?.isPublished) {
+        throw new Error("Upload type cannot be changed after publication.");
+      }
       return apiRequest("DELETE", `/api/yearbooks/${yearbook?.id}/reset-upload-type`, { newUploadType });
     },
     onSuccess: (_, newUploadType) => {
@@ -4355,7 +4358,21 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
             {/* Upload Type */}
             <div className="space-y-2">
               <Label className="text-white/80 text-sm font-semibold">Upload Type</Label>
-              {!yearbook?.uploadType ? (
+              {yearbook?.isPublished ? (
+                <div className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-white">
+                        {yearbook.uploadType === "pdf" ? "PDF Upload" : "Image Upload"}
+                      </p>
+                      <p className="mt-1 text-xs text-white/50">
+                        Upload type is permanently locked after publication to protect the existing pages.
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-white/50">Locked</span>
+                  </div>
+                </div>
+              ) : !yearbook?.uploadType ? (
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -4422,9 +4439,9 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                     <Button
                       size="sm"
                       className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
-                      disabled={resetUploadTypeMutation.isPending}
+                      disabled={resetUploadTypeMutation.isPending || yearbook?.isPublished}
                       onClick={() => {
-                        if (pendingUploadType) resetUploadTypeMutation.mutate(pendingUploadType);
+                        if (!yearbook?.isPublished && pendingUploadType) resetUploadTypeMutation.mutate(pendingUploadType);
                       }}
                     >
                       {resetUploadTypeMutation.isPending ? "Switching..." : `Yes, switch to ${pendingUploadType === "pdf" ? "PDF" : "Image"}`}
