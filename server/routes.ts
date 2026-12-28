@@ -8015,7 +8015,10 @@ admissionYear,
       });
       
       res.json(updatedYearbook);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.message === "UPLOAD_TYPE_LOCKED_AFTER_PUBLICATION") {
+        return res.status(403).json({ message: "Upload type cannot be changed after publication. Existing pages are protected." });
+      }
       console.error("❌ Error updating yearbook:", error);
       res.status(500).json({ message: "Failed to update yearbook" });
     }
