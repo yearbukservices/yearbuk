@@ -382,6 +382,7 @@ const canAccessYearbook = async (user: any, schoolId: string, year: number, year
       inArray(organizationBooks.bookType, ["yearbook", "other"]),
       eq(organizationBooks.status, "published"),
       eq(organizationBooks.isAvailableForSale, true),
+      eq(organizationBooks.isActive, true),
     )).limit(1);
 
   // Free access exists only while the organization keeps the publication published and available.
@@ -4083,9 +4084,24 @@ admissionYear,
   app.get("/api/schools/:schoolId/yearbooks-all", async (req, res) => {
     try {
       const { schoolId } = req.params;
-      const publishedYearbooks = await db.select().from(yearbooks).where(
-        and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.isPublished, true))
-      );
+      const activeYearbookPublications = await db.select({ yearbookId: organizationBooks.yearbookId })
+        .from(organizationBooks)
+        .where(and(
+          eq(organizationBooks.schoolId, schoolId),
+          eq(organizationBooks.bookType, "yearbook"),
+          eq(organizationBooks.status, "published"),
+          eq(organizationBooks.isActive, true),
+        ));
+      const activeYearbookIds = [...new Set(activeYearbookPublications
+        .map(publication => publication.yearbookId)
+        .filter((id): id is string => Boolean(id)))];
+      const publishedYearbooks = activeYearbookIds.length
+        ? await db.select().from(yearbooks).where(and(
+            eq(yearbooks.schoolId, schoolId),
+            eq(yearbooks.isPublished, true),
+            inArray(yearbooks.id, activeYearbookIds),
+          ))
+        : [];
 
       const yearbookIds = publishedYearbooks.map(yearbook => yearbook.id);
       const coverPages = yearbookIds.length
@@ -5788,7 +5804,8 @@ admissionYear,
           eq(organizationBooks.schoolId, cartItemData.schoolId),
           eq(organizationBooks.bookType, "other"),
           eq(organizationBooks.status, "published"),
-          eq(organizationBooks.isAvailableForSale, true)
+          eq(organizationBooks.isAvailableForSale, true),
+          eq(organizationBooks.isActive, true)
         )).limit(1);
         if (!book?.yearbookId) return res.status(404).json({ message: "Published Other publication not found or no longer available for sale" });
         const [linkedYearbook] = await db.select().from(yearbooks).where(and(
@@ -5827,6 +5844,23 @@ admissionYear,
       const school = await storage.getSchool(cartItemData.schoolId);
       if (!school) return res.status(404).json({ message: "School not found" });
       if (cartItemData.itemType !== "other") {
+        const [targetYearbook] = await db.select({ id: yearbooks.id })
+          .from(yearbooks)
+          .where(and(
+            eq(yearbooks.schoolId, cartItemData.schoolId),
+            eq(yearbooks.year, Number(cartItemData.year)),
+          )).limit(1);
+        if (targetYearbook) {
+          const [publication] = await db.select({ id: organizationBooks.id, isActive: organizationBooks.isActive })
+            .from(organizationBooks)
+            .where(and(
+              eq(organizationBooks.yearbookId, targetYearbook.id),
+              eq(organizationBooks.bookType, "yearbook"),
+            )).limit(1);
+          if (publication && publication.isActive === false) {
+            return res.status(409).json({ message: "This Yearbook is no longer available for purchase." });
+          }
+        }
         const existingItem = await storage.getCartItem(
           cartItemData.userId,
           cartItemData.schoolId,
@@ -5886,7 +5920,8 @@ admissionYear,
       if (!school || school.deletedAt || school.approvalStatus !== "approved") {
         return res.status(404).json({ message: "Organization not found" });
       }
-      const rows = await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId));
+      const rows = (await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId)))
+        .filter(book => book.isActive !== false);
       const linkedYearbookIds = [...new Set(rows
         .filter(book => (book.bookType === "yearbook" || book.bookType === "other") && book.yearbookId)
         .map(book => book.yearbookId as string))];
