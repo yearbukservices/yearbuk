@@ -530,10 +530,9 @@ export default function DynamicYearbookViewer() {
     });
   };
 
-  // Warm pages in the direction the reader is moving first. A second
-  // forward/backward spread is fetched only after the immediate target has had
-  // time to start, and the pages behind the reader are lowest priority.
-  // This avoids making speculative requests compete with the next page.
+  // Warm the immediate destination as soon as the current spread changes.
+  // It is a high-priority request because it is the page the reader is most
+  // likely to open next. More distant pages remain low-priority speculation.
   useEffect(() => {
     const spreadSize = viewMode === "spread" ? 2 : 1;
     const direction = pageTurnDirection === "previous" ? -1 : 1;
@@ -552,11 +551,11 @@ export default function DynamicYearbookViewer() {
     };
 
     if (viewMode === "cover") {
-      scheduleRange(0, spreadSize, 90);
+      scheduleRange(0, spreadSize, 0);
     } else if (viewMode !== "back") {
-      scheduleRange(currentPage + direction * spreadSize, spreadSize, 100);
-      scheduleRange(currentPage + direction * spreadSize * 2, spreadSize, 360);
-      scheduleRange(currentPage - direction * spreadSize, spreadSize, 700);
+      scheduleRange(currentPage + direction * spreadSize, spreadSize, 0);
+      scheduleRange(currentPage + direction * spreadSize * 2, spreadSize, 320);
+      scheduleRange(currentPage - direction * spreadSize, spreadSize, 760);
     }
 
     return () => {
