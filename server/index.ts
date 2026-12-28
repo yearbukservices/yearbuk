@@ -71,6 +71,13 @@ app.use(async (req, res, next) => {
       path: "/api/yearbook-page-image",
       maxAge: 5 * 60 * 1000,
     });
+    res.cookie("yearbook_legacy_image_session", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      path: "/api/secure-image/yearbooks",
+      maxAge: 5 * 60 * 1000,
+    });
 
     // Existing route handlers still consume an internal user ID. Only this
     // trusted middleware may translate a verified token into that legacy form.
