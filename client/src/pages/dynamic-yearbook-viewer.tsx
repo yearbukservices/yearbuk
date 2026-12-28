@@ -213,7 +213,7 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
           onContextMenu={isProtectedPage ? (event) => event.preventDefault() : undefined}
           onLoad={() => setLoadedSrc(src)}
           onError={() => setLoadedSrc(src)}
-          className={`${className} transition-opacity duration-150 ${loaded ? "opacity-100" : "opacity-0"}`}
+          className={`${className} transition-[opacity,filter] duration-150 ${isPreviewBlurred ? "blur-[10px] scale-[1.04]" : ""} ${loaded ? "opacity-100" : "opacity-0"}`}
         />
       ) : isPreviewBlurred ? (
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
