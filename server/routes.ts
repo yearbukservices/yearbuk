@@ -72,9 +72,9 @@ const getCachedBlurredYearbookPreview = async (pageId: string, filePath: string)
 
   const processing = sharp(filePath)
     .rotate()
-    .resize({ width: 1400, height: 1800, fit: "inside", withoutEnlargement: true })
-    .blur(28)
-    .jpeg({ quality: 45 })
+    .resize({ width: 900, height: 1200, fit: "inside", withoutEnlargement: true })
+    .blur(55)
+    .jpeg({ quality: 35 })
     .toBuffer();
 
   blurredYearbookPreviewInflight.set(inflightKey, processing);
@@ -6838,7 +6838,7 @@ admissionYear,
       ];
       const blurTransformation = [
         { effect: 'blur:2000' },
-        { width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
+        { width: 900, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
       ];
       const orderedContentPages = ((yearbook as any).pages || [])
         .filter((page: any) => page.pageType === 'content' && page.status !== 'draft_deleted')
