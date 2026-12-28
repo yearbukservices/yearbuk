@@ -5851,13 +5851,13 @@ admissionYear,
             eq(yearbooks.year, Number(cartItemData.year)),
           )).limit(1);
         if (targetYearbook) {
-          const [publication] = await db.select({ id: organizationBooks.id, isActive: organizationBooks.isActive })
+          const yearbookPublications = await db.select({ id: organizationBooks.id, isActive: organizationBooks.isActive })
             .from(organizationBooks)
             .where(and(
               eq(organizationBooks.yearbookId, targetYearbook.id),
               eq(organizationBooks.bookType, "yearbook"),
-            )).limit(1);
-          if (publication && publication.isActive === false) {
+            ));
+          if (yearbookPublications.length > 0 && !yearbookPublications.some(publication => publication.isActive !== false)) {
             return res.status(409).json({ message: "This Yearbook is no longer available for purchase." });
           }
         }
