@@ -6792,6 +6792,30 @@ admissionYear,
         });
       }
       
+      // Native <img> requests cannot attach the app's Authorization header.
+      // Bridge the already-validated bearer session into a narrowly-scoped,
+      // HttpOnly cookie so protected page-image requests can authenticate.
+      const authHeader = req.headers.authorization;
+      const bearerToken = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+      const imageSessionClaims = bearerToken ? verifyAuthToken(bearerToken) : null;
+      if (user && imageSessionClaims?.userId === user.id) {
+        const remainingLifetimeMs = Math.max(
+          0,
+          (imageSessionClaims.expiresAt - Math.floor(Date.now() / 1000)) * 1000
+        );
+        if (remainingLifetimeMs > 0) {
+          res.cookie("yearbook_image_session", bearerToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/api/yearbook-page-image",
+            maxAge: remainingLifetimeMs,
+          });
+        }
+      }
+
       res.json(yearbook);
     } catch (error) {
       console.error("Error fetching yearbook:", error);
