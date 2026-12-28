@@ -13,6 +13,7 @@ import type { Yearbook, School, TableOfContentsItem, Notification } from "@share
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getSecureImageUrl } from "@/lib/secure-image";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { navigationTracker } from "@/lib/navigation";
 
 const YEARBOOK_RETURN_CONTEXT_KEY = "yearbook-return-context";
@@ -236,6 +237,7 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
 
 export default function DynamicYearbookViewer() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   
   // Check for both route patterns: /waibuk/:year and /yearbook/:schoolId/:year
   const [matchWaibuk, paramsWaibuk] = useRoute("/waibuk/:year");
@@ -858,7 +860,16 @@ export default function DynamicYearbookViewer() {
       // Keep the reader open so the user can continue browsing the preview.
       setIsPreviewAddedToCart(true);
     } catch (error: any) {
-      alert(error?.message || "Could not add this Yearbook to your cart. Please try again.");
+      const message = error?.message || "";
+      const alreadyInCart = /already in cart/i.test(message);
+      toast({
+        className: "border border-white/15 bg-[#0b1d3a] text-white shadow-xl",
+        title: alreadyInCart ? "Already in cart" : "Could not add to cart",
+        description: alreadyInCart
+          ? "This Yearbook is already in your cart."
+          : message || "Please try again.",
+        variant: alreadyInCart ? "default" : "destructive",
+      });
     } finally {
       setIsPreviewAddingToCart(false);
     }
