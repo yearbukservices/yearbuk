@@ -299,7 +299,6 @@ export default function AdvancedSearch({ schools, onSchoolClick, onUserClick, on
                       <div className="p-8 text-center text-white/50">
                         <Clock3 className="w-8 h-8 mx-auto mb-3 opacity-40" />
                         <p>No recent searches yet</p>
-                        <p className="text-sm mt-1 text-white/30">Select a school or viewer to see it here</p>
                       </div>
                     )}
                     {recentSearches.map((recentSearch, index) => {
