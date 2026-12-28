@@ -7070,13 +7070,9 @@ admissionYear,
         return res.status(404).json({ message: "Published yearbook not found" });
       }
       
-      // Apply watermarks for viewer accounts using only the globally validated session.
-      // Caller-controlled x-user-id headers and userId query parameters are not identities.
-      const authHeader = req.headers.authorization;
-      const userId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
-        ? authHeader.slice(7).trim()
-        : "";
-      const user = userId ? await storage.getUserById(userId) : undefined;
+      // Resolve the signed application session. The Bearer token is not a raw user ID.
+      // This same validated identity is used by the protected page-image endpoint.
+      const user = await getYearbookImageSessionUser(req);
       const hasContentAccess = await canAccessYearbook(user, schoolId, validYear, yearbook);
       const viewerTransformation = [
         { width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
