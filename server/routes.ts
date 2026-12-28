@@ -6661,6 +6661,75 @@ admissionYear,
     }
   });
 
+  // Serve a server-blurred derivative for legacy local-file pages in public previews.
+  // The original local image is never returned to a non-purchaser.
+  app.get("/api/yearbook-preview-blur/:pageId", async (req, res) => {
+    try {
+      const page = await storage.getYearbookPageById(req.params.pageId);
+      if (!page || page.pageType !== "content") {
+        return res.status(404).json({ message: "Preview page not found" });
+      }
+
+      const yearbook = await storage.getYearbookById(page.yearbookId);
+      if (!yearbook || !yearbook.isPublished) {
+        return res.status(404).json({ message: "Published Yearbook not found" });
+      }
+
+      let userId = req.headers["x-user-id"] as string || req.query.userId as string;
+      if (!userId && req.headers.authorization) {
+        userId = String(req.headers.authorization).replace(/^Bearer\\s+/i, "");
+      }
+      const user = userId ? await storage.getUserById(userId) : undefined;
+      if (await canAccessYearbook(user, yearbook.schoolId, Number(yearbook.year), yearbook)) {
+        return res.status(403).json({ message: "This page is available in the full Yearbook." });
+      }
+
+      const imageUrl = String(page.imageUrl || "").split("?")[0];
+      if (imageUrl.includes("cloudinary.com")) {
+        return res.status(404).json({ message: "Preview derivative unavailable" });
+      }
+
+      const yearbooksPathMarker = "/yearbooks/";
+      const markerIndex = imageUrl.lastIndexOf(yearbooksPathMarker);
+      if (markerIndex < 0) {
+        return res.status(404).json({ message: "Preview image not found" });
+      }
+
+      const relativeImagePath = imageUrl.slice(markerIndex + yearbooksPathMarker.length);
+      const pathParts = relativeImagePath.split("/");
+      const isSafePath = pathParts.length > 0 && pathParts.every((part) =>
+        part !== "." &&
+        part !== ".." &&
+        /^[A-Za-z0-9._-]+$/.test(part)
+      );
+      if (!isSafePath) {
+        return res.status(403).json({ message: "Invalid preview image path" });
+      }
+
+      const uploadsDirectory = path.resolve(import.meta.dirname, "..", "public", "uploads", "yearbooks");
+      const resolvedImagePath = path.resolve(uploadsDirectory, relativeImagePath);
+      if (!resolvedImagePath.startsWith(uploadsDirectory + path.sep)) {
+        return res.status(403).json({ message: "Preview image path is outside the uploads directory" });
+      }
+      if (!fsSync.existsSync(resolvedImagePath)) {
+        return res.status(404).json({ message: "Preview image not found" });
+      }
+
+      const blurredImage = await sharp(resolvedImagePath)
+        .rotate()
+        .resize({ width: 1400, height: 1800, fit: "inside", withoutEnlargement: true })
+        .blur(28)
+        .jpeg({ quality: 45 })
+        .toBuffer();
+
+      res.setHeader("Cache-Control", "private, max-age=3600");
+      res.type("image/jpeg").send(blurredImage);
+    } catch (error) {
+      console.error("Error generating blurred Yearbook preview page:", error);
+      res.status(500).json({ message: "Failed to generate preview image" });
+    }
+  });
+
   // Route for viewers to get only published yearbooks
   app.get("/api/published-yearbooks/:schoolId/:year", async (req, res) => {
     try {
@@ -6737,7 +6806,14 @@ admissionYear,
           // receive only a server-generated, signed, heavily blurred derivative.
           if (!isPublicCover && !hasContentAccess && !isReadablePreviewPage) {
             if (!page.cloudinaryPublicId) {
-              return { ...page, imageUrl: null, viewerUrl: null, viewerSrcSet: undefined, cloudinaryPublicId: null, isPreviewBlurred: true };
+              return {
+                ...page,
+                imageUrl: null,
+                viewerUrl: `/api/yearbook-preview-blur/${encodeURIComponent(page.id)}`,
+                viewerSrcSet: undefined,
+                cloudinaryPublicId: null,
+                isPreviewBlurred: true,
+              };
             }
             return {
               ...page,
