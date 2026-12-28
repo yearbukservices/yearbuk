@@ -137,7 +137,59 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
   isPreviewBlurred?: boolean;
 }) {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const loaded = !!src && loadedSrc === src;
+  const [renderSrc, setRenderSrc] = useState<string | null>(null);
+  const isProtectedPage = !!src?.startsWith("/api/yearbook-page-image/");
+  const loaded = !!src && !!renderSrc && loadedSrc === src;
+
+  // Protected interior pages require the signed-in account token. Fetching
+  // them as blobs keeps that credential out of URLs and prevents the browser
+  // from receiving the underlying Cloudinary/local asset address.
+  useEffect(() => {
+    if (!src) {
+      setRenderSrc(null);
+      setLoadedSrc(null);
+      return;
+    }
+
+    if (!src.startsWith("/api/yearbook-page-image/")) {
+      setRenderSrc(src);
+      return;
+    }
+
+    const controller = new AbortController();
+    let objectUrl: string | null = null;
+    setRenderSrc(null);
+    setLoadedSrc(null);
+
+    const authToken = localStorage.getItem("authToken");
+    const headers: Record<string, string> = {};
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
+    fetch(src, {
+      credentials: "include",
+      headers,
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to load protected Yearbook page");
+        return response.blob();
+      })
+      .then((imageBlob) => {
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(imageBlob);
+        setRenderSrc(objectUrl);
+      })
+      .catch((error) => {
+        if (error?.name !== "AbortError") {
+          console.error("Protected Yearbook page could not be loaded:", error);
+        }
+      });
+
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [src]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0b1d3a]">
@@ -147,15 +199,17 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
           className="absolute inset-0 animate-pulse bg-gradient-to-br from-white/[0.025] via-white/[0.07] to-white/[0.025]"
         />
       )}
-      {src ? (
+      {renderSrc ? (
         <img
-          src={src}
-          srcSet={srcSet}
+          src={renderSrc}
+          srcSet={isProtectedPage ? undefined : srcSet}
           sizes="(max-width: 768px) 100vw, 50vw"
           alt={alt}
           decoding="async"
           loading="eager"
           fetchPriority="high"
+          draggable={false}
+          onContextMenu={isProtectedPage ? (event) => event.preventDefault() : undefined}
           onLoad={() => setLoadedSrc(src)}
           onError={() => setLoadedSrc(src)}
           className={`${className} transition-opacity duration-150 ${loaded ? "opacity-100" : "opacity-0"}`}
@@ -440,6 +494,7 @@ export default function DynamicYearbookViewer() {
   const warmPageRange = (startIndex: number, count: number, priority: "high" | "low" = "low") => {
     contentPages.slice(Math.max(0, startIndex), Math.max(0, startIndex) + count).forEach((page: any) => {
       const sourceUrl = page?.viewerUrl || page?.imageUrl;
+      if (sourceUrl?.startsWith("/api/yearbook-page-image/")) return;
       const imageUrl = sourceUrl ? getSecureImageUrl(sourceUrl) : null;
       if (imageUrl) {
         // Phones have less memory headroom: keep the speculative image queue
@@ -457,6 +512,7 @@ export default function DynamicYearbookViewer() {
   const cancelLowPriorityPageRange = (startIndex: number, count: number) => {
     contentPages.slice(Math.max(0, startIndex), Math.max(0, startIndex) + count).forEach((page: any) => {
       const sourceUrl = page?.viewerUrl || page?.imageUrl;
+      if (sourceUrl?.startsWith("/api/yearbook-page-image/")) return;
       const imageUrl = sourceUrl ? getSecureImageUrl(sourceUrl) : null;
       if (!imageUrl) return;
       const cacheKey = page?.viewerSrcSet ? `${imageUrl}::${page.viewerSrcSet}` : imageUrl;
