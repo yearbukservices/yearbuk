@@ -6530,90 +6530,32 @@ admissionYear,
     }
   });
 
-  // Published publications are soft-deleted so purchase and entitlement records
-  // can continue resolving the original content for buyers.
-  app.delete("/api/schools/:schoolId/books/:bookId", requireAuth, async (req: any, res) => {
+  // Publications are never deleted from the organization dashboard.
+  // Deactivation changes publication availability without altering content or buyer entitlements.
+  app.patch("/api/schools/:schoolId/books/:bookId/activation", requireAuth, async (req: any, res) => {
     try {
       const { schoolId, bookId } = req.params;
+      if (typeof req.body?.isActive !== "boolean") {
+        return res.status(400).json({ message: "Choose whether the publication should be active." });
+      }
       if (!(await hasSchoolManagementAccess(req.user, schoolId))) {
         return res.status(403).json({ message: "Book management access required" });
       }
-
       const [book] = await db.select().from(organizationBooks).where(and(
         eq(organizationBooks.id, bookId),
         eq(organizationBooks.schoolId, schoolId),
       )).limit(1);
-      if (!book) return res.status(404).json({ message: "Book not found" });
-
-      let linkedYearbook: typeof yearbooks.$inferSelect | null = null;
-      if (book.yearbookId) {
-        const [linked] = await db.select().from(yearbooks).where(eq(yearbooks.id, book.yearbookId)).limit(1);
-        linkedYearbook = linked || null;
+      if (!book || book.status === "deleted") {
+        return res.status(404).json({ message: "Publication not found." });
       }
-      if (book.status === "published" || linkedYearbook?.isPublished) {
-        await db.update(organizationBooks).set({
-          status: "deleted",
-          isAvailableForSale: false,
-          updatedAt: new Date(),
-        }).where(eq(organizationBooks.id, book.id));
-        return res.json({ success: true, deletedBookId: book.id, preservedForBuyers: true });
-      }
-
-      
-      let pages: (typeof yearbookPages.$inferSelect)[] = [];
-      if ((book.bookType === "yearbook" || book.bookType === "other") && book.yearbookId) {
-        if (!linkedYearbook) return res.status(404).json({ message: "The linked Yearbook no longer exists" });
-        if (linkedYearbook.schoolId !== schoolId) return res.status(404).json({ message: "The linked Yearbook no longer exists" });
-        pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, linkedYearbook.id));
-      }
-
-      const cloudinaryIds = new Set<string>();
-      const addPublicIds = (value: unknown) => {
-        if (!value || typeof value !== "object") return;
-        if (Array.isArray(value)) {
-          value.forEach(addPublicIds);
-          return;
-        }
-        for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-          if (typeof nested === "string" && ["publicId", "cloudinaryPublicId", "cloudinaryId", "filePublicId"].includes(key) && nested.trim()) {
-            cloudinaryIds.add(nested);
-          } else if (nested && typeof nested === "object") {
-            addPublicIds(nested);
-          }
-        }
-      };
-
-      if (book.filePublicId) cloudinaryIds.add(book.filePublicId);
-      addPublicIds(book.builderContent);
-      addPublicIds(book.publishedContent);
-      if (linkedYearbook) {
-        pages.forEach((page) => {
-          if (page.cloudinaryPublicId) cloudinaryIds.add(page.cloudinaryPublicId);
-        });
-        if (linkedYearbook.draftFrontCoverCloudinaryId) cloudinaryIds.add(linkedYearbook.draftFrontCoverCloudinaryId);
-        if (linkedYearbook.draftBackCoverCloudinaryId) cloudinaryIds.add(linkedYearbook.draftBackCoverCloudinaryId);
-      }
-
-      // Keep database records intact if any stored asset cannot be removed.
-      for (const publicId of cloudinaryIds) {
-        const deleted = await deleteFromCloudinary(publicId);
-        if (!deleted) throw new Error(`Could not remove a stored Cloudinary asset (${publicId})`);
-      }
-
-      await db.transaction(async (tx) => {
-        if (linkedYearbook) {
-          await tx.delete(yearbookPages).where(eq(yearbookPages.yearbookId, linkedYearbook.id));
-          await tx.delete(tableOfContents).where(eq(tableOfContents.yearbookId, linkedYearbook.id));
-          await tx.delete(yearbookPriceHistory).where(eq(yearbookPriceHistory.yearbookId, linkedYearbook.id));
-          await tx.delete(yearbooks).where(eq(yearbooks.id, linkedYearbook.id));
-        }
-        await tx.delete(organizationBooks).where(eq(organizationBooks.id, book.id));
-      });
-
-      res.json({ success: true, deletedBookId: book.id, deletedYearbookId: linkedYearbook?.id || null });
+      const [updated] = await db.update(organizationBooks).set({
+        isActive: req.body.isActive,
+        updatedAt: new Date(),
+      }).where(eq(organizationBooks.id, book.id)).returning();
+      return res.json({ success: true, book: updated });
     } catch (error: any) {
-      console.error("Error permanently deleting organization publication:", error);
-      res.status(500).json({ message: error?.message || "Could not permanently delete this publication" });
+      console.error("Error updating organization publication activation:", error);
+      return res.status(500).json({ message: "Could not update publication status." });
     }
   });
 
