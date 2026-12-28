@@ -6715,6 +6715,128 @@ admissionYear,
     }
   });
 
+  // Deliver readable Yearbook interior pages only after checking the active account's
+  // entitlement. The browser receives a same-origin image response, never the
+  // underlying Cloudinary URL or a public local-file path.
+  app.get("/api/yearbook-page-image/:pageId", async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const userId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+      if (!userId) {
+        return res.status(401).json({ message: "Sign in to view this Yearbook page." });
+      }
+
+      const user = await storage.getUserById(userId);
+      if (!user) return res.status(401).json({ message: "Your session is no longer valid." });
+
+      const page = await storage.getYearbookPageById(req.params.pageId);
+      if (!page || page.pageType !== "content" || page.status === "draft_deleted") {
+        return res.status(404).json({ message: "Yearbook page not found." });
+      }
+
+      const yearbook = await storage.getYearbookById(page.yearbookId);
+      if (!yearbook || !yearbook.isPublished) {
+        return res.status(404).json({ message: "Published Yearbook not found." });
+      }
+
+      const hasFullAccess = await canAccessYearbook(
+        user,
+        yearbook.schoolId,
+        Number(yearbook.year),
+        yearbook
+      );
+
+      // Preserve the configured free preview while requiring a current
+      // entitlement for every other interior page.
+      if (!hasFullAccess) {
+        const pages = await storage.getYearbookPages(yearbook.id);
+        const contentPages = pages
+          .filter((candidate: any) => candidate.pageType === "content" && candidate.status !== "draft_deleted")
+          .sort((a: any, b: any) => a.pageNumber - b.pageNumber);
+        const previewCount = Math.max(1, Math.min(2, Number(yearbook.freePreviewPages ?? 2)));
+        const isFreePreview = contentPages.slice(0, previewCount).some((candidate: any) => candidate.id === page.id);
+        if (!isFreePreview) {
+          return res.status(403).json({ message: "Purchase this Yearbook to view this page." });
+        }
+      }
+
+      let sourceBuffer: Buffer;
+      if (page.cloudinaryPublicId) {
+        // This short-lived authenticated Cloudinary URL is used only server-side.
+        const originUrl = generateSignedUrl(page.cloudinaryPublicId, {
+          expirySeconds: 60,
+          width: 1600,
+          crop: "limit",
+          quality: 82,
+          resourceType: "image",
+        });
+        const originResponse = await fetch(originUrl);
+        if (!originResponse.ok) {
+          throw new Error(`Protected image origin returned ${originResponse.status}`);
+        }
+        sourceBuffer = Buffer.from(await originResponse.arrayBuffer());
+      } else {
+        const imageUrl = String(page.imageUrl || "").split("?")[0];
+        const marker = "/yearbooks/";
+        const markerIndex = imageUrl.lastIndexOf(marker);
+        if (markerIndex < 0) {
+          return res.status(404).json({ message: "Yearbook image not found." });
+        }
+
+        const relativePath = imageUrl.slice(markerIndex + marker.length);
+        const pathParts = relativePath.split("/");
+        const safePath = pathParts.length > 0 && pathParts.every((part) =>
+          part !== "." && part !== ".." && /^[A-Za-z0-9._-]+$/.test(part)
+        );
+        if (!safePath) return res.status(403).json({ message: "Invalid Yearbook image path." });
+
+        const uploadsDirectory = path.resolve(import.meta.dirname, "..", "public", "uploads", "yearbooks");
+        const resolvedPath = path.resolve(uploadsDirectory, relativePath);
+        if (!resolvedPath.startsWith(uploadsDirectory + path.sep) || !fsSync.existsSync(resolvedPath)) {
+          return res.status(404).json({ message: "Yearbook image not found." });
+        }
+        sourceBuffer = await fs.readFile(resolvedPath);
+      }
+
+      // Normalize and stamp the delivered pixels server-side. The short trace
+      // code is derived from the account and publication, so it adds no schema
+      // fields and does not expose the user's email or other private details.
+      let imagePipeline = sharp(sourceBuffer)
+        .rotate()
+        .resize({ width: 1600, withoutEnlargement: true });
+      if (hasFullAccess) {
+        const traceCode = crypto
+          .createHash("sha256")
+          .update(`${user.id}:${yearbook.id}`)
+          .digest("hex")
+          .slice(0, 10)
+          .toUpperCase();
+        const normalizedBuffer = await imagePipeline.jpeg({ quality: 82 }).toBuffer();
+        const dimensions = await sharp(normalizedBuffer).metadata();
+        const width = Math.max(1, dimensions.width || 1600);
+        const height = Math.max(1, dimensions.height || 2200);
+        const watermarkSvg = Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><pattern id="wm" width="520" height="360" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><text x="0" y="90" fill="#ffffff" fill-opacity="0.22" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="2">YEARBUK • ACCESS ${traceCode}</text></pattern></defs><rect width="100%" height="100%" fill="url(#wm)"/></svg>`
+        );
+        imagePipeline = sharp(normalizedBuffer).composite([{ input: watermarkSvg }]);
+      }
+
+      const deliveredImage = await imagePipeline.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+      res.setHeader("Cache-Control", "private, no-store, max-age=0, must-revalidate");
+      res.setHeader("Pragma", "no-cache");
+      res.setHeader("Expires", "0");
+      res.setHeader("Vary", "Authorization, Cookie");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Content-Disposition", "inline; filename=\"yearbuk-page.jpg\"");
+      res.type("image/jpeg").send(deliveredImage);
+    } catch (error) {
+      console.error("Error delivering protected Yearbook page:", error);
+      res.status(500).json({ message: "Unable to load this Yearbook page." });
+    }
+  });
+
   // Serve a server-blurred derivative for legacy local-file pages in public previews.
   // The original local image is never returned to a non-purchaser.
   app.get("/api/yearbook-preview-blur/:pageId", async (req, res) => {
