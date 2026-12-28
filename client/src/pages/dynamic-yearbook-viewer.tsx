@@ -200,7 +200,6 @@ export default function DynamicYearbookViewer() {
   const [isUserInitialized, setIsUserInitialized] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [isPreviewAddingToCart, setIsPreviewAddingToCart] = useState(false);
-  const [isPreviewAddedToCart, setIsPreviewAddedToCart] = useState(false);
   const [pageTurnDirection, setPageTurnDirection] = useState<'next' | 'previous'>('next');
   const pageTurnFrameRef = useRef<HTMLDivElement>(null);
   const hasMountedPageTurnRef = useRef(false);
@@ -347,12 +346,6 @@ export default function DynamicYearbookViewer() {
     },
   });
 
-  // The reader can stay mounted while the user opens another Yearbook.
-  // Reset only the local cart confirmation when that publication changes.
-  useEffect(() => {
-    setIsPreviewAddedToCart(false);
-  }, [yearbook?.id]);
-
   // Compute page aspect ratio string for CSS (e.g. "3/4", "16/9")
   const pageAspectRatioStr: string = yearbook?.detectedAspectRatio
     ? yearbook.detectedAspectRatio
@@ -382,6 +375,22 @@ export default function DynamicYearbookViewer() {
     queryKey: ["/api/schools", schoolId],
     enabled: !!schoolId,
   });
+
+  // Derive the preview's cart state from the actual server cart so it survives
+  // refreshes and stays accurate when the cart changes in another tab.
+  const { data: previewCartItems = [] } = useQuery<any[]>({
+    queryKey: ["/api/cart", user?.id],
+    enabled: !!user?.id && !isPreviewMode && !!(yearbook as any)?.isPurchasePreview,
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/cart/${user.id}`);
+      return response.json();
+    },
+  });
+  const isPreviewAddedToCart = previewCartItems.some((item: any) =>
+    item.schoolId === schoolId &&
+    Number(item.year) === Number(year) &&
+    item.itemType !== "other"
+  );
 
 
   const { data: notifications = [] } = useQuery<Notification[]>({
@@ -792,14 +801,14 @@ export default function DynamicYearbookViewer() {
     setIsPreviewAddingToCart(true);
     try {
       await apiRequest("POST", "/api/cart", {
-        userId: user.id,
         schoolId,
         year: Number(year),
         price: String(yearbook.price || "0"),
       });
+      await queryClient.invalidateQueries({ queryKey: ["/api/cart", user.id] });
       // Keep the reader open so the user can continue browsing the preview.
-      setIsPreviewAddedToCart(true);
     } catch (error: any) {
+      await queryClient.invalidateQueries({ queryKey: ["/api/cart", user.id] });
       alert(error?.message || "Could not add this Yearbook to your cart. Please try again.");
     } finally {
       setIsPreviewAddingToCart(false);

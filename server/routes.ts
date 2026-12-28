@@ -47,6 +47,59 @@ import crypto from "crypto";
 const connectionString = process.env.DATABASE_URL!;
 const queryClient = postgres(connectionString);
 const db = drizzle(queryClient);
+
+// Bounded in-process cache for legacy local-file preview derivatives. The key
+// includes the source file's mtime and size, so replacing a page invalidates
+// its cached blur without adding database fields or relying on Render disks.
+const blurredYearbookPreviewCache = new Map<string, { version: string; buffer: Buffer }>();
+const blurredYearbookPreviewInflight = new Map<string, Promise<Buffer>>();
+const MAX_BLURRED_PREVIEW_CACHE_BYTES = 24 * 1024 * 1024;
+
+const getCachedBlurredYearbookPreview = async (pageId: string, filePath: string): Promise<Buffer> => {
+  const sourceStats = await fs.stat(filePath);
+  const version = `${sourceStats.mtimeMs}:${sourceStats.size}`;
+  const cached = blurredYearbookPreviewCache.get(pageId);
+  if (cached?.version === version) {
+    blurredYearbookPreviewCache.delete(pageId);
+    blurredYearbookPreviewCache.set(pageId, cached);
+    return cached.buffer;
+  }
+  if (cached) blurredYearbookPreviewCache.delete(pageId);
+
+  const inflightKey = `${pageId}:${version}`;
+  const existingRequest = blurredYearbookPreviewInflight.get(inflightKey);
+  if (existingRequest) return existingRequest;
+
+  const processing = sharp(filePath)
+    .rotate()
+    .resize({ width: 1400, height: 1800, fit: "inside", withoutEnlargement: true })
+    .blur(28)
+    .jpeg({ quality: 45 })
+    .toBuffer();
+
+  blurredYearbookPreviewInflight.set(inflightKey, processing);
+  try {
+    const buffer = await processing;
+    if (buffer.byteLength <= MAX_BLURRED_PREVIEW_CACHE_BYTES) {
+      let cachedBytes = Array.from(blurredYearbookPreviewCache.values())
+        .reduce((total, entry) => total + entry.buffer.byteLength, 0);
+      while (
+        blurredYearbookPreviewCache.size > 0 &&
+        cachedBytes + buffer.byteLength > MAX_BLURRED_PREVIEW_CACHE_BYTES
+      ) {
+        const oldestKey = blurredYearbookPreviewCache.keys().next().value;
+        if (!oldestKey) break;
+        const oldest = blurredYearbookPreviewCache.get(oldestKey);
+        if (oldest) cachedBytes -= oldest.buffer.byteLength;
+        blurredYearbookPreviewCache.delete(oldestKey);
+      }
+      blurredYearbookPreviewCache.set(pageId, { version, buffer });
+    }
+    return buffer;
+  } finally {
+    blurredYearbookPreviewInflight.delete(inflightKey);
+  }
+};
 import { CURRENT_YEAR, MIN_FOUNDING_YEAR, BETA_VERSION } from "@shared/constants";
 import { hashPassword, comparePassword } from "./password-utils";
 import { issueAuthToken } from "./auth-token";
@@ -6597,11 +6650,12 @@ admissionYear,
       
       // Resolve original and grid-sized signed URLs together. The client keeps
       // imageUrl for full-page preview and uses thumbnailUrl only in grids.
-      let userId = req.headers['x-user-id'] as string || req.query.userId as string;
-      if (!userId && req.headers['authorization']) {
-        const authHeader = req.headers['authorization'] as string;
-        userId = authHeader.replace('Bearer ', '');
-      }
+      // Only the globally validated bearer session may identify a viewer.
+      // Never accept x-user-id or userId query parameters for access decisions.
+      const authHeader = req.headers.authorization;
+      const userId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
       const user = userId ? await storage.getUserById(userId) : undefined;
       const hasContentAccess = await canAccessYearbook(user, schoolId, validYear, yearbook);
       const thumbnailTransformation = [
@@ -6675,10 +6729,13 @@ admissionYear,
         return res.status(404).json({ message: "Published Yearbook not found" });
       }
 
-      let userId = req.headers["x-user-id"] as string || req.query.userId as string;
-      if (!userId && req.headers.authorization) {
-        userId = String(req.headers.authorization).replace(/^Bearer\s+/i, "");
-      }
+      // server/index.ts validates any supplied bearer token and rewrites it
+      // to the internal user ID. Ignore caller-controlled identity headers and
+      // query parameters; absent a validated session, this is an anonymous view.
+      const authHeader = req.headers.authorization;
+      const userId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
       const user = userId ? await storage.getUserById(userId) : undefined;
       if (await canAccessYearbook(user, yearbook.schoolId, Number(yearbook.year), yearbook)) {
         return res.status(403).json({ message: "This page is available in the full Yearbook." });
@@ -6715,12 +6772,7 @@ admissionYear,
         return res.status(404).json({ message: "Preview image not found" });
       }
 
-      const blurredImage = await sharp(resolvedImagePath)
-        .rotate()
-        .resize({ width: 1400, height: 1800, fit: "inside", withoutEnlargement: true })
-        .blur(28)
-        .jpeg({ quality: 45 })
-        .toBuffer();
+      const blurredImage = await getCachedBlurredYearbookPreview(page.id, resolvedImagePath);
 
       res.setHeader("Cache-Control", "private, max-age=3600");
       res.type("image/jpeg").send(blurredImage);
