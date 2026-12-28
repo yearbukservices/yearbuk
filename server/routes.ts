@@ -7735,68 +7735,90 @@ admissionYear,
     }
   });
 
-  // Reset upload type — deletes all pages and updates uploadType
+  // Reset upload type — destructive and permanently unavailable after publication.
   app.delete("/api/yearbooks/:yearbookId/reset-upload-type", requireAuth, async (req: any, res) => {
     try {
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
       if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
-      if (target.isPublished) return res.status(403).json({ message: "Published pages and upload settings are locked." });
-      const { newUploadType } = req.body;
 
+      const { newUploadType } = req.body;
       if (!newUploadType || !["image", "pdf"].includes(newUploadType)) {
         return res.status(400).json({ message: "Invalid upload type. Must be 'image' or 'pdf'." });
       }
+      if (target.isPublished) {
+        return res.status(403).json({ message: "Upload type cannot be changed after publication. Existing pages are protected." });
+      }
+      if (target.uploadType === newUploadType) {
+        return res.status(400).json({ message: "This Yearbook is already using that upload type." });
+      }
 
-      const pages = await db.select().from(yearbookPages).where(eq(yearbookPages.yearbookId, yearbookId));
+      // Lock the Yearbook row and perform the database deletion + mode change atomically.
+      // This closes the race where publication could happen after the initial check.
+      const pages = await db.transaction(async (tx) => {
+        const [lockedYearbook] = await tx.select().from(yearbooks)
+          .where(eq(yearbooks.id, yearbookId))
+          .for("update");
+        if (!lockedYearbook) throw new Error("YEARBOOK_NOT_FOUND");
+        if (lockedYearbook.isPublished) throw new Error("UPLOAD_TYPE_LOCKED_AFTER_PUBLICATION");
+        if (lockedYearbook.uploadType === newUploadType) throw new Error("UPLOAD_TYPE_ALREADY_SELECTED");
 
+        const existingPages = await tx.select().from(yearbookPages)
+          .where(eq(yearbookPages.yearbookId, yearbookId));
+
+        await tx.delete(yearbookPages).where(eq(yearbookPages.yearbookId, yearbookId));
+        await tx.update(yearbooks)
+          .set({ uploadType: newUploadType, detectedAspectRatio: null, hasUnsavedDrafts: false })
+          .where(eq(yearbooks.id, yearbookId));
+
+        return existingPages;
+      });
+
+      // Clean up external assets only after the protected database transaction commits.
       for (const page of pages) {
         try {
-          if (page.cloudinaryPublicId) {
-            await deleteFromCloudinary(page.cloudinaryPublicId);
-          }
+          if (page.cloudinaryPublicId) await deleteFromCloudinary(page.cloudinaryPublicId);
 
           const imageUrl = page.imageUrl;
-          if (imageUrl && !imageUrl.includes('cloudinary.com') && imageUrl.startsWith('/api/secure-image/yearbooks/')) {
-            const urlParts = imageUrl.split('/');
+          if (imageUrl && !imageUrl.includes("cloudinary.com") && imageUrl.startsWith("/api/secure-image/yearbooks/")) {
+            const urlParts = imageUrl.split("/");
             const lastPart = urlParts[urlParts.length - 1];
             const secondLastPart = urlParts[urlParts.length - 2];
-            if (secondLastPart && secondLastPart.startsWith('pdf_pages_')) {
-              const filePath = path.join(process.cwd(), 'public/uploads/yearbooks', secondLastPart, lastPart);
-              if (fsSync.existsSync(filePath)) await fs.unlink(filePath);
-            } else {
-              const filePath = path.join(process.cwd(), 'public/uploads/yearbooks', lastPart);
-              if (fsSync.existsSync(filePath)) await fs.unlink(filePath);
-            }
+            const filePath = secondLastPart && secondLastPart.startsWith("pdf_pages_")
+              ? path.join(process.cwd(), "public/uploads/yearbooks", secondLastPart, lastPart)
+              : path.join(process.cwd(), "public/uploads/yearbooks", lastPart);
+            if (fsSync.existsSync(filePath)) await fs.unlink(filePath);
           }
         } catch (err) {
-          console.error(`Error cleaning up page ${page.id}:`, err);
+          console.error(`Error cleaning up page ${page.id} after upload-mode reset:`, err);
         }
       }
 
-      // Also try to delete source PDFs referenced in batch IDs
-      const batchIds = [...new Set(pages.map(p => p.pdfUploadBatchId).filter(Boolean))] as string[];
+      const batchIds = [...new Set(pages.map(page => page.pdfUploadBatchId).filter(Boolean))] as string[];
       for (const batchId of batchIds) {
         try {
-          const batchParts = batchId.split('-');
-          if (batchParts.length >= 4 && batchParts[0] === 'pdf') {
-            const pdfPublicId = batchParts.slice(3).join('-');
+          const batchParts = batchId.split("-");
+          if (batchParts.length >= 4 && batchParts[0] === "pdf") {
+            const pdfPublicId = batchParts.slice(3).join("-");
             if (pdfPublicId) await deleteFromCloudinary(pdfPublicId);
           }
         } catch (err) {
-          console.warn('Could not delete source PDF for batch:', batchId, err);
+          console.warn("Could not delete source PDF for batch:", batchId, err);
         }
       }
 
-      await db.delete(yearbookPages).where(eq(yearbookPages.yearbookId, yearbookId));
-
-      await db.update(yearbooks)
-        .set({ uploadType: newUploadType, detectedAspectRatio: null, hasUnsavedDrafts: false })
-        .where(eq(yearbooks.id, yearbookId));
-
-      res.json({ message: `Upload type reset to '${newUploadType}'. All pages deleted.`, deletedCount: pages.length });
-    } catch (error) {
+      res.json({ message: `Upload type reset to '${newUploadType}'. All pages were deleted.`, deletedCount: pages.length });
+    } catch (error: any) {
+      if (error?.message === "UPLOAD_TYPE_LOCKED_AFTER_PUBLICATION") {
+        return res.status(403).json({ message: "Upload type cannot be changed after publication. Existing pages are protected." });
+      }
+      if (error?.message === "UPLOAD_TYPE_ALREADY_SELECTED") {
+        return res.status(400).json({ message: "This Yearbook is already using that upload type." });
+      }
+      if (error?.message === "YEARBOOK_NOT_FOUND") {
+        return res.status(404).json({ message: "Yearbook not found" });
+      }
       console.error("Error resetting upload type:", error);
       res.status(500).json({ message: "Failed to reset upload type" });
     }
