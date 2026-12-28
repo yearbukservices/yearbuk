@@ -493,10 +493,16 @@ export default function YearbookManage() {
     enabled: !!schoolId && !!year,
     queryFn: async () => {
       const queryParams = new URLSearchParams();
-      if (user?.id) queryParams.set("userId", user.id);
       if (yearbookIdFromUrl) queryParams.set("yearbookId", yearbookIdFromUrl);
       const queryString = queryParams.toString();
-      const res = await fetch(`/api/yearbooks/${schoolId}/${year}${queryString ? `?${queryString}` : ""}`);
+      const authHeader = getYearbookUploadAuthHeader();
+      const res = await fetch(
+        `/api/yearbooks/${schoolId}/${year}${queryString ? `?${queryString}` : ""}`,
+        {
+          headers: authHeader ? { Authorization: authHeader } : {},
+          credentials: "same-origin",
+        }
+      );
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         const loadError = new Error(
