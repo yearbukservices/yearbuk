@@ -316,7 +316,6 @@ export default function YearbookManage() {
   const [deletePassword, setDeletePassword] = useState("");
   
   // Auto-save state
-  const [lastAutoSaved, setLastAutoSaved] = useState<Date | null>(null);
   const [isAutoSaving, setIsAutoSaving] = useState(false);
   const [pendingPublishedEdits, setPendingPublishedEdits] = useState<{
     pageOrder: Array<{ pageId: string; pageNumber: number }>;
@@ -1265,7 +1264,7 @@ export default function YearbookManage() {
       toast({ 
         className: "bg-blue-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
         title: "Changes discarded", 
-        description: "All unsaved changes have been reverted." 
+        description: "Pending edits have been removed." 
       });
     },
     onError: (error) => {
@@ -1303,7 +1302,6 @@ export default function YearbookManage() {
       setHasUnsavedChanges(hasRemaining);
       if (batch.price && nextEdits.price === undefined) setPendingPrice(null);
       setAutoSaveRetryCount(0);
-      setLastAutoSaved(new Date());
       setIsAutoSaving(false);
       if (autoSaveMaxWaitRef.current) clearTimeout(autoSaveMaxWaitRef.current);
       autoSaveMaxWaitRef.current = null;
@@ -2641,11 +2639,6 @@ function SortablePendingPage({
               onManualPageChange={onManualPageChange}
               accentClassName="hover:text-orange-300"
             />
-            {!isPortraitViewport && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-orange-500 text-white font-semibold">
-                UNSAVED
-              </span>
-            )}
           </div>
         </div>
         <div 
@@ -2830,9 +2823,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 </h1>
                 <p className="hidden sm:block text-sm text-white/80">
                   {yearbook?.isPublished ? "Published" : "Draft"} • {yearbook?.pages?.length || 0} pages
-                  {hasUnsavedChanges && (
-                    <span className="ml-2 text-orange-300">• Unsaved changes</span>
-                  )}
                 </p>
               </div>
             </div>
@@ -3060,32 +3050,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   {yearbook?.isPublished ? "Published" : "Draft"}
                 </span>
               </div>
-              {yearbook?.isPublished && (
-                <div className="flex items-center gap-2">
-                  {isAutoSaving ? (
-                    <>
-                      <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-                      <span className="text-blue-400 text-xs">Saving…</span>
-                    </>
-                  ) : hasUnsavedChanges ? (
-                    <>
-                      <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
-                      <span className="text-orange-400 text-xs">Changes queued</span>
-                    </>
-                  ) : (
-                    <>
-                      <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                      <span className="text-green-400 text-xs">Saved</span>
-                    </>
-                  )}
-                </div>
-              )}
-              {lastAutoSaved && (
-                <div className="flex items-center gap-1 text-xs text-white/60">
-                  <span>Auto-saved:</span>
-                  <span>{new Date(lastAutoSaved).toLocaleTimeString()}</span>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -3366,11 +3330,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                   <div className="flex items-center gap-2">
                     <Eye className="h-4 w-4 text-white" />
                     <h2 className="text-base font-semibold text-white">Live Preview</h2>
-                    {hasUnsavedChanges && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-500/30 border border-yellow-400/40 text-yellow-300">
-                        Includes unsaved changes
-                      </span>
-                    )}
                   </div>
                   <span className="text-xs text-white/60">How viewers will see this yearbook</span>
                 </div>
@@ -3451,11 +3410,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         </Button>
 
                         <div className="flex flex-col items-center gap-2">
-                          {currentPreviewPage.isDraft && (
-                            <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-500/30 border border-yellow-400/40 text-yellow-300">
-                              Draft — Not yet saved
-                            </span>
-                          )}
                           <div
                             className="relative border border-white/20 rounded shadow-2xl overflow-hidden bg-black/20"
                             style={{ aspectRatio, width: "min(200px, 30vw)" }}
@@ -4150,7 +4104,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 />
                 <div className="p-3 bg-slate-950/40 border border-white/15 shadow-none
 ">
-                  <p className="text-sm font-medium text-blue-50">Pending Page (Unsaved)</p>
+                  <p className="text-sm font-medium text-blue-50">Pending Page</p>
                 </div>
               </div>
             </div>
@@ -4233,11 +4187,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
       <Dialog open={showDiscardDialog} onOpenChange={setShowDiscardDialog}>
         <DialogContent className="bg-slate-900 border-white/20 text-white max-w-sm">
           <DialogHeader>
-            <DialogTitle>Discard Unsaved Changes?</DialogTitle>
+            <DialogTitle>Discard pending edits?</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-white/80 text-sm">
-              All unsaved changes will be permanently removed. This action cannot be undone.
+              Pending edits will be removed. This action cannot be undone.
             </p>
             <div className="flex gap-3">
               <Button
