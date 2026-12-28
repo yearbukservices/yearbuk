@@ -7073,7 +7073,11 @@ admissionYear,
       // Resolve the signed application session. The Bearer token is not a raw user ID.
       // This same validated identity is used by the protected page-image endpoint.
       const user = await getYearbookImageSessionUser(req);
-      const hasContentAccess = await canAccessYearbook(user, schoolId, validYear, yearbook);
+      // Keep the reader's access decision aligned with protected image delivery:
+      // organization managers and legacy school owners must not be shown the purchase lock.
+      const hasManagementAccess = await hasSchoolManagementAccess(user, schoolId);
+      const hasContentAccess = hasManagementAccess ||
+        await canAccessYearbook(user, schoolId, validYear, yearbook);
       const viewerTransformation = [
         { width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
       ];
