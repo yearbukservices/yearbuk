@@ -6679,6 +6679,17 @@ admissionYear,
             };
           }
 
+          if (page.pageType === "content" && hasContentAccess) {
+            return {
+              ...page,
+              imageUrl: null,
+              viewerUrl: `/api/yearbook-page-image/${encodeURIComponent(page.id)}`,
+              viewerSrcSet: undefined,
+              cloudinaryPublicId: null,
+              thumbnailUrl: null
+            };
+          }
+
           return {
             ...page,
             imageUrl: getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, [], page.pageType),
@@ -6996,6 +7007,17 @@ admissionYear,
               viewerSrcSet: undefined,
               cloudinaryPublicId: null,
               isPreviewBlurred: true,
+            };
+          }
+
+          if (page.pageType === "content" && hasContentAccess) {
+            return {
+              ...page,
+              imageUrl: null,
+              viewerUrl: `/api/yearbook-page-image/${encodeURIComponent(page.id)}`,
+              viewerSrcSet: undefined,
+              cloudinaryPublicId: null,
+              isPreviewBlurred: false,
             };
           }
 
