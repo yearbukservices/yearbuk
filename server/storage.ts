@@ -1059,7 +1059,10 @@ export class MemStorage implements IStorage {
   async updateYearbook(yearbookId: string, updates: Partial<Yearbook>): Promise<Yearbook | undefined> {
     const yearbook = this.yearbooks.get(yearbookId);
     if (!yearbook) return undefined;
-    
+    if (yearbook.isPublished && updates.uploadType !== undefined && updates.uploadType !== yearbook.uploadType) {
+      throw new Error("UPLOAD_TYPE_LOCKED_AFTER_PUBLICATION");
+    }
+
     const updatedYearbook = {
       ...yearbook,
       ...updates,
@@ -1914,8 +1917,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateYearbook(id: string, updates: Partial<Yearbook>): Promise<Yearbook | undefined> {
-    const result = await db.update(yearbooks).set(updates).where(eq(yearbooks.id, id)).returning();
-    return result[0];
+    return db.transaction(async (tx) => {
+      // Serialize upload-mode changes against publication and other settings writes.
+      const [current] = await tx.select().from(yearbooks)
+        .where(eq(yearbooks.id, id))
+        .for("update");
+      if (!current) return undefined;
+      if (current.isPublished && updates.uploadType !== undefined && updates.uploadType !== current.uploadType) {
+        throw new Error("UPLOAD_TYPE_LOCKED_AFTER_PUBLICATION");
+      }
+      const [updated] = await tx.update(yearbooks)
+        .set(updates)
+        .where(eq(yearbooks.id, id))
+        .returning();
+      return updated;
+    });
   }
 
   async getAllYearbooksForSchool(schoolId: string): Promise<{ id: string; year: number; price: string | null; isFree: boolean; isPublished: boolean; pageCount: number }[]> {
