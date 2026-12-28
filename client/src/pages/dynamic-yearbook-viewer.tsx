@@ -1539,13 +1539,6 @@ export default function DynamicYearbookViewer() {
     <>
 
       <div className="min-h-screen overflow-hidden bg-[#07152f] text-white">
-          {/* Public purchase preview notice */}
-          {(yearbook as any)?.isPurchasePreview && (
-            <div className="border-b border-blue-400/20 bg-blue-600/10 px-3 py-2 text-center text-xs text-blue-100 sm:text-sm">
-              Read the first {(yearbook as any)?.freePreviewPages ?? 2} interior pages. The rest of the Yearbook stays blurred until you purchase it.
-            </div>
-          )}
-
           {/* Preview Mode Banner */}
           {isPreviewMode && (
             <div className="bg-blue-600/15 border-b border-blue-400/20 text-blue-100 text-center py-2 px-4">
