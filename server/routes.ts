@@ -6757,16 +6757,29 @@ admissionYear,
 
           if (page.pageType === "content" && hasContentAccess) {
             const protectedImageUrl = `/api/yearbook-page-image/${encodeURIComponent(page.id)}`;
+            const hasCloudinaryAsset = Boolean(page.cloudinaryPublicId);
+            // Cloudinary already supports short-lived signed delivery URLs.
+            // Return those directly after the server-side entitlement check so
+            // Render does not have to download and re-stream every page image.
+            const viewerUrl = hasCloudinaryAsset
+              ? getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, viewerTransformation, page.pageType)
+              : protectedImageUrl;
             return {
               ...page,
-              // Management screens use imageUrl directly; purchaser viewers
-              // use viewerUrl. Both point to the same session-checked endpoint.
-              imageUrl: hasManagementAccess ? protectedImageUrl : null,
-              viewerUrl: protectedImageUrl,
-              viewerSrcSet: undefined,
+              imageUrl: hasManagementAccess
+                ? (hasCloudinaryAsset
+                    ? getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, [], page.pageType)
+                    : protectedImageUrl)
+                : null,
+              viewerUrl,
+              viewerSrcSet: hasCloudinaryAsset
+                ? getImageSrcSet(page.imageUrl, page.cloudinaryPublicId, user?.userType, page.pageType)
+                : undefined,
               cloudinaryPublicId: null,
               thumbnailUrl: hasManagementAccess
-                ? `${protectedImageUrl}?variant=thumbnail`
+                ? (hasCloudinaryAsset
+                    ? getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, thumbnailTransformation, page.pageType)
+                    : `${protectedImageUrl}?variant=thumbnail`)
                 : null
             };
           }
@@ -7169,11 +7182,20 @@ admissionYear,
           }
 
           if (page.pageType === "content" && hasContentAccess) {
+            const protectedImageUrl = `/api/yearbook-page-image/${encodeURIComponent(page.id)}`;
+            const hasCloudinaryAsset = Boolean(page.cloudinaryPublicId);
+            // The entitlement check above authorizes this short-lived signed
+            // Cloudinary URL. Delivering it directly avoids a fragile
+            // Render-to-Cloudinary proxy hop for every page turn.
             return {
               ...page,
               imageUrl: null,
-              viewerUrl: `/api/yearbook-page-image/${encodeURIComponent(page.id)}`,
-              viewerSrcSet: undefined,
+              viewerUrl: hasCloudinaryAsset
+                ? getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, viewerTransformation, page.pageType)
+                : protectedImageUrl,
+              viewerSrcSet: hasCloudinaryAsset
+                ? getImageSrcSet(page.imageUrl, page.cloudinaryPublicId, user?.userType, page.pageType)
+                : undefined,
               cloudinaryPublicId: null,
               isPreviewBlurred: false,
             };
