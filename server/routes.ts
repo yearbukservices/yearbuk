@@ -57,7 +57,7 @@ const MAX_BLURRED_PREVIEW_CACHE_BYTES = 24 * 1024 * 1024;
 
 const getCachedBlurredYearbookPreview = async (pageId: string, filePath: string): Promise<Buffer> => {
   const sourceStats = await fs.stat(filePath);
-  const version = `${sourceStats.mtimeMs}:${sourceStats.size}`;
+  const version = `${sourceStats.mtimeMs}:${sourceStats.ctimeMs}:${sourceStats.size}`;
   const cached = blurredYearbookPreviewCache.get(pageId);
   if (cached?.version === version) {
     blurredYearbookPreviewCache.delete(pageId);
@@ -6825,12 +6825,12 @@ admissionYear,
         return res.status(404).json({ message: "Published yearbook not found" });
       }
       
-      // Apply watermarks for viewer accounts
-      let userId = req.headers['x-user-id'] as string || req.query.userId as string;
-      if (!userId && req.headers['authorization']) {
-        const authHeader = req.headers['authorization'] as string;
-        userId = authHeader.replace('Bearer ', '');
-      }
+      // Apply watermarks for viewer accounts using only the globally validated session.
+      // Caller-controlled x-user-id headers and userId query parameters are not identities.
+      const authHeader = req.headers.authorization;
+      const userId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
       const user = userId ? await storage.getUserById(userId) : undefined;
       const hasContentAccess = await canAccessYearbook(user, schoolId, validYear, yearbook);
       const viewerTransformation = [
