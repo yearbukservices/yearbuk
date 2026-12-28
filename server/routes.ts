@@ -6943,29 +6943,12 @@ admissionYear,
         sourceBuffer = await fs.readFile(resolvedPath);
       }
 
-      // Normalize and stamp the delivered pixels server-side. The short trace
-      // code is derived from the account and publication, so it adds no schema
-      // fields and does not expose the user's email or other private details.
+      // Normalize the delivered page without adding account-specific trace
+      // codes or any access-code watermark.
       const isThumbnail = req.query.variant === "thumbnail";
-      let imagePipeline = sharp(sourceBuffer)
+      const imagePipeline = sharp(sourceBuffer)
         .rotate()
         .resize({ width: isThumbnail ? 400 : 1600, withoutEnlargement: true });
-      if (hasFullAccess && !hasManagementAccess) {
-        const traceCode = crypto
-          .createHash("sha256")
-          .update(`${user.id}:${yearbook.id}`)
-          .digest("hex")
-          .slice(0, 10)
-          .toUpperCase();
-        const normalizedBuffer = await imagePipeline.jpeg({ quality: 82 }).toBuffer();
-        const dimensions = await sharp(normalizedBuffer).metadata();
-        const width = Math.max(1, dimensions.width || 1600);
-        const height = Math.max(1, dimensions.height || 2200);
-        const watermarkSvg = Buffer.from(
-          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><pattern id="wm" width="520" height="360" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><text x="0" y="90" fill="#ffffff" fill-opacity="0.22" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="2">YEARBUK • ACCESS ${traceCode}</text></pattern></defs><rect width="100%" height="100%" fill="url(#wm)"/></svg>`
-        );
-        imagePipeline = sharp(normalizedBuffer).composite([{ input: watermarkSvg }]);
-      }
 
       const deliveredImage = await imagePipeline.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
       res.setHeader("Cache-Control", "private, no-store, max-age=0, must-revalidate");
