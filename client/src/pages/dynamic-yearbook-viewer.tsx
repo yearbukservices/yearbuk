@@ -385,6 +385,10 @@ export default function DynamicYearbookViewer() {
     // reads the same localStorage value, so starting earlier causes a second
     // request when the user state is populated.
     enabled: !!schoolId && !!year && isUserInitialized,
+    // Entitlements can change immediately after checkout; never keep an
+    // anonymous/pre-purchase reader response indefinitely in the query cache.
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const userData = localStorage.getItem("user");
       const storedUser = userData ? JSON.parse(userData) : null;
@@ -399,6 +403,7 @@ export default function DynamicYearbookViewer() {
       const res = await fetch(apiEndpoint, {
         credentials: "include",
         headers,
+        cache: "no-store",
       });
       if (!res.ok) throw new Error("Yearbook not found");
       return res.json();
