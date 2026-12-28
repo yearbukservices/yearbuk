@@ -371,27 +371,30 @@ const canAccessYearbook = async (user: any, schoolId: string, year: number, year
   }
 
   if (user.userType === "school" || isPlatformSuperAdmin(user) || !yearbook?.id) return false;
-  const [publication] = await db.select({
-    id: organizationBooks.id,
-    status: organizationBooks.status,
-    isAvailableForSale: organizationBooks.isAvailableForSale,
-  })
+
+  // A Yearbook may have more than one linked publication record (for example,
+  // after being re-listed). Match the purchaser's entitlement against every
+  // publication linked to this exact Yearbook instead of choosing an arbitrary row.
+  const [freePublication] = await db.select({ id: organizationBooks.id })
     .from(organizationBooks)
     .where(and(
       eq(organizationBooks.yearbookId, yearbook.id),
       inArray(organizationBooks.bookType, ["yearbook", "other"]),
+      eq(organizationBooks.status, "published"),
+      eq(organizationBooks.isAvailableForSale, true),
     )).limit(1);
-  if (!publication) return false;
 
   // Free access exists only while the organization keeps the publication published and available.
-  // Paid entitlements below survive delisting/deletion of the publication.
-  if (!school.deletedAt && yearbook.isFree && publication.status === "published" && publication.isAvailableForSale) return true;
+  // Paid entitlements survive delisting/deletion of the publication.
+  if (!school.deletedAt && yearbook.isFree && freePublication) return true;
 
   const [entitlement] = await db.select({ id: publicationEntitlements.id })
     .from(publicationEntitlements)
+    .innerJoin(organizationBooks, eq(publicationEntitlements.organizationBookId, organizationBooks.id))
     .where(and(
       eq(publicationEntitlements.userId, user.id),
-      eq(publicationEntitlements.organizationBookId, publication.id),
+      eq(organizationBooks.yearbookId, yearbook.id),
+      inArray(organizationBooks.bookType, ["yearbook", "other"]),
       sql`${publicationEntitlements.revokedAt} IS NULL`,
     )).limit(1);
   return !!entitlement;
@@ -7073,6 +7076,31 @@ admissionYear,
       // Resolve the signed application session. The Bearer token is not a raw user ID.
       // This same validated identity is used by the protected page-image endpoint.
       const user = await getYearbookImageSessionUser(req);
+
+      // Published-reader images are loaded by native <img> elements, which
+      // cannot attach the app's Bearer header. Bridge the validated session
+      // into the same narrowly scoped HttpOnly cookie used by protected images.
+      const authHeader = req.headers.authorization;
+      const bearerToken = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+      const imageSessionClaims = bearerToken ? verifyAuthToken(bearerToken) : null;
+      if (user && imageSessionClaims?.userId === user.id) {
+        const remainingLifetimeMs = Math.max(
+          0,
+          (imageSessionClaims.expiresAt - Math.floor(Date.now() / 1000)) * 1000
+        );
+        if (remainingLifetimeMs > 0) {
+          res.cookie("yearbook_image_session", bearerToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/api/yearbook-page-image",
+            maxAge: remainingLifetimeMs,
+          });
+        }
+      }
+
       // Keep the reader's access decision aligned with protected image delivery:
       // organization managers and legacy school owners must not be shown the purchase lock.
       const hasManagementAccess = await hasSchoolManagementAccess(user, schoolId);
