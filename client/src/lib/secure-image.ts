@@ -71,9 +71,10 @@ export function getSecureImageUrl(imageUrl: string | null | undefined): string |
     return imageUrl; // Fallback to original URL if no user
   }
   
-  // If it's already a secure URL, add userId parameter
+  // Protected image routes authenticate with a short-lived HttpOnly session
+  // cookie; never place account identifiers in image URLs.
   if (imageUrl.includes('/api/secure-image/')) {
-    return `${imageUrl}?userId=${user.id}`;
+    return imageUrl;
   }
   
   // Memories are freely accessible - don't convert to secure URLs
@@ -83,7 +84,7 @@ export function getSecureImageUrl(imageUrl: string | null | undefined): string |
   
   if (imageUrl.includes('/uploads/yearbooks/')) {
     const filename = imageUrl.split('/').pop();
-    return `/api/secure-image/yearbooks/${filename}?userId=${user.id}`;
+    return `/api/secure-image/yearbooks/${filename}`;
   }
   
   if (imageUrl.includes('/uploads/accreditation/')) {
