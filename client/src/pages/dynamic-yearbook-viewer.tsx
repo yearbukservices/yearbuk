@@ -347,6 +347,12 @@ export default function DynamicYearbookViewer() {
     },
   });
 
+  // The reader can stay mounted while the user opens another Yearbook.
+  // Reset only the local cart confirmation when that publication changes.
+  useEffect(() => {
+    setIsPreviewAddedToCart(false);
+  }, [yearbook?.id]);
+
   // Compute page aspect ratio string for CSS (e.g. "3/4", "16/9")
   const pageAspectRatioStr: string = yearbook?.detectedAspectRatio
     ? yearbook.detectedAspectRatio
