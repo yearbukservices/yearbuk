@@ -222,10 +222,12 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
       ) : null}
       {isPreviewBlurred && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#07152f]/80 px-3 py-2 text-xs font-medium text-white/90 shadow-lg backdrop-blur-sm">
-            <Lock className="h-3.5 w-3.5" />
-            Preview locked
-          </span>
+          <Lock
+            className="h-10 w-10 text-white drop-shadow-lg sm:h-12 sm:w-12"
+            strokeWidth={2.25}
+            aria-label="Preview locked"
+            role="img"
+          />
         </div>
       )}
     </div>
