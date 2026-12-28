@@ -7106,6 +7106,19 @@ admissionYear,
       const hasManagementAccess = await hasSchoolManagementAccess(user, schoolId);
       const hasContentAccess = hasManagementAccess ||
         await canAccessYearbook(user, schoolId, validYear, yearbook);
+
+      // Temporary, non-sensitive diagnostics to verify which identity and
+      // access decision the live published reader is actually using.
+      console.info("[Yearbook reader access]", {
+        yearbookId: yearbook.id,
+        schoolId,
+        year: validYear,
+        userId: user?.id ?? null,
+        userResolved: Boolean(user),
+        hasManagementAccess,
+        hasContentAccess,
+      });
+
       const viewerTransformation = [
         { width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
       ];
@@ -7185,6 +7198,9 @@ admissionYear,
       (yearbook as any).freePreviewPages = freePreviewPages;
       (yearbook as any).isPurchasePreview = !hasContentAccess && !yearbook.isFree && !BETA_VERSION;
 
+      // Access responses are user-specific. Never let browser/proxy caches
+      // reuse an anonymous or pre-purchase response for a signed-in purchaser.
+      res.setHeader("Cache-Control", "private, no-store");
       res.json(yearbook);
     } catch (error) {
       console.error("Error fetching published yearbook:", error);
