@@ -401,22 +401,18 @@ export default function YearbookManage() {
 
   const schoolId = user?.schoolId || schoolIdFromUrl || null;
   
-  // Add beforeunload warning when uploading or has unsaved changes
+  // Warn only while files are actively uploading. Other edits are applied automatically.
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isUploading || hasUnsavedChanges) {
-        e.preventDefault();
-        const message = isUploading 
-          ? 'Your uploads are still in progress. Are you sure you want to leave?'
-          : 'You have unsaved changes. Are you sure you want to leave this page?';
-        e.returnValue = message;
-        return e.returnValue;
-      }
+      if (!isUploading) return;
+      e.preventDefault();
+      e.returnValue = 'Your uploads are still in progress. Are you sure you want to leave?';
+      return e.returnValue;
     };
-    
+
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isUploading, hasUnsavedChanges]);
+  }, [isUploading]);
 
   const handleBackNavigation = () => {
     // Navigate specifically to school dashboard with years tab active
