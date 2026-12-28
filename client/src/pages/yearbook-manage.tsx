@@ -124,6 +124,7 @@ interface Yearbook {
   isPublished: boolean;
   isInitialized?: boolean; // Tracks if yearbook setup (orientation and upload type) has been completed
   isFree?: boolean; // Whether yearbook is free for all viewers
+  freePreviewPages?: number;
   frontCoverUrl?: string;
   backCoverUrl?: string;
   orientation?: string | null; // legacy field, kept for backward compat
@@ -354,6 +355,7 @@ export default function YearbookManage() {
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [isFreeYearbook, setIsFreeYearbook] = useState(false);
+  const [freePreviewPages, setFreePreviewPages] = useState(2);
   const [pendingUploadType, setPendingUploadType] = useState<string | null>(null);
   const [showUploadTypeConfirm, setShowUploadTypeConfirm] = useState(false);
   const [publisherAgreement, setPublisherAgreement] = useState<any>(null);
@@ -672,7 +674,10 @@ export default function YearbookManage() {
     if (yearbook?.isFree !== undefined) {
       setIsFreeYearbook(yearbook.isFree);
     }
-  }, [yearbook?.isFree]);
+    if (yearbook?.freePreviewPages !== undefined) {
+      setFreePreviewPages(Math.max(1, Math.min(2, Number(yearbook.freePreviewPages))));
+    }
+  }, [yearbook?.isFree, yearbook?.freePreviewPages]);
 
   // Fetch price history
   const { data: priceHistory = [] } = useQuery({
@@ -4511,6 +4516,22 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
               </div>
             </div>
 
+            {/* Public preview setting */}
+            <div className="space-y-2">
+              <Label htmlFor="setting-free-preview-pages" className="text-white/80 text-sm font-semibold">Free preview pages</Label>
+              <p className="text-xs text-white/50">Choose how many interior pages visitors can read before purchasing. All remaining pages are heavily blurred.</p>
+              <select
+                id="setting-free-preview-pages"
+                value={String(freePreviewPages)}
+                onChange={(event) => setFreePreviewPages(Number(event.target.value))}
+                className="h-10 w-full rounded-md border border-white/15 bg-[#0b1d3a] px-3 text-sm text-white"
+                data-testid="select-free-preview-pages"
+              >
+                <option value="1">1 free page</option>
+                <option value="2">2 free pages</option>
+              </select>
+            </div>
+
             {/* Page Aspect Ratio Picker */}
             <div className="space-y-3">
               <div>
@@ -4673,6 +4694,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
 
                   const ratioChanged = settingsAspectRatio !== (yearbook.detectedAspectRatio || null);
                   const freeChanged = yearbook.isFree !== isFreeYearbook;
+                  const previewPagesChanged = Number(yearbook.freePreviewPages ?? 2) !== freePreviewPages;
                   setIsSavingSettings(true);
 
                   try {
@@ -4688,8 +4710,11 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                         isFree: isFreeYearbook,
                       });
                     }
+                    if (previewPagesChanged) {
+                      await apiRequest("PATCH", `/api/yearbooks/${yearbook.id}/preview-settings`, { freePreviewPages });
+                    }
 
-                    if (ratioChanged || freeChanged) {
+                    if (ratioChanged || freeChanged || previewPagesChanged) {
                       await queryClient.invalidateQueries({ queryKey: yearbookQueryKey });
                     }
 
@@ -4718,6 +4743,7 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                 variant="outline"
                 onClick={() => {
                   setIsFreeYearbook(yearbook?.isFree || false);
+                  setFreePreviewPages(Math.max(1, Math.min(2, Number(yearbook?.freePreviewPages ?? 2))));
                   const r = yearbook?.detectedAspectRatio || null;
                   setSettingsAspectRatio(r);
                   if (r && isCustomRatio(r)) {

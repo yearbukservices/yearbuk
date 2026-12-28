@@ -886,11 +886,9 @@ export default function InstagramSchoolProfile({
                               if (!user && !yearbook.isFree) { setShowLoginDialog(true); return; }
                               onYearbookOpen?.();
                               setLocation("/yearbook/" + school.id + "/" + yearbook.year + "?yearbookId=" + yearbook.id);
-                            } else if (!user) {
-                              setShowLoginDialog(true);
                             } else if (canPurchase) {
-                              setSelectedYearForCart({ year: yearbook.year.toString(), price: parseFloat(yearbook.price || "0") });
-                              setShowCartPopup(true);
+                              onYearbookOpen?.();
+                              setLocation("/yearbook/" + school.id + "/" + yearbook.year + "?yearbookId=" + yearbook.id);
                             } else {
                               toast({ className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white", title: "Not available", description: "This yearbook is not yet available for purchase.", variant: "destructive" });
                             }

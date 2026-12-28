@@ -25,6 +25,7 @@ const statements = [
   `ALTER TABLE "payment_records" ADD COLUMN IF NOT EXISTS "subaccount_code" text`,
   `ALTER TABLE "organization_books" DROP COLUMN IF EXISTS "education_level"`,
   `ALTER TABLE "yearbooks" DROP COLUMN IF EXISTS "education_level"`,
+  `ALTER TABLE "yearbooks" ADD COLUMN IF NOT EXISTS "free_preview_pages" integer NOT NULL DEFAULT 2`,
   `ALTER TABLE "schools" DROP COLUMN IF EXISTS "education_levels"`,
   `ALTER TABLE "cart_items" DROP COLUMN IF EXISTS "education_level"`,
   `ALTER TABLE "yearbook_codes" DROP COLUMN IF EXISTS "school_id"`,

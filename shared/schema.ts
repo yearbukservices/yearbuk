@@ -272,6 +272,7 @@ export const yearbooks = pgTable("yearbooks", {
   isPublished: boolean("is_published").default(false),
   isInitialized: boolean("is_initialized").default(false),
   isFree: boolean("is_free").default(false), // Whether yearbook is free for all viewers
+  freePreviewPages: integer("free_preview_pages").notNull().default(2), // Number of readable interior pages available before purchase (1 or 2)
   frontCoverUrl: text("front_cover_url"),
   backCoverUrl: text("back_cover_url"),
   draftFrontCoverUrl: text("draft_front_cover_url"), // Draft version of front cover

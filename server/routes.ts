@@ -6715,18 +6715,37 @@ admissionYear,
       const viewerTransformation = [
         { width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
       ];
+      const blurTransformation = [
+        { effect: 'blur:2000' },
+        { width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }
+      ];
+      const orderedContentPages = ((yearbook as any).pages || [])
+        .filter((page: any) => page.pageType === 'content' && page.status !== 'draft_deleted')
+        .sort((a: any, b: any) => a.pageNumber - b.pageNumber);
+      const freePreviewPages = Math.max(1, Math.min(2, Number(yearbook.freePreviewPages ?? 2)));
+      const readablePreviewPageIds = new Set(
+        orderedContentPages.slice(0, freePreviewPages).map((page: any) => page.id)
+      );
       if ((yearbook as any).pages) {
         (yearbook as any).pages = (yearbook as any).pages.map((page: any) => {
           const isPublicCover = page.pageType === 'front_cover' || page.pageType === 'back_cover';
+          const isReadablePreviewPage = page.pageType === 'content' && readablePreviewPageIds.has(page.id);
+          const isBlurredPreviewPage = page.pageType === 'content' && !hasContentAccess && !isReadablePreviewPage;
 
-          // Covers remain public for yearbook previews. Interior pages are never
-          // returned unless the server has verified purchase/free/Beta access.
-          if (!isPublicCover && !hasContentAccess) {
+          // Never send an original interior URL to a non-purchaser. The first
+          // configured pages receive normal signed URLs; all remaining pages
+          // receive only a server-generated, signed, heavily blurred derivative.
+          if (!isPublicCover && !hasContentAccess && !isReadablePreviewPage) {
+            if (!page.cloudinaryPublicId) {
+              return { ...page, imageUrl: null, viewerUrl: null, viewerSrcSet: undefined, cloudinaryPublicId: null, isPreviewBlurred: true };
+            }
             return {
               ...page,
               imageUrl: null,
-              viewerUrl: null,
-              cloudinaryPublicId: null
+              viewerUrl: getImageUrl(page.imageUrl, page.cloudinaryPublicId, user?.userType, blurTransformation, page.pageType),
+              viewerSrcSet: undefined,
+              cloudinaryPublicId: null,
+              isPreviewBlurred: true,
             };
           }
 
@@ -6745,11 +6764,15 @@ admissionYear,
               page.cloudinaryPublicId,
               user?.userType,
               page.pageType
-            )
+            ),
+            isPreviewBlurred: false,
           };
         });
       }
-      
+      (yearbook as any).hasFullContentAccess = hasContentAccess;
+      (yearbook as any).freePreviewPages = freePreviewPages;
+      (yearbook as any).isPurchasePreview = !hasContentAccess && !yearbook.isFree && !BETA_VERSION;
+
       res.json(yearbook);
     } catch (error) {
       console.error("Error fetching published yearbook:", error);
@@ -7875,6 +7898,28 @@ admissionYear,
     } catch (error) {
       console.error("Error checking price increase eligibility:", error);
       res.status(500).json({ message: "Failed to check price increase eligibility" });
+    }
+  });
+
+  // Configure how many interior pages non-purchasers can read in the public preview.
+  app.patch("/api/yearbooks/:yearbookId/preview-settings", requireAuth, async (req: any, res) => {
+    try {
+      const { yearbookId } = req.params;
+      const freePreviewPages = Number(req.body?.freePreviewPages);
+      const target = await storage.getYearbookById(yearbookId);
+      if (!target) return res.status(404).json({ message: "Yearbook not found" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) {
+        return res.status(403).json({ message: "Only organization managers can change preview settings" });
+      }
+      if (!Number.isInteger(freePreviewPages) || ![1, 2].includes(freePreviewPages)) {
+        return res.status(400).json({ message: "Choose either 1 or 2 free preview pages." });
+      }
+      const updated = await storage.updateYearbook(yearbookId, { freePreviewPages });
+      if (!updated) return res.status(404).json({ message: "Yearbook not found" });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating Yearbook preview settings:", error);
+      res.status(500).json({ message: "Failed to update preview settings" });
     }
   });
 

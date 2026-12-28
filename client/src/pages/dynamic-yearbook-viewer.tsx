@@ -757,6 +757,25 @@ export default function DynamicYearbookViewer() {
     setLocation("/search");
   };
 
+  const handleAddPreviewToCart = async () => {
+    if (!user?.id) {
+      setLocation("/login");
+      return;
+    }
+    if (!schoolId || !yearbook) return;
+    try {
+      await apiRequest("POST", "/api/cart", {
+        userId: user.id,
+        schoolId,
+        year: Number(year),
+        price: String(yearbook.price || "0"),
+      });
+      setLocation("/cart");
+    } catch (error: any) {
+      alert(error?.message || "Could not add this Yearbook to your cart. Please try again.");
+    }
+  };
+
   const handleDownload = async () => {
     if (!hasContent) {
       alert(`Yearbook for ${year} is not available yet.`);
@@ -1484,6 +1503,13 @@ export default function DynamicYearbookViewer() {
     <>
 
       <div className="min-h-screen overflow-hidden bg-[#07152f] text-white">
+          {/* Public purchase preview notice */}
+          {(yearbook as any)?.isPurchasePreview && (
+            <div className="border-b border-blue-400/20 bg-blue-600/10 px-3 py-2 text-center text-xs text-blue-100 sm:text-sm">
+              The first {(yearbook as any)?.freePreviewPages ?? 2} pages are free to read. The remaining pages are blurred. Add this Yearbook to your cart to unlock the complete edition.
+            </div>
+          )}
+
           {/* Preview Mode Banner */}
           {isPreviewMode && (
             <div className="bg-blue-600/15 border-b border-blue-400/20 text-blue-100 text-center py-2 px-4">
@@ -1508,6 +1534,18 @@ export default function DynamicYearbookViewer() {
                 </div>
 
                 <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
+                  {hasContent && (yearbook as any)?.isPurchasePreview && (
+                    <Button
+                      onClick={handleAddPreviewToCart}
+                      size="sm"
+                      className="h-8 bg-blue-600 px-2.5 text-xs text-white hover:bg-blue-700 sm:h-9 sm:px-3 sm:text-sm"
+                      data-testid="button-preview-add-to-cart"
+                    >
+                      <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />
+                      <span className="hidden xs:inline">Add to cart</span>
+                      <span className="xs:hidden">Buy</span>
+                    </Button>
+                  )}
                   {hasContent && isPreviewMode && (
                     <>
                       <Button onClick={handleDownload} variant="outline" size="sm" className="text-white border-white/30 hover:bg-white/20 px-2 sm:px-3">
