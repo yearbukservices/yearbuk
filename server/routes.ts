@@ -397,6 +397,38 @@ const canAccessYearbook = async (user: any, schoolId: string, year: number, year
   return !!entitlement;
 };
 
+const getYearbookImageSessionUser = async (
+  req: any,
+  cookieName = "yearbook_image_session"
+): Promise<any | undefined> => {
+  const authHeader = req.headers.authorization;
+  const headerUserId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+  if (headerUserId) {
+    return await storage.getUserById(headerUserId);
+  }
+
+  const cookieHeader = typeof req.headers.cookie === "string" ? req.headers.cookie : "";
+  const sessionCookie = cookieHeader
+    .split(";")
+    .map((part: string) => part.trim())
+    .find((part: string) => part.startsWith(`${cookieName}=`));
+  const token = sessionCookie ? sessionCookie.slice(cookieName.length + 1) : "";
+  const claims = token ? verifyAuthToken(token) : null;
+  if (!claims) return undefined;
+
+  const user = await storage.getUserById(claims.userId);
+  if (
+    !user ||
+    user.userType === "deleted" ||
+    user.role === "deleted" ||
+    Number(user.authVersion ?? 0) !== claims.authVersion
+  ) return undefined;
+
+  return user;
+};
+
 // Yearbook Access Control Middleware
 const checkYearbookAccess = async (req: any, res: any, next: any) => {
   try {
@@ -6777,38 +6809,10 @@ admissionYear,
   // underlying Cloudinary URL or a public local-file path.
   app.get("/api/yearbook-page-image/:pageId", async (req, res) => {
     try {
-      const authHeader = req.headers.authorization;
-      const headerUserId = typeof authHeader === "string" && authHeader.startsWith("Bearer ")
-        ? authHeader.slice(7).trim()
-        : "";
-      let user = headerUserId ? await storage.getUserById(headerUserId) : undefined;
-
-      // Browser <img> elements cannot send Authorization headers. Accept only
-      // the short-lived HttpOnly cookie issued after global bearer validation.
+      const user = await getYearbookImageSessionUser(req);
       if (!user) {
-        const cookieHeader = typeof req.headers.cookie === "string" ? req.headers.cookie : "";
-        const imageSessionCookie = cookieHeader
-          .split(";")
-          .map((part: string) => part.trim())
-          .find((part: string) => part.startsWith("yearbook_image_session="));
-        const imageSessionToken = imageSessionCookie
-          ? imageSessionCookie.slice("yearbook_image_session=".length)
-          : "";
-        const claims = imageSessionToken ? verifyAuthToken(imageSessionToken) : null;
-        if (!claims) {
-          return res.status(401).json({ message: "Sign in to view this Yearbook page." });
-        }
-        user = await storage.getUserById(claims.userId);
-        if (
-          !user ||
-          user.userType === "deleted" ||
-          user.role === "deleted" ||
-          Number(user.authVersion ?? 0) !== claims.authVersion
-        ) {
-          return res.status(401).json({ message: "Your session is no longer valid." });
-        }
+        return res.status(401).json({ message: "Sign in to view this Yearbook page." });
       }
-      if (!user) return res.status(401).json({ message: "Your session is no longer valid." });
 
       const page = await storage.getYearbookPageById(req.params.pageId);
       if (!page || page.pageType !== "content" || page.status === "draft_deleted") {
@@ -10410,9 +10414,7 @@ admissionYear,
         id: page.id,
         pageNumber: page.pageNumber,
         title: page.title,
-        signedUrl: page.cloudinaryPublicId 
-          ? generateSignedUrl(page.cloudinaryPublicId)
-          : page.imageUrl,
+        signedUrl: `/api/yearbook-page-image/${encodeURIComponent(page.id)}`,
         pageType: page.pageType
       }));
 
@@ -10523,11 +10525,11 @@ admissionYear,
   app.get("/api/secure-image/yearbooks/:directory/:filename", async (req, res) => {
     try {
       const { directory, filename } = req.params;
-      const userId = req.headers['x-user-id'] as string || req.query.userId as string;
-
-      if (!userId) {
+      const user = await getYearbookImageSessionUser(req, "yearbook_legacy_image_session");
+      if (!user) {
         return res.status(401).json({ message: "Authentication required to access images" });
       }
+      const userId = user.id;
 
       // Accept only individual path components. This blocks traversal and prevents
       // wildcard characters from broadening the database lookup.
@@ -10550,11 +10552,6 @@ admissionYear,
 
       if (!fsSync.existsSync(resolvedPath)) {
         return res.status(404).json({ message: "Image not found" });
-      }
-
-      const user = await storage.getUserById(userId);
-      if (!user) {
-        return res.status(401).json({ message: "Invalid user" });
       }
 
       // Resolve the image in one joined query instead of loading every school,
@@ -10629,11 +10626,11 @@ admissionYear,
   app.get("/api/secure-image/yearbooks/:filename", async (req, res) => {
     try {
       const { filename } = req.params;
-      const userId = req.headers['x-user-id'] as string || req.query.userId as string;
-
-      if (!userId) {
+      const user = await getYearbookImageSessionUser(req, "yearbook_legacy_image_session");
+      if (!user) {
         return res.status(401).json({ message: "Authentication required to access images" });
       }
+      const userId = user.id;
 
       if (
         filename === "." ||
@@ -10641,11 +10638,6 @@ admissionYear,
         !/^[A-Za-z0-9._-]+$/.test(filename)
       ) {
         return res.status(403).json({ message: "Invalid file path" });
-      }
-
-      const user = await storage.getUserById(userId);
-      if (!user) {
-        return res.status(401).json({ message: "Invalid user" });
       }
 
       // Legacy root-level images can be resolved with one joined query.
