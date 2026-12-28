@@ -4371,9 +4371,6 @@ function MobileDeleteDropZone({ isOver }: { isOver: boolean }) {
                       <p className="text-sm font-medium text-white">
                         {yearbook.uploadType === "pdf" ? "PDF Upload" : "Image Upload"}
                       </p>
-                      <p className="mt-1 text-xs text-white/50">
-                        Upload type is permanently locked after publication to protect the existing pages.
-                      </p>
                     </div>
                     <span className="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-white/50">Locked</span>
                   </div>
