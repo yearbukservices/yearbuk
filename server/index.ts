@@ -79,8 +79,9 @@ app.use(async (req, res, next) => {
       maxAge: 5 * 60 * 1000,
     });
 
-    // Existing route handlers still consume an internal user ID. Only this
-    // trusted middleware may translate a verified token into that legacy form.
+    // Preserve the verified identity for routes that need the full user
+    // record. Older handlers still consume the translated internal user ID.
+    req.authenticatedUser = user;
     req.headers.authorization = `Bearer ${claims.userId}`;
     req.headers["x-auth-version"] = String(currentVersion);
     next();
