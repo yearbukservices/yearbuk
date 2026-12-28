@@ -6725,9 +6725,8 @@ admissionYear,
         ? authHeader.slice(7).trim()
         : "";
       const user = userId ? await storage.getUserById(userId) : undefined;
-      // Organization managers need the original page URLs in the management
-      // editor. Purchasers use the authenticated image-delivery endpoint so
-      // their delivered pixels receive the individual trace watermark.
+      // Organization managers and purchasers both receive protected
+      // same-origin image endpoints; only the server resolves Cloudinary URLs.
       const hasManagementAccess = await hasSchoolManagementAccess(user, schoolId);
       const hasContentAccess = hasManagementAccess ||
         await canAccessYearbook(user, schoolId, validYear, yearbook);
@@ -7584,9 +7583,21 @@ admissionYear,
             console.warn('Could not remove processed local PDF:', cleanupError);
           });
           
+          const responsePages = createdPages.map((createdPage: any) => {
+            if (createdPage.pageType !== "content") return createdPage;
+            const protectedImageUrl = `/api/yearbook-page-image/${encodeURIComponent(createdPage.id)}`;
+            return {
+              ...createdPage,
+              imageUrl: protectedImageUrl,
+              viewerUrl: protectedImageUrl,
+              thumbnailUrl: `${protectedImageUrl}?variant=thumbnail`,
+              cloudinaryPublicId: null,
+            };
+          });
+
           res.status(201).json({ 
             message: `PDF processed successfully via Cloudinary. Created ${createdPages.length} page(s).`,
-            pages: createdPages,
+            pages: responsePages,
             pagesCreated: createdPages.length,
             isPDFProcessed: true,
             coversAutoAssigned: pageType === "content" && createdPages.length >= 2,
@@ -7695,7 +7706,18 @@ admissionYear,
           // Clean up local file after successful upload
           await fs.unlink(uploadedImagePath);
           
-          res.status(201).json(page);
+          if (page.pageType === "content") {
+            const protectedImageUrl = `/api/yearbook-page-image/${encodeURIComponent(page.id)}`;
+            res.status(201).json({
+              ...page,
+              imageUrl: protectedImageUrl,
+              viewerUrl: protectedImageUrl,
+              thumbnailUrl: `${protectedImageUrl}?variant=thumbnail`,
+              cloudinaryPublicId: null,
+            });
+          } else {
+            res.status(201).json(page);
+          }
         } catch (error: any) {
           console.error('Image upload to Cloudinary error:', error);
           // Clean up both the source and optimized temporary files on error.
