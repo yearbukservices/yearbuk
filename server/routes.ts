@@ -477,6 +477,41 @@ const upload = multer({
   }
 });
 
+
+// Legacy local-file delivery must never expose an unwatermarked purchaser original.
+// This keeps older saved image routes aligned with the newer protected page endpoint.
+async function sendWatermarkedYearbookPage(res: any, filePath: string, user: any, yearbook: any) {
+  const source = await fs.readFile(filePath);
+  const normalized = await sharp(source)
+    .rotate()
+    .resize({ width: 1600, withoutEnlargement: true })
+    .jpeg({ quality: 82 })
+    .toBuffer();
+  const metadata = await sharp(normalized).metadata();
+  const width = Math.max(1, metadata.width || 1600);
+  const height = Math.max(1, metadata.height || 2200);
+  const traceCode = crypto
+    .createHash("sha256")
+    .update(`${user.id}:${yearbook.id}`)
+    .digest("hex")
+    .slice(0, 10)
+    .toUpperCase();
+  const watermarkSvg = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs><pattern id="wm" width="520" height="360" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><text x="0" y="90" fill="#ffffff" fill-opacity="0.22" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="2">YEARBUK • ACCESS ${traceCode}</text></pattern></defs><rect width="100%" height="100%" fill="url(#wm)"/></svg>`
+  );
+  const delivered = await sharp(normalized)
+    .composite([{ input: watermarkSvg }])
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toBuffer();
+  res.setHeader("Cache-Control", "private, no-store, max-age=0, must-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  res.setHeader("Vary", "Authorization, Cookie");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Disposition", "inline; filename=\"yearbuk-page.jpg\"");
+  return res.type("image/jpeg").send(delivered);
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Testing-phase sitemap: expose only Yearbuk's public homepage.
   // School profiles and yearbooks stay out until their owners are ready for launch.
@@ -10541,7 +10576,7 @@ admissionYear,
           });
         }
 
-        return res.sendFile(resolvedPath);
+        return await sendWatermarkedYearbookPage(res, resolvedPath, user, yearbook);
       }
 
       return res.status(403).json({ message: "Access denied" });
@@ -10623,7 +10658,7 @@ admissionYear,
           });
         }
 
-        return await serveSecureFile(res, filePath);
+        return await sendWatermarkedYearbookPage(res, filePath, user, yearbook);
       }
 
       return res.status(403).json({ message: "Access denied" });
