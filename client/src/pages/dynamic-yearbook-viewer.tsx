@@ -6,7 +6,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Download, ZoomIn, ZoomOut, Share2, BookOpen, FileText, Calendar, ChevronLeft, Menu, Settings, ShoppingCart, LogOut, Home, Bell, X, BookOpenCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, ZoomIn, ZoomOut, Share2, BookOpen, FileText, Calendar, ChevronLeft, Menu, Settings, ShoppingCart, LogOut, Home, Bell, X, BookOpenCheck, Lock, Check } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import type { Yearbook, School, TableOfContentsItem, Notification } from "@shared/schema";
@@ -128,35 +128,52 @@ const YearbookPageImage = React.memo(function YearbookPageImage({
   srcSet,
   alt,
   className,
+  isPreviewBlurred = false,
 }: {
   src: string | null;
   srcSet?: string;
   alt: string;
   className: string;
+  isPreviewBlurred?: boolean;
 }) {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const loaded = !!src && loadedSrc === src;
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0b1d3a]">
-      {!loaded && (
+      {!loaded && src && (
         <div
           aria-hidden="true"
           className="absolute inset-0 animate-pulse bg-gradient-to-br from-white/[0.025] via-white/[0.07] to-white/[0.025]"
         />
       )}
-      <img
-        src={src || undefined}
-        srcSet={srcSet}
-        sizes="(max-width: 768px) 100vw, 50vw"
-        alt={alt}
-        decoding="async"
-        loading="eager"
-        fetchPriority="high"
-        onLoad={() => setLoadedSrc(src)}
-        onError={() => setLoadedSrc(src)}
-        className={`${className} transition-opacity duration-150 ${loaded ? "opacity-100" : "opacity-0"}`}
-      />
+      {src ? (
+        <img
+          src={src}
+          srcSet={srcSet}
+          sizes="(max-width: 768px) 100vw, 50vw"
+          alt={alt}
+          decoding="async"
+          loading="eager"
+          fetchPriority="high"
+          onLoad={() => setLoadedSrc(src)}
+          onError={() => setLoadedSrc(src)}
+          className={`${className} transition-opacity duration-150 ${loaded ? "opacity-100" : "opacity-0"}`}
+        />
+      ) : isPreviewBlurred ? (
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+          <div className="absolute -inset-8 bg-[radial-gradient(ellipse_at_30%_25%,rgba(148,163,184,0.45),transparent_48%),radial-gradient(ellipse_at_75%_70%,rgba(59,130,246,0.3),transparent_50%)] blur-2xl" />
+          <div className="absolute inset-0 bg-[#07152f]/55" />
+        </div>
+      ) : null}
+      {isPreviewBlurred && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/10">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#07152f]/80 px-3 py-2 text-xs font-medium text-white/90 shadow-lg backdrop-blur-sm">
+            <Lock className="h-3.5 w-3.5" />
+            Preview locked
+          </span>
+        </div>
+      )}
     </div>
   );
 });
@@ -182,6 +199,8 @@ export default function DynamicYearbookViewer() {
   const [user, setUser] = useState<any>(null);
   const [isUserInitialized, setIsUserInitialized] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
+  const [isPreviewAddingToCart, setIsPreviewAddingToCart] = useState(false);
+  const [isPreviewAddedToCart, setIsPreviewAddedToCart] = useState(false);
   const [pageTurnDirection, setPageTurnDirection] = useState<'next' | 'previous'>('next');
   const pageTurnFrameRef = useRef<HTMLDivElement>(null);
   const hasMountedPageTurnRef = useRef(false);
@@ -763,7 +782,8 @@ export default function DynamicYearbookViewer() {
       setLocation("/login");
       return;
     }
-    if (!schoolId || !yearbook) return;
+    if (!schoolId || !yearbook || isPreviewAddingToCart || isPreviewAddedToCart) return;
+    setIsPreviewAddingToCart(true);
     try {
       await apiRequest("POST", "/api/cart", {
         userId: user.id,
@@ -771,9 +791,12 @@ export default function DynamicYearbookViewer() {
         year: Number(year),
         price: String(yearbook.price || "0"),
       });
-      setLocation("/cart");
+      // Keep the reader open so the user can continue browsing the preview.
+      setIsPreviewAddedToCart(true);
     } catch (error: any) {
       alert(error?.message || "Could not add this Yearbook to your cart. Please try again.");
+    } finally {
+      setIsPreviewAddingToCart(false);
     }
   };
 
@@ -1274,6 +1297,7 @@ export default function DynamicYearbookViewer() {
                     src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
                     srcSet={contentPages[currentPage].viewerSrcSet}
                     alt={contentPages[currentPage].title}
+                    isPreviewBlurred={!!contentPages[currentPage].isPreviewBlurred}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
                       </div>
@@ -1332,6 +1356,7 @@ export default function DynamicYearbookViewer() {
                     src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
                     srcSet={contentPages[currentPage].viewerSrcSet}
                     alt={contentPages[currentPage].title}
+                    isPreviewBlurred={!!contentPages[currentPage].isPreviewBlurred}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
                     </div>
@@ -1351,6 +1376,7 @@ export default function DynamicYearbookViewer() {
                     src={getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || contentPages[currentPage + 1].imageUrl)}
                     srcSet={contentPages[currentPage + 1].viewerSrcSet}
                     alt={contentPages[currentPage + 1].title}
+                    isPreviewBlurred={!!contentPages[currentPage + 1].isPreviewBlurred}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
                     </div>
@@ -1405,6 +1431,7 @@ export default function DynamicYearbookViewer() {
                     src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
                     srcSet={contentPages[currentPage].viewerSrcSet}
                     alt={contentPages[currentPage].title}
+                    isPreviewBlurred={!!contentPages[currentPage].isPreviewBlurred}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
                     </div>
@@ -1461,6 +1488,7 @@ export default function DynamicYearbookViewer() {
                     src={getSecureImageUrl(contentPages[currentPage].viewerUrl || contentPages[currentPage].imageUrl)}
                     srcSet={contentPages[currentPage].viewerSrcSet}
                     alt={contentPages[currentPage].title}
+                    isPreviewBlurred={!!contentPages[currentPage].isPreviewBlurred}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
                     </div>
@@ -1483,6 +1511,7 @@ export default function DynamicYearbookViewer() {
                     src={getSecureImageUrl(contentPages[currentPage + 1].viewerUrl || contentPages[currentPage + 1].imageUrl)}
                     srcSet={contentPages[currentPage + 1].viewerSrcSet}
                     alt={contentPages[currentPage + 1].title}
+                    isPreviewBlurred={!!contentPages[currentPage + 1].isPreviewBlurred}
                     className="w-full h-full object-contain bg-[#0b1d3a]"
                   />
                     </div>
@@ -1507,7 +1536,7 @@ export default function DynamicYearbookViewer() {
           {/* Public purchase preview notice */}
           {(yearbook as any)?.isPurchasePreview && (
             <div className="border-b border-blue-400/20 bg-blue-600/10 px-3 py-2 text-center text-xs text-blue-100 sm:text-sm">
-              The first {(yearbook as any)?.freePreviewPages ?? 2} pages are free to read. The remaining pages are blurred. Add this Yearbook to your cart to unlock the complete edition.
+              Read the first {(yearbook as any)?.freePreviewPages ?? 2} interior pages. The rest of the Yearbook stays blurred until you purchase it.
             </div>
           )}
 
@@ -1536,16 +1565,41 @@ export default function DynamicYearbookViewer() {
 
                 <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
                   {hasContent && (yearbook as any)?.isPurchasePreview && (
-                    <Button
-                      onClick={handleAddPreviewToCart}
-                      size="sm"
-                      className="h-8 bg-blue-600 px-2.5 text-xs text-white hover:bg-blue-700 sm:h-9 sm:px-3 sm:text-sm"
-                      data-testid="button-preview-add-to-cart"
-                    >
-                      <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />
-                      <span className="hidden xs:inline">Add to cart</span>
-                      <span className="xs:hidden">Buy</span>
-                    </Button>
+                    <div className="flex items-center gap-1.5">
+                      {isPreviewAddedToCart ? (
+                        <>
+                          <span className="inline-flex h-8 items-center gap-1 rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 text-xs font-medium text-emerald-100 sm:h-9 sm:px-2.5">
+                            <Check className="h-3.5 w-3.5" />
+                            Added
+                          </span>
+                          <Button
+                            onClick={() => setLocation("/cart")}
+                            size="sm"
+                            variant="outline"
+                            className="h-8 border-white/15 bg-white/[0.05] px-2 text-xs text-white hover:bg-white/10 sm:h-9 sm:px-2.5"
+                            data-testid="button-preview-view-cart"
+                          >
+                            View cart
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          onClick={handleAddPreviewToCart}
+                          disabled={isPreviewAddingToCart}
+                          size="sm"
+                          className="h-8 bg-blue-600 px-2.5 text-xs text-white hover:bg-blue-700 sm:h-9 sm:px-3 sm:text-sm"
+                          data-testid="button-preview-add-to-cart"
+                        >
+                          <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />
+                          {isPreviewAddingToCart ? "Adding..." : (
+                            <>
+                              <span className="hidden xs:inline">Add to cart</span>
+                              <span className="xs:hidden">Buy</span>
+                            </>
+                          )}
+                        </Button>
+                      )}
+                    </div>
                   )}
                   {hasContent && isPreviewMode && (
                     <>
