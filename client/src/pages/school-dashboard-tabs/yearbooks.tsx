@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileText, Plus, Search, ExternalLink, CalendarDays, Loader2, Newspaper, Trash2, AlertTriangle, Layers3, X } from "lucide-react";
+import { BookOpen, FileText, Plus, Search, ExternalLink, CalendarDays, Loader2, Newspaper, Layers3, Power } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,6 +21,7 @@ type BookRecord = {
   fileUrl?: string | null;
   fileName?: string | null;
   status: string;
+  isActive?: boolean;
   yearbook?: { id: string; year: number; isPublished?: boolean; pageCount?: number } | null;
 };
 
@@ -54,8 +55,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [uploadType, setUploadType] = useState<"pdf" | "image">("image");
   const [saving, setSaving] = useState(false);
   const [openingBookId, setOpeningBookId] = useState<string | null>(null);
-  const [bookPendingDeletion, setBookPendingDeletion] = useState<BookRecord | null>(null);
-  const [deletingBookId, setDeletingBookId] = useState<string | null>(null);
+  const [togglingBookId, setTogglingBookId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -113,6 +113,8 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
           .some((value) => String(value || "").toLowerCase().includes(term)),
       )
       .sort((a, b) => {
+        const activeDifference = Number(b.book.isActive !== false) - Number(a.book.isActive !== false);
+        if (activeDifference) return activeDifference;
         const yearDifference =
           (Number(b.book.publicationYear) || 0) -
           (Number(a.book.publicationYear) || 0);
@@ -171,29 +173,33 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     }
   };
 
-  const deleteBook = async () => {
-    if (!bookPendingDeletion || !resolvedSchoolId || !user?.id) return;
-    const book = bookPendingDeletion;
-    setDeletingBookId(book.id);
+  const toggleBookActive = async (book: BookRecord) => {
+    if (!resolvedSchoolId || !user?.id || togglingBookId) return;
+    const nextIsActive = book.isActive === false;
+    setTogglingBookId(book.id);
     try {
-      const response = await fetch(`/api/schools/${resolvedSchoolId}/books/${book.id}`, {
-        method: "DELETE",
+      const response = await fetch(`/api/schools/${resolvedSchoolId}/books/${book.id}/activation`, {
+        method: "PATCH",
         credentials: "include",
         headers: {
+          "Content-Type": "application/json",
           Authorization: `Bearer ${user.id}`,
           ...(user.authVersion !== undefined ? { "X-Auth-Version": String(user.authVersion) } : {}),
         },
+        body: JSON.stringify({ isActive: nextIsActive }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not delete this publication");
+      if (!response.ok) throw new Error(payload.message || "Could not update publication status");
       await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books"] });
-      await queryClient.invalidateQueries({ queryKey: ["/api/yearbooks", resolvedSchoolId, "all"] });
-      setBookPendingDeletion(null);
-      toast({ title: "Publication deleted", description: "The publication and its stored assets have been permanently removed." });
+      await queryClient.invalidateQueries({ queryKey: ["/api/schools", resolvedSchoolId, "books", "public"] });
+      toast({
+        title: nextIsActive ? "Publication reactivated" : "Publication deactivated",
+        description: nextIsActive ? "The publication is active again." : "The publication has been moved to the inactive section.",
+      });
     } catch (error: any) {
-      toast({ title: "Deletion failed", description: error.message, variant: "destructive" });
+      toast({ title: "Could not update publication", description: error.message, variant: "destructive" });
     } finally {
-      setDeletingBookId(null);
+      setTogglingBookId(null);
     }
   };
 
@@ -276,7 +282,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filteredBooks.map((book) => (
-            <Card key={book.id} className="overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-lg transition hover:bg-white/10">
+            <Card key={book.id} className={`overflow-hidden rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-lg transition ${book.isActive === false ? "opacity-55" : "hover:bg-white/10"}`}>
               <CardContent className="space-y-4 p-4">
                 <div className="flex items-start gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
@@ -285,18 +291,20 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                   <div className="min-w-0 flex-1">
                     <h3 className="break-words font-semibold">{book.title}</h3>
                     <p className="mt-1 text-xs text-blue-200">{book.bookType === "other" ? categoryLabel(book) : bookTypeLabel(book.bookType)}</p>
+                    {book.isActive === false && <p className="mt-1 text-xs font-medium text-red-300">Deactivated</p>}
                   </div>
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
-                    onClick={() => setBookPendingDeletion(book)}
-                    disabled={!!deletingBookId}
-                    aria-label={`Delete ${book.title}`}
-                    data-testid={`button-delete-book-${book.id}`}
+                    onClick={() => toggleBookActive(book)}
+                    disabled={!!togglingBookId}
+                    aria-label={book.isActive === false ? `Reactivate ${book.title}` : `Deactivate ${book.title}`}
+                    title={book.isActive === false ? "Reactivate publication" : "Deactivate publication"}
+                    data-testid={`button-toggle-book-${book.id}`}
                     className="h-8 w-8 shrink-0 text-red-400 hover:bg-red-500/10 hover:text-red-300"
                   >
-                    <X className="h-4 w-4" />
+                    {togglingBookId === book.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Power className="h-4 w-4" />}
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-3 text-xs text-blue-200">
@@ -305,12 +313,12 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
                   <>
-                      <Button size="sm" onClick={() => openBook(book)} disabled={openingBookId === book.id} className="bg-blue-600/80 hover:bg-blue-600">
+                      <Button size="sm" onClick={() => openBook(book)} disabled={openingBookId === book.id || book.isActive === false} className="bg-blue-600/80 hover:bg-blue-600">
                         {openingBookId === book.id ? <><Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Opening…</> : book.bookType === "yearbuk" ? "Manage Interactive" : book.bookType === "other" ? "Manage Publication" : "Manage Yearbook"}
                       </Button>
-                      {book.bookType === "other" && book.fileUrl && <a href={book.fileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-blue-200 hover:text-white">View previous file <ExternalLink className="h-3 w-3" /></a>}
+                      {book.bookType === "other" && book.fileUrl && <a href={book.isActive === false ? undefined : book.fileUrl} onClick={event => { if (book.isActive === false) event.preventDefault(); }} target="_blank" rel="noreferrer" aria-disabled={book.isActive === false} className={`inline-flex items-center gap-1 text-xs text-blue-200 hover:text-white ${book.isActive === false ? "pointer-events-none opacity-40" : ""}`}>View previous file <ExternalLink className="h-3 w-3" /></a>}
                       {book.bookType === "yearbuk" && book.status === "published" && (
-                        <Button size="sm" variant="outline" onClick={() => setLocation(`/yearbuk/${resolvedSchoolId}/${book.id}`)} className="border-white/20 bg-transparent text-white hover:bg-white/5">
+                        <Button size="sm" variant="outline" disabled={book.isActive === false} onClick={() => setLocation(`/yearbuk/${resolvedSchoolId}/${book.id}`)} className="border-white/20 bg-transparent text-white hover:bg-white/5">
                           View live
                         </Button>
                       )}
@@ -319,43 +327,6 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               </CardContent>
             </Card>
           ))}
-        </div>
-      )}
-
-      {bookPendingDeletion && (
-        <div
-          className="create-book-dialog-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
-          role="presentation"
-          onMouseDown={(event) => { if (event.target === event.currentTarget && !deletingBookId) setBookPendingDeletion(null); }}
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-yearbook-title"
-            aria-describedby="delete-yearbook-description"
-            className="create-book-dialog-content w-full max-w-md space-y-4 rounded-xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-300">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 id="delete-yearbook-title" className="text-lg font-semibold text-white">Confirm permanent deletion?</h3>
-                <p className="mt-1 text-sm text-white/75">{bookPendingDeletion.title}</p>
-              </div>
-            </div>
-            <p id="delete-yearbook-description" className="text-sm leading-relaxed text-white/70">
-              This will permanently delete this publication and its associated content and stored files. This action cannot be undone.
-            </p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" onClick={() => setBookPendingDeletion(null)} disabled={!!deletingBookId} className="border-white/20 bg-white/5 text-white hover:bg-white/10">
-                Cancel
-              </Button>
-              <Button type="button" variant="destructive" onClick={deleteBook} disabled={!!deletingBookId}>
-                {deletingBookId ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Deleting…</> : <><Trash2 className="mr-2 h-4 w-4" /> Permanently delete</>}
-              </Button>
-            </div>
-          </div>
         </div>
       )}
 
