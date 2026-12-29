@@ -226,8 +226,8 @@ export default function Signup() {
             </Card>
             {/* User Account */}
             <Card 
-              style={{ animation: "signupChoiceIn .65s cubic-bezier(.2,.75,.25,1) both" }}
-              className="relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-blue-300/25 shadow-xl shadow-black/20 cursor-pointer transition-all duration-300 hover:bg-white/[0.07] hover:border-blue-300/50 hover:-translate-y-1 sm:w-auto"
+              style={{ animation: "signupChoiceIn .75s cubic-bezier(.2,.75,.25,1) both" }}
+              className="account-choice-card relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-blue-300/30 shadow-xl shadow-black/20 cursor-pointer transition-all duration-500 hover:bg-white/[0.07] hover:border-blue-300/55 hover:-translate-y-1 sm:w-auto"
               onClick={() => setLocation("/viewer-signup")}
             >
               <CardHeader className="text-center pb-4">
@@ -252,8 +252,8 @@ export default function Signup() {
 
             {/* Organization Registration */}
             <Card 
-              style={{ animation: "signupChoiceIn .65s cubic-bezier(.2,.75,.25,1) .13s both" }}
-              className="relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-300 hover:bg-white/[0.07] hover:border-blue-300/40 hover:-translate-y-1 sm:w-auto"
+              style={{ animation: "signupChoiceIn .75s cubic-bezier(.2,.75,.25,1) .14s both" }}
+              className="account-choice-card relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-500 hover:bg-white/[0.07] hover:border-blue-300/45 hover:-translate-y-1 sm:w-auto"
               onClick={() => setLocation("/organization-signup")}
             >
               <CardHeader className="text-center pb-4">
