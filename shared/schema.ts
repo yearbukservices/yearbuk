@@ -239,6 +239,7 @@ export const organizationBooks = pgTable("organization_books", {
   profileResponses: jsonb("profile_responses").$type<Record<string, Record<string, string>>>().notNull().default({}),
   status: text("status").notNull().default("draft"),
   isAvailableForSale: boolean("is_available_for_sale").notNull().default(false),
+  isActive: boolean("is_active").notNull().default(true),
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
