@@ -8212,7 +8212,7 @@ admissionYear,
       if (!currentPage) return res.status(404).json({ message: "Page not found" });
       const target = await storage.getYearbookById(currentPage.yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required for active Yearbooks only" });
       const { pageNumber } = req.body;
 
       if (typeof pageNumber !== 'number' || pageNumber < 1) {
