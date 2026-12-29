@@ -60,13 +60,25 @@ export default function Signup() {
   const [activeAccountCard, setActiveAccountCard] = useState(0);
   const [carouselPosition, setCarouselPosition] = useState(1);
   const [carouselDragOffset, setCarouselDragOffset] = useState(0);
+  const [carouselWidth, setCarouselWidth] = useState(0);
   const [carouselTransitionEnabled, setCarouselTransitionEnabled] = useState(true);
   const accountCardsRef = useRef<HTMLDivElement>(null);
   const carouselPointerStart = useRef<{ x: number; y: number } | null>(null);
   const carouselPointerMoved = useRef(false);
   const suppressAccountCardClick = useRef(false);
 
-  const finishCarouselTransition = () => {
+  useEffect(() => {
+    const el = accountCardsRef.current;
+    if (!el) return;
+    const updateWidth = () => setCarouselWidth(el.clientWidth);
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const finishCarouselTransition = (event: React.TransitionEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || event.propertyName !== "transform") return;
     if (carouselPosition !== 0 && carouselPosition !== 3) return;
     setCarouselTransitionEnabled(false);
     setCarouselPosition(carouselPosition === 0 ? 2 : 1);
@@ -260,7 +272,7 @@ export default function Signup() {
               className="flex gap-4 sm:grid sm:grid-cols-2 sm:gap-6"
               onTransitionEnd={finishCarouselTransition}
               style={{
-                transform: `translate3d(${-carouselPosition * ((accountCardsRef.current?.clientWidth || 0) + 16) + carouselDragOffset}px, 0, 0)`,
+                transform: `translate3d(${-carouselPosition * (carouselWidth + 16) + carouselDragOffset}px, 0, 0)`,
                 transition: carouselTransitionEnabled && carouselDragOffset === 0 ? "transform 320ms cubic-bezier(.22,.75,.25,1)" : "none",
                 willChange: "transform",
               }}
