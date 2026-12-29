@@ -59,6 +59,17 @@ export default function Signup() {
   const [selectedAccountType, setSelectedAccountType] = useState<string | null>(null);
   const [activeAccountCard, setActiveAccountCard] = useState(0);
   const accountCardsRef = useRef<HTMLDivElement>(null);
+  const accountCarouselReady = useRef(false);
+  const accountCarouselFrame = useRef<number | null>(null);
+  useEffect(() => {
+    const el = accountCardsRef.current;
+    if (!el || accountCarouselReady.current) return;
+    const first = el.children[0] as HTMLElement | undefined;
+    if (!first) return;
+    const gap = Number.parseFloat(getComputedStyle(el).columnGap || "16") || 16;
+    el.scrollLeft = first.offsetWidth + gap;
+    accountCarouselReady.current = true;
+  }, []);
   const { toast } = useToast();
   
   // Phone number state
