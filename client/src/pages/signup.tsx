@@ -57,6 +57,8 @@ type SignupForm = z.infer<typeof signupSchema>;
 export default function Signup() {
   const [, setLocation] = useLocation();
   const [selectedAccountType, setSelectedAccountType] = useState<string | null>(null);
+  const [activeAccountCard, setActiveAccountCard] = useState(0);
+  const accountCardsRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
   // Phone number state
@@ -151,6 +153,7 @@ export default function Signup() {
   if (!selectedAccountType) {
     return (
       <div className="signup-page-enter min-h-screen bg-[#07152f] flex items-center justify-center p-4 relative overflow-hidden">
+        <style>{"@keyframes signupChoiceIn { from { opacity: 0; transform: translateY(22px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } } @media (prefers-reduced-motion: reduce) { .signup-page-enter * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }"}</style>
  
         
         <div className="w-full max-w-2xl space-y-8 relative z-10">
@@ -168,16 +171,18 @@ export default function Signup() {
           </div>
 
           {/* Account Type Selection */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div ref={accountCardsRef} onScroll={(event) => { const el = event.currentTarget; if (el.clientWidth) setActiveAccountCard(Math.round(el.scrollLeft / el.clientWidth)); }} className="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-1 px-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0" style={{ scrollbarWidth: "none" }}>
 
             {/* User Account */}
             <Card 
-              className="bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-200 hover:bg-white/[0.07] hover:border-blue-300/35 hover:-translate-y-0.5"
+              style={{ animation: "signupChoiceIn .65s cubic-bezier(.2,.75,.25,1) both" }}
+              className="relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-blue-300/25 shadow-xl shadow-black/20 cursor-pointer transition-all duration-300 hover:bg-white/[0.07] hover:border-blue-300/50 hover:-translate-y-1 sm:w-auto"
               onClick={() => setLocation("/viewer-signup")}
             >
               <CardHeader className="text-center pb-4">
-                <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <Eye className="w-7 h-7 text-blue-300" />
+                <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-300 hover:scale-110 hover:-rotate-3">
+                  <span className="absolute -inset-2 rounded-3xl bg-blue-400/15 blur-xl animate-pulse" />
+                  <Eye className="relative z-10 w-7 h-7 text-blue-300" />
                 </div>
                 <CardTitle className="text-xl font-semibold text-white">User</CardTitle>
                 <CardDescription className="text-sm leading-relaxed text-white/65">
@@ -196,12 +201,14 @@ export default function Signup() {
 
             {/* Organization Registration */}
             <Card 
-              className="bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-200 hover:bg-white/[0.07] hover:border-blue-300/35 hover:-translate-y-0.5"
+              style={{ animation: "signupChoiceIn .65s cubic-bezier(.2,.75,.25,1) .13s both" }}
+              className="relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-300 hover:bg-white/[0.07] hover:border-blue-300/40 hover:-translate-y-1 sm:w-auto"
               onClick={() => setLocation("/organization-signup")}
             >
               <CardHeader className="text-center pb-4">
-                <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <School className="w-7 h-7 text-blue-300" />
+                <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-300 hover:scale-110 hover:-rotate-3">
+                  <span className="absolute -inset-2 rounded-3xl bg-blue-400/15 blur-xl animate-pulse" />
+                  <School className="relative z-10 w-7 h-7 text-blue-300" />
                 </div>
                 <CardTitle className="text-xl font-semibold text-white">Organization Administrator</CardTitle>
                 <CardDescription className="text-sm leading-relaxed text-white/65">
@@ -217,6 +224,13 @@ export default function Signup() {
               </CardContent>
             </Card>
           </div>
+          <div className="flex items-center justify-center gap-2 pt-1 sm:hidden" aria-label="Account type slides">
+            {[0, 1].map((index) => (
+              <button key={index} type="button" onClick={() => accountCardsRef.current?.scrollTo({ left: index * accountCardsRef.current.clientWidth, behavior: "smooth" })} aria-label={index === 0 ? "Show User account" : "Show Organization Administrator"} aria-current={activeAccountCard === index ? "true" : undefined} className={"h-2 rounded-full transition-all duration-300 " + (activeAccountCard === index ? "w-7 bg-blue-400" : "w-2 bg-white/25 hover:bg-white/45")}>
+              </button>
+            ))}
+          </div>
+          <p className="text-center text-xs text-white/40 sm:hidden">Swipe to explore account types</p>
         </div>
       </div>
     );
