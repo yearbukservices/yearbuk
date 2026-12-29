@@ -93,7 +93,6 @@ export default function Signup() {
     carouselPointerMoved.current = false;
     suppressAccountCardClick.current = false;
     setCarouselDragOffset(0);
-    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const handleCarouselPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
