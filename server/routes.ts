@@ -8257,7 +8257,7 @@ admissionYear,
       if (!existingToc) return res.status(404).json({ message: "TOC item not found" });
       const target = await storage.getYearbookById(existingToc.yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
       const updates = {
         ...(typeof req.body?.title === "string" ? { title: req.body.title.trim() } : {}),
         ...(Number.isInteger(Number(req.body?.pageNumber)) && req.body?.pageNumber !== undefined
@@ -8283,7 +8283,7 @@ admissionYear,
       if (!existingToc) return res.status(404).json({ message: "TOC item not found" });
       const target = await storage.getYearbookById(existingToc.yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId))) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
       const success = await storage.deleteTableOfContentsItem(tocId);
       if (!success) {
         return res.status(404).json({ message: "TOC item not found" });
