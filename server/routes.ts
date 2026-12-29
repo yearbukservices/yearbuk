@@ -6580,7 +6580,7 @@ admissionYear,
         eq(organizationBooks.id, bookId),
         eq(organizationBooks.schoolId, schoolId),
       )).limit(1);
-      if (!book || book.status === "deleted") {
+      if (!book) {
         return res.status(404).json({ message: "Publication not found." });
       }
       const [updated] = await db.update(organizationBooks).set({
