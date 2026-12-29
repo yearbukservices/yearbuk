@@ -229,6 +229,10 @@ export default function Signup() {
           }
           .account-choice-card { backface-visibility: hidden; }
           .account-choice-card .choice-icon-glow { animation: signupSoftGlow 3.8s ease-in-out infinite; }
+          .account-carousel-track { transform: translate3d(var(--carousel-offset, 0px), 0, 0); }
+          @media (min-width: 640px) {
+            .account-carousel-track { transform: none !important; transition: none !important; }
+          }
           .account-carousel::-webkit-scrollbar { display: none; }
           @media (prefers-reduced-motion: reduce) {
             .signup-page-enter *, .account-choice-card .choice-icon-glow { animation: none !important; transition: none !important; }
@@ -269,13 +273,13 @@ export default function Signup() {
             }}
           >
             <div
-              className="flex gap-4 sm:grid sm:grid-cols-2 sm:gap-6"
+              className="account-carousel-track flex gap-4 sm:grid sm:grid-cols-2 sm:gap-6"
               onTransitionEnd={finishCarouselTransition}
               style={{
-                transform: `translate3d(${-carouselPosition * (carouselWidth + 16) + carouselDragOffset}px, 0, 0)`,
+                "--carousel-offset": `${-carouselPosition * (carouselWidth + 16) + carouselDragOffset}px`,
                 transition: carouselTransitionEnabled && carouselDragOffset === 0 ? "transform 320ms cubic-bezier(.22,.75,.25,1)" : "none",
                 willChange: "transform",
-              }}
+              } as React.CSSProperties}
             >
               {/* Leading clone: Organization Administrator */}
               <Card aria-hidden="true" className="pointer-events-none relative w-full shrink-0 basis-full snap-center overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 sm:hidden">
