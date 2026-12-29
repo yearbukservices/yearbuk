@@ -6583,8 +6583,26 @@ admissionYear,
       if (!book) {
         return res.status(404).json({ message: "Publication not found." });
       }
+      // Older dashboard deletion actions could leave a soft-deleted status behind
+      // even though the linked Yearbook and its pages still exist. Restore the
+      // publication's real workflow status instead of treating it as missing.
+      let restoredStatus = book.status;
+      if (book.status === "deleted") {
+        if (book.yearbookId) {
+          const [linkedYearbook] = await db.select({ isPublished: yearbooks.isPublished })
+            .from(yearbooks)
+            .where(eq(yearbooks.id, book.yearbookId))
+            .limit(1);
+          restoredStatus = linkedYearbook?.isPublished ? "published" : "draft";
+        } else if (book.bookType === "yearbuk") {
+          restoredStatus = book.publishedContent ? "published" : "draft";
+        } else {
+          restoredStatus = book.fileUrl ? "ready" : "draft";
+        }
+      }
       const [updated] = await db.update(organizationBooks).set({
         isActive: req.body.isActive,
+        status: restoredStatus,
         updatedAt: new Date(),
       }).where(eq(organizationBooks.id, book.id)).returning();
       return res.json({ success: true, book: updated });
