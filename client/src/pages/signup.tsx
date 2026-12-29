@@ -58,18 +58,60 @@ export default function Signup() {
   const [, setLocation] = useLocation();
   const [selectedAccountType, setSelectedAccountType] = useState<string | null>(null);
   const [activeAccountCard, setActiveAccountCard] = useState(0);
+  const [carouselPosition, setCarouselPosition] = useState(1);
+  const [carouselDragOffset, setCarouselDragOffset] = useState(0);
+  const [carouselTransitionEnabled, setCarouselTransitionEnabled] = useState(true);
   const accountCardsRef = useRef<HTMLDivElement>(null);
-  const accountCarouselReady = useRef(false);
-  const accountCarouselFrame = useRef<number | null>(null);
-  useEffect(() => {
-    const el = accountCardsRef.current;
-    if (!el || accountCarouselReady.current) return;
-    const first = el.children[0] as HTMLElement | undefined;
-    if (!first) return;
-    const gap = Number.parseFloat(getComputedStyle(el).columnGap || "16") || 16;
-    el.scrollLeft = first.offsetWidth + gap;
-    accountCarouselReady.current = true;
-  }, []);
+  const carouselPointerStart = useRef<{ x: number; y: number } | null>(null);
+  const carouselPointerMoved = useRef(false);
+  const suppressAccountCardClick = useRef(false);
+
+  const finishCarouselTransition = () => {
+    if (carouselPosition !== 0 && carouselPosition !== 3) return;
+    setCarouselTransitionEnabled(false);
+    setCarouselPosition(carouselPosition === 0 ? 2 : 1);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setCarouselTransitionEnabled(true));
+    });
+  };
+
+  const handleCarouselPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    carouselPointerStart.current = { x: event.clientX, y: event.clientY };
+    carouselPointerMoved.current = false;
+    suppressAccountCardClick.current = false;
+    setCarouselDragOffset(0);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleCarouselPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = carouselPointerStart.current;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) {
+      carouselPointerMoved.current = true;
+      suppressAccountCardClick.current = true;
+      const width = accountCardsRef.current?.clientWidth || 1;
+      setCarouselDragOffset(Math.max(-width * 0.32, Math.min(width * 0.32, dx)));
+    }
+  };
+
+  const handleCarouselPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = carouselPointerStart.current;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    carouselPointerStart.current = null;
+    setCarouselDragOffset(0);
+    if (Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy)) {
+      const nextPosition = Math.max(0, Math.min(3, carouselPosition + (dx < 0 ? 1 : -1)));
+      setCarouselPosition(nextPosition);
+      setActiveAccountCard(nextPosition === 0 || nextPosition === 2 ? 1 : 0);
+    } else if (carouselPointerMoved.current) {
+      suppressAccountCardClick.current = true;
+    }
+  };
   const { toast } = useToast();
   
   // Phone number state
@@ -198,95 +240,89 @@ export default function Signup() {
           </div>
 
           {/* Account Type Selection */}
-          <div ref={accountCardsRef} onScroll={(event) => {
-            const el = event.currentTarget;
-            const first = el.children[0] as HTMLElement | undefined;
-            if (!first) return;
-            const gap = Number.parseFloat(getComputedStyle(el).columnGap || "16") || 16;
-            const step = first.offsetWidth + gap;
-            const index = Math.round(el.scrollLeft / step);
-            setActiveAccountCard(index === 0 || index === 2 ? 1 : 0);
-            if (accountCarouselFrame.current !== null) cancelAnimationFrame(accountCarouselFrame.current);
-            if (index === 0 || index === 3) {
-              accountCarouselFrame.current = requestAnimationFrame(() => {
-                el.scrollTo({ left: (index === 0 ? 2 : 1) * step, behavior: "auto" });
-                accountCarouselFrame.current = null;
-              });
-            }
-          }} className="account-carousel flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 -mx-1 px-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0" style={{ scrollbarWidth: "none" }}>
-
-            {/* Leading clone lets the carousel wrap in either direction */}
-            <Card aria-hidden="true" className="pointer-events-none relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 sm:hidden">
-              <CardHeader className="text-center pb-4">
-                <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4"><School className="w-7 h-7 text-blue-300" /></div>
-                <CardTitle className="text-xl font-semibold text-white">Organization Administrator</CardTitle>
-                <CardDescription className="text-sm leading-relaxed text-white/65">Register your organization and manage yearbooks and memories</CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0"><ul className="text-sm text-white/65 space-y-2"><li>• Manage organization profile</li><li>• Approve alumni</li><li>• Upload school memories</li></ul></CardContent>
-            </Card>
-            {/* User Account */}
-            <Card 
-              style={{ animation: "signupChoiceIn .75s cubic-bezier(.2,.75,.25,1) both" }}
-              className="account-choice-card relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-blue-300/30 shadow-xl shadow-black/20 cursor-pointer transition-all duration-500 hover:bg-white/[0.07] hover:border-blue-300/55 hover:-translate-y-1 sm:w-auto"
-              onClick={() => setLocation("/viewer-signup")}
+          <div
+            ref={accountCardsRef}
+            className="account-carousel overflow-hidden -mx-1 px-1 sm:mx-0 sm:px-0 sm:overflow-visible"
+            style={{ touchAction: "pan-y" }}
+            onPointerDown={handleCarouselPointerDown}
+            onPointerMove={handleCarouselPointerMove}
+            onPointerUp={handleCarouselPointerUp}
+            onPointerCancel={handleCarouselPointerUp}
+            onClickCapture={(event) => {
+              if (suppressAccountCardClick.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                suppressAccountCardClick.current = false;
+              }
+            }}
+          >
+            <div
+              className="flex gap-4 sm:grid sm:grid-cols-2 sm:gap-6"
+              onTransitionEnd={finishCarouselTransition}
+              style={{
+                transform: `translate3d(${-carouselPosition * ((accountCardsRef.current?.clientWidth || 0) + 16) + carouselDragOffset}px, 0, 0)`,
+                transition: carouselTransitionEnabled && carouselDragOffset === 0 ? "transform 320ms cubic-bezier(.22,.75,.25,1)" : "none",
+                willChange: "transform",
+              }}
             >
-              <CardHeader className="text-center pb-4">
-                <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-500 hover:scale-110 hover:-rotate-3">
-                  <span className="absolute -inset-2 rounded-3xl choice-icon-glow bg-blue-400/20 blur-xl" />
-                  <Eye className="relative z-10 w-7 h-7 text-blue-300" />
-                </div>
-                <CardTitle className="text-xl font-semibold text-white">User</CardTitle>
-                <CardDescription className="text-sm leading-relaxed text-white/65">
-                  Explore yearbooks and memories as a parent, alumnus, or community member
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <ul className="text-sm text-white/65 space-y-2">
-                  <li>• Explore multiple organizations</li>
-                  <li>• View yearbook memories</li>
-                  <li>• Access public galleries</li>
-                  <li>• Cross-year navigation</li>
-                </ul>
-              </CardContent>
-            </Card>
+              {/* Leading clone: Organization Administrator */}
+              <Card aria-hidden="true" className="pointer-events-none relative w-full shrink-0 basis-full snap-center overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 sm:hidden">
+                <CardHeader className="text-center pb-4">
+                  <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4"><School className="w-7 h-7 text-blue-300" /></div>
+                  <CardTitle className="text-xl font-semibold text-white">Organization Administrator</CardTitle>
+                  <CardDescription className="text-sm leading-relaxed text-white/65">Register your organization and manage yearbooks and memories</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-0"><ul className="text-sm text-white/65 space-y-2"><li>• Manage organization profile</li><li>• Approve alumni</li><li>• Upload school memories</li></ul></CardContent>
+              </Card>
 
-            {/* Organization Registration */}
-            <Card 
-              style={{ animation: "signupChoiceIn .75s cubic-bezier(.2,.75,.25,1) .14s both" }}
-              className="account-choice-card relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-500 hover:bg-white/[0.07] hover:border-blue-300/45 hover:-translate-y-1 sm:w-auto"
-              onClick={() => setLocation("/organization-signup")}
-            >
-              <CardHeader className="text-center pb-4">
-                <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-500 hover:scale-110 hover:-rotate-3">
-                  <span className="absolute -inset-2 rounded-3xl choice-icon-glow bg-blue-400/20 blur-xl" />
-                  <School className="relative z-10 w-7 h-7 text-blue-300" />
-                </div>
-                <CardTitle className="text-xl font-semibold text-white">Organization Administrator</CardTitle>
-                <CardDescription className="text-sm leading-relaxed text-white/65">
-                  Register your organization and manage yearbooks and memories
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <ul className="text-sm text-white/65 space-y-2">
-                  <li>• Manage organization profile</li>
-                  <li>• Approve alumni</li>
-                  <li>• Upload school memories</li>
-                </ul>
-              </CardContent>
-            </Card>
-            {/* Trailing clone completes the infinite loop */}
-            <Card aria-hidden="true" className="pointer-events-none relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-blue-300/25 shadow-xl shadow-black/20 sm:hidden">
-              <CardHeader className="text-center pb-4">
-                <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4"><Eye className="w-7 h-7 text-blue-300" /></div>
-                <CardTitle className="text-xl font-semibold text-white">User</CardTitle>
-                <CardDescription className="text-sm leading-relaxed text-white/65">Explore yearbooks and memories as a parent, alumnus, or community member</CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0"><ul className="text-sm text-white/65 space-y-2"><li>• Explore multiple organizations</li><li>• View yearbook memories</li><li>• Access public galleries</li><li>• Cross-year navigation</li></ul></CardContent>
-            </Card>
+              {/* User Account */}
+              <Card
+                style={{ animation: "signupChoiceIn .75s cubic-bezier(.2,.75,.25,1) both" }}
+                className="account-choice-card relative w-full shrink-0 basis-full overflow-hidden bg-[#0b1d3a] border border-blue-300/30 shadow-xl shadow-black/20 cursor-pointer transition-all duration-500 hover:bg-white/[0.07] hover:border-blue-300/55 hover:-translate-y-1 sm:w-auto sm:basis-auto"
+                onClick={() => { if (!suppressAccountCardClick.current) setLocation("/viewer-signup"); }}
+              >
+                <CardHeader className="text-center pb-4">
+                  <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-500 hover:scale-110 hover:-rotate-3">
+                    <span className="absolute -inset-2 rounded-3xl choice-icon-glow bg-blue-400/20 blur-xl" />
+                    <Eye className="relative z-10 w-7 h-7 text-blue-300" />
+                  </div>
+                  <CardTitle className="text-xl font-semibold text-white">User</CardTitle>
+                  <CardDescription className="text-sm leading-relaxed text-white/65">Explore yearbooks and memories as a parent, alumnus, or community member</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-0"><ul className="text-sm text-white/65 space-y-2"><li>• Explore multiple organizations</li><li>• View yearbook memories</li><li>• Access public galleries</li><li>• Cross-year navigation</li></ul></CardContent>
+              </Card>
+
+              {/* Organization Registration */}
+              <Card
+                style={{ animation: "signupChoiceIn .75s cubic-bezier(.2,.75,.25,1) .14s both" }}
+                className="account-choice-card relative w-full shrink-0 basis-full overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 cursor-pointer transition-all duration-500 hover:bg-white/[0.07] hover:border-blue-300/45 hover:-translate-y-1 sm:w-auto sm:basis-auto"
+                onClick={() => { if (!suppressAccountCardClick.current) setLocation("/organization-signup"); }}
+              >
+                <CardHeader className="text-center pb-4">
+                  <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-500 hover:scale-110 hover:-rotate-3">
+                    <span className="absolute -inset-2 rounded-3xl choice-icon-glow bg-blue-400/20 blur-xl" />
+                    <School className="relative z-10 w-7 h-7 text-blue-300" />
+                  </div>
+                  <CardTitle className="text-xl font-semibold text-white">Organization Administrator</CardTitle>
+                  <CardDescription className="text-sm leading-relaxed text-white/65">Register your organization and manage yearbooks and memories</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-0"><ul className="text-sm text-white/65 space-y-2"><li>• Manage organization profile</li><li>• Approve alumni</li><li>• Upload school memories</li></ul></CardContent>
+              </Card>
+
+              {/* Trailing clone: User */}
+              <Card aria-hidden="true" className="pointer-events-none relative w-full shrink-0 basis-full overflow-hidden bg-[#0b1d3a] border border-blue-300/25 shadow-xl shadow-black/20 sm:hidden">
+                <CardHeader className="text-center pb-4">
+                  <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4"><Eye className="w-7 h-7 text-blue-300" /></div>
+                  <CardTitle className="text-xl font-semibold text-white">User</CardTitle>
+                  <CardDescription className="text-sm leading-relaxed text-white/65">Explore yearbooks and memories as a parent, alumnus, or community member</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-0"><ul className="text-sm text-white/65 space-y-2"><li>• Explore multiple organizations</li><li>• View yearbook memories</li><li>• Access public galleries</li><li>• Cross-year navigation</li></ul></CardContent>
+              </Card>
+            </div>
           </div>
           <div className="flex items-center justify-center gap-2 pt-1 sm:hidden" aria-label="Account type slides">
             {[0, 1].map((index) => (
-              <button key={index} type="button" onClick={() => { const el = accountCardsRef.current; const first = el?.children[0] as HTMLElement | undefined; if (el && first) { const gap = Number.parseFloat(getComputedStyle(el).columnGap || "16") || 16; el.scrollTo({ left: (index === 0 ? 1 : 2) * (first.offsetWidth + gap), behavior: "smooth" }); } }} aria-label={index === 0 ? "Show User account" : "Show Organization Administrator"} aria-current={activeAccountCard === index ? "true" : undefined} className={"h-2 rounded-full transition-all duration-300 " + (activeAccountCard === index ? "w-7 bg-blue-400" : "w-2 bg-white/25 hover:bg-white/45")}>
+              <button key={index} type="button" onClick={() => { setCarouselDragOffset(0); setCarouselPosition(index === 0 ? 1 : 2); setActiveAccountCard(index); }} aria-label={index === 0 ? "Show User account" : "Show Organization Administrator"} aria-current={activeAccountCard === index ? "true" : undefined} className={"h-2 rounded-full transition-all duration-300 " + (activeAccountCard === index ? "w-7 bg-blue-400" : "w-2 bg-white/25 hover:bg-white/45")}>
               </button>
             ))}
           </div>
