@@ -182,8 +182,32 @@ export default function Signup() {
           </div>
 
           {/* Account Type Selection */}
-          <div ref={accountCardsRef} onScroll={(event) => { const el = event.currentTarget; if (el.clientWidth) setActiveAccountCard(Math.round(el.scrollLeft / el.clientWidth)); }} className="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-1 px-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0" style={{ scrollbarWidth: "none" }}>
+          <div ref={accountCardsRef} onScroll={(event) => {
+            const el = event.currentTarget;
+            const first = el.children[0] as HTMLElement | undefined;
+            if (!first) return;
+            const gap = Number.parseFloat(getComputedStyle(el).columnGap || "16") || 16;
+            const step = first.offsetWidth + gap;
+            const index = Math.round(el.scrollLeft / step);
+            setActiveAccountCard(index === 0 || index === 2 ? 1 : 0);
+            if (accountCarouselFrame.current !== null) cancelAnimationFrame(accountCarouselFrame.current);
+            if (index === 0 || index === 3) {
+              accountCarouselFrame.current = requestAnimationFrame(() => {
+                el.scrollTo({ left: (index === 0 ? 2 : 1) * step, behavior: "auto" });
+                accountCarouselFrame.current = null;
+              });
+            }
+          }} className="account-carousel flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 -mx-1 px-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0" style={{ scrollbarWidth: "none" }}>
 
+            {/* Leading clone lets the carousel wrap in either direction */}
+            <Card aria-hidden="true" className="pointer-events-none relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-white/10 shadow-xl shadow-black/20 sm:hidden">
+              <CardHeader className="text-center pb-4">
+                <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4"><School className="w-7 h-7 text-blue-300" /></div>
+                <CardTitle className="text-xl font-semibold text-white">Organization Administrator</CardTitle>
+                <CardDescription className="text-sm leading-relaxed text-white/65">Register your organization and manage yearbooks and memories</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-0"><ul className="text-sm text-white/65 space-y-2"><li>• Manage organization profile</li><li>• Approve alumni</li><li>• Upload school memories</li></ul></CardContent>
+            </Card>
             {/* User Account */}
             <Card 
               style={{ animation: "signupChoiceIn .65s cubic-bezier(.2,.75,.25,1) both" }}
@@ -233,6 +257,15 @@ export default function Signup() {
                   <li>• Upload school memories</li>
                 </ul>
               </CardContent>
+            </Card>
+            {/* Trailing clone completes the infinite loop */}
+            <Card aria-hidden="true" className="pointer-events-none relative w-full shrink-0 snap-center overflow-hidden bg-[#0b1d3a] border border-blue-300/25 shadow-xl shadow-black/20 sm:hidden">
+              <CardHeader className="text-center pb-4">
+                <div className="w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4"><Eye className="w-7 h-7 text-blue-300" /></div>
+                <CardTitle className="text-xl font-semibold text-white">User</CardTitle>
+                <CardDescription className="text-sm leading-relaxed text-white/65">Explore yearbooks and memories as a parent, alumnus, or community member</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-0"><ul className="text-sm text-white/65 space-y-2"><li>• Explore multiple organizations</li><li>• View yearbook memories</li><li>• Access public galleries</li><li>• Cross-year navigation</li></ul></CardContent>
             </Card>
           </div>
           <div className="flex items-center justify-center gap-2 pt-1 sm:hidden" aria-label="Account type slides">
