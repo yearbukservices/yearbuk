@@ -307,11 +307,11 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                     {togglingBookId === book.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Power className="h-4 w-4" />}
                   </Button>
                 </div>
-                <div className="flex flex-wrap gap-3 text-xs text-blue-200">
+                <div className={`flex flex-wrap gap-3 text-xs text-blue-200 ${book.isActive === false ? "pointer-events-none select-none opacity-50" : ""}`} aria-disabled={book.isActive === false}>
                   {book.publicationYear && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> {book.publicationYear}</span>}
                   {book.fileName && <span className="inline-flex items-center gap-1"><FileText className="h-3.5 w-3.5" /> {book.fileName}</span>}
                 </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                <div className={`flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 ${book.isActive === false ? "pointer-events-none select-none opacity-40" : ""}`} aria-disabled={book.isActive === false}>
                   <>
                       <Button size="sm" onClick={() => openBook(book)} disabled={openingBookId === book.id || book.isActive === false} className="bg-blue-600/80 hover:bg-blue-600">
                         {openingBookId === book.id ? <><Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> Opening…</> : book.bookType === "yearbuk" ? "Manage Interactive" : book.bookType === "other" ? "Manage Publication" : "Manage Yearbook"}
