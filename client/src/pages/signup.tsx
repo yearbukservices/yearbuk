@@ -164,7 +164,23 @@ export default function Signup() {
   if (!selectedAccountType) {
     return (
       <div className="signup-page-enter min-h-screen bg-[#07152f] flex items-center justify-center p-4 relative overflow-hidden">
-        <style>{"@keyframes signupChoiceIn { from { opacity: 0; transform: translateY(22px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } } @media (prefers-reduced-motion: reduce) { .signup-page-enter * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }"}</style>
+        <style>{`
+          @keyframes signupChoiceIn {
+            from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.97); filter: blur(3px); }
+            to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+          }
+          @keyframes signupSoftGlow {
+            0%, 100% { opacity: .35; transform: scale(.94); }
+            50% { opacity: .7; transform: scale(1.08); }
+          }
+          .account-choice-card { backface-visibility: hidden; }
+          .account-choice-card .choice-icon-glow { animation: signupSoftGlow 3.8s ease-in-out infinite; }
+          .account-carousel::-webkit-scrollbar { display: none; }
+          @media (prefers-reduced-motion: reduce) {
+            .signup-page-enter *, .account-choice-card .choice-icon-glow { animation: none !important; transition: none !important; }
+            .account-carousel { scroll-behavior: auto !important; }
+          }
+        `}</style>
  
         
         <div className="w-full max-w-2xl space-y-8 relative z-10">
@@ -215,8 +231,8 @@ export default function Signup() {
               onClick={() => setLocation("/viewer-signup")}
             >
               <CardHeader className="text-center pb-4">
-                <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-300 hover:scale-110 hover:-rotate-3">
-                  <span className="absolute -inset-2 rounded-3xl bg-blue-400/15 blur-xl animate-pulse" />
+                <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-500 hover:scale-110 hover:-rotate-3">
+                  <span className="absolute -inset-2 rounded-3xl choice-icon-glow bg-blue-400/20 blur-xl" />
                   <Eye className="relative z-10 w-7 h-7 text-blue-300" />
                 </div>
                 <CardTitle className="text-xl font-semibold text-white">User</CardTitle>
@@ -241,8 +257,8 @@ export default function Signup() {
               onClick={() => setLocation("/organization-signup")}
             >
               <CardHeader className="text-center pb-4">
-                <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-300 hover:scale-110 hover:-rotate-3">
-                  <span className="absolute -inset-2 rounded-3xl bg-blue-400/15 blur-xl animate-pulse" />
+                <div className="relative w-14 h-14 bg-blue-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-500 hover:scale-110 hover:-rotate-3">
+                  <span className="absolute -inset-2 rounded-3xl choice-icon-glow bg-blue-400/20 blur-xl" />
                   <School className="relative z-10 w-7 h-7 text-blue-300" />
                 </div>
                 <CardTitle className="text-xl font-semibold text-white">Organization Administrator</CardTitle>
@@ -270,7 +286,7 @@ export default function Signup() {
           </div>
           <div className="flex items-center justify-center gap-2 pt-1 sm:hidden" aria-label="Account type slides">
             {[0, 1].map((index) => (
-              <button key={index} type="button" onClick={() => accountCardsRef.current?.scrollTo({ left: index * accountCardsRef.current.clientWidth, behavior: "smooth" })} aria-label={index === 0 ? "Show User account" : "Show Organization Administrator"} aria-current={activeAccountCard === index ? "true" : undefined} className={"h-2 rounded-full transition-all duration-300 " + (activeAccountCard === index ? "w-7 bg-blue-400" : "w-2 bg-white/25 hover:bg-white/45")}>
+              <button key={index} type="button" onClick={() => { const el = accountCardsRef.current; const first = el?.children[0] as HTMLElement | undefined; if (el && first) { const gap = Number.parseFloat(getComputedStyle(el).columnGap || "16") || 16; el.scrollTo({ left: (index === 0 ? 1 : 2) * (first.offsetWidth + gap), behavior: "smooth" }); } }} aria-label={index === 0 ? "Show User account" : "Show Organization Administrator"} aria-current={activeAccountCard === index ? "true" : undefined} className={"h-2 rounded-full transition-all duration-300 " + (activeAccountCard === index ? "w-7 bg-blue-400" : "w-2 bg-white/25 hover:bg-white/45")}>
               </button>
             ))}
           </div>
