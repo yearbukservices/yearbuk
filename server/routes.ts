@@ -7270,8 +7270,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const yearbook = await storage.getYearbookById(yearbookId);
       if (!yearbook) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, yearbook.schoolId)
-      if (!(await isYearbookPublicationActive(yearbook.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) {
+      if (!(await hasSchoolManagementAccess(req.user, yearbook.schoolId)) || !(await isYearbookPublicationActive(yearbook.id))) {
         return res.status(403).json({ message: "Only organization managers can publish this Yearbook" });
       }
       if (yearbook.isPublished) {
@@ -7344,8 +7343,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
       if (target.isPublished) return res.status(403).json({ message: "Published pages are locked and cannot be edited." });
       const result = await storage.publishDrafts(yearbookId);
       if (!result.success) {
@@ -7363,8 +7361,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
       if (target.isPublished) return res.status(403).json({ message: "Published pages cannot be discarded or replaced." });
       const result = await storage.discardDrafts(yearbookId);
       if (!result.success) {
@@ -7382,8 +7379,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
 
       // Draft yearbooks retain their existing timestamp-only auto-save behavior.
       // Published yearbooks accept a single debounced batch of live, permitted edits.
@@ -7513,8 +7509,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
       if (target.isPublished) return res.status(403).json({ message: "This publication is locked after publishing. Pages and covers cannot be changed." });
       const { pageType, title, pageNumber: customPageNumber } = req.body;
       
@@ -7869,8 +7864,7 @@ admissionYear,
       }
       const parentYearbook = await storage.getYearbookById(page.yearbookId);
       if (!parentYearbook) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, parentYearbook.schoolId)
-      if (!(await isYearbookPublicationActive(parentYearbook.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, parentYearbook.schoolId)) || !(await isYearbookPublicationActive(parentYearbook.id))) return res.status(403).json({ message: "Book management access required" });
       if (parentYearbook.isPublished) return res.status(403).json({ message: "Published pages cannot be deleted." });
       
       // Draft-page deletion is immediate.
@@ -8011,8 +8005,7 @@ admissionYear,
       }
       const parentYearbook = await storage.getYearbookById(pages[0].yearbookId);
       if (!parentYearbook) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, parentYearbook.schoolId)
-      if (!(await isYearbookPublicationActive(parentYearbook.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, parentYearbook.schoolId)) || !(await isYearbookPublicationActive(parentYearbook.id))) return res.status(403).json({ message: "Book management access required" });
       if (parentYearbook.isPublished) return res.status(403).json({ message: "Published pages cannot be deleted." });
       
       console.log(`Deleting ${pages.length} pages from PDF batch: ${batchId}`);
@@ -8091,8 +8084,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
 
       const { newUploadType } = req.body;
       if (!newUploadType || !["image", "pdf"].includes(newUploadType)) {
@@ -8181,8 +8173,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
       const updates = req.body?.updates;
 
       if (
@@ -8245,8 +8236,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
       const tocItem = await storage.createTableOfContentsItem({
         title: String(req.body?.title || "").trim(),
         pageNumber: Number(req.body?.pageNumber),
@@ -8311,8 +8301,7 @@ admissionYear,
       const { yearbookId } = req.params;
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) return res.status(403).json({ message: "Book management access required" });
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "Book management access required" });
       const { orientation, uploadType, isInitialized, detectedAspectRatio } = req.body;
 
       // Publishing locks upload/setup changes, but managers may still adjust
@@ -8386,8 +8375,7 @@ admissionYear,
       const { price } = req.body;
       const yearbookForPricing = await storage.getYearbookById(yearbookId);
       if (!yearbookForPricing) return res.status(404).json({ message: "Publication not found" });
-      if (!(await hasSchoolManagementAccess(req.user, yearbookForPricing.schoolId)
-      if (!(await isYearbookPublicationActive(yearbookForPricing.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) {
+      if (!(await hasSchoolManagementAccess(req.user, yearbookForPricing.schoolId)) || !(await isYearbookPublicationActive(yearbookForPricing.id))) {
         return res.status(403).json({ message: "Only organization managers can change publication pricing" });
       }
       
@@ -8428,8 +8416,7 @@ admissionYear,
       const freePreviewPages = Number(req.body?.freePreviewPages);
       const target = await storage.getYearbookById(yearbookId);
       if (!target) return res.status(404).json({ message: "Yearbook not found" });
-      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)
-      if (!(await isYearbookPublicationActive(target.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) {
+      if (!(await hasSchoolManagementAccess(req.user, target.schoolId)) || !(await isYearbookPublicationActive(target.id))) {
         return res.status(403).json({ message: "Only organization managers can change preview settings" });
       }
       if (!Number.isInteger(freePreviewPages) || ![1, 2].includes(freePreviewPages)) {
@@ -8451,8 +8438,7 @@ admissionYear,
       const { isFree } = req.body;
       const yearbookForPricing = await storage.getYearbookById(yearbookId);
       if (!yearbookForPricing) return res.status(404).json({ message: "Publication not found" });
-      if (!(await hasSchoolManagementAccess(req.user, yearbookForPricing.schoolId)
-      if (!(await isYearbookPublicationActive(yearbookForPricing.id))) return res.status(403).json({ message: "This Yearbook is deactivated. Reactivate it from the organization dashboard to manage it." });)) {
+      if (!(await hasSchoolManagementAccess(req.user, yearbookForPricing.schoolId)) || !(await isYearbookPublicationActive(yearbookForPricing.id))) {
         return res.status(403).json({ message: "Only organization managers can change publication access settings" });
       }
       const [linkedOtherPublication] = await db.select({ id: organizationBooks.id })
