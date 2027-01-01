@@ -5921,8 +5921,9 @@ admissionYear,
           return res.status(400).json({ message: "This publication must have a price between ₦1,000 and ₦250,000." });
         }
         const publisher = await storage.getSchoolById(book.schoolId);
-        if (!publisher || publisher.deletedAt || publisher.subaccountStatus !== "active" || !publisher.paystackSubaccountCode) {
-          return res.status(403).json({ message: "This organization cannot accept purchases right now." });
+        if (!isSubaccountPurchaseReady(publisher)) {
+          await purgeSchoolCartItems(book.schoolId);
+          return res.status(403).json({ message: "This organization cannot accept purchases right now. Its Paystack subaccount must be set up and activated." });
         }
         const [existingEntitlement] = await db.select({ id: publicationEntitlements.id })
           .from(publicationEntitlements)
@@ -6026,6 +6027,7 @@ admissionYear,
       if (!school || school.deletedAt || school.approvalStatus !== "approved") {
         return res.status(404).json({ message: "Organization not found" });
       }
+      if (!isSubaccountPurchaseReady(school)) return res.json([]);
       const rows = await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId));
       const linkedYearbookIds = [...new Set(rows
         .filter(book => (book.bookType === "yearbook" || book.bookType === "other") && book.yearbookId)
