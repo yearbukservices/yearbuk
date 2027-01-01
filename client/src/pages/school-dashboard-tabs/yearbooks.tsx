@@ -56,6 +56,9 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [saving, setSaving] = useState(false);
   const [openingBookId, setOpeningBookId] = useState<string | null>(null);
   const [togglingBookId, setTogglingBookId] = useState<string | null>(null);
+  const [pendingDeactivationBook, setPendingDeactivationBook] = useState<BookRecord | null>(null);
+  const [showDeactivationConfirm, setShowDeactivationConfirm] = useState(false);
+  const [showDeactivationDetails, setShowDeactivationDetails] = useState(false);
 
   useEffect(() => {
     try {
@@ -171,6 +174,44 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     } finally {
       setSaving(false);
     }
+  };
+
+  const skipDeactivationDetailsKey = resolvedSchoolId
+    ? `yearbuk:skip-deactivation-details:${resolvedSchoolId}`
+    : null;
+
+  const requestBookDeactivation = (book: BookRecord) => {
+    if (book.isActive === false) {
+      void toggleBookActive(book);
+      return;
+    }
+    setPendingDeactivationBook(book);
+    setShowDeactivationConfirm(true);
+  };
+
+  const continueDeactivation = () => {
+    const book = pendingDeactivationBook;
+    if (!book) return;
+    setShowDeactivationConfirm(false);
+    const skipDetails = skipDeactivationDetailsKey
+      ? localStorage.getItem(skipDeactivationDetailsKey) === "true"
+      : false;
+    if (skipDetails) {
+      void toggleBookActive(book);
+    } else {
+      setShowDeactivationDetails(true);
+    }
+  };
+
+  const confirmDeactivation = (skipFutureDetails = false) => {
+    const book = pendingDeactivationBook;
+    if (!book) return;
+    if (skipFutureDetails && skipDeactivationDetailsKey) {
+      localStorage.setItem(skipDeactivationDetailsKey, "true");
+    }
+    setShowDeactivationDetails(false);
+    setPendingDeactivationBook(null);
+    void toggleBookActive(book);
   };
 
   const toggleBookActive = async (book: BookRecord) => {
@@ -297,7 +338,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
                     type="button"
                     size="icon"
                     variant="ghost"
-                    onClick={() => toggleBookActive(book)}
+                    onClick={() => requestBookDeactivation(book)}
                     disabled={!!togglingBookId}
                     aria-label={book.isActive === false ? `Reactivate ${book.title}` : `Deactivate ${book.title}`}
                     title={book.isActive === false ? "Reactivate publication" : "Deactivate publication"}
@@ -327,6 +368,43 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               </CardContent>
             </Card>
           ))}
+        </div>
+      )}
+
+      {showDeactivationConfirm && pendingDeactivationBook && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowDeactivationConfirm(false); }}>
+          <div className="w-full max-w-md rounded-xl border border-white/15 bg-[#0b1d3a] p-5 text-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="deactivate-step-one-title">
+            <h3 id="deactivate-step-one-title" className="text-base font-semibold">Deactivate this publication?</h3>
+            <p className="mt-2 text-sm leading-6 text-white/65">You’re about to deactivate <span className="font-medium text-white">{pendingDeactivationBook.title}</span>. You’ll have a chance to review exactly what this means before it is deactivated.</p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" onClick={() => setShowDeactivationConfirm(false)} className="border-white/15 bg-transparent text-white hover:bg-white/5">Cancel</Button>
+              <Button type="button" onClick={continueDeactivation} className="bg-blue-600 text-white hover:bg-blue-700">Continue</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDeactivationDetails && pendingDeactivationBook && (
+        <div className="fixed inset-0 z-[71] flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowDeactivationDetails(false); }}>
+          <div className="w-full max-w-lg rounded-xl border border-white/15 bg-[#0b1d3a] text-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="deactivate-details-title">
+            <div className="border-b border-white/10 px-5 py-4 sm:px-6">
+              <h3 id="deactivate-details-title" className="text-base font-semibold">Before you deactivate this Yearbook</h3>
+              <p className="mt-2 text-sm leading-6 text-white/60">Here’s what will happen to <span className="font-medium text-white">{pendingDeactivationBook.title}</span>.</p>
+            </div>
+            <div className="space-y-3 px-5 py-5 sm:px-6">
+              <div className="flex gap-3"><span className="mt-0.5 text-red-300">•</span><p className="text-sm leading-6 text-white/75">It will be removed from the public organization profile and will no longer be presented as an active publication.</p></div>
+              <div className="flex gap-3"><span className="mt-0.5 text-red-300">•</span><p className="text-sm leading-6 text-white/75">New purchases will be disabled while it is deactivated.</p></div>
+              <div className="flex gap-3"><span className="mt-0.5 text-emerald-300">•</span><p className="text-sm leading-6 text-white/75">People who already purchased it will keep their access.</p></div>
+              <div className="flex gap-3"><span className="mt-0.5 text-emerald-300">•</span><p className="text-sm leading-6 text-white/75">Nothing will be permanently deleted. The Yearbook and its content will remain saved, and you can reactivate it later.</p></div>
+            </div>
+            <div className="flex flex-col gap-2 border-t border-white/10 px-5 py-4 sm:px-6">
+              <Button type="button" onClick={() => confirmDeactivation()} disabled={!!togglingBookId} className="w-full bg-red-600 text-white hover:bg-red-700">Deactivate Yearbook</Button>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                <Button type="button" variant="ghost" onClick={() => confirmDeactivation(true)} disabled={!!togglingBookId} className="justify-start text-white/65 hover:bg-white/5 hover:text-white">Don’t show this explanation again</Button>
+                <Button type="button" variant="outline" onClick={() => setShowDeactivationDetails(false)} disabled={!!togglingBookId} className="border-white/15 bg-transparent text-white hover:bg-white/5">Go back</Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
