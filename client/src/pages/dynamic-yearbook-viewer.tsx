@@ -6,7 +6,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Download, ZoomIn, ZoomOut, Share2, BookOpen, FileText, Calendar, ChevronLeft, Menu, Settings, ShoppingCart, LogOut, Home, Bell, X, BookOpenCheck, Lock, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, ZoomIn, ZoomOut, Share2, BookOpen, FileText, Calendar, ChevronLeft, Menu, Settings, ShoppingCart, Plus, LogOut, Home, Bell, X, BookOpenCheck, Lock, Check } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import type { Yearbook, School, TableOfContentsItem, Notification } from "@shared/schema";
@@ -866,6 +866,7 @@ export default function DynamicYearbookViewer() {
     } catch (error: any) {
       const message = error?.message || "";
       const alreadyInCart = /already in cart/i.test(message);
+      if (alreadyInCart) setIsPreviewAddedToCart(true);
       toast({
         className: "border border-white/15 bg-[#0b1d3a] text-white shadow-xl",
         title: alreadyInCart ? "Already in cart" : "Could not add to cart",
@@ -1638,39 +1639,25 @@ export default function DynamicYearbookViewer() {
                 <div className="flex items-center space-x-1 sm:space-x-4 flex-shrink-0">
                   {hasContent && (yearbook as any)?.isPurchasePreview && (
                     <div className="flex items-center gap-1.5">
-                      {isPreviewAddedToCart ? (
-                        <>
-                          <span className="inline-flex h-8 items-center gap-1 rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 text-xs font-medium text-emerald-100 sm:h-9 sm:px-2.5">
-                            <Check className="h-3.5 w-3.5" />
-                            Added
+                      <Button
+                        onClick={handleAddPreviewToCart}
+                        disabled={isPreviewAddingToCart || isPreviewAddedToCart}
+                        size="sm"
+                        className="h-8 bg-blue-600 px-2.5 text-xs text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 sm:px-3 sm:text-sm"
+                        data-testid="button-preview-add-to-cart"
+                        aria-label={isPreviewAddedToCart ? "Yearbook added to cart" : "Add Yearbook to cart"}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="inline-flex items-center sm:hidden">
+                            <Plus className="h-3.5 w-3.5" />
+                            <ShoppingCart className="h-3.5 w-3.5" />
                           </span>
-                          <Button
-                            onClick={() => setLocation("/cart")}
-                            size="sm"
-                            variant="outline"
-                            className="h-8 border-white/15 bg-white/[0.05] px-2 text-xs text-white hover:bg-white/10 sm:h-9 sm:px-2.5"
-                            data-testid="button-preview-view-cart"
-                          >
-                            View cart
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          onClick={handleAddPreviewToCart}
-                          disabled={isPreviewAddingToCart}
-                          size="sm"
-                          className="h-8 bg-blue-600 px-2.5 text-xs text-white hover:bg-blue-700 sm:h-9 sm:px-3 sm:text-sm"
-                          data-testid="button-preview-add-to-cart"
-                        >
-                          <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />
-                          {isPreviewAddingToCart ? "Adding..." : (
-                            <>
-                              <span className="hidden xs:inline">Add to cart</span>
-                              <span className="xs:hidden">Buy</span>
-                            </>
-                          )}
-                        </Button>
-                      )}
+                          <ShoppingCart className="hidden h-3.5 w-3.5 sm:inline" />
+                          <span className="hidden sm:inline">
+                            {isPreviewAddingToCart ? "Adding..." : "Add to cart"}
+                          </span>
+                        </span>
+                      </Button>
                     </div>
                   )}
                   {hasContent && isPreviewMode && (
