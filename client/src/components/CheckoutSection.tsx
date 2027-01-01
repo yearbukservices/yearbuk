@@ -24,6 +24,7 @@ interface CheckoutSectionProps {
 export function CheckoutSection({ cartItems, total, userType, onContinueShopping, getCurrentPrice }: CheckoutSectionProps) {
   const [showCheckout, setShowCheckout] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isValidatingCart, setIsValidatingCart] = useState(false);
   const [purchaseComplete, setPurchaseComplete] = useState(false);
   const [customerEmail, setCustomerEmail] = useState("");
   const [lastPaymentReference, setLastPaymentReference] = useState<string | null>(null);
@@ -186,6 +187,44 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
     });
   };
 
+  const handleOpenCheckout = async () => {
+    if (!user?.id || cartItems.length === 0 || isValidatingCart) return;
+    setIsValidatingCart(true);
+    try {
+      const response = await fetch(`/api/cart/${encodeURIComponent(user.id)}`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("We couldn't verify your cart. Please try again.");
+      const latestCartItems = await response.json() as CartItem[];
+      queryClient.setQueryData(["/api/cart", user.id], latestCartItems);
+
+      const latestIds = new Set(latestCartItems.map(item => item.id));
+      const unavailableCount = cartItems.filter(item => !latestIds.has(item.id)).length;
+      if (unavailableCount > 0 || latestCartItems.length !== cartItems.length) {
+        toast({
+          className: "bg-amber-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+          title: "Cart updated",
+          description: unavailableCount > 0
+            ? `${unavailableCount} unavailable item${unavailableCount === 1 ? " was" : "s were"} removed. Review your updated cart before checkout.`
+            : "Your cart changed. Please review it before checkout.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setShowCheckout(true);
+    } catch (error: any) {
+      toast({
+        className: "bg-red-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
+        title: "Couldn't verify cart",
+        description: error?.message || "Please check your connection and try again. Checkout has been paused for safety.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsValidatingCart(false);
+    }
+  };
+
   const handleProcessPayment = async () => {
     // Get customer data based on user type
     const customerData = getCustomerData();
@@ -344,13 +383,14 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
     <>
       <div className="flex flex-col sm:flex-row gap-3">
         <Button 
-          onClick={() => setShowCheckout(true)}
+          onClick={handleOpenCheckout}
+          disabled={isValidatingCart || cartItems.length === 0}
           className="w-full min-h-[56px] flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 text-base font-semibold text-white shadow-lg shadow-blue-950/30 transition-all duration-200 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl active:scale-[0.99]"
           size="lg"
           data-testid="button-checkout"
         >
-          <ShoppingCart className="h-4 w-4 mr-2" />
-          Proceed to Checkout
+          {isValidatingCart ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShoppingCart className="h-4 w-4 mr-2" />}
+          {isValidatingCart ? "Checking cart..." : "Proceed to Checkout"}
         </Button>
         
        
