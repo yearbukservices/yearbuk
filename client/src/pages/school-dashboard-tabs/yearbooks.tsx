@@ -58,6 +58,7 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
   const [togglingBookId, setTogglingBookId] = useState<string | null>(null);
   const [pendingDeactivationBook, setPendingDeactivationBook] = useState<BookRecord | null>(null);
   const [showDeactivationDetails, setShowDeactivationDetails] = useState(false);
+  const [skipDeactivationDetails, setSkipDeactivationDetails] = useState(false);
 
   useEffect(() => {
     try {
@@ -190,15 +191,16 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
     if (skipDetails) {
       void toggleBookActive(book);
     } else {
+      setSkipDeactivationDetails(false);
       setPendingDeactivationBook(book);
       setShowDeactivationDetails(true);
     }
   };
 
-  const confirmDeactivation = (skipFutureDetails = false) => {
+  const confirmDeactivation = () => {
     const book = pendingDeactivationBook;
     if (!book) return;
-    if (skipFutureDetails && skipDeactivationDetailsKey) {
+    if (skipDeactivationDetails && skipDeactivationDetailsKey) {
       localStorage.setItem(skipDeactivationDetailsKey, "true");
     }
     setShowDeactivationDetails(false);
@@ -377,10 +379,13 @@ export default function SchoolBooks({ schoolId: activeSchoolId }: { schoolId?: s
               <div className="flex gap-3"><span className="mt-0.5 text-emerald-300">•</span><p className="text-sm leading-6 text-white/75">Nothing will be permanently deleted. The Yearbook and its content will remain saved, and you can reactivate it later.</p></div>
             </div>
             <div className="flex flex-col gap-2 border-t border-white/10 px-5 py-4 sm:px-6">
-              <Button type="button" onClick={() => confirmDeactivation()} disabled={!!togglingBookId} className="w-full bg-red-600 text-white hover:bg-red-700">Deactivate Yearbook</Button>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-                <Button type="button" variant="ghost" onClick={() => confirmDeactivation(true)} disabled={!!togglingBookId} className="justify-start text-white/65 hover:bg-white/5 hover:text-white">Don’t show this explanation again</Button>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-white/70">
+                <input type="checkbox" checked={skipDeactivationDetails} onChange={(event) => setSkipDeactivationDetails(event.target.checked)} disabled={!!togglingBookId} className="h-4 w-4 rounded border-white/30 bg-transparent accent-blue-600" />
+                Don’t show this explanation again
+              </label>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button type="button" variant="outline" onClick={() => setShowDeactivationDetails(false)} disabled={!!togglingBookId} className="border-white/15 bg-transparent text-white hover:bg-white/5">Go back</Button>
+                <Button type="button" onClick={() => confirmDeactivation()} disabled={!!togglingBookId} className="bg-red-600 text-white hover:bg-red-700">Deactivate Yearbook</Button>
               </div>
             </div>
           </div>
