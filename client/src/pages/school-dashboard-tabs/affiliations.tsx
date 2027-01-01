@@ -211,7 +211,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
       <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">School invitations and responses</CardTitle></CardHeader>
       <CardContent className="space-y-2 px-4 pb-4 pt-0">
         {pendingInvites.length === 0 ? <p className="text-sm text-white/60">No outstanding invitations or responses.</p> : pendingInvites.map(({request,user}) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/15 bg-transparent p-3">
-          <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · invited as {request.relationshipType}</p></div>
+          <div><p className="font-medium">{user.fullName}</p><p className="text-sm text-white/60">@{user.username} · invited as {request.relationshipType === "student" ? "member" : "alumnus"}</p></div>
           {request.status === "awaiting_school_approval" ? <div className="flex flex-wrap items-center gap-2"><Badge>Accepted by user — your approval needed</Badge><Button size="sm" onClick={() => review.mutate({id: request.id, status: "approved"})} disabled={review.isPending}>Approve</Button><Button size="sm" variant="outline" className="border-white/20 bg-transparent text-white hover:bg-transparent hover:text-white" onClick={() => review.mutate({id: request.id, status: "rejected"})} disabled={review.isPending}>Reject</Button></div> : <Badge>Awaiting user response</Badge>}
         </div>)}
       </CardContent>
@@ -219,7 +219,7 @@ export default function SchoolAffiliations({ organizationId, initialSection = "a
     <Card className="rounded-xl border border-white/15 bg-slate-950/40 text-white shadow-none">
       <CardHeader className="p-4 pb-2"><CardTitle className="text-lg text-white">Current {section === "alumni" ? "alumni" : "members"}</CardTitle></CardHeader>
       <CardContent className="space-y-3 px-4 pb-4 pt-0">
-        {active.length === 0 ? <p className="text-sm text-white/60">No active {section} affiliations yet.</p> : (
+        {active.length === 0 ? <p className="text-sm text-white/60">No active {section === "student" ? "member" : "alumni"} affiliations yet.</p> : (
           <div className="grid gap-2 sm:grid-cols-2">
             {active.map(({affiliation, user}) => {
               const endYear = affiliation.status === "removed"
