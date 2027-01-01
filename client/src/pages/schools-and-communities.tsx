@@ -157,7 +157,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey, isActive = t
       schoolName: school?.name || organization.name,
       schoolLogo: school?.logo || null,
       schoolUsername: school?.username || organization.slug,
-      relationship: isStudent ? "Current student" : "Alumnus",
+      relationship: isStudent ? "Current member" : "Alumnus",
       years: `${affiliation.admissionYear ?? ""} – ${endYear ?? ""}`,
     };
   });
@@ -288,7 +288,7 @@ export default function SchoolsAndCommunitiesPage({ persistenceKey, isActive = t
                   {imageUrl(organization.logo) ? <img src={imageUrl(organization.logo)!} alt="" className="h-10 w-10 shrink-0 rounded-full border border-white/20 object-cover" /> : <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10"><School className="h-5 w-5 text-blue-200" /></div>}
                   <div className="min-w-0">
                   <p className="truncate font-medium">{organization.name}</p>
-                  <p className="text-sm text-white/60 capitalize">Invited as {invitation.relationshipType}</p>
+                  <p className="text-sm text-white/60 capitalize">Invited as {invitation.relationshipType === "student" ? "member" : invitation.relationshipType}</p>
                   <p className="mt-1 text-xs text-white/60">{invitation.relationshipType === "student" ? `Admission ${invitation.admissionYear || "—"} · Expected graduation ${invitation.expectedGraduationYear || "—"}` : `Admission ${invitation.admissionYear || "—"} · Graduation ${invitation.graduationYear || "—"}`}</p>
                   </div>
                 </div>
