@@ -317,6 +317,33 @@ const isRegularUserAccount = (user: any): boolean =>
   Boolean(user && user.userType !== "school" && !isPlatformSuperAdmin(user) &&
     user.userType !== "deleted" && user.role !== "deleted");
 
+// A publisher can accept purchases only when its Paystack subaccount exists
+// and Paystack has activated it. Legacy publication sale flags are not an
+// additional purchase gate for traditional Yearbooks.
+const isSubaccountPurchaseReady = (school: any): boolean =>
+  Boolean(school && !school.deletedAt &&
+    typeof school.paystackSubaccountCode === "string" &&
+    school.paystackSubaccountCode.trim() &&
+    school.subaccountStatus === "active");
+
+// Purge cart items for every organization that cannot accept payments.
+// This runs before returning any user's cart, so cleanup is global.
+const purgeUnavailablePublisherCarts = async (): Promise<void> => {
+  await db.execute(sql`DELETE FROM ${cartItems}
+    USING ${schools}
+    WHERE ${cartItems.schoolId} = ${schools.id}
+      AND (
+        ${schools.deletedAt} IS NOT NULL
+        OR ${schools.subaccountStatus} IS DISTINCT FROM 'active'
+        OR ${schools.paystackSubaccountCode} IS NULL
+        OR btrim(${schools.paystackSubaccountCode}) = ''
+      )`);
+};
+
+const purgeSchoolCartItems = async (schoolId: string): Promise<void> => {
+  await db.delete(cartItems).where(eq(cartItems.schoolId, schoolId));
+};
+
 // Organization membership is the authority for organization-level dashboard access.
 // Legacy school administrators remain supported while schoolId-based features are migrated.
 const hasSchoolManagementAccess = async (
@@ -5789,6 +5816,7 @@ admissionYear,
     try {
       const { userId } = req.params;
       if (userId !== req.user.id) return res.status(403).json({ message: "You can only view your own cart" });
+      await purgeUnavailablePublisherCarts();
       const userCartItems = await storage.getCartItems(req.user.id);
       const staleCartItemIds: string[] = [];
 
@@ -5839,18 +5867,8 @@ admissionYear,
           continue;
         }
 
-        const publications = await db.select({
-          status: organizationBooks.status,
-          isActive: organizationBooks.isActive,
-          isAvailableForSale: organizationBooks.isAvailableForSale,
-        }).from(organizationBooks).where(and(
-          eq(organizationBooks.yearbookId, yearbook.id),
-          eq(organizationBooks.schoolId, item.schoolId),
-          eq(organizationBooks.bookType, "yearbook"),
-        ));
-        if (publications.length > 0 && !publications.some(book =>
-          book.status === "published" && book.isActive !== false && book.isAvailableForSale
-        )) staleCartItemIds.push(item.id);
+        // A published traditional Yearbook does not depend on legacy
+        // organizationBooks sale-toggle/status flags to remain purchasable.
       }
 
       if (staleCartItemIds.length > 0) {
@@ -5926,8 +5944,9 @@ admissionYear,
       // cannot be added successfully and then immediately removed as stale.
       const school = await storage.getSchoolById(cartItemData.schoolId);
       if (!school || school.deletedAt) return res.status(404).json({ message: "Organization not found." });
-      if (school.subaccountStatus !== "active" || !school.paystackSubaccountCode) {
-        return res.status(403).json({ message: "This organization cannot accept purchases right now." });
+      if (!isSubaccountPurchaseReady(school)) {
+        await purgeSchoolCartItems(cartItemData.schoolId);
+        return res.status(403).json({ message: "This organization cannot accept purchases right now. Its Paystack subaccount must be set up and activated." });
       }
 
       if (cartItemData.itemType !== "other") {
@@ -5945,26 +5964,8 @@ admissionYear,
           return res.status(404).json({ message: "This Yearbook is not published or is no longer available." });
         }
 
-        const yearbookPublications = await db.select({
-          id: organizationBooks.id,
-          status: organizationBooks.status,
-          isActive: organizationBooks.isActive,
-          isAvailableForSale: organizationBooks.isAvailableForSale,
-        })
-          .from(organizationBooks)
-          .where(and(
-            eq(organizationBooks.yearbookId, targetYearbook.id),
-            eq(organizationBooks.schoolId, cartItemData.schoolId),
-            eq(organizationBooks.bookType, "yearbook"),
-          ));
-
-        if (yearbookPublications.length > 0 && !yearbookPublications.some(publication =>
-          publication.status === "published" &&
-          publication.isActive !== false &&
-          publication.isAvailableForSale
-        )) {
-          return res.status(409).json({ message: "This Yearbook is no longer available for purchase." });
-        }
+        // The published Yearbook is the source of truth; legacy publication
+        // sale-toggle/status flags do not independently block its purchase.
 
         const existingItem = await storage.getCartItem(
           cartItemData.userId,
@@ -6025,8 +6026,7 @@ admissionYear,
       if (!school || school.deletedAt || school.approvalStatus !== "approved") {
         return res.status(404).json({ message: "Organization not found" });
       }
-      const rows = (await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId)))
-        .filter(book => book.isActive !== false);
+      const rows = await db.select().from(organizationBooks).where(eq(organizationBooks.schoolId, schoolId));
       const linkedYearbookIds = [...new Set(rows
         .filter(book => (book.bookType === "yearbook" || book.bookType === "other") && book.yearbookId)
         .map(book => book.yearbookId as string))];
@@ -6048,7 +6048,7 @@ admissionYear,
       const visible = rows.flatMap(book => {
         if (book.bookType === "yearbook" && book.yearbookId) {
           const yearbook = yearbookById.get(book.yearbookId);
-          if (!yearbook?.isPublished || !book.isAvailableForSale) return [];
+          if (!yearbook?.isPublished) return [];
           return [{
             ...book,
             status: "published",
@@ -6066,7 +6066,7 @@ admissionYear,
         }
         if (book.bookType === "other" && book.yearbookId) {
           const yearbook = yearbookById.get(book.yearbookId);
-          if (!yearbook?.isPublished || !book.isAvailableForSale) return [];
+          if (book.isActive === false || !yearbook?.isPublished || !book.isAvailableForSale) return [];
           return [{
             ...book,
             status: "published",
@@ -9839,7 +9839,9 @@ admissionYear,
             }
           }
 
-          if (!book || book.status !== "published" || !book.isAvailableForSale || book.isActive === false || !book.yearbookId) {
+          if (!book || !book.yearbookId ||
+              (requestedType === "other" &&
+                (book.status !== "published" || !book.isAvailableForSale || book.isActive === false))) {
             return res.status(400).json({ status: false, message: "A publication in your cart is no longer available for purchase." });
           }
 
@@ -9874,11 +9876,9 @@ admissionYear,
             return res.status(400).json({ status: false, message: "Please check out publications from one organization at a time." });
           }
           if (!publicationSchool) publicationSchool = await storage.getSchoolById(book.schoolId);
-          if (!publicationSchool || publicationSchool.deletedAt ||
-              publicationSchool.subaccountStatus !== "active" ||
-              !publicationSchool.paystackSubaccountCode ||
-              !publicationSchool.paystackSubaccountCode.startsWith("ACCT_")) {
-            return res.status(403).json({ status: false, message: "This organization cannot accept purchases right now." });
+          if (!isSubaccountPurchaseReady(publicationSchool)) {
+            await purgeSchoolCartItems(book.schoolId);
+            return res.status(403).json({ status: false, message: "This organization cannot accept purchases right now. Its Paystack subaccount must be set up and activated." });
           }
 
           resolvedPublicationItems.push({
