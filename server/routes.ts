@@ -4025,13 +4025,21 @@ admissionYear,
     try {
       const { schoolId } = req.params;
 
-      // Return aggregate counts instead of loading every memory and yearbook.
+      // Count only currently active, published Yearbook publications.
+      // This matches the public Yearbooks tab, which excludes deactivated publications.
       const [memoryResult, yearbookResult] = await Promise.all([
         db.select({ count: sql<number>`count(*)::int` })
           .from(memories)
           .where(and(eq(memories.schoolId, schoolId), eq(memories.status, "approved"))),
-        db.select({ count: sql<number>`count(*)::int` })
+        db.select({ count: sql<number>`count(distinct ${yearbooks.id})::int` })
           .from(yearbooks)
+          .innerJoin(organizationBooks, and(
+            eq(organizationBooks.yearbookId, yearbooks.id),
+            eq(organizationBooks.schoolId, schoolId),
+            eq(organizationBooks.bookType, "yearbook"),
+            eq(organizationBooks.status, "published"),
+            eq(organizationBooks.isActive, true),
+          ))
           .where(and(eq(yearbooks.schoolId, schoolId), eq(yearbooks.isPublished, true)))
       ]);
 
