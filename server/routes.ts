@@ -5922,27 +5922,50 @@ admissionYear,
         )).limit(1);
         if (existingOther) return res.status(409).json({ message: "Publication already in cart" });
       }
-      // Check if item already exists in cart
-      const school = await storage.getSchool(cartItemData.schoolId);
-      if (!school) return res.status(404).json({ message: "School not found" });
+      // Validate the same availability rules used by cart retrieval so an item
+      // cannot be added successfully and then immediately removed as stale.
+      const school = await storage.getSchoolById(cartItemData.schoolId);
+      if (!school || school.deletedAt) return res.status(404).json({ message: "Organization not found." });
+      if (school.subaccountStatus !== "active" || !school.paystackSubaccountCode) {
+        return res.status(403).json({ message: "This organization cannot accept purchases right now." });
+      }
+
       if (cartItemData.itemType !== "other") {
-        const [targetYearbook] = await db.select({ id: yearbooks.id })
+        const [targetYearbook] = await db.select({
+          id: yearbooks.id,
+          isPublished: yearbooks.isPublished,
+        })
           .from(yearbooks)
           .where(and(
             eq(yearbooks.schoolId, cartItemData.schoolId),
             eq(yearbooks.year, Number(cartItemData.year)),
           )).limit(1);
-        if (targetYearbook) {
-          const yearbookPublications = await db.select({ id: organizationBooks.id, isActive: organizationBooks.isActive })
-            .from(organizationBooks)
-            .where(and(
-              eq(organizationBooks.yearbookId, targetYearbook.id),
-              eq(organizationBooks.bookType, "yearbook"),
-            ));
-          if (yearbookPublications.length > 0 && !yearbookPublications.some(publication => publication.isActive !== false)) {
-            return res.status(409).json({ message: "This Yearbook is no longer available for purchase." });
-          }
+
+        if (!targetYearbook || !targetYearbook.isPublished) {
+          return res.status(404).json({ message: "This Yearbook is not published or is no longer available." });
         }
+
+        const yearbookPublications = await db.select({
+          id: organizationBooks.id,
+          status: organizationBooks.status,
+          isActive: organizationBooks.isActive,
+          isAvailableForSale: organizationBooks.isAvailableForSale,
+        })
+          .from(organizationBooks)
+          .where(and(
+            eq(organizationBooks.yearbookId, targetYearbook.id),
+            eq(organizationBooks.schoolId, cartItemData.schoolId),
+            eq(organizationBooks.bookType, "yearbook"),
+          ));
+
+        if (yearbookPublications.length > 0 && !yearbookPublications.some(publication =>
+          publication.status === "published" &&
+          publication.isActive !== false &&
+          publication.isAvailableForSale
+        )) {
+          return res.status(409).json({ message: "This Yearbook is no longer available for purchase." });
+        }
+
         const existingItem = await storage.getCartItem(
           cartItemData.userId,
           cartItemData.schoolId,
