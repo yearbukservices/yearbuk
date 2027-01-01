@@ -29,6 +29,10 @@ export default function Cart() {
   const { data: cartItems = [], isLoading } = useQuery<CartItem[]>({
     queryKey: ["/api/cart", user?.id],
     enabled: !!user,
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     queryFn: async () => {
       if (!user?.id) return [];
       const res = await fetch(`/api/cart/${user.id}`);
