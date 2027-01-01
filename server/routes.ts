@@ -6061,7 +6061,7 @@ admissionYear,
             }
           }];
         }
-        if (book.bookType === "yearbuk" && book.status === "published") {
+        if (book.bookType === "yearbuk" && book.status === "published" && book.isActive !== false) {
           return [{ ...book, status: "published", publicUrl: `/yearbuk/${schoolId}/${book.id}` }];
         }
         if (book.bookType === "other" && book.yearbookId) {
