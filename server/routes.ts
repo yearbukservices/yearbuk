@@ -5790,7 +5790,81 @@ admissionYear,
       const { userId } = req.params;
       if (userId !== req.user.id) return res.status(403).json({ message: "You can only view your own cart" });
       const userCartItems = await storage.getCartItems(req.user.id);
-      res.json(userCartItems.filter((item) => item.itemType !== "badge_slot"));
+      const staleCartItemIds: string[] = [];
+
+      for (const item of userCartItems) {
+        if (item.itemType === "badge_slot") {
+          staleCartItemIds.push(item.id);
+          continue;
+        }
+
+        const publisher = await storage.getSchoolById(item.schoolId);
+        if (!publisher || publisher.deletedAt || publisher.subaccountStatus !== "active" || !publisher.paystackSubaccountCode) {
+          staleCartItemIds.push(item.id);
+          continue;
+        }
+
+        if (item.itemType === "other") {
+          const [book] = await db.select({ id: organizationBooks.id, yearbookId: organizationBooks.yearbookId })
+            .from(organizationBooks)
+            .where(and(
+              eq(organizationBooks.id, item.organizationBookId || ""),
+              eq(organizationBooks.schoolId, item.schoolId),
+              eq(organizationBooks.bookType, "other"),
+              eq(organizationBooks.status, "published"),
+              eq(organizationBooks.isAvailableForSale, true),
+              eq(organizationBooks.isActive, true),
+            )).limit(1);
+          if (!book?.yearbookId) {
+            staleCartItemIds.push(item.id);
+            continue;
+          }
+          const [linkedYearbook] = await db.select({ id: yearbooks.id, isPublished: yearbooks.isPublished, isFree: yearbooks.isFree })
+            .from(yearbooks)
+            .where(and(eq(yearbooks.id, book.yearbookId), eq(yearbooks.schoolId, item.schoolId), eq(yearbooks.isPublished, true)))
+            .limit(1);
+          if (!linkedYearbook || linkedYearbook.isFree) staleCartItemIds.push(item.id);
+          continue;
+        }
+
+        const [yearbook] = await db.select({ id: yearbooks.id, isPublished: yearbooks.isPublished })
+          .from(yearbooks)
+          .where(and(
+            eq(yearbooks.schoolId, item.schoolId),
+            eq(yearbooks.year, Number(item.year)),
+            eq(yearbooks.isPublished, true),
+          )).limit(1);
+        if (!yearbook) {
+          staleCartItemIds.push(item.id);
+          continue;
+        }
+
+        const publications = await db.select({
+          status: organizationBooks.status,
+          isActive: organizationBooks.isActive,
+          isAvailableForSale: organizationBooks.isAvailableForSale,
+        }).from(organizationBooks).where(and(
+          eq(organizationBooks.yearbookId, yearbook.id),
+          eq(organizationBooks.schoolId, item.schoolId),
+          eq(organizationBooks.bookType, "yearbook"),
+        ));
+        if (publications.length > 0 && !publications.some(book =>
+          book.status === "published" && book.isActive !== false && book.isAvailableForSale
+        )) staleCartItemIds.push(item.id);
+      }
+
+      if (staleCartItemIds.length > 0) {
+        for (const cartItemId of staleCartItemIds) {
+          await db.delete(cartItems).where(and(
+            eq(cartItems.id, cartItemId),
+            eq(cartItems.userId, req.user.id),
+          ));
+        }
+      }
+
+      const staleIds = new Set(staleCartItemIds);
+      res.setHeader("Cache-Control", "no-store");
+      res.json(userCartItems.filter(item => item.itemType !== "badge_slot" && !staleIds.has(item.id)));
     } catch (error) {
       console.error("Error fetching cart items:", error);
       res.status(500).json({ message: "Failed to get cart items" });
@@ -9742,7 +9816,7 @@ admissionYear,
             }
           }
 
-          if (!book || book.status !== "published" || !book.isAvailableForSale || !book.yearbookId) {
+          if (!book || book.status !== "published" || !book.isAvailableForSale || book.isActive === false || !book.yearbookId) {
             return res.status(400).json({ status: false, message: "A publication in your cart is no longer available for purchase." });
           }
 
@@ -9812,7 +9886,9 @@ admissionYear,
             eq(organizationBooks.id, item.organizationBookId),
             eq(organizationBooks.schoolId, item.schoolId),
             eq(organizationBooks.bookType, "other"),
-            eq(organizationBooks.status, "published")
+            eq(organizationBooks.status, "published"),
+            eq(organizationBooks.isActive, true),
+            eq(organizationBooks.isAvailableForSale, true)
           )).limit(1);
           if (!book?.yearbookId) return res.status(400).json({ status: false, message: "A publication in your cart is no longer available." });
           const [linkedYearbook] = await db.select().from(yearbooks).where(and(
