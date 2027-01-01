@@ -622,16 +622,6 @@ export default function InstagramSchoolProfile({
                   <p className="text-muted-foreground italic mt-1">{school.motto}</p>
                 )}
               </div>
-              {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && !affiliationsLoading && verifiedSchoolConnections.length === 0 && (
-                <Button 
-                  onClick={handleJoinSchool}
-                  data-testid="button-join-school"
-                  className="shrink-0 bg-blue-600 text-white hover:bg-blue-500"
-                >
-                  Join School
-                </Button>
-              )}
-
                 {isSchoolOwner && (
                 <Button 
                   onClick={() => setLocation("/orgsettings?tab=profile")}
@@ -732,6 +722,15 @@ export default function InstagramSchoolProfile({
               <Card className="p-8 text-center bg-transparent border border-white/20 shadow-2xl text-white">
                 <Users className="h-10 w-10 mx-auto mb-3 text-white/70" />
                 <p className="text-white/80">You do not have any verified connections to {school.name}.</p>
+                {user && (user.userType === "viewer" || user.userType === "user") && !isSchoolOwner && !affiliationsLoading && (
+                  <Button
+                    onClick={handleJoinSchool}
+                    data-testid="button-join-school"
+                    className="mt-5 bg-blue-600 text-white hover:bg-blue-500"
+                  >
+                    Join School
+                  </Button>
+                )}
               </Card>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
