@@ -848,25 +848,55 @@ export default function DynamicYearbookViewer() {
   };
 
   const handleAddPreviewToCart = async () => {
+    if (isPreviewAddingToCart || isPreviewAddedToCart) return;
     if (!user?.id) {
       setLocation("/login");
       return;
     }
-    if (!schoolId || !yearbook || isPreviewAddingToCart || isPreviewAddedToCart) return;
+    if (!schoolId || !yearbook) {
+      toast({
+        className: "border border-white/15 bg-[#0b1d3a] text-white shadow-xl",
+        title: "Yearbook unavailable",
+        description: "We couldn't identify this Yearbook. Please refresh the page and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsPreviewAddingToCart(true);
     try {
       await apiRequest("POST", "/api/cart", {
+        itemType: "yearbook",
         userId: user.id,
         schoolId,
         year: Number(year),
-        price: String(yearbook.price || "0"),
+        price: String(yearbook.price ?? "0"),
       });
-      // Keep the reader open so the user can continue browsing the preview.
+
+      // Refresh the cart immediately and keep the reader open for continued previewing.
+      await queryClient.invalidateQueries({ queryKey: ["/api/cart", user.id] });
       setIsPreviewAddedToCart(true);
+      toast({
+        className: "border border-white/15 bg-[#0b1d3a] text-white shadow-xl",
+        title: "Added to cart",
+        description: "This Yearbook is now in your cart.",
+      });
     } catch (error: any) {
-      const message = error?.message || "";
+      const rawMessage = error?.message || "";
+      let message = rawMessage;
+      const responseBody = rawMessage.match(/:\\s*(\\{.*\\})$/s)?.[1];
+      if (responseBody) {
+        try {
+          message = JSON.parse(responseBody).message || rawMessage;
+        } catch {
+          message = rawMessage;
+        }
+      }
       const alreadyInCart = /already in cart/i.test(message);
-      if (alreadyInCart) setIsPreviewAddedToCart(true);
+      if (alreadyInCart) {
+        setIsPreviewAddedToCart(true);
+        await queryClient.invalidateQueries({ queryKey: ["/api/cart", user.id] });
+      }
       toast({
         className: "border border-white/15 bg-[#0b1d3a] text-white shadow-xl",
         title: alreadyInCart ? "Already in cart" : "Could not add to cart",
@@ -1640,6 +1670,7 @@ export default function DynamicYearbookViewer() {
                   {hasContent && (yearbook as any)?.isPurchasePreview && (
                     <div className="flex items-center gap-1.5">
                       <Button
+                        type="button"
                         onClick={handleAddPreviewToCart}
                         disabled={isPreviewAddingToCart || isPreviewAddedToCart}
                         size="sm"
