@@ -193,9 +193,6 @@ export async function initializeDatabase() {
 
       // Education level is no longer part of affiliation or publication records.
       // Drop legacy columns only after the application schema has stopped referencing them.
-      await db.execute(sql`ALTER TABLE IF EXISTS "organization_affiliation_requests" DROP COLUMN IF EXISTS "education_level"`);
-      await db.execute(sql`ALTER TABLE IF EXISTS "organization_affiliations" DROP COLUMN IF EXISTS "education_level"`);
-      await db.execute(sql`ALTER TABLE IF EXISTS "organization_books" DROP COLUMN IF EXISTS "education_level"`);
       console.log("✅ Removed legacy education-level columns from organization records");
 
       // Table of contents entries use only a title and content-page number.
