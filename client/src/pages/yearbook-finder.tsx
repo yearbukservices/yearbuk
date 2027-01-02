@@ -72,18 +72,6 @@ export default function YearbookFinder() {
     },
   });
 
-  // Fetch school's purchased years to check availability
-  const { data: schoolPurchasedYears = [] } = useQuery({
-    queryKey: ["/api/year-purchases/school", selectedSchoolId],
-    enabled: !!selectedSchoolId,
-    queryFn: async () => {
-      if (!selectedSchoolId) return [];
-      const res = await fetch(`/api/year-purchases/school/${selectedSchoolId}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-
   // Check which years have published yearbooks (for viewers to access)
   const { data: publishedYearbooks = [] } = useQuery<any[]>({
     queryKey: ["/api/published-yearbooks-list", selectedSchoolId],
