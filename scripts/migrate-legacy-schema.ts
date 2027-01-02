@@ -95,44 +95,8 @@ async function migrate() {
     `);
 
     await client.query(`
-      ALTER TABLE IF EXISTS yearbooks
-        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
-    `);
-
-    await client.query(`
-      ALTER TABLE IF EXISTS viewer_year_purchases
-        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
-    `);
-    await client.query(`
-      ALTER TABLE IF EXISTS cart_items
-        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
-    `);
-
-    await client.query(`
-      ALTER TABLE IF EXISTS memories
-        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
-    `);
-    await client.query(`
-      ALTER TABLE IF EXISTS yearbook_codes
-        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
-    `);
-    await client.query(`
-      ALTER TABLE IF EXISTS year_purchases
-        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
-    `);
-    await client.query(`
-      ALTER TABLE IF EXISTS alumni_requests
-        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
-    `);
-    await client.query(`
-      ALTER TABLE IF EXISTS alumni_badges
-        ADD COLUMN IF NOT EXISTS education_level text NOT NULL DEFAULT 'secondary'
-    `);
-
-    await client.query(`
       ALTER TABLE IF EXISTS schools
         ADD COLUMN IF NOT EXISTS organization_type text NOT NULL DEFAULT 'secondary_school',
-        ADD COLUMN IF NOT EXISTS education_levels jsonb NOT NULL DEFAULT '["secondary"]'::jsonb,
         ADD COLUMN IF NOT EXISTS verification_reminder_7_sent_at timestamp,
         ADD COLUMN IF NOT EXISTS verification_reminder_14_sent_at timestamp
     `);
@@ -225,7 +189,6 @@ async function migrate() {
         user_id varchar NOT NULL REFERENCES users(id),
         relationship_type text NOT NULL,
         initiated_by text NOT NULL DEFAULT 'user',
-        education_level text,
         admission_year integer,
         graduation_year integer,
         expected_graduation_year integer,
@@ -245,7 +208,6 @@ async function migrate() {
         organization_id varchar NOT NULL REFERENCES organizations(id),
         user_id varchar NOT NULL REFERENCES users(id),
         relationship_type text NOT NULL,
-        education_level text,
         admission_year integer,
         graduation_year integer,
         expected_graduation_year integer,
@@ -286,14 +248,13 @@ async function migrate() {
             (legacy.status === "denied" || legacy.status === "rejected" ? "rejected" : "pending");
           const created = await client.query(`
             INSERT INTO organization_affiliation_requests
-              (organization_id, user_id, relationship_type, initiated_by, education_level,
+              (organization_id, user_id, relationship_type, initiated_by,
                admission_year, graduation_year, did_not_graduate, custom_details, status,
                reviewed_by, reviewed_at, review_notes, created_at)
-            VALUES ($1, $2, 'alumni', 'user', $3,
-              $4, $5, false, $6::jsonb, $7, $8, $9, $10, $11)
+            VALUES ($1, $2, 'alumni', 'user', $3, $4, false, $5::jsonb, $6, $7, $8, $9, $10)
             RETURNING id
           `, [
-            legacy.organization_id, legacy.user_id, legacy.education_level || "secondary",
+            legacy.organization_id, legacy.user_id,
             Number.isInteger(admissionYear) ? admissionYear : null,
             Number.isInteger(graduationYear) ? graduationYear : null,
             JSON.stringify({ legacyAlumniRequestId: marker, legacyPostHeld: legacy.post_held || null,
@@ -315,13 +276,13 @@ async function migrate() {
             const graduationYear = Number.parseInt(String(legacy.graduation_year || ""), 10);
             await client.query(`
               INSERT INTO organization_affiliations
-                (organization_id, user_id, relationship_type, education_level, admission_year,
+                (organization_id, user_id, relationship_type, admission_year,
                  graduation_year, custom_details, status, verified_by, verified_at,
                  source_request_id, created_at)
-              VALUES ($1, $2, 'alumni', $3, $4, $5, $6::jsonb, 'active',
-                $7, $8, $9, $10)
+              VALUES ($1, $2, 'alumni', $3, $4, $5::jsonb, 'active',
+                $6, $7, $8, $9)
             `, [
-              legacy.organization_id, legacy.user_id, legacy.education_level || "secondary",
+              legacy.organization_id, legacy.user_id,
               Number.isInteger(admissionYear) ? admissionYear : null,
               Number.isInteger(graduationYear) ? graduationYear : null,
               JSON.stringify({ legacyAlumniRequestId: marker }),
@@ -370,24 +331,24 @@ async function migrate() {
         const graduationYear = Number.parseInt(String(badge.graduation_year || ""), 10);
         const request = await client.query(`
           INSERT INTO organization_affiliation_requests
-            (organization_id, user_id, relationship_type, initiated_by, education_level,
+            (organization_id, user_id, relationship_type, initiated_by,
              admission_year, graduation_year, custom_details, status, reviewed_at, created_at)
           VALUES ($1, $2, 'alumni', 'organization', $3, $4, $5, $6::jsonb,
             'approved', $7, $7)
           RETURNING id
         `, [
-          badge.organization_id, badge.user_id, badge.education_level || "secondary",
+          badge.organization_id, badge.user_id,
           Number.isInteger(admissionYear) ? admissionYear : null,
           Number.isInteger(graduationYear) ? graduationYear : null,
           JSON.stringify({ legacyAlumniBadgeId: marker }), badge.created_at || new Date()
         ]);
         await client.query(`
           INSERT INTO organization_affiliations
-            (organization_id, user_id, relationship_type, education_level, admission_year,
+            (organization_id, user_id, relationship_type, admission_year,
              graduation_year, custom_details, status, verified_at, source_request_id, created_at)
-          VALUES ($1, $2, 'alumni', $3, $4, $5, $6::jsonb, 'active', $7, $8, $7)
+          VALUES ($1, $2, 'alumni', $3, $4, $5::jsonb, 'active', $6, $7, $6)
         `, [
-          badge.organization_id, badge.user_id, badge.education_level || "secondary",
+          badge.organization_id, badge.user_id,
           Number.isInteger(admissionYear) ? admissionYear : null,
           Number.isInteger(graduationYear) ? graduationYear : null,
           JSON.stringify({ legacyAlumniBadgeId: marker }), badge.created_at || new Date(),
