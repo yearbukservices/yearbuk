@@ -11059,7 +11059,7 @@ admissionYear,
             reference: payment.reference,
           };
         })
-        .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+        .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
 
       res.json(paymentHistory);
     } catch (error) {
