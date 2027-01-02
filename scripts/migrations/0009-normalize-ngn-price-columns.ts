@@ -6,7 +6,7 @@
 export const id = "0009_normalize_ngn_price_columns";
 
 export const statements = [
-  \`DO $migration$
+  `DO $migration$
    BEGIN
      IF EXISTS (
        SELECT 1 FROM yearbooks
@@ -32,11 +32,11 @@ export const statements = [
        RAISE EXCEPTION 'Cannot normalize yearbook_price_history: non-numeric or over-precision values exist';
      END IF;
    END
-   $migration$\`,
-  \`ALTER TABLE "yearbooks"
+   $migration$`,
+  `ALTER TABLE "yearbooks"
    ALTER COLUMN "price" TYPE numeric(12,2)
-   USING NULLIF(btrim("price"::text), '')::numeric(12,2)\`,
-  \`DO $migration$
+   USING NULLIF(btrim("price"::text), '')::numeric(12,2)`,
+  `DO $migration$
    DECLARE
      existing_default text;
    BEGIN
@@ -65,11 +65,11 @@ export const statements = [
        );
      END IF;
    END
-   $migration$\`,
-  \`ALTER TABLE "yearbook_price_history"
+   $migration$`,
+  `ALTER TABLE "yearbook_price_history"
    ALTER COLUMN "old_price" TYPE numeric(12,2)
-   USING NULLIF(btrim("old_price"::text), '')::numeric(12,2)\`,
-  \`ALTER TABLE "yearbook_price_history"
+   USING NULLIF(btrim("old_price"::text), '')::numeric(12,2)`,
+  `ALTER TABLE "yearbook_price_history"
    ALTER COLUMN "new_price" TYPE numeric(12,2)
-   USING NULLIF(btrim("new_price"::text), '')::numeric(12,2)\`,
+   USING NULLIF(btrim("new_price"::text), '')::numeric(12,2)`,
 ] as const;
