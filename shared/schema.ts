@@ -44,7 +44,9 @@ export const recentSearches = pgTable("recent_searches", {
   targetLabel: text("target_label").notNull(),
   targetImage: text("target_image"),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  userCreatedIdx: index("recent_searches_user_created_idx").on(table.userId, table.createdAt),
+}));
 
 export const schools: PgTableWithColumns<any> = pgTable("schools", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -315,7 +317,7 @@ export const yearbooks = pgTable("yearbooks", {
   createdAt: timestamp("created_at").defaultNow(),
   publishedAt: timestamp("published_at"),
 }, (table) => ({
-  schoolYearLevelIdx: index("yearbooks_school_year_level_idx")
+  schoolYearIdx: index("yearbooks_school_year_idx")
     .on(table.schoolId, table.year),
 }));
 
@@ -326,7 +328,9 @@ export const yearbookPriceHistory = pgTable("yearbook_price_history", {
   newPrice: text("new_price").notNull(),
   changedBy: varchar("changed_by").references(() => users.id).notNull(),
   changedAt: timestamp("changed_at").defaultNow(),
-});
+}, (table) => ({
+  yearbookChangedIdx: index("yearbook_price_history_yearbook_changed_idx").on(table.yearbookId, table.changedAt),
+}));
 
 export const yearbookPages = pgTable("yearbook_pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -386,7 +390,9 @@ export const notifications = pgTable("notifications", {
   uploadCode: text("upload_code"), // Upload code for upload_code_created notifications
   expiresAt: timestamp("expires_at"), // Expiration timestamp for upload codes
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  userReadCreatedIdx: index("notifications_user_read_created_idx").on(table.userId, table.isRead, table.createdAt),
+}));
 
 
 
@@ -417,7 +423,13 @@ export const cartItems = pgTable("cart_items", {
   orientation: text("orientation"), // 'portrait', 'landscape' - for yearbooks only
   uploadType: text("upload_type"), // 'image', 'pdf' - for yearbooks only
   addedAt: timestamp("added_at").defaultNow(),
-});
+}, (table) => ({
+  userAddedIdx: index("cart_items_user_added_idx").on(table.userId, table.addedAt),
+  schoolIdx: index("cart_items_school_idx").on(table.schoolId),
+  userPublicationIdx: index("cart_items_user_publication_idx")
+    .on(table.userId, table.organizationBookId)
+    .where(sql`${table.organizationBookId} is not null`),
+}));
 
 export const publicUploadLinks = pgTable("public_upload_links", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -432,7 +444,9 @@ export const publicUploadLinks = pgTable("public_upload_links", {
   currentUploads: integer("current_uploads").default(0),
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  schoolCreatedIdx: index("public_upload_links_school_created_idx").on(table.schoolId, table.createdAt),
+}));
 
 export const memories = pgTable("memories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -451,7 +465,10 @@ export const memories = pgTable("memories", {
   userId: varchar("user_id").references(() => users.id), // Logged-in user who uploaded (nullable)
   publicUploadLinkId: varchar("public_upload_link_id").references(() => publicUploadLinks.id), // Link to public upload if applicable
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  schoolCreatedIdx: index("memories_school_created_idx").on(table.schoolId, table.createdAt),
+  userCreatedIdx: index("memories_user_created_idx").on(table.userId, table.createdAt),
+}));
 
 // Retained historical request blocks for cleanup only; no new blocks are created.
 export const alumniRequestBlocks = pgTable("alumni_request_blocks", {
@@ -491,7 +508,11 @@ export const paymentRecords = pgTable("payment_records", {
   splitStatus: text("split_status").default("pending"), // 'pending', 'completed', 'failed'
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => ({
+  userCreatedIdx: index("payment_records_user_created_idx").on(table.userId, table.createdAt),
+  schoolStatusCreatedIdx: index("payment_records_school_status_created_idx")
+    .on(table.schoolId, table.status, table.createdAt),
+}));
 
 export const yearbookCodes = pgTable("yearbook_codes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -692,7 +713,9 @@ export const schoolGalleryImages = pgTable("school_gallery_images", {
   displayOrder: integer("display_order").default(0), // For ordering images in gallery
   isActive: boolean("is_active").default(true), // Allow hiding images without deleting
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  schoolCreatedIdx: index("school_gallery_images_school_created_idx").on(table.schoolId, table.createdAt),
+}));
 
 export const insertSchoolGalleryImageSchema = createInsertSchema(schoolGalleryImages).omit({
   id: true,
@@ -714,7 +737,9 @@ export const loginActivity = pgTable("login_activity", {
   loginStatus: text("login_status").notNull().default("success"), // 'success', 'failed'
   failureReason: text("failure_reason"), // Reason for failed login
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  userCreatedIdx: index("login_activity_user_created_idx").on(table.userId, table.createdAt),
+}));
 
 export const passwordResetTokens = pgTable("password_reset_tokens", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -729,7 +754,10 @@ export const photoTags = pgTable("photo_tags", {
   memoryId: varchar("memory_id").references(() => memories.id).notNull(),
   taggedUserId: varchar("tagged_user_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  memoryIdx: index("photo_tags_memory_idx").on(table.memoryId),
+  taggedUserIdx: index("photo_tags_tagged_user_idx").on(table.taggedUserId),
+}));
 
 export const insertLoginActivitySchema = createInsertSchema(loginActivity).omit({
   id: true,
