@@ -374,6 +374,9 @@ async function run() {
           to_regclass('public.publisher_agreement_acceptances') IS NOT NULL AS agreement_acceptances,
           to_regclass('public.community_groups') IS NOT NULL AS community_groups,
           to_regclass('public.community_group_memberships') IS NOT NULL AS community_memberships,
+          to_regclass('public.alumni_requests') IS NULL AS alumni_requests_retired,
+          to_regclass('public.alumni_badges') IS NULL AS alumni_badges_retired,
+          to_regclass('public.alumni_request_blocks') IS NULL AS alumni_request_blocks_retired,
           (SELECT count(*)::int FROM yearbook_codes WHERE id = 'legacy-code-1') AS preserved_legacy_code,
           (SELECT count(*)::int FROM memories
             WHERE id = 'legacy-memory-1'
@@ -410,8 +413,9 @@ async function run() {
       if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
           !row.affiliation_requests || !row.affiliations || !row.migration_ledger || !row.organization_books || !row.cloudinary_queue || !row.transaction_items ||
           !row.entitlements || !row.agreement_versions || !row.agreement_acceptances ||
-          !row.community_groups || !row.community_memberships || row.preserved_legacy_code !== 1 ||
-          row.core_index_count !== 19 || row.applied_migrations !== 9 ||
+          !row.community_groups || !row.community_memberships ||
+          !row.alumni_requests_retired || !row.alumni_badges_retired || !row.alumni_request_blocks_retired ||
+          row.preserved_legacy_code !== 1 || row.core_index_count !== 19 || row.applied_migrations !== 10 ||
           row.utc_timestamp_preserved !== 1 || row.naive_timestamp_columns !== 0 ||
           row.yearbook_price_preserved !== 1 || row.cart_price_preserved !== 1 ||
           row.price_history_preserved !== 1 || row.numeric_price_columns !== 4 ||
