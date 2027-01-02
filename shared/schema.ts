@@ -367,18 +367,6 @@ export const notifications = pgTable("notifications", {
 
 
 
-export const yearPurchases = pgTable("year_purchases", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  year: integer("year").notNull(), // e.g., 2024
-  purchased: boolean("purchased").default(false),
-  purchaseDate: timestamp("purchase_date", { withTimezone: true }),
-  price: numeric("price", { precision: 12, scale: 2 }), // NGN amount in naira; zero means free
-  paymentReference: text("payment_reference"), // Reference to payment record
-  unlockedByAdmin: boolean("unlocked_by_admin").default(false), // True if unlocked by admin, false if purchased
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
-
 export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
@@ -387,7 +375,7 @@ export const cartItems = pgTable("cart_items", {
   organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id),
   year: integer("year"), // Publication year
   quantity: integer("quantity").default(1),
-  price: text("price").default(VIEWER_YEAR_PRICE.toString()),
+  price: numeric("price", { precision: 12, scale: 2 }).default(VIEWER_YEAR_PRICE.toString()),
   orientation: text("orientation"), // 'portrait', 'landscape' - for yearbooks only
   uploadType: text("upload_type"), // 'image', 'pdf' - for yearbooks only
   addedAt: timestamp("added_at", { withTimezone: true }).defaultNow(),
@@ -573,11 +561,6 @@ export type Memory = typeof memories.$inferSelect;
 
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
-export const insertYearPurchaseSchema = createInsertSchema(yearPurchases).omit({
-  id: true,
-  createdAt: true,
-});
-
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({
   id: true,
   addedAt: true,
@@ -605,8 +588,6 @@ export const insertPublicUploadLinkSchema = createInsertSchema(publicUploadLinks
   expiresAt: z.date(),
 });
 
-export type InsertYearPurchase = z.infer<typeof insertYearPurchaseSchema>;
-export type YearPurchase = typeof yearPurchases.$inferSelect;
 export type InsertPublicationEntitlement = z.infer<typeof insertPublicationEntitlementSchema>;
 export type PublicationEntitlement = typeof publicationEntitlements.$inferSelect;
 export type ViewerYearPurchase = PublicationEntitlement & {
