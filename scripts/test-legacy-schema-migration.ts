@@ -369,6 +369,8 @@ async function run() {
           to_regclass('public.community_groups') IS NOT NULL AS community_groups,
           to_regclass('public.community_group_memberships') IS NOT NULL AS community_memberships,
           (SELECT count(*)::int FROM yearbook_codes WHERE id = 'legacy-code-1') AS preserved_legacy_code,
+          (SELECT count(*)::int FROM pg_indexes
+            WHERE schemaname = 'public' AND indexname IN ('payment_records_reference_unique', 'public_upload_links_link_code_unique', 'yearbook_codes_code_unique', 'yearbooks_school_year_idx', 'cart_items_user_added_idx', 'cart_items_school_idx', 'cart_items_user_publication_idx', 'memories_school_created_idx', 'memories_user_created_idx', 'notifications_user_read_created_idx', 'payment_records_user_created_idx', 'payment_records_school_status_created_idx', 'school_gallery_images_school_created_idx', 'public_upload_links_school_created_idx', 'photo_tags_memory_idx', 'photo_tags_tagged_user_idx', 'login_activity_user_created_idx', 'recent_searches_user_created_idx', 'yearbook_price_history_yearbook_changed_idx')) AS core_index_count,
           (SELECT count(*)::int FROM yearbuk_schema_migrations) AS applied_migrations,
           (SELECT count(*)::int FROM organization_affiliation_requests
             WHERE custom_details->>'legacyAlumniRequestId' = 'legacy-request-1') AS migrated_affiliation_request,
@@ -386,7 +388,7 @@ async function run() {
           !row.affiliation_requests || !row.affiliations || !row.migration_ledger || !row.organization_books || !row.cloudinary_queue || !row.transaction_items ||
           !row.entitlements || !row.agreement_versions || !row.agreement_acceptances ||
           !row.community_groups || !row.community_memberships || row.preserved_legacy_code !== 1 ||
-          row.applied_migrations !== 6 || row.migrated_affiliation_request !== 1 ||
+          row.core_index_count !== 19 || row.applied_migrations !== 7 || row.migrated_affiliation_request !== 1 ||
           row.migrated_badge_affiliation !== 1 || row.canonical_profile_backfill !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
