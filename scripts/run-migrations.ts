@@ -44,6 +44,64 @@ try {
     )
   `);
 
+  // Migration 0001 retires legacy interactive-yearbook tables and a link column.
+  // Existing databases may be adopted without a migration ledger, so refuse to
+  // drop any populated legacy data until it has been explicitly reconciled.
+  const [legacyRetirementApplied] = await sql`
+    SELECT 1
+    FROM "yearbuk_schema_migrations"
+    WHERE "id" = '0001_retire_legacy_interactive_yearbook'
+    LIMIT 1
+  `;
+
+  if (!legacyRetirementApplied) {
+    await sql.unsafe(`
+      DO $legacy_preflight$
+      DECLARE
+        legacy_table text;
+        legacy_row_count bigint;
+      BEGIN
+        FOREACH legacy_table IN ARRAY ARRAY[
+          'interactive_yearbook_memories',
+          'interactive_yearbook_events',
+          'interactive_yearbook_profiles',
+          'interactive_yearbook_pages',
+          'interactive_yearbooks'
+        ]
+        LOOP
+          IF to_regclass(format('public.%I', legacy_table)) IS NOT NULL THEN
+            EXECUTE format('SELECT count(*) FROM public.%I', legacy_table)
+              INTO legacy_row_count;
+            IF legacy_row_count > 0 THEN
+              RAISE EXCEPTION
+                'Migration 0001 blocked: public.% contains % rows. Reconcile legacy interactive-yearbook data before retiring this table.',
+                legacy_table,
+                legacy_row_count;
+            END IF;
+          END IF;
+        END LOOP;
+
+        IF EXISTS (
+          SELECT 1
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'organization_books'
+            AND column_name = 'interactive_yearbook_id'
+        ) THEN
+          EXECUTE
+            'SELECT count(*) FROM public.organization_books WHERE interactive_yearbook_id IS NOT NULL'
+            INTO legacy_row_count;
+          IF legacy_row_count > 0 THEN
+            RAISE EXCEPTION
+              'Migration 0001 blocked: organization_books.interactive_yearbook_id contains % links. Reconcile them before dropping the column.',
+              legacy_row_count;
+          END IF;
+        END IF;
+      END
+      $legacy_preflight$;
+    `);
+  }
+
   for (const migration of migrations) {
     const checksum = createHash("sha256")
       .update(migration.statements.join("\\n-- migration statement --\\n"))
