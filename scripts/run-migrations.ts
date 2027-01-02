@@ -10,6 +10,7 @@ import * as coreQueryIndexesAndUniqueKeys from "./migrations/0007-core-query-ind
 import * as convertTimestampsToUtcAware from "./migrations/0008-convert-timestamps-to-utc-aware";
 import * as normalizeNgnPriceColumns from "./migrations/0009-normalize-ngn-price-columns";
 import * as retireLegacyAlumniVerificationTables from "./migrations/0010-retire-legacy-alumni-verification-tables";
+import * as retireLegacyYearPurchaseLedgers from "./migrations/0011-retire-legacy-year-purchase-ledgers";
 
 /**
  * Ordered, transactional schema migration runner.
@@ -20,7 +21,7 @@ import * as retireLegacyAlumniVerificationTables from "./migrations/0010-retire-
  * its checksum is retained so an already-applied migration cannot be edited
  * silently.
  */
-const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile, initializeDatabaseSchemaRepairs, publicationEntitlementAndCommunitySchema, coreQueryIndexesAndUniqueKeys, convertTimestampsToUtcAware, normalizeNgnPriceColumns, retireLegacyAlumniVerificationTables];
+const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile, initializeDatabaseSchemaRepairs, publicationEntitlementAndCommunitySchema, coreQueryIndexesAndUniqueKeys, convertTimestampsToUtcAware, normalizeNgnPriceColumns, retireLegacyAlumniVerificationTables, retireLegacyYearPurchaseLedgers];
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
