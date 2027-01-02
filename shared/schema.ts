@@ -19,7 +19,8 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   phoneNumber: text("phone_number"), // Format: (country code)(number)
   preferredCurrency: text("preferred_currency").default("NGN"), // Yearbuk display currency is Nigerian Naira
   profileImage: text("profile_image"),
-  schoolId: varchar("school_id").references((): any => schools.id), // For school admin users
+  schoolId: varchar("school_id").references((): any => schools.id), // Legacy compatibility during Organization account migration
+  organizationId: varchar("organization_id").references((): any => organizations.id),
   isEmailVerified: boolean("is_email_verified").default(false),
   emailVerificationToken: text("email_verification_token"),
   emailVerificationTokenExpiresAt: timestamp("email_verification_token_expires_at", { withTimezone: true }),
@@ -122,6 +123,16 @@ export const organizations = pgTable("organizations", {
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   approvedBy: varchar("approved_by").references(() => users.id),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
+  paystackSubaccountCode: text("paystack_subaccount_code"),
+  bankAccountNumber: text("bank_account_number"),
+  bankCode: text("bank_code"),
+  subaccountStatus: text("subaccount_status").notNull().default("pending"),
+  revenueSharePercentage: integer("revenue_share_percentage").notNull().default(95),
+  lastBankAccountChange: timestamp("last_bank_account_change", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  logoCloudinaryId: text("logo_cloudinary_id"),
+  coverPhotoCloudinaryId: text("cover_photo_cloudinary_id"),
+  motto: text("motto"),
   createdBy: varchar("created_by").references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
@@ -250,6 +261,7 @@ export const communityGroupMemberships = pgTable("community_group_memberships", 
 export const organizationBooks = pgTable("organization_books", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
   bookType: text("book_type").notNull(), // yearbook | yearbuk | other
   category: text("category"), // magazine | newsletter | journal | anniversary | event | special_edition | custom
   customCategory: text("custom_category"),
@@ -275,6 +287,7 @@ export const organizationBooks = pgTable("organization_books", {
 export const yearbooks = pgTable("yearbooks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
   year: integer("year").notNull(),
   title: text("title").notNull(),
   isPublished: boolean("is_published").default(false),
@@ -368,6 +381,7 @@ export const cartItems = pgTable("cart_items", {
   userId: varchar("user_id").references(() => users.id).notNull(),
   itemType: text("item_type").notNull().default("yearbook"), // yearbook | year | other
   schoolId: varchar("school_id").references(() => schools.id), // Organization associated with the publication
+  organizationId: varchar("organization_id").references(() => organizations.id),
   organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id),
   year: integer("year"), // Publication year
   quantity: integer("quantity").default(1),
@@ -386,6 +400,7 @@ export const cartItems = pgTable("cart_items", {
 export const publicUploadLinks = pgTable("public_upload_links", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
   year: integer("year").notNull(),
   category: text("category").notNull(), // 'graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'
   linkCode: varchar("link_code", { length: 19 }).notNull().unique(), // Plain text format: XXXX-XXXX-XXXX-XXXX (visible to school only)
@@ -403,6 +418,7 @@ export const publicUploadLinks = pgTable("public_upload_links", {
 export const memories = pgTable("memories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
   title: text("title").notNull(),
   description: text("description"),
   imageUrl: text("image_url").notNull(),
@@ -445,6 +461,7 @@ export const paymentRecords = pgTable("payment_records", {
   paystackData: text("paystack_data"), // JSON string of Paystack response data
   // Revenue sharing fields
   schoolId: varchar("school_id").references(() => schools.id), // School involved in the transaction
+  organizationId: varchar("organization_id").references(() => organizations.id),
   splitCode: text("split_code"), // Paystack split code used for revenue sharing
   subaccountCode: text("subaccount_code"), // Paystack subaccount used for this transaction
   platformAmount: bigint("platform_amount", { mode: "number" }), // Platform's share in kobo
@@ -645,6 +662,7 @@ export const insertTableOfContentsSchema = createInsertSchema(tableOfContents).o
 export const schoolGalleryImages = pgTable("school_gallery_images", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
   imageUrl: text("image_url").notNull(),
   title: text("title"),
   description: text("description"),
@@ -808,6 +826,7 @@ export const publisherAgreementVersions = pgTable("publisher_agreement_versions"
 export const publisherAgreementAcceptances = pgTable("publisher_agreement_acceptances", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
+  organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
   acceptedBy: varchar("accepted_by").references(() => users.id).notNull(),
   agreementVersionId: varchar("agreement_version_id").references(() => publisherAgreementVersions.id).notNull(),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
