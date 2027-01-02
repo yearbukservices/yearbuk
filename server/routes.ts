@@ -313,6 +313,34 @@ const requireAuth = async (req: any, res: any, next: any) => {
 const isPlatformSuperAdmin = (user: any): boolean =>
   Boolean(user && (user.userType === "super_admin" || user.role === "super_admin"));
 
+/**
+ * Explicit allowlist for School-backed public Organization responses.
+ * Never serialize a complete schools row: it contains payout credentials,
+ * verification tokens, activation codes, and temporary administrator secrets.
+ */
+const toPublicSchoolProfile = (school: any) => ({
+  id: school.id,
+  organizationId: school.organizationId ?? null,
+  organizationType: school.organizationType,
+  username: school.username,
+  name: school.name,
+  address: school.address ?? null,
+  country: school.country,
+  state: school.state ?? null,
+  city: school.city,
+  email: school.email,
+  phoneNumber: school.phoneNumber,
+  website: school.website ?? null,
+  yearFounded: school.yearFounded,
+  logo: school.logo ?? null,
+  coverPhoto: school.coverPhoto ?? null,
+  motto: school.motto ?? null,
+  aboutDescription: school.aboutDescription ?? null,
+  approvalStatus: school.approvalStatus,
+  createdAt: school.createdAt ?? null,
+});
+
+
 const isRegularUserAccount = (user: any): boolean =>
   Boolean(user && user.userType !== "school" && !isPlatformSuperAdmin(user) &&
     user.userType !== "deleted" && user.role !== "deleted");
@@ -3142,7 +3170,7 @@ admissionYear,
     try {
       // Only return approved schools for public access (viewer/alumni accounts)
       const schools = await storage.getApprovedSchools();
-      res.json(schools);
+      res.json(schools.map(toPublicSchoolProfile));
     } catch (error) {
       res.status(500).json({ message: "Failed to get schools" });
     }
@@ -3216,7 +3244,7 @@ admissionYear,
         return res.json([]);
       }
       const schools = await storage.searchSchools(query.trim());
-      res.json(schools);
+      res.json(schools.map(toPublicSchoolProfile));
     } catch (error) {
       console.error("Error searching schools:", error);
       res.status(500).json({ message: "Failed to search schools" });
@@ -3341,7 +3369,7 @@ admissionYear,
       if (!school) {
         return res.status(404).json({ message: "School not found" });
       }
-      res.json(school);
+      res.json(toPublicSchoolProfile(school));
     } catch (error) {
       console.error("Error fetching school by username:", error);
       res.status(500).json({ message: "Failed to get school" });
@@ -3628,7 +3656,7 @@ admissionYear,
       if (!school) {
         return res.status(404).json({ message: "School not found" });
       }
-      res.json(school);
+      res.json(toPublicSchoolProfile(school));
     } catch (error) {
       console.error("Error in /api/schools/:id:", error);
       res.status(500).json({ message: "Failed to get school" });
