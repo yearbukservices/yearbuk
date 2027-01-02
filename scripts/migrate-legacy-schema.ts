@@ -333,8 +333,8 @@ async function migrate() {
           INSERT INTO organization_affiliation_requests
             (organization_id, user_id, relationship_type, initiated_by,
              admission_year, graduation_year, custom_details, status, reviewed_at, created_at)
-          VALUES ($1, $2, 'alumni', 'organization', $3, $4, $5, $6::jsonb,
-            'approved', $7, $7)
+          VALUES ($1, $2, 'alumni', 'organization', $3, $4, $5::jsonb,
+             'approved', $6, $6)
           RETURNING id
         `, [
           badge.organization_id, badge.user_id,
