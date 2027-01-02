@@ -97,6 +97,11 @@ async function run() {
         )
       `);
       await legacy.query(`
+        CREATE TABLE table_of_contents (
+          id varchar PRIMARY KEY, description text
+        )
+      `);
+      await legacy.query(`
         CREATE TABLE memories (
           id varchar PRIMARY KEY, school_id varchar NOT NULL, title text NOT NULL,
           image_url text NOT NULL, event_date text NOT NULL, year integer NOT NULL
@@ -164,7 +169,11 @@ async function run() {
         FROM information_schema.columns
         WHERE table_schema = 'public'
           AND ((table_name = 'users' AND column_name IN ('verification_reminder_7_sent_at', 'verification_reminder_14_sent_at'))
-            OR (table_name = 'schools' AND column_name IN ('organization_id', 'organization_type', 'verification_reminder_7_sent_at', 'verification_reminder_14_sent_at')))
+            OR (table_name = 'schools' AND column_name IN ('organization_id', 'organization_type', 'verification_reminder_7_sent_at', 'verification_reminder_14_sent_at'))
+            OR (table_name = 'memories' AND column_name = 'user_id')
+            OR (table_name = 'users' AND column_name IN ('two_factor_enabled', 'auth_version', 'two_factor_code', 'two_factor_code_expires_at', 'two_factor_code_sent_at', 'two_factor_code_purpose', 'last_username_change'))
+            OR (table_name = 'organization_books' AND column_name IN ('builder_content', 'published_content', 'profile_responses', 'is_available_for_sale', 'is_active'))
+            OR (table_name = 'cloudinary_cleanup_queue' AND column_name IN ('public_id', 'resource_type', 'attempts', 'next_attempt_at', 'locked_at', 'last_error')))
       `);
       const found = new Set(required.rows.map((row) => `${row.table_name}.${row.column_name}`));
       for (const key of [
@@ -174,6 +183,25 @@ async function run() {
         "schools.organization_type",
         "schools.verification_reminder_7_sent_at",
         "schools.verification_reminder_14_sent_at",
+        "memories.user_id",
+        "users.two_factor_enabled",
+        "users.auth_version",
+        "users.two_factor_code",
+        "users.two_factor_code_expires_at",
+        "users.two_factor_code_sent_at",
+        "users.two_factor_code_purpose",
+        "users.last_username_change",
+        "organization_books.builder_content",
+        "organization_books.published_content",
+        "organization_books.profile_responses",
+        "organization_books.is_available_for_sale",
+        "organization_books.is_active",
+        "cloudinary_cleanup_queue.public_id",
+        "cloudinary_cleanup_queue.resource_type",
+        "cloudinary_cleanup_queue.attempts",
+        "cloudinary_cleanup_queue.next_attempt_at",
+        "cloudinary_cleanup_queue.locked_at",
+        "cloudinary_cleanup_queue.last_error",
       ]) {
         if (!found.has(key)) throw new Error(`Migration did not create ${key}`);
       }
@@ -182,7 +210,11 @@ async function run() {
         SELECT table_name, column_name
         FROM information_schema.columns
         WHERE table_schema = 'public'
-          AND column_name IN ('education_level', 'education_levels')
+          AND (
+            column_name IN ('education_level', 'education_levels')
+            OR (table_name = 'table_of_contents' AND column_name = 'description')
+            OR (table_name = 'organization_books' AND column_name = 'description')
+          )
       `);
       if (retiredEducationColumns.rows.length > 0) {
         throw new Error(`Retired education-level columns remain: ${JSON.stringify(retiredEducationColumns.rows)}`);
@@ -254,6 +286,8 @@ async function run() {
           to_regclass('public.organization_affiliation_requests') IS NOT NULL AS affiliation_requests,
           to_regclass('public.organization_affiliations') IS NOT NULL AS affiliations,
           to_regclass('public.yearbuk_schema_migrations') IS NOT NULL AS migration_ledger,
+          to_regclass('public.organization_books') IS NOT NULL AS organization_books,
+          to_regclass('public.cloudinary_cleanup_queue') IS NOT NULL AS cloudinary_queue,
           (SELECT count(*)::int FROM yearbuk_schema_migrations) AS applied_migrations,
           (SELECT count(*)::int FROM organization_affiliation_requests
             WHERE custom_details->>'legacyAlumniRequestId' = 'legacy-request-1') AS migrated_affiliation_request,
@@ -268,8 +302,8 @@ async function run() {
       `);
       const row = preserved.rows[0];
       if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
-          !row.affiliation_requests || !row.affiliations || !row.migration_ledger ||
-          row.applied_migrations !== 4 || row.migrated_affiliation_request !== 1 ||
+          !row.affiliation_requests || !row.affiliations || !row.migration_ledger || !row.organization_books || !row.cloudinary_queue ||
+          row.applied_migrations !== 5 || row.migrated_affiliation_request !== 1 ||
           row.migrated_badge_affiliation !== 1 || row.canonical_profile_backfill !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
