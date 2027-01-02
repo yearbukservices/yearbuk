@@ -127,6 +127,27 @@ async function run() {
       });
     }
 
+    // Simulate a legacy School record whose profile media was not copied
+    // into its already-created canonical Organization row.
+    const prepareBackfill = new Pool({ connectionString: legacyUrl.toString() });
+    try {
+      await prepareBackfill.query(
+        `UPDATE schools
+         SET logo = 'legacy-logo.png', cover_photo = 'legacy-cover.png',
+             about_description = 'Legacy organization description'
+         WHERE id = 'legacy-school-1'`
+      );
+      await prepareBackfill.query(`
+        UPDATE organizations AS organization
+        SET logo = NULL, cover_photo = NULL, description = NULL
+        FROM schools AS school
+        WHERE school.organization_id = organization.id
+          AND school.id = 'legacy-school-1'
+      `);
+    } finally {
+      await prepareBackfill.end();
+    }
+
     // Apply the versioned schema migrations twice against this isolated legacy
     // database to verify both upgrade behavior and idempotency.
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -237,13 +258,19 @@ async function run() {
           (SELECT count(*)::int FROM organization_affiliation_requests
             WHERE custom_details->>'legacyAlumniRequestId' = 'legacy-request-1') AS migrated_affiliation_request,
           (SELECT count(*)::int FROM organization_affiliations
-            WHERE custom_details->>'legacyAlumniBadgeId' = 'legacy-badge-1' AND status = 'active') AS migrated_badge_affiliation
+            WHERE custom_details->>'legacyAlumniBadgeId' = 'legacy-badge-1' AND status = 'active') AS migrated_badge_affiliation,
+          (SELECT count(*)::int FROM organizations o
+            INNER JOIN schools s ON s.organization_id = o.id
+            WHERE s.id = 'legacy-school-1'
+              AND o.logo = s.logo
+              AND o.cover_photo = s.cover_photo
+              AND o.description = s.about_description) AS canonical_profile_backfill
       `);
       const row = preserved.rows[0];
       if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
           !row.affiliation_requests || !row.affiliations || !row.migration_ledger ||
-          row.applied_migrations !== 3 || row.migrated_affiliation_request !== 1 ||
-          row.migrated_badge_affiliation !== 1) {
+          row.applied_migrations !== 4 || row.migrated_affiliation_request !== 1 ||
+          row.migrated_badge_affiliation !== 1 || row.canonical_profile_backfill !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
       console.log("Legacy-schema migration passed; existing user and school rows were preserved.");
