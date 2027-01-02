@@ -63,17 +63,6 @@ export default function SchoolMemories({ schoolId: activeSchoolId }: { schoolId?
       return res.json();
     },
   });
-  const { data: purchasedYears = [], isLoading: isPurchaseDataLoading } = useQuery({
-    queryKey: ["/api/year-purchases", school?.id],
-    enabled: !!school,
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const res = await fetch(`/api/year-purchases/school/${school?.id}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-
   const mockYears = !school || isPurchaseDataLoading ? [] : (() => {
     const schoolFoundingYear = school?.yearFounded;
     const startYear = (schoolFoundingYear && schoolFoundingYear < 1980) ? 1980 : (schoolFoundingYear || 1980);
