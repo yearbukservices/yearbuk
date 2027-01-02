@@ -267,7 +267,6 @@ export default function Cart() {
       
       // Force refresh all related queries to show updated data
       queryClient.invalidateQueries({ queryKey: ["/api/cart", user?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/year-purchases"] });
       queryClient.invalidateQueries({ queryKey: ["/api/viewer-purchases"] });
       
       // Clear stored payment reference since it's successful
