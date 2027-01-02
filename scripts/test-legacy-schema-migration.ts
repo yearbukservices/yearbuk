@@ -46,6 +46,7 @@ async function run() {
           accreditation_cloudinary_id text,
           logo text,
           approval_status text,
+          revenue_share_percentage numeric DEFAULT 95,
           is_email_verified boolean,
           approved_by varchar,
           approved_at timestamp,
@@ -76,7 +77,8 @@ async function run() {
       await legacy.query(`
         CREATE TABLE yearbook_codes (
           id varchar PRIMARY KEY, school_id varchar NOT NULL, year integer NOT NULL,
-          code varchar(14) NOT NULL UNIQUE, is_used boolean DEFAULT false
+          code varchar(14) NOT NULL UNIQUE, is_used boolean DEFAULT false,
+          created_at timestamp DEFAULT now()
         )
       `);
       await legacy.query(`
@@ -93,14 +95,21 @@ async function run() {
       `);
       await legacy.query(`
         CREATE TABLE yearbooks (
-          id varchar PRIMARY KEY, school_id varchar NOT NULL, year integer NOT NULL, title text NOT NULL
+          id varchar PRIMARY KEY, school_id varchar NOT NULL, year integer NOT NULL,
+          title text NOT NULL, is_published boolean NOT NULL DEFAULT false
         )
       `);
       await legacy.query(`
         CREATE TABLE table_of_contents (
-          id varchar PRIMARY KEY, description text
+          id varchar PRIMARY KEY, yearbook_id varchar, page_number integer, description text
         )
       `);
+      await legacy.query(`
+        CREATE TABLE yearbook_pages (
+          id varchar PRIMARY KEY, yearbook_id varchar NOT NULL, page_number integer NOT NULL
+        )
+      `);
+      await legacy.query("CREATE TABLE payment_records (id varchar PRIMARY KEY)");
       await legacy.query(`
         CREATE TABLE memories (
           id varchar PRIMARY KEY, school_id varchar NOT NULL, title text NOT NULL,
