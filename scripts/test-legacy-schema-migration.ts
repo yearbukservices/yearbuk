@@ -182,7 +182,17 @@ async function run() {
             OR (table_name = 'memories' AND column_name = 'user_id')
             OR (table_name = 'users' AND column_name IN ('two_factor_enabled', 'auth_version', 'two_factor_code', 'two_factor_code_expires_at', 'two_factor_code_sent_at', 'two_factor_code_purpose', 'last_username_change'))
             OR (table_name = 'organization_books' AND column_name IN ('builder_content', 'published_content', 'profile_responses', 'is_available_for_sale', 'is_active'))
-            OR (table_name = 'cloudinary_cleanup_queue' AND column_name IN ('public_id', 'resource_type', 'attempts', 'next_attempt_at', 'locked_at', 'last_error')))
+            OR (table_name = 'cloudinary_cleanup_queue' AND column_name IN ('public_id', 'resource_type', 'attempts', 'next_attempt_at', 'locked_at', 'last_error'))
+            OR (table_name = 'schools' AND column_name = 'deleted_at')
+            OR (table_name = 'payment_records' AND column_name = 'subaccount_code')
+            OR (table_name = 'yearbooks' AND column_name = 'free_preview_pages')
+            OR (table_name = 'yearbook_codes' AND column_name IN ('organization_book_id', 'created_by', 'disabled_at'))
+            OR (table_name = 'publication_transaction_items' AND column_name = 'amount_kobo')
+            OR (table_name = 'publication_entitlements' AND column_name = 'revoked_at')
+            OR (table_name = 'publisher_agreement_versions' AND column_name = 'version')
+            OR (table_name = 'publisher_agreement_acceptances' AND column_name = 'agreement_version_id')
+            OR (table_name = 'community_groups' AND column_name = 'slug')
+            OR (table_name = 'community_group_memberships' AND column_name = 'group_id'))
       `);
       const found = new Set(required.rows.map((row) => `${row.table_name}.${row.column_name}`));
       for (const key of [
@@ -211,6 +221,18 @@ async function run() {
         "cloudinary_cleanup_queue.next_attempt_at",
         "cloudinary_cleanup_queue.locked_at",
         "cloudinary_cleanup_queue.last_error",
+        "schools.deleted_at",
+        "payment_records.subaccount_code",
+        "yearbooks.free_preview_pages",
+        "yearbook_codes.organization_book_id",
+        "yearbook_codes.created_by",
+        "yearbook_codes.disabled_at",
+        "publication_transaction_items.amount_kobo",
+        "publication_entitlements.revoked_at",
+        "publisher_agreement_versions.version",
+        "publisher_agreement_acceptances.agreement_version_id",
+        "community_groups.slug",
+        "community_group_memberships.group_id",
       ]) {
         if (!found.has(key)) throw new Error(`Migration did not create ${key}`);
       }
@@ -223,6 +245,7 @@ async function run() {
             column_name IN ('education_level', 'education_levels')
             OR (table_name = 'table_of_contents' AND column_name = 'description')
             OR (table_name = 'organization_books' AND column_name = 'description')
+            OR (table_name = 'yearbook_codes' AND column_name IN ('school_id', 'year'))
           )
       `);
       if (retiredEducationColumns.rows.length > 0) {
@@ -297,6 +320,13 @@ async function run() {
           to_regclass('public.yearbuk_schema_migrations') IS NOT NULL AS migration_ledger,
           to_regclass('public.organization_books') IS NOT NULL AS organization_books,
           to_regclass('public.cloudinary_cleanup_queue') IS NOT NULL AS cloudinary_queue,
+          to_regclass('public.publication_transaction_items') IS NOT NULL AS transaction_items,
+          to_regclass('public.publication_entitlements') IS NOT NULL AS entitlements,
+          to_regclass('public.publisher_agreement_versions') IS NOT NULL AS agreement_versions,
+          to_regclass('public.publisher_agreement_acceptances') IS NOT NULL AS agreement_acceptances,
+          to_regclass('public.community_groups') IS NOT NULL AS community_groups,
+          to_regclass('public.community_group_memberships') IS NOT NULL AS community_memberships,
+          (SELECT count(*)::int FROM yearbook_codes WHERE id = 'legacy-code-1') AS preserved_legacy_code,
           (SELECT count(*)::int FROM yearbuk_schema_migrations) AS applied_migrations,
           (SELECT count(*)::int FROM organization_affiliation_requests
             WHERE custom_details->>'legacyAlumniRequestId' = 'legacy-request-1') AS migrated_affiliation_request,
@@ -311,8 +341,10 @@ async function run() {
       `);
       const row = preserved.rows[0];
       if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
-          !row.affiliation_requests || !row.affiliations || !row.migration_ledger || !row.organization_books || !row.cloudinary_queue ||
-          row.applied_migrations !== 5 || row.migrated_affiliation_request !== 1 ||
+          !row.affiliation_requests || !row.affiliations || !row.migration_ledger || !row.organization_books || !row.cloudinary_queue || !row.transaction_items ||
+          !row.entitlements || !row.agreement_versions || !row.agreement_acceptances ||
+          !row.community_groups || !row.community_memberships || row.preserved_legacy_code !== 1 ||
+          row.applied_migrations !== 6 || row.migrated_affiliation_request !== 1 ||
           row.migrated_badge_affiliation !== 1 || row.canonical_profile_backfill !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
