@@ -21,7 +21,6 @@ interface YearbookConfigDialogProps {
   schoolId: string;
   userId: string;
   isFree?: boolean;
-  alreadyPurchased?: boolean;
 }
 
 export function YearbookConfigDialog({ 
@@ -32,7 +31,6 @@ export function YearbookConfigDialog({
   schoolId,
   userId,
   isFree = false,
-  alreadyPurchased = false
 }: YearbookConfigDialogProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -129,22 +127,7 @@ export function YearbookConfigDialog({
   });
 
   const unlockMutation = useMutation({
-    mutationFn: async (data: { schoolId: string; year: number; uploadType: string; alreadyPurchased: boolean }) => {
-      if (!data.alreadyPurchased) {
-        const purchaseRes = await fetch("/api/year-purchases", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            schoolId: data.schoolId,
-            year: data.year,
-            purchased: true,
-            price: "0.00",
-            purchaseDate: new Date().toISOString()
-          })
-        });
-        if (!purchaseRes.ok) throw new Error("Failed to create purchase record");
-      }
-
+    mutationFn: async (data: { schoolId: string; year: number; uploadType: string }) => {
       const yearbookRes = await fetch("/api/yearbooks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -178,7 +161,6 @@ export function YearbookConfigDialog({
         updated[existingIndex] = { ...updated[existingIndex], ...nextYearbook };
         return updated;
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/year-purchases", schoolId] });
       queryClient.invalidateQueries({ queryKey: ["/api/yearbooks-all", schoolId] });
       toast({
         className: "bg-purple-600/60 backdrop-blur-lg border border-white/20 shadow-2xl text-white",
@@ -246,7 +228,6 @@ export function YearbookConfigDialog({
       schoolId,
       year: parseInt(year),
       uploadType,
-      alreadyPurchased
     });
   };
 
