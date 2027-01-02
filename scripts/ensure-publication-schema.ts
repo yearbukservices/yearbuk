@@ -21,8 +21,6 @@ const sql = postgres(databaseUrl, {
 const statements = [
   `ALTER TABLE "schools" ADD COLUMN IF NOT EXISTS "deleted_at" timestamp`,
   `ALTER TABLE "schools" ALTER COLUMN "revenue_share_percentage" SET DEFAULT 95`,
-  `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "is_available_for_sale" boolean NOT NULL DEFAULT false`,
-  `ALTER TABLE "organization_books" ADD COLUMN IF NOT EXISTS "is_active" boolean NOT NULL DEFAULT true`,
   `ALTER TABLE "payment_records" ADD COLUMN IF NOT EXISTS "subaccount_code" text`,
   `ALTER TABLE "yearbooks" ADD COLUMN IF NOT EXISTS "free_preview_pages" integer NOT NULL DEFAULT 2`,
   `ALTER TABLE "yearbook_codes" DROP COLUMN IF EXISTS "school_id"`,
@@ -113,19 +111,6 @@ const statements = [
     "created_at" timestamp DEFAULT now(),
     CONSTRAINT "community_group_memberships_group_user_unique" UNIQUE ("group_id", "user_id")
   )`,
-  `CREATE TABLE IF NOT EXISTS "cloudinary_cleanup_queue" (
-    "id" varchar PRIMARY KEY DEFAULT gen_random_uuid(),
-    "public_id" text NOT NULL,
-    "resource_type" text NOT NULL DEFAULT 'image',
-    "attempts" integer NOT NULL DEFAULT 0,
-    "next_attempt_at" timestamp NOT NULL DEFAULT now(),
-    "locked_at" timestamp,
-    "last_error" text,
-    "created_at" timestamp NOT NULL DEFAULT now(),
-    CONSTRAINT "cloudinary_cleanup_asset_unique" UNIQUE ("public_id", "resource_type")
-  )`,
-  `CREATE INDEX IF NOT EXISTS "cloudinary_cleanup_due_idx"
-    ON "cloudinary_cleanup_queue" ("next_attempt_at", "locked_at")`,
   `CREATE INDEX IF NOT EXISTS "yearbook_pages_yearbook_page_order_idx"
     ON "yearbook_pages" ("yearbook_id", "page_number")`,
   `CREATE INDEX IF NOT EXISTS "table_of_contents_yearbook_page_order_idx"
