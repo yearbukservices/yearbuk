@@ -10338,37 +10338,26 @@ admissionYear,
             await hasSchoolManagementAccess(user, item.schoolId, ["owner", "admin"]) &&
             (item.itemType === "year" || item.itemType === "yearbook" || !item.itemType)
           ) {
-            await storage.createYearPurchase({
-              schoolId: item.schoolId,
-              year: item.year,
-              purchased: true,
-              price: item.price || "4.99",
-              purchaseDate: new Date(),
-              paymentReference: reference
-            });
-            
-            // Initialize the workspace from the selected upload type. Orientation is optional
-            // in the school setup dialog and can be selected later in yearbook management.
-            if (item.uploadType) {
-              const existingYearbook = await storage.getYearbookBySchoolAndYear(item.schoolId, item.year);
-              
-              if (!existingYearbook) {
-                await storage.createYearbook({
-                  schoolId: item.schoolId,
-                  year: item.year,
-                  title: `${item.year} Yearbook`,
-                  isPublished: false,
-                  isInitialized: true,
-                  orientation: item.orientation || null,
-                  uploadType: item.uploadType
-                });
-              } else {
-                await storage.updateYearbook(existingYearbook.id, {
-                  ...(item.orientation ? { orientation: item.orientation } : {}),
-                  uploadType: item.uploadType,
-                  isInitialized: true
-                });
-              }
+            // The Organization's paid workspace unlock is represented by the
+            // Yearbook record itself; user publication access remains in entitlements.
+            const existingYearbook = await storage.getYearbookBySchoolAndYear(item.schoolId, Number(item.year));
+            if (!existingYearbook) {
+              await storage.createYearbook({
+                schoolId: item.schoolId,
+                year: Number(item.year),
+                title: `${item.year} Yearbook`,
+                isPublished: false,
+                isInitialized: true,
+                orientation: item.orientation || null,
+                uploadType: item.uploadType || null,
+              });
+            } else {
+              await storage.updateYearbook(existingYearbook.id, {
+                ...(item.orientation ? { orientation: item.orientation } : {}),
+                ...(item.uploadType ? { uploadType: item.uploadType } : {}),
+                isInitialized: true,
+                updatedAt: new Date(),
+              });
             }
           } else {
             throw new Error(`Invalid cart item type "${item.itemType}" for ${user.userType} account`);
