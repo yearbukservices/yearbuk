@@ -10,12 +10,6 @@ export const id = "0013_add_canonical_organization_ownership";
 
 export const statements = [
   `ALTER TABLE "organizations"
-     ADD COLUMN IF NOT EXISTS "paystack_subaccount_code" text,
-     ADD COLUMN IF NOT EXISTS "bank_account_number" text,
-     ADD COLUMN IF NOT EXISTS "bank_code" text,
-     ADD COLUMN IF NOT EXISTS "subaccount_status" text,
-     ADD COLUMN IF NOT EXISTS "revenue_share_percentage" integer,
-     ADD COLUMN IF NOT EXISTS "last_bank_account_change" timestamptz,
      ADD COLUMN IF NOT EXISTS "deleted_at" timestamptz,
      ADD COLUMN IF NOT EXISTS "logo_cloudinary_id" text,
      ADD COLUMN IF NOT EXISTS "cover_photo_cloudinary_id" text,
@@ -29,28 +23,47 @@ export const statements = [
   `ALTER TABLE "public_upload_links" ADD COLUMN IF NOT EXISTS "organization_id" varchar`,
   `ALTER TABLE "publisher_agreement_acceptances" ADD COLUMN IF NOT EXISTS "organization_id" varchar`,
   `ALTER TABLE "school_gallery_images" ADD COLUMN IF NOT EXISTS "organization_id" varchar`,
+  `CREATE TABLE IF NOT EXISTS "organization_payment_settings" (
+     "organization_id" varchar PRIMARY KEY REFERENCES "organizations"("id"),
+     "paystack_subaccount_code" text,
+     "bank_account_number" text,
+     "bank_code" text,
+     "subaccount_status" text NOT NULL DEFAULT 'pending',
+     "revenue_share_percentage" integer NOT NULL DEFAULT 95,
+     "last_bank_account_change" timestamptz
+   )`,
   `UPDATE "organizations" AS organization
    SET
-     "paystack_subaccount_code" = COALESCE(NULLIF(organization."paystack_subaccount_code", ''), school."paystack_subaccount_code"),
-     "bank_account_number" = COALESCE(NULLIF(organization."bank_account_number", ''), school."bank_account_number"),
-     "bank_code" = COALESCE(NULLIF(organization."bank_code", ''), school."bank_code"),
-     "subaccount_status" = CASE
-       WHEN organization."paystack_subaccount_code" IS NULL OR btrim(organization."paystack_subaccount_code") = ''
-       THEN school."subaccount_status"
-       ELSE organization."subaccount_status"
-     END,
-     "revenue_share_percentage" = COALESCE(organization."revenue_share_percentage", school."revenue_share_percentage"),
-     "last_bank_account_change" = COALESCE(organization."last_bank_account_change", school."last_bank_account_change"),
-     "deleted_at" = COALESCE(organization."deleted_at", school."deleted_at"),
      "logo_cloudinary_id" = COALESCE(organization."logo_cloudinary_id", school."logo_cloudinary_id"),
      "cover_photo_cloudinary_id" = COALESCE(organization."cover_photo_cloudinary_id", school."cover_photo_cloudinary_id"),
      "motto" = COALESCE(organization."motto", school."motto"),
+     "deleted_at" = COALESCE(organization."deleted_at", school."deleted_at"),
      "organization_type" = CASE
        WHEN organization."organization_type" = 'other' THEN school."organization_type"
        ELSE organization."organization_type"
      END
    FROM "schools" AS school
    WHERE school."organization_id" = organization."id"`,
+  `INSERT INTO "organization_payment_settings" (
+     "organization_id", "paystack_subaccount_code", "bank_account_number",
+     "bank_code", "subaccount_status", "revenue_share_percentage",
+     "last_bank_account_change"
+   )
+   SELECT
+     school."organization_id", school."paystack_subaccount_code",
+     school."bank_account_number", school."bank_code",
+     COALESCE(school."subaccount_status", 'pending'),
+     COALESCE(school."revenue_share_percentage", 95),
+     school."last_bank_account_change"
+   FROM "schools" AS school
+   WHERE school."organization_id" IS NOT NULL
+   ON CONFLICT ("organization_id") DO UPDATE SET
+     "paystack_subaccount_code" = COALESCE(organization_payment_settings."paystack_subaccount_code", EXCLUDED."paystack_subaccount_code"),
+     "bank_account_number" = COALESCE(organization_payment_settings."bank_account_number", EXCLUDED."bank_account_number"),
+     "bank_code" = COALESCE(organization_payment_settings."bank_code", EXCLUDED."bank_code"),
+     "subaccount_status" = COALESCE(organization_payment_settings."subaccount_status", EXCLUDED."subaccount_status"),
+     "revenue_share_percentage" = COALESCE(organization_payment_settings."revenue_share_percentage", EXCLUDED."revenue_share_percentage"),
+     "last_bank_account_change" = COALESCE(organization_payment_settings."last_bank_account_change", EXCLUDED."last_bank_account_change")`,
   `UPDATE "users" AS dependent
    SET "organization_id" = school."organization_id"
    FROM "schools" AS school
@@ -134,14 +147,6 @@ export const statements = [
      END IF;
    END
    $migration$`,
-  `UPDATE "organizations"
-   SET "subaccount_status" = COALESCE("subaccount_status", 'pending'),
-       "revenue_share_percentage" = COALESCE("revenue_share_percentage", 95)`,
-  `ALTER TABLE "organizations"
-     ALTER COLUMN "subaccount_status" SET DEFAULT 'pending',
-     ALTER COLUMN "subaccount_status" SET NOT NULL,
-     ALTER COLUMN "revenue_share_percentage" SET DEFAULT 95,
-     ALTER COLUMN "revenue_share_percentage" SET NOT NULL`,
   `ALTER TABLE "users" ADD CONSTRAINT "users_organization_id_organizations_fk" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id")`,
   `ALTER TABLE "yearbooks" ALTER COLUMN "organization_id" SET NOT NULL`,
   `ALTER TABLE "yearbooks" ADD CONSTRAINT "yearbooks_organization_id_organizations_fk" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id")`,
