@@ -135,6 +135,8 @@ export const organizationMemberships = pgTable("organization_memberships", {
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => ({
   userOrganizationUnique: uniqueIndex("organization_memberships_user_org_unique").on(table.organizationId, table.userId),
+  userStatusRoleIdx: index("organization_memberships_user_status_role_idx").on(table.userId, table.status, table.role),
+  organizationStatusRoleIdx: index("organization_memberships_org_status_role_idx").on(table.organizationId, table.status, table.role),
 }));
 
 // Relationship records are independent of a person's User account. Requests
@@ -156,10 +158,19 @@ export const organizationAffiliationRequests = pgTable("organization_affiliation
   reviewedAt: timestamp("reviewed_at"),
   reviewNotes: text("review_notes"),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  oneOpenRelationshipUnique: uniqueIndex("organization_affiliation_requests_one_open_pair_type_unique")
+    .on(table.organizationId, table.userId, table.relationshipType)
+    .where(sql`${table.status} in ('pending', 'awaiting_school_approval')`),
+  userStatusInitiatedIdx: index("organization_affiliation_requests_user_status_initiated_idx")
+    .on(table.userId, table.status, table.initiatedBy, table.createdAt),
+  organizationStatusTypeIdx: index("organization_affiliation_requests_org_status_type_idx")
+    .on(table.organizationId, table.status, table.relationshipType, table.createdAt),
+}));
 
-// Approved affiliations are durable relationship records. No uniqueness on
-// (organization,user): one person may be both a Primary alumnus and Secondary student.
+// Approved affiliations are durable relationship records. A User may hold both
+// Member and Alumni relationships with one Organization, but not duplicate rows
+// of the same relationship or active Member affiliations at multiple Organizations.
 export const organizationAffiliations = pgTable("organization_affiliations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
@@ -176,7 +187,21 @@ export const organizationAffiliations = pgTable("organization_affiliations", {
   verifiedAt: timestamp("verified_at"),
   sourceRequestId: varchar("source_request_id").references(() => organizationAffiliationRequests.id),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  activeOrganizationUserRelationshipUnique: uniqueIndex("organization_affiliations_active_org_user_type_unique")
+    .on(table.organizationId, table.userId, table.relationshipType)
+    .where(sql`${table.status} = 'active'`),
+  oneActiveStudentPerUserUnique: uniqueIndex("organization_affiliations_one_active_student_per_user_unique")
+    .on(table.userId)
+    .where(sql`${table.status} = 'active' and ${table.relationshipType} = 'student'`),
+  userStatusTypeIdx: index("organization_affiliations_user_status_type_idx")
+    .on(table.userId, table.status, table.relationshipType),
+  organizationStatusTypeIdx: index("organization_affiliations_org_status_type_idx")
+    .on(table.organizationId, table.status, table.relationshipType),
+  sourceRequestIdx: index("organization_affiliations_source_request_idx")
+    .on(table.sourceRequestId)
+    .where(sql`${table.sourceRequestId} is not null`),
+}));
 
 
 
