@@ -178,6 +178,7 @@ export const statements = [
   `CREATE INDEX IF NOT EXISTS "cart_items_organization_idx" ON "cart_items" ("organization_id") WHERE "organization_id" IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS "payment_records_organization_status_created_idx" ON "payment_records" ("organization_id", "status", "created_at") WHERE "organization_id" IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS "public_upload_links_organization_created_idx" ON "public_upload_links" ("organization_id", "created_at")`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS "publisher_agreement_acceptances_organization_version_unique" ON "publisher_agreement_acceptances" ("organization_id", "agreement_version_id")`,
+  `ALTER INDEX IF EXISTS "publisher_agreement_acceptance_org_version_unique" RENAME TO "publisher_agreement_acceptance_school_version_legacy_unique"`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "publisher_agreement_acceptance_org_version_unique" ON "publisher_agreement_acceptances" ("organization_id", "agreement_version_id")`,
   `CREATE INDEX IF NOT EXISTS "school_gallery_images_organization_created_idx" ON "school_gallery_images" ("organization_id", "created_at")`,
 ] as const;
