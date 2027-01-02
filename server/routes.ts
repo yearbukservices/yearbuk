@@ -2412,14 +2412,19 @@ admissionYear,
 
   app.get("/api/community-groups/discover", requireAuth, async (req: any, res) => {
     try {
-      const [availableGroups, existingMemberships] = await Promise.all([
+      const [availableGroups, existingMemberships, deletedOrganizations] = await Promise.all([
         db.select().from(communityGroups).where(eq(communityGroups.approvalStatus, "approved")),
         db.select().from(communityGroupMemberships)
           .where(eq(communityGroupMemberships.userId, req.user.id)),
+        db.select({ organizationId: schools.organizationId }).from(schools)
+          .where(sql`${schools.deletedAt} IS NOT NULL AND ${schools.organizationId} IS NOT NULL`),
       ]);
       const existingGroupIds = new Set(existingMemberships.map((item: any) => item.groupId));
+      const deletedOrganizationIds = new Set(deletedOrganizations.map((item: any) => item.organizationId));
       const discoverable = availableGroups.filter((group: any) =>
-        group.visibility !== "private" && !existingGroupIds.has(group.id)
+        group.visibility !== "private" &&
+        (!group.organizationId || !deletedOrganizationIds.has(group.organizationId)) &&
+        !existingGroupIds.has(group.id)
       );
       res.json({ groups: discoverable });
     } catch (error) {
@@ -2433,7 +2438,8 @@ admissionYear,
       const { groupId } = req.params;
       const [group] = await db.select().from(communityGroups)
         .where(eq(communityGroups.id, groupId)).limit(1);
-      if (!group || group.approvalStatus !== "approved") {
+      if (!group || group.approvalStatus !== "approved" ||
+          (group.organizationId && await isOrganizationDeleted(group.organizationId))) {
         return res.status(404).json({ message: "Approved group not found" });
       }
       if (group.visibility === "private") {
@@ -2569,6 +2575,9 @@ admissionYear,
       }
       const [group] = await db.select().from(communityGroups)
         .where(eq(communityGroups.id, groupId)).limit(1);
+      if (group?.organizationId && await isOrganizationDeleted(group.organizationId)) {
+        return res.status(404).json({ message: "Organization group is no longer available" });
+      }
       if (nextStatus === "active" && group?.isOfficial && group.organizationId) {
         const [organization] = await db.select().from(organizations)
           .where(eq(organizations.id, group.organizationId)).limit(1);
