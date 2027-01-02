@@ -134,12 +134,15 @@ export const statements = [
      END IF;
    END
    $migration$`,
+  `UPDATE "organizations"
+   SET "subaccount_status" = COALESCE("subaccount_status", 'pending'),
+       "revenue_share_percentage" = COALESCE("revenue_share_percentage", 95)`,
   `ALTER TABLE "organizations"
      ALTER COLUMN "subaccount_status" SET DEFAULT 'pending',
      ALTER COLUMN "subaccount_status" SET NOT NULL,
      ALTER COLUMN "revenue_share_percentage" SET DEFAULT 95,
      ALTER COLUMN "revenue_share_percentage" SET NOT NULL`,
-  `ALTER TABLE "users" ALTER COLUMN "organization_id" ADD CONSTRAINT "users_organization_id_organizations_fk" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id")`,
+  `ALTER TABLE "users" ADD CONSTRAINT "users_organization_id_organizations_fk" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id")`,
   `ALTER TABLE "yearbooks" ALTER COLUMN "organization_id" SET NOT NULL`,
   `ALTER TABLE "yearbooks" ADD CONSTRAINT "yearbooks_organization_id_organizations_fk" FOREIGN KEY ("organization_id") REFERENCES "organizations"("id")`,
   `ALTER TABLE "organization_books" ALTER COLUMN "organization_id" SET NOT NULL`,
