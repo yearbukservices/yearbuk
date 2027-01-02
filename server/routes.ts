@@ -313,6 +313,8 @@ const requireAuth = async (req: any, res: any, next: any) => {
 const isPlatformSuperAdmin = (user: any): boolean =>
   Boolean(user && (user.userType === "super_admin" || user.role === "super_admin"));
 
+const isUniqueConstraintViolation = (error: any): boolean => error?.code === "23505";
+
 /**
  * Explicit allowlist for School-backed public Organization responses.
  * Never serialize a complete schools row: it contains payout credentials,
@@ -1780,6 +1782,9 @@ admissionYear,
       res.status(201).json({ request });
     } catch (error) {
       console.error("Error creating affiliation request:", error);
+      if (isUniqueConstraintViolation(error)) {
+        return res.status(409).json({ message: "A request or invitation for this relationship is already open." });
+      }
       res.status(500).json({ message: "Could not submit affiliation request" });
     }
   });
@@ -1867,7 +1872,7 @@ admissionYear,
     } catch (error) {
       console.error("Error directly adding school affiliation:", error);
       const message = error instanceof Error ? error.message : "Could not add school affiliation";
-      res.status(/already has this active school affiliation|already an active student at another school/i.test(message) ? 409 : 500).json({ message });
+      res.status(isUniqueConstraintViolation(error) || /already has this active school affiliation|already an active student at another school/i.test(message) ? 409 : 500).json({ message });
     }
   });
 
@@ -1933,6 +1938,9 @@ admissionYear,
       res.status(201).json({ invitation });
     } catch (error) {
       console.error("Error creating affiliation invitation:", error);
+      if (isUniqueConstraintViolation(error)) {
+        return res.status(409).json({ message: "An open request or invitation already exists for this relationship." });
+      }
       res.status(500).json({ message: "Could not send affiliation invitation" });
     }
   });
@@ -2038,7 +2046,7 @@ admissionYear,
     } catch (error) {
       console.error("Error reviewing affiliation request:", error);
       const message = error instanceof Error ? error.message : "Could not review affiliation request";
-      res.status(/already an active student|no longer pending/i.test(message) ? 409 : 500).json({ message });
+      res.status(isUniqueConstraintViolation(error) || /already an active student|no longer pending/i.test(message) ? 409 : 500).json({ message });
     }
   });
 
@@ -2159,7 +2167,7 @@ admissionYear,
     } catch (error) {
       console.error("Error responding to affiliation invitation:", error);
       const message = error instanceof Error ? error.message : "Could not respond to invitation";
-      res.status(/already have an active student affiliation|no longer awaiting/i.test(message) ? 409 : 500).json({ message });
+      res.status(isUniqueConstraintViolation(error) || /already have an active student affiliation|no longer awaiting/i.test(message) ? 409 : 500).json({ message });
     }
   });
 
