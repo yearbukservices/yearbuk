@@ -400,6 +400,21 @@ async function run() {
                 OR (table_name = 'cart_items' AND column_name = 'price')
                 OR (table_name = 'yearbook_price_history' AND column_name IN ('old_price', 'new_price')))) AS numeric_price_columns,
           (SELECT count(*)::int FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND ((table_name = 'yearbook_pages' AND column_name IN ('is_draft', 'published_page_id', 'original_page_id'))
+                OR (table_name = 'table_of_contents' AND column_name = 'published_toc_id'))) AS retired_version_columns,
+          (SELECT count(*)::int FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND ((table_name = 'yearbook_pages' AND column_name = 'pdf_upload_batch_id')
+                OR (table_name = 'table_of_contents' AND column_name = 'is_draft'))) AS retained_workflow_columns,
+          (SELECT count(*)::int FROM yearbook_pages
+            WHERE id = 'legacy-page-1' AND status = 'draft' AND pdf_upload_batch_id = 'legacy-batch-1') AS page_batch_preserved,
+          (SELECT count(*)::int FROM table_of_contents
+            WHERE id = 'legacy-toc-1' AND is_draft = true) AS toc_draft_preserved,
+          (SELECT count(*)::int FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'table_of_contents'
+              AND column_name = 'description') AS retired_toc_description,
+          (SELECT count(*)::int FROM information_schema.columns
             WHERE table_schema = 'public' AND data_type = 'timestamp without time zone') AS naive_timestamp_columns,
           (SELECT count(*)::int FROM pg_indexes
             WHERE schemaname = 'public' AND indexname IN ('payment_records_reference_unique', 'public_upload_links_link_code_unique', 'yearbook_codes_code_unique', 'yearbooks_school_year_idx', 'cart_items_user_added_idx', 'cart_items_school_idx', 'cart_items_user_publication_idx', 'memories_school_created_idx', 'memories_user_created_idx', 'notifications_user_read_created_idx', 'payment_records_user_created_idx', 'payment_records_school_status_created_idx', 'school_gallery_images_school_created_idx', 'public_upload_links_school_created_idx', 'photo_tags_memory_idx', 'photo_tags_tagged_user_idx', 'login_activity_user_created_idx', 'recent_searches_user_created_idx', 'yearbook_price_history_yearbook_changed_idx')) AS core_index_count,
@@ -422,10 +437,12 @@ async function run() {
           !row.community_groups || !row.community_memberships ||
           !row.alumni_requests_retired || !row.alumni_badges_retired || !row.alumni_request_blocks_retired ||
           !row.year_purchases_retired || !row.viewer_year_purchases_retired ||
-          row.preserved_legacy_code !== 1 || row.core_index_count !== 19 || row.applied_migrations !== 11 ||
+          row.preserved_legacy_code !== 1 || row.core_index_count !== 19 || row.applied_migrations !== 12 ||
           row.utc_timestamp_preserved !== 1 || row.naive_timestamp_columns !== 0 ||
           row.yearbook_price_preserved !== 1 || row.cart_price_preserved !== 1 ||
           row.price_history_preserved !== 1 || row.numeric_price_columns !== 4 ||
+          row.retired_version_columns !== 0 || row.retained_workflow_columns !== 2 ||
+          row.page_batch_preserved !== 1 || row.toc_draft_preserved !== 1 || row.retired_toc_description !== 0 ||
           row.migrated_affiliation_request !== 1 ||
           row.migrated_badge_affiliation !== 1 || row.canonical_profile_backfill !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
