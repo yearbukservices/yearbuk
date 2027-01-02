@@ -166,6 +166,56 @@ async function run() {
       if (retiredEducationColumns.rows.length > 0) {
         throw new Error(`Retired education-level columns remain: ${JSON.stringify(retiredEducationColumns.rows)}`);
       }
+
+      const expectUniqueViolation = async (label: string, statement: string, values: unknown[]) => {
+        try {
+          await verify.query(statement, values);
+        } catch (error: any) {
+          if (error?.code === "23505") return;
+          throw error;
+        }
+        throw new Error(`Affiliation integrity check failed: database allowed ${label}`);
+      };
+
+      const schoolOrganization = await verify.query(
+        "SELECT organization_id FROM schools WHERE id = 'legacy-school-1'"
+      );
+      const organizationId = schoolOrganization.rows[0]?.organization_id;
+      if (!organizationId) throw new Error("Legacy school was not linked to its canonical Organization");
+
+      await expectUniqueViolation(
+        "a duplicate active Organization/User/relationship affiliation",
+        `INSERT INTO organization_affiliations (organization_id, user_id, relationship_type, status)
+         VALUES ($1, $2, 'alumni', 'active')`,
+        [organizationId, "legacy-user-1"]
+      );
+      await expectUniqueViolation(
+        "a duplicate open request/invitation for the same relationship",
+        `INSERT INTO organization_affiliation_requests
+           (organization_id, user_id, relationship_type, initiated_by, status)
+         VALUES ($1, $2, 'alumni', 'organization', 'pending')`,
+        [organizationId, "legacy-user-1"]
+      );
+
+      const studentOrganizations = await verify.query(`
+        INSERT INTO organizations (slug, name, email, country, city, approval_status)
+        VALUES
+          ('integrity-test-a', 'Integrity Test A', 'integrity-a@example.test', 'Nigeria', 'Lagos', 'approved'),
+          ('integrity-test-b', 'Integrity Test B', 'integrity-b@example.test', 'Nigeria', 'Lagos', 'approved')
+        RETURNING id
+      `);
+      await verify.query(
+        `INSERT INTO organization_affiliations (organization_id, user_id, relationship_type, status)
+         VALUES ($1, $2, 'student', 'active')`,
+        [studentOrganizations.rows[0].id, "legacy-user-1"]
+      );
+      await expectUniqueViolation(
+        "a second active Student affiliation for the same User",
+        `INSERT INTO organization_affiliations (organization_id, user_id, relationship_type, status)
+         VALUES ($1, $2, 'student', 'active')`,
+        [studentOrganizations.rows[1].id, "legacy-user-1"]
+      );
+
       const preserved = await verify.query(`
         SELECT
           (SELECT count(*)::int FROM users WHERE id = 'legacy-user-1') AS users,
@@ -192,7 +242,7 @@ async function run() {
       const row = preserved.rows[0];
       if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
           !row.affiliation_requests || !row.affiliations || !row.migration_ledger ||
-          row.applied_migrations !== 2 || row.migrated_affiliation_request !== 1 ||
+          row.applied_migrations !== 3 || row.migrated_affiliation_request !== 1 ||
           row.migrated_badge_affiliation !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
