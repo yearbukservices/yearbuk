@@ -90,14 +90,14 @@ async function run() {
       await legacy.query(`
         CREATE TABLE cart_items (
           id varchar PRIMARY KEY, user_id varchar NOT NULL, item_type text NOT NULL,
-          school_id varchar, organization_book_id varchar, year integer,
+          school_id varchar, organization_book_id varchar, year integer, price text,
           added_at timestamp DEFAULT now()
         )
       `);
       await legacy.query(`
         CREATE TABLE yearbooks (
           id varchar PRIMARY KEY, school_id varchar NOT NULL, year integer NOT NULL,
-          title text NOT NULL, is_published boolean NOT NULL DEFAULT false
+          title text NOT NULL, is_published boolean NOT NULL DEFAULT false, price text
         )
       `);
       await legacy.query(`
@@ -148,7 +148,8 @@ async function run() {
       `);
       await legacy.query(`
         CREATE TABLE yearbook_price_history (
-          id varchar PRIMARY KEY, yearbook_id varchar, changed_at timestamp DEFAULT now()
+          id varchar PRIMARY KEY, yearbook_id varchar, old_price text NOT NULL, new_price text NOT NULL,
+          changed_by varchar, changed_at timestamp DEFAULT now()
         )
       `);
       await legacy.query(`
@@ -164,8 +165,9 @@ async function run() {
       await legacy.query("INSERT INTO year_purchases (id, school_id, year) VALUES ('legacy-school-purchase-1', 'legacy-school-1', 2006)");
       await legacy.query("INSERT INTO yearbook_codes (id, school_id, year, code) VALUES ('legacy-code-1', 'legacy-school-1', 2006, '0000-0000-0001')");
       await legacy.query("INSERT INTO viewer_year_purchases (id, user_id, school_id, year) VALUES ('legacy-viewer-purchase-1', 'legacy-user-1', 'legacy-school-1', 2006)");
-      await legacy.query("INSERT INTO cart_items (id, user_id, item_type, school_id, year) VALUES ('legacy-cart-1', 'legacy-user-1', 'yearbook', 'legacy-school-1', 2006)");
-      await legacy.query("INSERT INTO yearbooks (id, school_id, year, title) VALUES ('legacy-yearbook-1', 'legacy-school-1', 2006, 'Legacy Yearbook')");
+      await legacy.query("INSERT INTO cart_items (id, user_id, item_type, school_id, year, price) VALUES ('legacy-cart-1', 'legacy-user-1', 'yearbook', 'legacy-school-1', 2006, '2500.00')");
+      await legacy.query("INSERT INTO yearbooks (id, school_id, year, title, price) VALUES ('legacy-yearbook-1', 'legacy-school-1', 2006, 'Legacy Yearbook', '2500.00')");
+      await legacy.query("INSERT INTO yearbook_price_history (id, yearbook_id, old_price, new_price, changed_by) VALUES ('legacy-price-history-1', 'legacy-yearbook-1', '2000.00', '2500.00', 'legacy-user-1')");
       await legacy.query("INSERT INTO users (id, username, role) VALUES ('legacy-user-1', 'legacy', 'user')");
       await legacy.query(`
         INSERT INTO schools (id, username, name, country, city, email, phone_number)
@@ -376,6 +378,18 @@ async function run() {
           (SELECT count(*)::int FROM memories
             WHERE id = 'legacy-memory-1'
               AND created_at = TIMESTAMPTZ '2026-12-31 12:34:56+00') AS utc_timestamp_preserved,
+          (SELECT count(*)::int FROM yearbooks
+            WHERE id = 'legacy-yearbook-1' AND price = 2500.00::numeric) AS yearbook_price_preserved,
+          (SELECT count(*)::int FROM cart_items
+            WHERE id = 'legacy-cart-1' AND price = 2500.00::numeric) AS cart_price_preserved,
+          (SELECT count(*)::int FROM yearbook_price_history
+            WHERE id = 'legacy-price-history-1'
+              AND old_price = 2000.00::numeric AND new_price = 2500.00::numeric) AS price_history_preserved,
+          (SELECT count(*)::int FROM information_schema.columns
+            WHERE table_schema = 'public' AND data_type = 'numeric'
+              AND ((table_name = 'yearbooks' AND column_name = 'price')
+                OR (table_name = 'cart_items' AND column_name = 'price')
+                OR (table_name = 'yearbook_price_history' AND column_name IN ('old_price', 'new_price')))) AS numeric_price_columns,
           (SELECT count(*)::int FROM information_schema.columns
             WHERE table_schema = 'public' AND data_type = 'timestamp without time zone') AS naive_timestamp_columns,
           (SELECT count(*)::int FROM pg_indexes
@@ -397,8 +411,10 @@ async function run() {
           !row.affiliation_requests || !row.affiliations || !row.migration_ledger || !row.organization_books || !row.cloudinary_queue || !row.transaction_items ||
           !row.entitlements || !row.agreement_versions || !row.agreement_acceptances ||
           !row.community_groups || !row.community_memberships || row.preserved_legacy_code !== 1 ||
-          row.core_index_count !== 19 || row.applied_migrations !== 8 ||
+          row.core_index_count !== 19 || row.applied_migrations !== 9 ||
           row.utc_timestamp_preserved !== 1 || row.naive_timestamp_columns !== 0 ||
+          row.yearbook_price_preserved !== 1 || row.cart_price_preserved !== 1 ||
+          row.price_history_preserved !== 1 || row.numeric_price_columns !== 4 ||
           row.migrated_affiliation_request !== 1 ||
           row.migrated_badge_affiliation !== 1 || row.canonical_profile_backfill !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
