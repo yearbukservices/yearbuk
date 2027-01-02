@@ -467,7 +467,9 @@ export const memories = pgTable("memories", {
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => ({
   schoolCreatedIdx: index("memories_school_created_idx").on(table.schoolId, table.createdAt),
-  userCreatedIdx: index("memories_user_created_idx").on(table.userId, table.createdAt),
+  userCreatedIdx: index("memories_user_created_idx")
+    .on(table.userId, table.createdAt)
+    .where(sql`${table.userId} is not null`),
 }));
 
 // Retained historical request blocks for cleanup only; no new blocks are created.
@@ -511,7 +513,8 @@ export const paymentRecords = pgTable("payment_records", {
 }, (table) => ({
   userCreatedIdx: index("payment_records_user_created_idx").on(table.userId, table.createdAt),
   schoolStatusCreatedIdx: index("payment_records_school_status_created_idx")
-    .on(table.schoolId, table.status, table.createdAt),
+    .on(table.schoolId, table.status, table.createdAt)
+    .where(sql`${table.schoolId} is not null`),
 }));
 
 export const yearbookCodes = pgTable("yearbook_codes", {
