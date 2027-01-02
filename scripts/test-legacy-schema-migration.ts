@@ -127,6 +127,15 @@ async function run() {
       });
     }
 
+    // Apply the versioned schema migrations twice against this isolated legacy
+    // database to verify both upgrade behavior and idempotency.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      execFileSync("npx", ["tsx", "scripts/run-migrations.ts"], {
+        stdio: "inherit",
+        env: { ...process.env, DATABASE_URL: legacyUrl.toString(), NODE_ENV: "test" },
+      });
+    }
+
     const verify = new Pool({ connectionString: legacyUrl.toString() });
     try {
       const required = await verify.query(`
@@ -134,8 +143,7 @@ async function run() {
         FROM information_schema.columns
         WHERE table_schema = 'public'
           AND ((table_name = 'users' AND column_name IN ('verification_reminder_7_sent_at', 'verification_reminder_14_sent_at'))
-            OR (table_name = 'schools' AND column_name IN ('organization_id', 'organization_type', 'education_levels', 'verification_reminder_7_sent_at', 'verification_reminder_14_sent_at'))
-            OR (table_name IN ('year_purchases', 'yearbook_codes', 'alumni_requests', 'alumni_badges', 'viewer_year_purchases', 'cart_items', 'yearbooks', 'memories') AND column_name = 'education_level'))
+            OR (table_name = 'schools' AND column_name IN ('organization_id', 'organization_type', 'verification_reminder_7_sent_at', 'verification_reminder_14_sent_at')))
       `);
       const found = new Set(required.rows.map((row) => `${row.table_name}.${row.column_name}`));
       for (const key of [
@@ -143,36 +151,39 @@ async function run() {
         "users.verification_reminder_14_sent_at",
         "schools.organization_id",
         "schools.organization_type",
-        "schools.education_levels",
-        "year_purchases.education_level",
-        "yearbook_codes.education_level",
         "schools.verification_reminder_7_sent_at",
         "schools.verification_reminder_14_sent_at",
-        "alumni_requests.education_level",
-        "alumni_badges.education_level",
-        "viewer_year_purchases.education_level",
-        "cart_items.education_level",
-        "yearbooks.education_level",
-        "memories.education_level",
       ]) {
         if (!found.has(key)) throw new Error(`Migration did not create ${key}`);
+      }
+
+      const retiredEducationColumns = await verify.query(`
+        SELECT table_name, column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND column_name IN ('education_level', 'education_levels')
+      `);
+      if (retiredEducationColumns.rows.length > 0) {
+        throw new Error(`Retired education-level columns remain: ${JSON.stringify(retiredEducationColumns.rows)}`);
       }
       const preserved = await verify.query(`
         SELECT
           (SELECT count(*)::int FROM users WHERE id = 'legacy-user-1') AS users,
           (SELECT count(*)::int FROM schools WHERE id = 'legacy-school-1') AS schools,
           (SELECT count(*)::int FROM memories WHERE id = 'legacy-memory-1') AS memories,
-          (SELECT count(*)::int FROM year_purchases WHERE id = 'legacy-school-purchase-1' AND education_level = 'secondary') AS legacy_school_purchase,
-          (SELECT count(*)::int FROM yearbook_codes WHERE id = 'legacy-code-1' AND education_level = 'secondary') AS legacy_code,
-          (SELECT count(*)::int FROM alumni_requests WHERE id = 'legacy-request-1' AND education_level = 'secondary') AS legacy_alumni_request,
-          (SELECT count(*)::int FROM alumni_badges WHERE id = 'legacy-badge-1' AND education_level = 'secondary') AS legacy_alumni_badge,
-          (SELECT count(*)::int FROM viewer_year_purchases WHERE id = 'legacy-viewer-purchase-1' AND education_level = 'secondary') AS legacy_viewer_purchase,
-          (SELECT count(*)::int FROM cart_items WHERE id = 'legacy-cart-1' AND education_level = 'secondary') AS legacy_cart_item,
-          (SELECT count(*)::int FROM yearbooks WHERE id = 'legacy-yearbook-1' AND education_level = 'secondary') AS legacy_yearbook,
+          (SELECT count(*)::int FROM year_purchases WHERE id = 'legacy-school-purchase-1') AS legacy_school_purchase,
+          (SELECT count(*)::int FROM yearbook_codes WHERE id = 'legacy-code-1') AS legacy_code,
+          (SELECT count(*)::int FROM alumni_requests WHERE id = 'legacy-request-1') AS legacy_alumni_request,
+          (SELECT count(*)::int FROM alumni_badges WHERE id = 'legacy-badge-1') AS legacy_alumni_badge,
+          (SELECT count(*)::int FROM viewer_year_purchases WHERE id = 'legacy-viewer-purchase-1') AS legacy_viewer_purchase,
+          (SELECT count(*)::int FROM cart_items WHERE id = 'legacy-cart-1') AS legacy_cart_item,
+          (SELECT count(*)::int FROM yearbooks WHERE id = 'legacy-yearbook-1') AS legacy_yearbook,
           to_regclass('public.organizations') IS NOT NULL AS organizations,
           to_regclass('public.organization_memberships') IS NOT NULL AS memberships,
           to_regclass('public.organization_affiliation_requests') IS NOT NULL AS affiliation_requests,
           to_regclass('public.organization_affiliations') IS NOT NULL AS affiliations,
+          to_regclass('public.yearbuk_schema_migrations') IS NOT NULL AS migration_ledger,
+          (SELECT count(*)::int FROM yearbuk_schema_migrations) AS applied_migrations,
           (SELECT count(*)::int FROM organization_affiliation_requests
             WHERE custom_details->>'legacyAlumniRequestId' = 'legacy-request-1') AS migrated_affiliation_request,
           (SELECT count(*)::int FROM organization_affiliations
@@ -180,7 +191,8 @@ async function run() {
       `);
       const row = preserved.rows[0];
       if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
-          !row.affiliation_requests || !row.affiliations || row.migrated_affiliation_request !== 1 ||
+          !row.affiliation_requests || !row.affiliations || !row.migration_ledger ||
+          row.applied_migrations !== 2 || row.migrated_affiliation_request !== 1 ||
           row.migrated_badge_affiliation !== 1) {
         throw new Error(`Legacy migration verification failed: ${JSON.stringify(row)}`);
       }
