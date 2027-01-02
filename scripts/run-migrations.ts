@@ -8,6 +8,7 @@ import * as initializeDatabaseSchemaRepairs from "./migrations/0005-version-init
 import * as publicationEntitlementAndCommunitySchema from "./migrations/0006-publication-entitlement-and-community-schema";
 import * as coreQueryIndexesAndUniqueKeys from "./migrations/0007-core-query-indexes-and-unique-keys";
 import * as convertTimestampsToUtcAware from "./migrations/0008-convert-timestamps-to-utc-aware";
+import * as normalizeNgnPriceColumns from "./migrations/0009-normalize-ngn-price-columns";
 
 /**
  * Ordered, transactional schema migration runner.
@@ -18,7 +19,7 @@ import * as convertTimestampsToUtcAware from "./migrations/0008-convert-timestam
  * its checksum is retained so an already-applied migration cannot be edited
  * silently.
  */
-const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile, initializeDatabaseSchemaRepairs, publicationEntitlementAndCommunitySchema, coreQueryIndexesAndUniqueKeys, convertTimestampsToUtcAware];
+const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile, initializeDatabaseSchemaRepairs, publicationEntitlementAndCommunitySchema, coreQueryIndexesAndUniqueKeys, convertTimestampsToUtcAware, normalizeNgnPriceColumns];
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
