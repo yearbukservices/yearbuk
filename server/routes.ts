@@ -3368,7 +3368,7 @@ admissionYear,
         .where(and(
           eq(organizations.slug, slug),
           eq(organizations.approvalStatus, "approved"),
-          sql`${schools.id} IS NULL OR ${schools.deletedAt} IS NULL`,
+          sql`(${schools.id} IS NULL OR ${schools.deletedAt} IS NULL)`,
         ))
         .limit(1);
       if (!organization) return res.status(404).json({ message: "Approved organization not found" });
