@@ -5784,50 +5784,19 @@ admissionYear,
     }
   });
 
-  // Year purchase routes for schools
-  app.get("/api/year-purchases/school/:schoolId", async (req, res) => {
-    try {
-      const { schoolId } = req.params;
-      const purchases = await storage.getYearPurchasesBySchool(schoolId);
-      res.json(purchases);
-    } catch (error) {
-      console.error("Error fetching year purchases:", error);
-      res.status(500).json({ message: "Failed to get year purchases" });
-    }
+  // Legacy school/year purchase endpoints are retired. Yearbook workspace
+  // availability is represented by yearbooks.is_initialized; paid publication
+  // access is represented by publication_entitlements.
+  app.get("/api/year-purchases/school/:schoolId", (_req, res) => {
+    return res.status(410).json({ message: "Year purchase records have been retired. Use Yearbook workspace status instead." });
   });
 
-  app.post("/api/year-purchases", async (req, res) => {
-    try {
-      const purchaseData = req.body;
-      
-      // Convert purchaseDate string to Date object if needed
-      if (purchaseData.purchaseDate && typeof purchaseData.purchaseDate === 'string') {
-        purchaseData.purchaseDate = new Date(purchaseData.purchaseDate);
-      }
-      
-      const purchase = await storage.createYearPurchase(purchaseData);
-      res.status(201).json(purchase);
-    } catch (error) {
-      console.error("Error creating year purchase:", error);
-      res.status(500).json({ message: "Failed to create year purchase" });
-    }
+  app.post("/api/year-purchases", (_req, res) => {
+    return res.status(410).json({ message: "Year purchase records can no longer be created directly." });
   });
 
-  app.patch("/api/year-purchases/:purchaseId", async (req, res) => {
-    try {
-      const { purchaseId } = req.params;
-      const { purchased } = req.body;
-      const updatedPurchase = await storage.updateYearPurchase(purchaseId, purchased);
-      
-      if (!updatedPurchase) {
-        return res.status(404).json({ message: "Year purchase not found" });
-      }
-      
-      res.json(updatedPurchase);
-    } catch (error) {
-      console.error("Error updating year purchase:", error);
-      res.status(500).json({ message: "Failed to update year purchase" });
-    }
+  app.patch("/api/year-purchases/:purchaseId", (_req, res) => {
+    return res.status(410).json({ message: "Year purchase records can no longer be updated directly." });
   });
 
   // Viewer year purchase routes
@@ -9095,21 +9064,42 @@ admissionYear,
         return res.status(404).json({ message: "School not found" });
       }
 
-      const purchases = await storage.getYearPurchasesBySchool(schoolId);
-      
-      // Create a comprehensive list of years from school founding year to current year
+      const [yearbooks, paymentRecords] = await Promise.all([
+        storage.getYearbooksBySchool(schoolId),
+        storage.getPaymentRecordsBySchool(schoolId),
+      ]);
+
+      const paidYears = new Set<number>();
+      for (const payment of paymentRecords) {
+        if (payment.status !== "success" || !payment.cartItems) continue;
+        try {
+          const items = JSON.parse(payment.cartItems);
+          for (const item of items) {
+            if (item.schoolId === schoolId && Number.isInteger(Number(item.year))) {
+              paidYears.add(Number(item.year));
+            }
+          }
+        } catch {
+          // Ignore malformed legacy cart snapshots; the Yearbook record remains authoritative.
+        }
+      }
+
+      // Workspace availability now lives on the Yearbook itself.
       console.log(`Super Admin Year Management: Using CURRENT_YEAR = ${CURRENT_YEAR}`);
       const yearsList = [];
-      
+
       for (let year = school.yearFounded; year <= CURRENT_YEAR; year++) {
-        const existingPurchase = purchases.find(p => Number(p.year) === Number(year));
+        const existingYearbook = yearbooks.find((book) => Number(book.year) === Number(year));
+        const isUnlocked = Boolean(existingYearbook?.isInitialized);
         yearsList.push({
           year: Number(year),
-          id: existingPurchase?.id || null,
-          purchased: existingPurchase?.purchased || false,
-          purchaseDate: existingPurchase?.purchaseDate || null,
-          price: existingPurchase?.price || "14.99",
-          unlockedByAdmin: existingPurchase?.unlockedByAdmin || false
+          id: existingYearbook?.id || null,
+          purchased: isUnlocked,
+          purchaseDate: isUnlocked ? (existingYearbook?.updatedAt || existingYearbook?.createdAt || null) : null,
+          price: existingYearbook?.price || "1000.00",
+          unlockedByAdmin: isUnlocked && !paidYears.has(Number(year)),
+          orientation: existingYearbook?.orientation || null,
+          uploadType: existingYearbook?.uploadType || null,
         });
       }
       
