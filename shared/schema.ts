@@ -22,17 +22,17 @@ export const users: PgTableWithColumns<any> = pgTable("users", {
   schoolId: varchar("school_id").references((): any => schools.id), // For school admin users
   isEmailVerified: boolean("is_email_verified").default(false),
   emailVerificationToken: text("email_verification_token"),
-  emailVerificationTokenExpiresAt: timestamp("email_verification_token_expires_at"),
-  verificationReminder7SentAt: timestamp("verification_reminder_7_sent_at"),
-  verificationReminder14SentAt: timestamp("verification_reminder_14_sent_at"),
+  emailVerificationTokenExpiresAt: timestamp("email_verification_token_expires_at", { withTimezone: true }),
+  verificationReminder7SentAt: timestamp("verification_reminder_7_sent_at", { withTimezone: true }),
+  verificationReminder14SentAt: timestamp("verification_reminder_14_sent_at", { withTimezone: true }),
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false), // Require email 2FA at login
   authVersion: integer("auth_version").notNull().default(0), // Increment to invalidate all existing sessions
   twoFactorCode: text("two_factor_code"), // Hashed 6-digit code for 2FA
-  twoFactorCodeExpiresAt: timestamp("two_factor_code_expires_at"), // 2FA code expiry (5 minutes)
-  twoFactorCodeSentAt: timestamp("two_factor_code_sent_at"), // Last time 2FA code was sent (for cooldown)
+  twoFactorCodeExpiresAt: timestamp("two_factor_code_expires_at", { withTimezone: true }), // 2FA code expiry (5 minutes)
+  twoFactorCodeSentAt: timestamp("two_factor_code_sent_at", { withTimezone: true }), // Last time 2FA code was sent (for cooldown)
   twoFactorCodePurpose: text("two_factor_code_purpose"), // login, settings_enable, or settings_disable
-  lastUsernameChange: timestamp("last_username_change"), // Track when username was last changed (for 14-day restriction)
-  createdAt: timestamp("created_at").defaultNow(),
+  lastUsernameChange: timestamp("last_username_change", { withTimezone: true }), // Track when username was last changed (for 14-day restriction)
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const recentSearches = pgTable("recent_searches", {
@@ -43,7 +43,7 @@ export const recentSearches = pgTable("recent_searches", {
   targetUsername: text("target_username").notNull(),
   targetLabel: text("target_label").notNull(),
   targetImage: text("target_image"),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   userCreatedIdx: index("recent_searches_user_created_idx").on(table.userId, table.createdAt),
 }));
@@ -70,12 +70,12 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
   approvalStatus: text("approval_status").notNull().default("pending"), // 'pending', 'approved', 'rejected'
   isEmailVerified: boolean("is_email_verified").default(false), // Email verification status
   emailVerificationToken: text("email_verification_token"), // Token for email verification
-  emailVerificationTokenExpiresAt: timestamp("email_verification_token_expires_at"), // Token expiry
-  verificationReminder7SentAt: timestamp("verification_reminder_7_sent_at"),
-  verificationReminder14SentAt: timestamp("verification_reminder_14_sent_at"),
+  emailVerificationTokenExpiresAt: timestamp("email_verification_token_expires_at", { withTimezone: true }), // Token expiry
+  verificationReminder7SentAt: timestamp("verification_reminder_7_sent_at", { withTimezone: true }),
+  verificationReminder14SentAt: timestamp("verification_reminder_14_sent_at", { withTimezone: true }),
   activationCode: varchar("activation_code", { length: 12 }), // Alphanumeric code for approved schools
   approvedBy: varchar("approved_by").references((): any => users.id),
-  approvedAt: timestamp("approved_at"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
   rejectionReason: text("rejection_reason"),
   tempAdminCredentials: json("temp_admin_credentials"), // Temporary storage for admin credentials until approval
   // Paystack revenue sharing fields
@@ -84,15 +84,15 @@ export const schools: PgTableWithColumns<any> = pgTable("schools", {
   bankCode: text("bank_code"), // Bank code for the school's account
   subaccountStatus: text("subaccount_status").default("pending"), // 'pending', 'active', 'failed'
   revenueSharePercentage: integer("revenue_share_percentage").default(95), // Fixed organization share for new publication sales
-  lastBankAccountChange: timestamp("last_bank_account_change"), // Track when bank account was last changed (for 30-day restriction)
-  lastSchoolNameChange: timestamp("last_school_name_change"), // Track when school name was last changed (for 30-day restriction)
+  lastBankAccountChange: timestamp("last_bank_account_change", { withTimezone: true }), // Track when bank account was last changed (for 30-day restriction)
+  lastSchoolNameChange: timestamp("last_school_name_change", { withTimezone: true }), // Track when school name was last changed (for 30-day restriction)
   // School profile fields
   coverPhoto: text("cover_photo"), // Cover photo for school profile page
   coverPhotoCloudinaryId: text("cover_photo_cloudinary_id"), // Cloudinary public ID for cover photo
   motto: text("motto"), // School motto/slogan
   aboutDescription: text("about_description"), // About the school description for profile page
-  deletedAt: timestamp("deleted_at"), // Soft deletion preserves buyer-facing publication history
-  createdAt: timestamp("created_at").defaultNow(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }), // Soft deletion preserves buyer-facing publication history
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 
@@ -119,11 +119,11 @@ export const organizations = pgTable("organizations", {
   coverPhoto: text("cover_photo"),
   profileFieldTemplates: jsonb("profile_field_templates").$type<Array<{ id: string; name: string; fields: Array<{ id: string; label: string; type: "short-text" | "long-text"; required: boolean }> }>>().notNull().default([]),
   approvalStatus: text("approval_status").notNull().default("pending"),
-  emailVerifiedAt: timestamp("email_verified_at"),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   approvedBy: varchar("approved_by").references(() => users.id),
-  approvedAt: timestamp("approved_at"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
   createdBy: varchar("created_by").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const organizationMemberships = pgTable("organization_memberships", {
@@ -133,8 +133,8 @@ export const organizationMemberships = pgTable("organization_memberships", {
   role: text("role").notNull().default("member"),
   status: text("status").notNull().default("pending"),
   verificationStatus: text("verification_status").notNull().default("unverified"),
-  joinedAt: timestamp("joined_at"),
-  createdAt: timestamp("created_at").defaultNow(),
+  joinedAt: timestamp("joined_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   userOrganizationUnique: uniqueIndex("organization_memberships_user_org_unique").on(table.organizationId, table.userId),
   userStatusRoleIdx: index("organization_memberships_user_status_role_idx").on(table.userId, table.status, table.role),
@@ -157,9 +157,9 @@ export const organizationAffiliationRequests = pgTable("organization_affiliation
   customDetails: jsonb("custom_details").$type<Record<string, unknown>>().notNull().default({}),
   status: text("status").notNull().default("pending"), // pending | awaiting_school_approval | approved | rejected | cancelled
   reviewedBy: varchar("reviewed_by").references(() => users.id),
-  reviewedAt: timestamp("reviewed_at"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   reviewNotes: text("review_notes"),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   oneOpenRelationshipUnique: uniqueIndex("organization_affiliation_requests_one_open_pair_type_unique")
     .on(table.organizationId, table.userId, table.relationshipType)
@@ -185,9 +185,9 @@ export const organizationAffiliations = pgTable("organization_affiliations", {
   customDetails: jsonb("custom_details").$type<Record<string, unknown>>().notNull().default({}),
   status: text("status").notNull().default("active"), // active | removed
   verifiedBy: varchar("verified_by").references(() => users.id),
-  verifiedAt: timestamp("verified_at"),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
   sourceRequestId: varchar("source_request_id").references(() => organizationAffiliationRequests.id),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   activeOrganizationUserRelationshipUnique: uniqueIndex("organization_affiliations_active_org_user_type_unique")
     .on(table.organizationId, table.userId, table.relationshipType)
@@ -219,10 +219,10 @@ export const communityGroups = pgTable("community_groups", {
   visibility: text("visibility").notNull().default("private"), // public, members, private
   approvalStatus: text("approval_status").notNull().default("pending"), // draft, pending, approved, rejected
   isOfficial: boolean("is_official").notNull().default(false), // Set only after organization approval
-  startDate: timestamp("start_date"),
-  endDate: timestamp("end_date"),
+  startDate: timestamp("start_date", { withTimezone: true }),
+  endDate: timestamp("end_date", { withTimezone: true }),
   createdBy: varchar("created_by").references(() => users.id).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   organizationSlugUnique: uniqueIndex("community_groups_org_slug_unique")
     .on(table.organizationId, table.slug)
@@ -239,8 +239,8 @@ export const communityGroupMemberships = pgTable("community_group_memberships", 
   role: text("role").notNull().default("member"),
   status: text("status").notNull().default("pending"), // pending, active, rejected, removed
   verificationStatus: text("verification_status").notNull().default("unverified"),
-  joinedAt: timestamp("joined_at"),
-  createdAt: timestamp("created_at").defaultNow(),
+  joinedAt: timestamp("joined_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   groupUserUnique: uniqueIndex("community_group_memberships_group_user_unique").on(table.groupId, table.userId),
 }));
@@ -267,8 +267,8 @@ export const organizationBooks = pgTable("organization_books", {
   isAvailableForSale: boolean("is_available_for_sale").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   createdBy: varchar("created_by").references(() => users.id).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
 
 // Retained legacy records: no active API or UI creates/reads these; storage only cleans them up when related accounts or schools are deleted.
@@ -285,9 +285,9 @@ export const alumniRequests = pgTable("alumni_requests", {
   additionalInfo: text("additional_info"),
   status: text("status").notNull().default("pending"), // 'pending', 'approved', 'denied'
   reviewedBy: varchar("reviewed_by").references(() => users.id),
-  reviewedAt: timestamp("reviewed_at"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   reviewNotes: text("review_notes"),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 // Yearbook tables
@@ -310,12 +310,12 @@ export const yearbooks = pgTable("yearbooks", {
   uploadType: text("upload_type"), // 'image', 'pdf', null (not selected)
   detectedAspectRatio: text("detected_aspect_ratio"), // Auto-detected aspect ratio from front cover (e.g., "3/4", "9/16")
   price: text("price"), // Legacy base-currency storage; user-facing prices are displayed in NGN
-  lastPriceIncrease: timestamp("last_price_increase"), // Track when price was last increased (for 30-day cooldown)
+  lastPriceIncrease: timestamp("last_price_increase", { withTimezone: true }), // Track when price was last increased (for 30-day cooldown)
   hasUnsavedDrafts: boolean("has_unsaved_drafts").default(false), // Track if there are unsaved draft changes
-  lastDraftSaved: timestamp("last_draft_saved"), // Last time draft was manually saved
-  lastAutoSaved: timestamp("last_auto_saved"), // Last time draft was auto-saved
-  createdAt: timestamp("created_at").defaultNow(),
-  publishedAt: timestamp("published_at"),
+  lastDraftSaved: timestamp("last_draft_saved", { withTimezone: true }), // Last time draft was manually saved
+  lastAutoSaved: timestamp("last_auto_saved", { withTimezone: true }), // Last time draft was auto-saved
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
 }, (table) => ({
   schoolYearIdx: index("yearbooks_school_year_idx")
     .on(table.schoolId, table.year),
@@ -327,7 +327,7 @@ export const yearbookPriceHistory = pgTable("yearbook_price_history", {
   oldPrice: text("old_price").notNull(),
   newPrice: text("new_price").notNull(),
   changedBy: varchar("changed_by").references(() => users.id).notNull(),
-  changedAt: timestamp("changed_at").defaultNow(),
+  changedAt: timestamp("changed_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   yearbookChangedIdx: index("yearbook_price_history_yearbook_changed_idx").on(table.yearbookId, table.changedAt),
 }));
@@ -346,7 +346,7 @@ export const yearbookPages = pgTable("yearbook_pages", {
   isDraft: boolean("is_draft").default(false), // Deprecated - use status instead
   publishedPageId: varchar("published_page_id"), // Reference to published version if this is a draft
   originalPageId: varchar("original_page_id"), // Original page ID when creating a draft edit
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   yearbookPageOrderIdx: index("yearbook_pages_yearbook_page_order_idx")
     .on(table.yearbookId, table.pageNumber),
@@ -359,7 +359,7 @@ export const tableOfContents = pgTable("table_of_contents", {
   pageNumber: integer("page_number").notNull(),
   isDraft: boolean("is_draft").default(false), // True if this is a draft version not yet published
   publishedTocId: varchar("published_toc_id"), // Reference to published version if this is a draft
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   yearbookTocOrderIdx: index("table_of_contents_yearbook_page_order_idx")
     .on(table.yearbookId, table.pageNumber),
@@ -375,7 +375,7 @@ export const alumniBadges = pgTable("alumni_badges", {
   graduationYear: text("graduation_year").notNull(),
   admissionYear: text("admission_year").notNull(),
   status: text("status").notNull().default("pending"), // 'verified', 'pending'
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const notifications = pgTable("notifications", {
@@ -388,8 +388,8 @@ export const notifications = pgTable("notifications", {
   relatedId: varchar("related_id"), // ID of related entity (alumni request, yearbook purchase, upload, etc.)
   link: text("link"), // Direct link for the notification (e.g., '/alumni/uploads')
   uploadCode: text("upload_code"), // Upload code for upload_code_created notifications
-  expiresAt: timestamp("expires_at"), // Expiration timestamp for upload codes
-  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }), // Expiration timestamp for upload codes
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   userReadCreatedIdx: index("notifications_user_read_created_idx").on(table.userId, table.isRead, table.createdAt),
 }));
@@ -404,11 +404,11 @@ export const yearPurchases = pgTable("year_purchases", {
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   year: integer("year").notNull(), // e.g., 2024
   purchased: boolean("purchased").default(false),
-  purchaseDate: timestamp("purchase_date"),
+  purchaseDate: timestamp("purchase_date", { withTimezone: true }),
   price: text("price"), // "14.99" or "0.00" for free
   paymentReference: text("payment_reference"), // Reference to payment record
   unlockedByAdmin: boolean("unlocked_by_admin").default(false), // True if unlocked by admin, false if purchased
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const cartItems = pgTable("cart_items", {
@@ -422,7 +422,7 @@ export const cartItems = pgTable("cart_items", {
   price: text("price").default(VIEWER_YEAR_PRICE.toString()),
   orientation: text("orientation"), // 'portrait', 'landscape' - for yearbooks only
   uploadType: text("upload_type"), // 'image', 'pdf' - for yearbooks only
-  addedAt: timestamp("added_at").defaultNow(),
+  addedAt: timestamp("added_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   userAddedIdx: index("cart_items_user_added_idx").on(table.userId, table.addedAt),
   schoolIdx: index("cart_items_school_idx").on(table.schoolId),
@@ -438,12 +438,12 @@ export const publicUploadLinks = pgTable("public_upload_links", {
   category: text("category").notNull(), // 'graduation', 'sports', 'arts', 'field_trips', 'academic', 'others'
   linkCode: varchar("link_code", { length: 19 }).notNull().unique(), // Plain text format: XXXX-XXXX-XXXX-XXXX (visible to school only)
   hashedCode: text("hashed_code").notNull(), // Bcrypt hash for secure verification
-  expiresAt: timestamp("expires_at").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   isActive: boolean("is_active").default(true),
   maxUploads: integer("max_uploads").default(50), // Limit uploads per link
   currentUploads: integer("current_uploads").default(0),
   createdBy: varchar("created_by").references(() => users.id).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   schoolCreatedIdx: index("public_upload_links_school_created_idx").on(table.schoolId, table.createdAt),
 }));
@@ -464,7 +464,7 @@ export const memories = pgTable("memories", {
   uploadedBy: text("uploaded_by"), // For guest uploads - name of person who uploaded
   userId: varchar("user_id").references(() => users.id), // Logged-in user who uploaded (nullable)
   publicUploadLinkId: varchar("public_upload_link_id").references(() => publicUploadLinks.id), // Link to public upload if applicable
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   schoolCreatedIdx: index("memories_school_created_idx").on(table.schoolId, table.createdAt),
   userCreatedIdx: index("memories_user_created_idx")
@@ -477,9 +477,9 @@ export const alumniRequestBlocks = pgTable("alumni_request_blocks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  blockedUntil: timestamp("blocked_until").notNull(),
+  blockedUntil: timestamp("blocked_until", { withTimezone: true }).notNull(),
   reason: text("reason").notNull(), // 'badge_deleted'
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const adminLogs = pgTable("admin_logs", {
@@ -489,7 +489,7 @@ export const adminLogs = pgTable("admin_logs", {
   targetType: text("target_type").notNull(), // 'user', 'school', 'alumni_badge'
   targetId: varchar("target_id").notNull(), // ID of the affected entity
   details: json("details").$type<Record<string, any>>(), // Additional action details
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const paymentRecords = pgTable("payment_records", {
@@ -508,8 +508,8 @@ export const paymentRecords = pgTable("payment_records", {
   platformAmount: bigint("platform_amount", { mode: "number" }), // Platform's share in kobo
   schoolAmount: bigint("school_amount", { mode: "number" }), // School's share in kobo
   splitStatus: text("split_status").default("pending"), // 'pending', 'completed', 'failed'
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   userCreatedIdx: index("payment_records_user_created_idx").on(table.userId, table.createdAt),
   schoolStatusCreatedIdx: index("payment_records_school_status_created_idx")
@@ -524,9 +524,9 @@ export const yearbookCodes = pgTable("yearbook_codes", {
   createdBy: varchar("created_by").references(() => users.id).notNull(),
   isUsed: boolean("is_used").notNull().default(false),
   usedBy: varchar("used_by").references(() => users.id),
-  usedAt: timestamp("used_at"),
-  disabledAt: timestamp("disabled_at"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  disabledAt: timestamp("disabled_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   publicationCreatedIdx: index("yearbook_codes_publication_created_idx").on(table.organizationBookId, table.createdAt),
 }));
@@ -715,7 +715,7 @@ export const schoolGalleryImages = pgTable("school_gallery_images", {
   description: text("description"),
   displayOrder: integer("display_order").default(0), // For ordering images in gallery
   isActive: boolean("is_active").default(true), // Allow hiding images without deleting
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   schoolCreatedIdx: index("school_gallery_images_school_created_idx").on(table.schoolId, table.createdAt),
 }));
@@ -739,7 +739,7 @@ export const loginActivity = pgTable("login_activity", {
   country: text("country"), // Country
   loginStatus: text("login_status").notNull().default("success"), // 'success', 'failed'
   failureReason: text("failure_reason"), // Reason for failed login
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   userCreatedIdx: index("login_activity_user_created_idx").on(table.userId, table.createdAt),
 }));
@@ -748,15 +748,15 @@ export const passwordResetTokens = pgTable("password_reset_tokens", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   token: text("token").notNull().unique(), // Hashed token for security
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 export const photoTags = pgTable("photo_tags", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   memoryId: varchar("memory_id").references(() => memories.id).notNull(),
   taggedUserId: varchar("tagged_user_id").references(() => users.id).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   memoryIdx: index("photo_tags_memory_idx").on(table.memoryId),
   taggedUserIdx: index("photo_tags_tagged_user_idx").on(table.taggedUserId),
@@ -808,10 +808,10 @@ export const cloudinaryCleanupQueue = pgTable("cloudinary_cleanup_queue", {
   publicId: text("public_id").notNull(),
   resourceType: text("resource_type").notNull().default("image"),
   attempts: integer("attempts").notNull().default(0),
-  nextAttemptAt: timestamp("next_attempt_at").notNull().defaultNow(),
-  lockedAt: timestamp("locked_at"),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  lockedAt: timestamp("locked_at", { withTimezone: true }),
   lastError: text("last_error"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   assetUnique: uniqueIndex("cloudinary_cleanup_asset_unique").on(table.publicId, table.resourceType),
   dueIndex: index("cloudinary_cleanup_due_idx").on(table.nextAttemptAt, table.lockedAt),
@@ -826,8 +826,8 @@ export const publicationTransactionItems = pgTable("publication_transaction_item
   paymentRecordId: varchar("payment_record_id").references(() => paymentRecords.id).notNull(),
   organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
   amountKobo: bigint("amount_kobo", { mode: "number" }).notNull(),
-  refundedAt: timestamp("refunded_at"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  refundedAt: timestamp("refunded_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   transactionPublicationUnique: uniqueIndex("publication_transaction_items_unique").on(table.paymentRecordId, table.organizationBookId),
   publicationIdx: index("publication_transaction_items_publication_idx").on(table.organizationBookId),
@@ -841,8 +841,8 @@ export const publicationEntitlements = pgTable("publication_entitlements", {
   organizationBookId: varchar("organization_book_id").references(() => organizationBooks.id).notNull(),
   transactionItemId: varchar("transaction_item_id").references(() => publicationTransactionItems.id),
   accessCodeId: varchar("access_code_id").references(() => yearbookCodes.id),
-  grantedAt: timestamp("granted_at").notNull().defaultNow(),
-  revokedAt: timestamp("revoked_at"),
+  grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
   revocationReason: text("revocation_reason"),
 }, (table) => ({
   sourceCheck: check("publication_entitlements_source_check", sql`(${table.transactionItemId} IS NOT NULL AND ${table.accessCodeId} IS NULL) OR (${table.transactionItemId} IS NULL AND ${table.accessCodeId} IS NOT NULL)`),
@@ -863,7 +863,7 @@ export const publisherAgreementVersions = pgTable("publisher_agreement_versions"
   terms: text("terms").notNull(),
   contentHash: text("content_hash").notNull(),
   isActive: boolean("is_active").notNull().default(false),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   oneActiveVersion: uniqueIndex("publisher_agreement_one_active_version_unique")
     .on(table.isActive)
@@ -875,7 +875,7 @@ export const publisherAgreementAcceptances = pgTable("publisher_agreement_accept
   schoolId: varchar("school_id").references(() => schools.id).notNull(),
   acceptedBy: varchar("accepted_by").references(() => users.id).notNull(),
   agreementVersionId: varchar("agreement_version_id").references(() => publisherAgreementVersions.id).notNull(),
-  acceptedAt: timestamp("accepted_at").notNull().defaultNow(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
 }, (table) => ({
