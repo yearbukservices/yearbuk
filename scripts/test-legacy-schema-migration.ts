@@ -105,12 +105,15 @@ async function run() {
       `);
       await legacy.query(`
         CREATE TABLE table_of_contents (
-          id varchar PRIMARY KEY, yearbook_id varchar, page_number integer, description text
+          id varchar PRIMARY KEY, yearbook_id varchar, page_number integer, description text,
+          is_draft boolean DEFAULT true, published_toc_id varchar
         )
       `);
       await legacy.query(`
         CREATE TABLE yearbook_pages (
-          id varchar PRIMARY KEY, yearbook_id varchar NOT NULL, page_number integer NOT NULL
+          id varchar PRIMARY KEY, yearbook_id varchar NOT NULL, page_number integer NOT NULL,
+          status text DEFAULT 'draft', is_draft boolean DEFAULT false,
+          published_page_id varchar, original_page_id varchar, pdf_upload_batch_id varchar
         )
       `);
       await legacy.query(`
@@ -170,6 +173,8 @@ async function run() {
       await legacy.query("INSERT INTO viewer_year_purchases (id, user_id, school_id, year) VALUES ('legacy-viewer-purchase-1', 'legacy-user-1', 'legacy-school-1', 2006)");
       await legacy.query("INSERT INTO cart_items (id, user_id, item_type, school_id, year, price) VALUES ('legacy-cart-1', 'legacy-user-1', 'yearbook', 'legacy-school-1', 2006, '2500.00')");
       await legacy.query("INSERT INTO yearbooks (id, school_id, year, title, price) VALUES ('legacy-yearbook-1', 'legacy-school-1', 2006, 'Legacy Yearbook', '2500.00')");
+      await legacy.query("INSERT INTO yearbook_pages (id, yearbook_id, page_number, status, pdf_upload_batch_id) VALUES ('legacy-page-1', 'legacy-yearbook-1', 1, 'draft', 'legacy-batch-1')");
+      await legacy.query("INSERT INTO table_of_contents (id, yearbook_id, page_number, description, is_draft) VALUES ('legacy-toc-1', 'legacy-yearbook-1', 1, 'Legacy TOC entry', true)");
       await legacy.query("INSERT INTO yearbook_price_history (id, yearbook_id, old_price, new_price, changed_by) VALUES ('legacy-price-history-1', 'legacy-yearbook-1', '2000.00', '2500.00', 'legacy-user-1')");
       await legacy.query("INSERT INTO users (id, username, role) VALUES ('legacy-user-1', 'legacy', 'user')");
       await legacy.query(`
