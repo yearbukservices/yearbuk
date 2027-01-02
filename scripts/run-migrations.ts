@@ -6,6 +6,7 @@ import * as affiliationIntegrityAndIndexes from "./migrations/0003-affiliation-i
 import * as backfillCanonicalOrganizationProfile from "./migrations/0004-backfill-canonical-organization-profile";
 import * as initializeDatabaseSchemaRepairs from "./migrations/0005-version-initialize-database-schema-repairs";
 import * as publicationEntitlementAndCommunitySchema from "./migrations/0006-publication-entitlement-and-community-schema";
+import * as coreQueryIndexesAndUniqueKeys from "./migrations/0007-core-query-indexes-and-unique-keys";
 
 /**
  * Ordered, transactional schema migration runner.
@@ -16,7 +17,7 @@ import * as publicationEntitlementAndCommunitySchema from "./migrations/0006-pub
  * its checksum is retained so an already-applied migration cannot be edited
  * silently.
  */
-const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile, initializeDatabaseSchemaRepairs, publicationEntitlementAndCommunitySchema];
+const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile, initializeDatabaseSchemaRepairs, publicationEntitlementAndCommunitySchema, coreQueryIndexesAndUniqueKeys];
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
