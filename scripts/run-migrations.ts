@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import postgres from "postgres";
 import * as retireLegacyInteractiveYearbook from "./migrations/0001-retire-legacy-interactive-yearbook";
+import * as removeEducationLevelColumns from "./migrations/0002-remove-education-level-columns";
 
 /**
  * Ordered, transactional schema migration runner.
@@ -11,7 +12,7 @@ import * as retireLegacyInteractiveYearbook from "./migrations/0001-retire-legac
  * its checksum is retained so an already-applied migration cannot be edited
  * silently.
  */
-const migrations = [retireLegacyInteractiveYearbook];
+const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns];
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
