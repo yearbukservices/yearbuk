@@ -3332,6 +3332,10 @@ export class DatabaseStorage implements IStorage {
       )
       .limit(10);
   }
+
+  async close(): Promise<void> {
+    await pool.end();
+  }
 }
 
 export const storage = new DatabaseStorage();
