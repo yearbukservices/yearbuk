@@ -345,8 +345,7 @@ export function CheckoutSection({ cartItems, total, userType, onContinueShopping
         
         // Force refresh cart and purchase data  
         queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/year-purchases"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/viewer-purchases"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/viewer-purchases"] });
         
         // Auto-reload with success indication
         setTimeout(() => {
