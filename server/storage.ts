@@ -9,8 +9,6 @@ import {
   type InsertPhotoTag,
   type Notification,
   type InsertNotification,
-  type YearPurchase,
-  type InsertYearPurchase,
   type ViewerYearPurchase,
   type InsertViewerYearPurchase,
   type CartItem,
@@ -45,7 +43,6 @@ import {
   organizationAffiliationRequests,
   memories,
   notifications,
-  yearPurchases,
   publicationEntitlements,
   publicationTransactionItems,
   organizationBooks,
@@ -151,11 +148,6 @@ export interface IStorage {
   getTaggedMemoriesByUser(userId: string): Promise<Memory[]>;
   deletePhotoTagsByMemory(memoryId: string): Promise<boolean>;
   searchUsersByName(query: string): Promise<User[]>;
-  
-  // Year purchase operations
-  getYearPurchasesBySchool(schoolId: string): Promise<YearPurchase[]>;
-  createYearPurchase(purchase: InsertYearPurchase): Promise<YearPurchase>;
-  updateYearPurchase(purchaseId: string, purchased: boolean, unlockedByAdmin?: boolean): Promise<YearPurchase | undefined>;
   
   // Viewer year purchase operations
   getViewerYearPurchases(userId: string, schoolId: string): Promise<ViewerYearPurchase[]>;
@@ -278,7 +270,6 @@ export class MemStorage implements IStorage {
   private schools: Map<string, School>;
   private memories: Map<string, Memory>;
   private notifications: Map<string, Notification>;
-  private yearPurchases: Map<string, YearPurchase>;
   private viewerYearPurchases: Map<string, ViewerYearPurchase>;
   private cartItems: Map<string, CartItem>;
   private yearbooks: Map<string, Yearbook>;
@@ -293,7 +284,6 @@ export class MemStorage implements IStorage {
     this.schools = new Map();
     this.memories = new Map();
     this.notifications = new Map();
-    this.yearPurchases = new Map();
     this.viewerYearPurchases = new Map();
     this.cartItems = new Map();
     this.yearbooks = new Map();
@@ -710,42 +700,6 @@ export class MemStorage implements IStorage {
   async getTaggedMemoriesByUser(_userId: string): Promise<Memory[]> { return []; }
   async deletePhotoTagsByMemory(_memoryId: string): Promise<boolean> { return true; }
   async searchUsersByName(_query: string): Promise<User[]> { return []; }
-
-  // Year purchase operations
-  async getYearPurchasesBySchool(schoolId: string): Promise<YearPurchase[]> {
-    return Array.from(this.yearPurchases.values()).filter(
-      (purchase) => purchase.schoolId === schoolId,
-    );
-  }
-
-  async createYearPurchase(insertPurchase: InsertYearPurchase): Promise<YearPurchase> {
-    const id = randomUUID();
-    const purchase: YearPurchase = {
-      ...insertPurchase,
-      id,
-      purchased: insertPurchase.purchased ?? false,
-      createdAt: new Date(),
-      purchaseDate: insertPurchase.purchaseDate ? new Date(insertPurchase.purchaseDate) : null,
-      price: insertPurchase.price ?? null,
-      paymentReference: insertPurchase.paymentReference ?? null,
-    };
-    this.yearPurchases.set(id, purchase);
-    return purchase;
-  }
-
-  async updateYearPurchase(purchaseId: string, purchased: boolean, unlockedByAdmin?: boolean): Promise<YearPurchase | undefined> {
-    const purchase = this.yearPurchases.get(purchaseId);
-    if (!purchase) return undefined;
-    
-    const updatedPurchase = { 
-      ...purchase, 
-      purchased, 
-      purchaseDate: purchased ? new Date() : null,
-      unlockedByAdmin: unlockedByAdmin ?? purchase.unlockedByAdmin ?? false
-    };
-    this.yearPurchases.set(purchaseId, updatedPurchase);
-    return updatedPurchase;
-  }
 
   // Viewer year purchase operations
   async getViewerYearPurchases(userId: string, schoolId: string): Promise<ViewerYearPurchase[]> {
@@ -1823,30 +1777,6 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Year purchase operations
-  async getYearPurchasesBySchool(schoolId: string): Promise<YearPurchase[]> {
-    return await db.select().from(yearPurchases).where(
-      eq(yearPurchases.schoolId, schoolId)
-    );
-  }
-
-  async createYearPurchase(purchase: InsertYearPurchase): Promise<YearPurchase> {
-    const result = await db.insert(yearPurchases).values(purchase).returning();
-    return result[0];
-  }
-
-  async updateYearPurchase(purchaseId: string, purchased: boolean, unlockedByAdmin?: boolean): Promise<YearPurchase | undefined> {
-    const updates: any = { purchased };
-    if (purchased) {
-      updates.purchaseDate = new Date();
-    }
-    if (unlockedByAdmin !== undefined) {
-      updates.unlockedByAdmin = unlockedByAdmin;
-    }
-    const result = await db.update(yearPurchases).set(updates).where(eq(yearPurchases.id, purchaseId)).returning();
-    return result[0];
-  }
-
   // Continue with other methods following the same pattern...
   // For brevity, I'll implement the key yearbook methods needed for the orientation feature
   
@@ -2741,7 +2671,6 @@ export class DatabaseStorage implements IStorage {
       await tx.delete(notifications).where(eq(notifications.relatedId, id));
       await tx.delete(publicUploadLinks).where(eq(publicUploadLinks.schoolId, id));
       await tx.delete(schoolGalleryImages).where(eq(schoolGalleryImages.schoolId, id));
-      await tx.delete(yearPurchases).where(eq(yearPurchases.schoolId, id));
       await tx.delete(cartItems).where(eq(cartItems.schoolId, id));
 
       // Preserve every publication and its page assets. Mark publications as
