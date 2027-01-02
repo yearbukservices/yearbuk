@@ -11022,39 +11022,43 @@ admissionYear,
   }
 
   // Payment & Sales History endpoints
-  app.get("/api/schools/:schoolId/payment-history", async (req, res) => {
+  app.get("/api/schools/:schoolId/payment-history", requireAuth, async (req: any, res) => {
     try {
       const { schoolId } = req.params;
-      
-      // Authentication check
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
-      const userId = authHeader.substring(7);
-      const user = await storage.getUser(userId);
-      
-      if (!user || !(await hasSchoolManagementAccess(user, schoolId, ["owner", "admin"]))) {
+      if (!(await hasSchoolManagementAccess(req.user, schoolId, ["owner", "admin"]))) {
         return res.status(403).json({ message: "Organization owner/admin privileges required" });
       }
 
-      // Get school's year purchases (what they paid for)
-      const purchases = await storage.getYearPurchasesBySchool(schoolId);
-      
-      // Filter only purchased years (excluding admin-unlocked) and format for display
-      const paymentHistory = purchases
-        .filter(p => p.purchased && !p.unlockedByAdmin)
-        .map(p => ({
-          id: p.id,
-          year: p.year,
-          amount: parseFloat(p.price || "0"),
-          currency: "LEGACY_BASE", // Legacy stored price; displayed as its naira equivalent
-          date: p.purchaseDate,
-          type: "purchase",
-          description: `Year ${p.year} Access`,
-          reference: p.paymentReference
-        }))
+      const payments = await storage.getPaymentRecordsBySchool(schoolId);
+      const paymentHistory = payments
+        .filter((payment) => payment.status === "success")
+        .map((payment) => {
+          let description = "Publication purchase";
+          let year: number | undefined;
+          try {
+            const items = JSON.parse(payment.cartItems || "[]");
+            if (Array.isArray(items) && items.length > 0) {
+              description = items.map((item: any) =>
+                item.title || item.name || (item.year ? `Year ${item.year} Yearbook` : "Publication")
+              ).join(", ");
+              const firstYear = Number(items[0]?.year);
+              if (Number.isInteger(firstYear)) year = firstYear;
+            }
+          } catch {
+            // Keep the safe generic description if an older cart snapshot is malformed.
+          }
+
+          return {
+            id: payment.id,
+            year,
+            amount: Number(payment.amount || 0) / 100,
+            currency: "NGN",
+            date: payment.createdAt,
+            type: "purchase",
+            description,
+            reference: payment.reference,
+          };
+        })
         .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
 
       res.json(paymentHistory);
