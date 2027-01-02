@@ -11,7 +11,7 @@ export const statements = [
      unresolved boolean;
    BEGIN
      IF to_regclass('public.year_purchases') IS NOT NULL THEN
-       EXECUTE `
+       EXECUTE $sql$
          SELECT EXISTS (
            SELECT 1 FROM year_purchases
            WHERE COALESCE(purchased, false) = true
@@ -19,21 +19,21 @@ export const statements = [
               OR payment_reference IS NOT NULL
               OR purchase_date IS NOT NULL
          )
-       ` INTO unresolved;
+       $sql$ INTO unresolved;
        IF unresolved THEN
          RAISE EXCEPTION 'year_purchases contains a purchase, admin unlock, payment reference or purchase date; reconcile access into publication_entitlements before retirement';
        END IF;
      END IF;
 
      IF to_regclass('public.viewer_year_purchases') IS NOT NULL THEN
-       EXECUTE `
+       EXECUTE $sql$
          SELECT EXISTS (
            SELECT 1 FROM viewer_year_purchases
            WHERE COALESCE(purchased, false) = true
               OR payment_reference IS NOT NULL
               OR purchase_date IS NOT NULL
          )
-       ` INTO unresolved;
+       $sql$ INTO unresolved;
        IF unresolved THEN
          RAISE EXCEPTION 'viewer_year_purchases contains potential paid access; reconcile it into publication_entitlements before retirement';
        END IF;
