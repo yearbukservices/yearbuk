@@ -324,9 +324,6 @@ export const yearbookPages = pgTable("yearbook_pages", {
   pageType: text("page_type").notNull(), // 'front_cover', 'back_cover', 'content'
   status: text("status").notNull().default("published"), // 'published', 'draft', 'draft_deleted'
   pdfUploadBatchId: varchar("pdf_upload_batch_id"), // Track pages from same PDF upload
-  isDraft: boolean("is_draft").default(false), // Deprecated - use status instead
-  publishedPageId: varchar("published_page_id"), // Reference to published version if this is a draft
-  originalPageId: varchar("original_page_id"), // Original page ID when creating a draft edit
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   yearbookPageOrderIdx: index("yearbook_pages_yearbook_page_order_idx")
@@ -339,7 +336,6 @@ export const tableOfContents = pgTable("table_of_contents", {
   title: text("title").notNull(),
   pageNumber: integer("page_number").notNull(),
   isDraft: boolean("is_draft").default(false), // True if this is a draft version not yet published
-  publishedTocId: varchar("published_toc_id"), // Reference to published version if this is a draft
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
   yearbookTocOrderIdx: index("table_of_contents_yearbook_page_order_idx")
