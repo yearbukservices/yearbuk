@@ -71,7 +71,9 @@ async function run() {
       await legacy.query(`
         CREATE TABLE year_purchases (
           id varchar PRIMARY KEY, school_id varchar NOT NULL, year integer NOT NULL,
-          purchased boolean DEFAULT false
+          purchased boolean DEFAULT false, purchase_date timestamp, price text,
+          payment_reference text, unlocked_by_admin boolean DEFAULT false,
+          created_at timestamp DEFAULT now()
         )
       `);
       await legacy.query(`
@@ -84,7 +86,8 @@ async function run() {
       await legacy.query(`
         CREATE TABLE viewer_year_purchases (
           id varchar PRIMARY KEY, user_id varchar NOT NULL, school_id varchar NOT NULL,
-          year integer NOT NULL, purchased boolean DEFAULT false
+          year integer NOT NULL, purchased boolean DEFAULT false, purchase_date timestamp,
+          price text, payment_reference text, created_at timestamp DEFAULT now()
         )
       `);
       await legacy.query(`
