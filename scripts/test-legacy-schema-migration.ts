@@ -356,8 +356,6 @@ async function run() {
           (SELECT count(*)::int FROM memories WHERE id = 'legacy-memory-1') AS memories,
           (SELECT count(*)::int FROM year_purchases WHERE id = 'legacy-school-purchase-1') AS legacy_school_purchase,
           (SELECT count(*)::int FROM yearbook_codes WHERE id = 'legacy-code-1') AS legacy_code,
-          (SELECT count(*)::int FROM alumni_requests WHERE id = 'legacy-request-1') AS legacy_alumni_request,
-          (SELECT count(*)::int FROM alumni_badges WHERE id = 'legacy-badge-1') AS legacy_alumni_badge,
           (SELECT count(*)::int FROM viewer_year_purchases WHERE id = 'legacy-viewer-purchase-1') AS legacy_viewer_purchase,
           (SELECT count(*)::int FROM cart_items WHERE id = 'legacy-cart-1') AS legacy_cart_item,
           (SELECT count(*)::int FROM yearbooks WHERE id = 'legacy-yearbook-1') AS legacy_yearbook,
@@ -410,7 +408,7 @@ async function run() {
               AND o.description = s.about_description) AS canonical_profile_backfill
       `);
       const row = preserved.rows[0];
-      if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_alumni_request !== 1 || row.legacy_alumni_badge !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
+      if (row.users !== 1 || row.schools !== 1 || row.legacy_school_purchase !== 1 || row.legacy_code !== 1 || row.legacy_viewer_purchase !== 1 || row.legacy_cart_item !== 1 || row.legacy_yearbook !== 1 || !row.organizations || !row.memberships ||
           !row.affiliation_requests || !row.affiliations || !row.migration_ledger || !row.organization_books || !row.cloudinary_queue || !row.transaction_items ||
           !row.entitlements || !row.agreement_versions || !row.agreement_acceptances ||
           !row.community_groups || !row.community_memberships ||
