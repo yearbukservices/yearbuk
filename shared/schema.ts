@@ -123,18 +123,24 @@ export const organizations = pgTable("organizations", {
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   approvedBy: varchar("approved_by").references(() => users.id),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
-  paystackSubaccountCode: text("paystack_subaccount_code"),
-  bankAccountNumber: text("bank_account_number"),
-  bankCode: text("bank_code"),
-  subaccountStatus: text("subaccount_status").notNull().default("pending"),
-  revenueSharePercentage: integer("revenue_share_percentage").notNull().default(95),
-  lastBankAccountChange: timestamp("last_bank_account_change", { withTimezone: true }),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   logoCloudinaryId: text("logo_cloudinary_id"),
   coverPhotoCloudinaryId: text("cover_photo_cloudinary_id"),
   motto: text("motto"),
   createdBy: varchar("created_by").references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+// Payout credentials and settlement controls are intentionally isolated from
+// public Organization profile queries.
+export const organizationPaymentSettings = pgTable("organization_payment_settings", {
+  organizationId: varchar("organization_id").primaryKey().references(() => organizations.id),
+  paystackSubaccountCode: text("paystack_subaccount_code"),
+  bankAccountNumber: text("bank_account_number"),
+  bankCode: text("bank_code"),
+  subaccountStatus: text("subaccount_status").notNull().default("pending"),
+  revenueSharePercentage: integer("revenue_share_percentage").notNull().default(95),
+  lastBankAccountChange: timestamp("last_bank_account_change", { withTimezone: true }),
 });
 
 export const organizationMemberships = pgTable("organization_memberships", {
