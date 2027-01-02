@@ -840,7 +840,7 @@ export const publisherAgreementAcceptances = pgTable("publisher_agreement_accept
   userAgent: text("user_agent"),
 }, (table) => ({
   organizationVersionUnique: uniqueIndex("publisher_agreement_acceptance_org_version_unique")
-    .on(table.schoolId, table.agreementVersionId),
+    .on(table.organizationId, table.agreementVersionId),
 }));
 
 export type PublicationTransactionItem = typeof publicationTransactionItems.$inferSelect;
