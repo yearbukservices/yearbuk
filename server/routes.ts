@@ -1423,7 +1423,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [organization] = await db.select().from(organizations)
         .where(eq(organizations.id, organizationId)).limit(1);
 
-      if (!organization || organization.approvalStatus !== "approved") {
+      if (!organization || organization.approvalStatus !== "approved" || await isOrganizationDeleted(organizationId)) {
         return res.status(404).json({ message: "Approved organization not found" });
       }
 
@@ -1596,10 +1596,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Two-way student/alumni affiliation flow. These records never change User account type.
-  const getOrganizationManager = async (organizationId: string, userId: string) => {
+  const isOrganizationDeleted = async (organizationId: string) => {
     const [linkedSchool] = await db.select({ deletedAt: schools.deletedAt }).from(schools)
       .where(eq(schools.organizationId, organizationId)).limit(1);
-    if (linkedSchool?.deletedAt) return false;
+    return Boolean(linkedSchool?.deletedAt);
+  };
+
+  const getOrganizationManager = async (organizationId: string, userId: string) => {
+    if (await isOrganizationDeleted(organizationId)) return false;
 
     const memberships = await db.select().from(organizationMemberships)
       .where(eq(organizationMemberships.userId, userId));
@@ -1731,7 +1735,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .where(eq(organizations.id, organizationId)).limit(1);
       }
 
-      if (!organization || organization.approvalStatus !== "approved") {
+      if (!organization || organization.approvalStatus !== "approved" || await isOrganizationDeleted(organizationId)) {
         return res.status(404).json({ message: "Approved organization not found. The school or its linked organization may still be awaiting approval." });
       }
       const [existingPending] = await db.select().from(organizationAffiliationRequests)
@@ -2323,7 +2327,7 @@ admissionYear,
       const { organizationId } = req.params;
       const [organization] = await db.select().from(organizations)
         .where(eq(organizations.id, organizationId)).limit(1);
-      if (!organization || organization.approvalStatus !== "approved") {
+      if (!organization || organization.approvalStatus !== "approved" || await isOrganizationDeleted(organizationId)) {
         return res.status(404).json({ message: "Approved organization not found" });
       }
 
@@ -2444,7 +2448,7 @@ admissionYear,
             eq(organizationMemberships.userId, req.user.id),
             eq(organizationMemberships.status, "active")
           )).limit(1);
-        if (organization?.approvalStatus !== "approved" || !organizationMembership) {
+        if (organization?.approvalStatus !== "approved" || await isOrganizationDeleted(group.organizationId) || !organizationMembership) {
           return res.status(403).json({ message: "You must be an active member of an approved organization before requesting its official group" });
         }
       }
@@ -2574,7 +2578,7 @@ admissionYear,
             eq(organizationMemberships.userId, targetMembership.userId),
             eq(organizationMemberships.status, "active")
           )).limit(1);
-        if (organization?.approvalStatus !== "approved" || !organizationMembership) {
+        if (organization?.approvalStatus !== "approved" || await isOrganizationDeleted(group.organizationId) || !organizationMembership) {
           return res.status(403).json({ message: "Only active members of an approved organization can join an official group" });
         }
       }
@@ -3292,7 +3296,12 @@ admissionYear,
       if (query.length < 2) return res.json([]);
       const matches = await db.select({ id: organizations.id, slug: organizations.slug, name: organizations.name, organizationType: organizations.organizationType, logo: organizations.logo })
         .from(organizations)
-        .where(and(eq(organizations.approvalStatus, "approved"), or(ilike(organizations.name, `%${query}%`), ilike(organizations.slug, `%${query}%`))))
+        .leftJoin(schools, eq(schools.organizationId, organizations.id))
+        .where(and(
+          eq(organizations.approvalStatus, "approved"),
+          sql`(${schools.id} IS NULL OR ${schools.deletedAt} IS NULL)`,
+          or(ilike(organizations.name, `%${query}%`), ilike(organizations.slug, `%${query}%`)),
+        ))
         .limit(12);
       res.json(matches);
     } catch (error) {
