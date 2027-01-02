@@ -153,7 +153,7 @@ export const organizationAffiliationRequests = pgTable("organization_affiliation
   didNotGraduate: boolean("did_not_graduate").notNull().default(false),
   currentClass: text("current_class"),
   customDetails: jsonb("custom_details").$type<Record<string, unknown>>().notNull().default({}),
-  status: text("status").notNull().default("pending"), // pending | approved | rejected | cancelled
+  status: text("status").notNull().default("pending"), // pending | awaiting_school_approval | approved | rejected | cancelled
   reviewedBy: varchar("reviewed_by").references(() => users.id),
   reviewedAt: timestamp("reviewed_at"),
   reviewNotes: text("review_notes"),
