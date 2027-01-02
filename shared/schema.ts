@@ -271,25 +271,6 @@ export const organizationBooks = pgTable("organization_books", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
 
-// Retained legacy records: no active API or UI creates/reads these; storage only cleans them up when related accounts or schools are deleted.
-export const alumniRequests = pgTable("alumni_requests", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  fullName: text("full_name").notNull(),
-  admissionYear: text("admission_year").notNull(),
-  graduationYear: text("graduation_year").notNull(),
-  postHeld: text("post_held"),
-  studentName: text("student_name"),
-  studentAdmissionYear: text("student_admission_year"),
-  additionalInfo: text("additional_info"),
-  status: text("status").notNull().default("pending"), // 'pending', 'approved', 'denied'
-  reviewedBy: varchar("reviewed_by").references(() => users.id),
-  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
-  reviewNotes: text("review_notes"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
-
 // Yearbook tables
 export const yearbooks = pgTable("yearbooks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -365,28 +346,15 @@ export const tableOfContents = pgTable("table_of_contents", {
     .on(table.yearbookId, table.pageNumber),
 }));
 
-// Retained legacy records for safe cleanup; the badge workflow and all badge APIs have been retired.
-export const alumniBadges = pgTable("alumni_badges", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  alumniRequestId: varchar("alumni_request_id").references(() => alumniRequests.id), // Link to alumni request for sync deletion
-  school: text("school").notNull(), // name of the school
-  fullName: text("full_name").notNull(), // full name of the alumni
-  graduationYear: text("graduation_year").notNull(),
-  admissionYear: text("admission_year").notNull(),
-  status: text("status").notNull().default("pending"), // 'verified', 'pending'
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
-
 export const notifications = pgTable("notifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  type: text("type").notNull(), // 'alumni_approved', 'alumni_denied', 'yearbook_purchase', 'upload_approved', 'system_announcement', 'upload_code_created'
+  type: text("type").notNull(), // affiliation_approved, affiliation_rejected, yearbook_purchase, upload_approved, system_announcement, upload_code_created
   title: text("title").notNull(),
   message: text("message").notNull(),
   isRead: boolean("is_read").default(false),
-  relatedId: varchar("related_id"), // ID of related entity (alumni request, yearbook purchase, upload, etc.)
-  link: text("link"), // Direct link for the notification (e.g., '/alumni/uploads')
+  relatedId: varchar("related_id"), // ID of the related publication, affiliation, upload, or other entity
+  link: text("link"), // Direct link for the notification
   uploadCode: text("upload_code"), // Upload code for upload_code_created notifications
   expiresAt: timestamp("expires_at", { withTimezone: true }), // Expiration timestamp for upload codes
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
@@ -472,21 +440,11 @@ export const memories = pgTable("memories", {
     .where(sql`${table.userId} is not null`),
 }));
 
-// Retained historical request blocks for cleanup only; no new blocks are created.
-export const alumniRequestBlocks = pgTable("alumni_request_blocks", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  schoolId: varchar("school_id").references(() => schools.id).notNull(),
-  blockedUntil: timestamp("blocked_until", { withTimezone: true }).notNull(),
-  reason: text("reason").notNull(), // 'badge_deleted'
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
-
 export const adminLogs = pgTable("admin_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   adminUserId: varchar("admin_user_id").references(() => users.id).notNull(),
-  action: text("action").notNull(), // 'deleted_school', 'approved_alumni', 'blocked_user', etc.
-  targetType: text("target_type").notNull(), // 'user', 'school', 'alumni_badge'
+  action: text("action").notNull(), // 'deleted_organization', 'approved_affiliation', 'blocked_user', etc.
+  targetType: text("target_type").notNull(), // 'user', 'organization', 'publication', etc.
   targetId: varchar("target_id").notNull(), // ID of the affected entity
   details: json("details").$type<Record<string, any>>(), // Additional action details
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
