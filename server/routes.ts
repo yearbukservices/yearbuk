@@ -9156,35 +9156,19 @@ admissionYear,
       const school = await storage.getSchoolById(schoolId);
       if (!school) return res.status(404).json({ message: "Organization not found." });
 
-      const purchases = await storage.getYearPurchasesBySchool(schoolId);
-      const existingPurchase = purchases.find((purchase) => Number(purchase.year) === Number(year));
+      const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, Number(year));
+      let yearbook = existingYearbook;
 
-      let purchase;
-      if (existingPurchase) {
-        purchase = await storage.updateYearPurchase(existingPurchase.id, unlock, unlock);
-      } else {
-        purchase = await storage.createYearPurchase({
-          schoolId,
-          year: Number(year),
-          purchased: unlock,
-          purchaseDate: unlock ? new Date() : null,
-          price: "1000.00",
-          unlockedByAdmin: unlock,
-        });
-      }
-
-      let deletedCartItems = 0;
       if (unlock) {
-        deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, Number(year));
-        const existingYearbook = await storage.getYearbookBySchoolAndYear(schoolId, Number(year));
         if (existingYearbook) {
-          await storage.updateYearbook(existingYearbook.id, {
+          yearbook = await storage.updateYearbook(existingYearbook.id, {
             orientation,
             uploadType,
             isInitialized: true,
+            updatedAt: new Date(),
           });
         } else {
-          await storage.createYearbook({
+          yearbook = await storage.createYearbook({
             schoolId,
             year: Number(year),
             title: `${school.name} ${year} Yearbook`,
@@ -9194,13 +9178,33 @@ admissionYear,
             isPublished: false,
           });
         }
+      } else if (existingYearbook) {
+        // Locking a workspace must not delete its pages or revoke buyer entitlements.
+        yearbook = await storage.updateYearbook(existingYearbook.id, {
+          isInitialized: false,
+          updatedAt: new Date(),
+        });
+      }
+
+      const purchase = {
+        id: yearbook?.id || null,
+        year: Number(year),
+        purchased: unlock,
+        purchaseDate: unlock ? (yearbook?.updatedAt || new Date()) : null,
+        price: yearbook?.price || "1000.00",
+        unlockedByAdmin: unlock,
+      };
+
+      let deletedCartItems = 0;
+      if (unlock) {
+        deletedCartItems = await storage.deleteCartItemsBySchoolAndYear(schoolId, Number(year));
       }
 
       await storage.logAdminAction(
         req.superAdmin.id,
         unlock ? "unlocked_year" : "locked_year",
-        "year_purchase",
-        purchase.id,
+        "yearbook",
+        yearbook?.id || `${schoolId}:${Number(year)}`,
         {
           schoolName: school.name,
           schoolId,
