@@ -44,19 +44,16 @@ import {
   organizationMemberships,
   organizationAffiliationRequests,
   memories,
-  alumniRequests,
   notifications,
   yearPurchases,
   publicationEntitlements,
   publicationTransactionItems,
   organizationBooks,
   cartItems,
-  alumniRequestBlocks,
   yearbooks,
   yearbookPages,
   yearbookPriceHistory,
   tableOfContents,
-  alumniBadges,
   adminLogs,
   paymentRecords,
   yearbookCodes,
@@ -2611,23 +2608,11 @@ export class DatabaseStorage implements IStorage {
         .from(memories)
         .where(eq(memories.userId, userId));
       const memoryIds = ownedMemories.map((memory) => memory.id);
-      const ownedRequests = await tx
-        .select({ id: alumniRequests.id })
-        .from(alumniRequests)
-        .where(eq(alumniRequests.userId, userId));
-      const requestIds = ownedRequests.map((request) => request.id);
-
       if (memoryIds.length > 0) {
         await tx.delete(photoTags).where(inArray(photoTags.memoryId, memoryIds));
         await tx.delete(memories).where(inArray(memories.id, memoryIds));
       }
       await tx.delete(photoTags).where(eq(photoTags.taggedUserId, userId));
-      if (requestIds.length > 0) {
-        await tx.delete(alumniBadges).where(inArray(alumniBadges.alumniRequestId, requestIds));
-      }
-      await tx.delete(alumniBadges).where(eq(alumniBadges.userId, userId));
-      await tx.delete(alumniRequests).where(eq(alumniRequests.userId, userId));
-      await tx.delete(alumniRequestBlocks).where(eq(alumniRequestBlocks.userId, userId));
       await tx.delete(notifications).where(eq(notifications.userId, userId));
       await tx.delete(recentSearches).where(eq(recentSearches.userId, userId));
       await tx.delete(publicationEntitlements).where(eq(publicationEntitlements.userId, userId));
@@ -2635,7 +2620,6 @@ export class DatabaseStorage implements IStorage {
       await tx.delete(loginActivity).where(eq(loginActivity.userId, userId));
       await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
       await tx.delete(paymentRecords).where(eq(paymentRecords.userId, userId));
-      await tx.update(alumniRequests).set({ reviewedBy: null }).where(eq(alumniRequests.reviewedBy, userId));
       await tx.update(yearbookCodes).set({ usedBy: null, usedAt: null }).where(eq(yearbookCodes.usedBy, userId));
 
       const deleted = await tx.delete(users).where(eq(users.id, userId)).returning({ id: users.id });
@@ -2665,12 +2649,6 @@ export class DatabaseStorage implements IStorage {
         .from(memories)
         .where(eq(memories.userId, userId));
       const memoryIds = ownedMemories.map((memory) => memory.id);
-      const ownedAlumniRequests = await tx
-        .select({ id: alumniRequests.id })
-        .from(alumniRequests)
-        .where(eq(alumniRequests.userId, userId));
-      const alumniRequestIds = ownedAlumniRequests.map((request) => request.id);
-
       // Remove tags before removing owned memories because the schema does not
       // declare cascading foreign keys. Also detach this person from shared memories.
       if (memoryIds.length > 0) {
@@ -2679,13 +2657,6 @@ export class DatabaseStorage implements IStorage {
       }
       await tx.delete(photoTags).where(eq(photoTags.taggedUserId, userId));
 
-      // Remove viewer-owned personal activity and access records.
-      if (alumniRequestIds.length > 0) {
-        await tx.delete(alumniBadges).where(inArray(alumniBadges.alumniRequestId, alumniRequestIds));
-      }
-      await tx.delete(alumniBadges).where(eq(alumniBadges.userId, userId));
-      await tx.delete(alumniRequests).where(eq(alumniRequests.userId, userId));
-      await tx.delete(alumniRequestBlocks).where(eq(alumniRequestBlocks.userId, userId));
       await tx.delete(notifications).where(eq(notifications.userId, userId));
       await tx.delete(recentSearches).where(eq(recentSearches.userId, userId));
       await tx.delete(publicationEntitlements).where(eq(publicationEntitlements.userId, userId));
@@ -2694,7 +2665,6 @@ export class DatabaseStorage implements IStorage {
       await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
 
       // These nullable relationships should no longer identify the deleted viewer.
-      await tx.update(alumniRequests).set({ reviewedBy: null }).where(eq(alumniRequests.reviewedBy, userId));
       await tx.update(yearbookCodes).set({ usedBy: null, usedAt: null }).where(eq(yearbookCodes.usedBy, userId));
 
       // Keep amount, reference, status, school, and timestamps for financial records,
@@ -2760,33 +2730,14 @@ export class DatabaseStorage implements IStorage {
         .from(memories)
         .where(eq(memories.schoolId, id));
       const memoryIds = schoolMemories.map((memory) => memory.id);
-      const schoolAlumniRequests = await tx
-        .select({ id: alumniRequests.id })
-        .from(alumniRequests)
-        .where(eq(alumniRequests.schoolId, id));
-      const alumniRequestIds = schoolAlumniRequests.map((request) => request.id);
-
       if (memoryIds.length > 0) {
         await tx.delete(photoTags).where(inArray(photoTags.memoryId, memoryIds));
         await tx.delete(memories).where(inArray(memories.id, memoryIds));
       }
       if (linkedUserIds.length > 0) {
         await tx.delete(photoTags).where(inArray(photoTags.taggedUserId, linkedUserIds));
-        await tx.update(alumniRequests).set({ reviewedBy: null }).where(inArray(alumniRequests.reviewedBy, linkedUserIds));
       }
 
-      if (alumniRequestIds.length > 0) {
-        await tx.delete(alumniBadges).where(inArray(alumniBadges.alumniRequestId, alumniRequestIds));
-      }
-      if (linkedUserIds.length > 0) {
-        await tx.delete(alumniBadges).where(inArray(alumniBadges.userId, linkedUserIds));
-        await tx.delete(notifications).where(inArray(notifications.userId, linkedUserIds));
-        await tx.delete(loginActivity).where(inArray(loginActivity.userId, linkedUserIds));
-        await tx.delete(passwordResetTokens).where(inArray(passwordResetTokens.userId, linkedUserIds));
-      }
-
-      await tx.delete(alumniRequests).where(eq(alumniRequests.schoolId, id));
-      await tx.delete(alumniRequestBlocks).where(eq(alumniRequestBlocks.schoolId, id));
       await tx.delete(notifications).where(eq(notifications.relatedId, id));
       await tx.delete(publicUploadLinks).where(eq(publicUploadLinks.schoolId, id));
       await tx.delete(schoolGalleryImages).where(eq(schoolGalleryImages.schoolId, id));
