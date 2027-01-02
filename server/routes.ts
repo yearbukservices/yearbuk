@@ -1597,6 +1597,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Two-way student/alumni affiliation flow. These records never change User account type.
   const getOrganizationManager = async (organizationId: string, userId: string) => {
+    const [linkedSchool] = await db.select({ deletedAt: schools.deletedAt }).from(schools)
+      .where(eq(schools.organizationId, organizationId)).limit(1);
+    if (linkedSchool?.deletedAt) return false;
+
     const memberships = await db.select().from(organizationMemberships)
       .where(eq(organizationMemberships.userId, userId));
     const organizationManager = memberships.some((membership: any) =>
@@ -3360,7 +3364,12 @@ admissionYear,
         logo: organizations.logo,
         coverPhoto: organizations.coverPhoto,
       }).from(organizations)
-        .where(and(eq(organizations.slug, slug), eq(organizations.approvalStatus, "approved")))
+        .leftJoin(schools, eq(schools.organizationId, organizations.id))
+        .where(and(
+          eq(organizations.slug, slug),
+          eq(organizations.approvalStatus, "approved"),
+          sql`${schools.id} IS NULL OR ${schools.deletedAt} IS NULL`,
+        ))
         .limit(1);
       if (!organization) return res.status(404).json({ message: "Approved organization not found" });
       return res.json(organization);
