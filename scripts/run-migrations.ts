@@ -3,6 +3,7 @@ import postgres from "postgres";
 import * as retireLegacyInteractiveYearbook from "./migrations/0001-retire-legacy-interactive-yearbook";
 import * as removeEducationLevelColumns from "./migrations/0002-remove-education-level-columns";
 import * as affiliationIntegrityAndIndexes from "./migrations/0003-affiliation-integrity-and-indexes";
+import * as backfillCanonicalOrganizationProfile from "./migrations/0004-backfill-canonical-organization-profile";
 
 /**
  * Ordered, transactional schema migration runner.
@@ -13,7 +14,7 @@ import * as affiliationIntegrityAndIndexes from "./migrations/0003-affiliation-i
  * its checksum is retained so an already-applied migration cannot be edited
  * silently.
  */
-const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes];
+const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile];
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
