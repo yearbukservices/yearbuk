@@ -1,4 +1,3 @@
-import {  } from "drizzle-orm";
 import { users, schools, organizations, organizationMemberships } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { testDatabaseConnection } from "./database-connection";
