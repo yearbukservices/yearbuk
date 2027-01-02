@@ -41,6 +41,8 @@ import {
   type InsertRecentSearch,
   users,
   schools,
+  organizationMemberships,
+  organizationAffiliationRequests,
   memories,
   alumniRequests,
   notifications,
@@ -2733,7 +2735,10 @@ export class DatabaseStorage implements IStorage {
 
 
   async deleteSchool(id: string): Promise<boolean> {
-    const [school] = await db.select({ id: schools.id }).from(schools).where(eq(schools.id, id)).limit(1);
+    const [school] = await db.select({
+      id: schools.id,
+      organizationId: schools.organizationId,
+    }).from(schools).where(eq(schools.id, id)).limit(1);
     if (!school) return false;
 
     const deletedPassword = await hashPassword("account-deleted-" + randomUUID());
@@ -2809,6 +2814,20 @@ export class DatabaseStorage implements IStorage {
         deletedAt,
         subaccountStatus: "inactive",
       }).where(eq(schools.id, id));
+
+      // Revoke organization-management permissions and cancel open affiliation
+      // workflows. Verified affiliation records remain as historical connections.
+      if (school.organizationId) {
+        await tx.update(organizationMemberships).set({ status: "removed" })
+          .where(eq(organizationMemberships.organizationId, school.organizationId));
+        await tx.update(organizationAffiliationRequests).set({
+          status: "cancelled",
+          reviewedAt: deletedAt,
+        }).where(and(
+          eq(organizationAffiliationRequests.organizationId, school.organizationId),
+          inArray(organizationAffiliationRequests.status, ["pending", "awaiting_school_approval"]),
+        ));
+      }
 
       // Personal accounts remain independent; detach them from the deleted organization.
       if (linkedUserIds.length > 0) {
