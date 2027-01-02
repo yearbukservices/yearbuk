@@ -13,6 +13,7 @@ import * as retireLegacyAlumniVerificationTables from "./migrations/0010-retire-
 import * as retireLegacyYearPurchaseLedgers from "./migrations/0011-retire-legacy-year-purchase-ledgers";
 import * as retireUnusedYearbookVersionColumns from "./migrations/0012-retire-unused-yearbook-version-columns";
 import * as addCanonicalOrganizationOwnership from "./migrations/0013-add-canonical-organization-ownership";
+import * as isolateOrganizationPaymentSettings from "./migrations/0014-isolate-organization-payment-settings";
 
 /**
  * Ordered, transactional schema migration runner.
@@ -23,7 +24,7 @@ import * as addCanonicalOrganizationOwnership from "./migrations/0013-add-canoni
  * its checksum is retained so an already-applied migration cannot be edited
  * silently.
  */
-const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile, initializeDatabaseSchemaRepairs, publicationEntitlementAndCommunitySchema, coreQueryIndexesAndUniqueKeys, convertTimestampsToUtcAware, normalizeNgnPriceColumns, retireLegacyAlumniVerificationTables, retireLegacyYearPurchaseLedgers, retireUnusedYearbookVersionColumns, addCanonicalOrganizationOwnership];
+const migrations = [retireLegacyInteractiveYearbook, removeEducationLevelColumns, affiliationIntegrityAndIndexes, backfillCanonicalOrganizationProfile, initializeDatabaseSchemaRepairs, publicationEntitlementAndCommunitySchema, coreQueryIndexesAndUniqueKeys, convertTimestampsToUtcAware, normalizeNgnPriceColumns, retireLegacyAlumniVerificationTables, retireLegacyYearPurchaseLedgers, retireUnusedYearbookVersionColumns, addCanonicalOrganizationOwnership, isolateOrganizationPaymentSettings];
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
