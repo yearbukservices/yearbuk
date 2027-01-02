@@ -13,11 +13,11 @@ export const statements = [
      IF to_regclass('public.year_purchases') IS NOT NULL THEN
        EXECUTE $sql$
          SELECT EXISTS (
-           SELECT 1 FROM year_purchases
-           WHERE COALESCE(purchased, false) = true
-              OR COALESCE(unlocked_by_admin, false) = true
-              OR payment_reference IS NOT NULL
-              OR purchase_date IS NOT NULL
+           SELECT 1 FROM year_purchases legacy
+           WHERE COALESCE((to_jsonb(legacy)->>'purchased')::boolean, false)
+              OR COALESCE((to_jsonb(legacy)->>'unlocked_by_admin')::boolean, false)
+              OR NULLIF(to_jsonb(legacy)->>'payment_reference', '') IS NOT NULL
+              OR NULLIF(to_jsonb(legacy)->>'purchase_date', '') IS NOT NULL
          )
        $sql$ INTO unresolved;
        IF unresolved THEN
@@ -28,10 +28,10 @@ export const statements = [
      IF to_regclass('public.viewer_year_purchases') IS NOT NULL THEN
        EXECUTE $sql$
          SELECT EXISTS (
-           SELECT 1 FROM viewer_year_purchases
-           WHERE COALESCE(purchased, false) = true
-              OR payment_reference IS NOT NULL
-              OR purchase_date IS NOT NULL
+           SELECT 1 FROM viewer_year_purchases legacy
+           WHERE COALESCE((to_jsonb(legacy)->>'purchased')::boolean, false)
+              OR NULLIF(to_jsonb(legacy)->>'payment_reference', '') IS NOT NULL
+              OR NULLIF(to_jsonb(legacy)->>'purchase_date', '') IS NOT NULL
          )
        $sql$ INTO unresolved;
        IF unresolved THEN
