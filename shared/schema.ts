@@ -168,9 +168,8 @@ export const organizationAffiliationRequests = pgTable("organization_affiliation
     .on(table.organizationId, table.status, table.relationshipType, table.createdAt),
 }));
 
-// Approved affiliations are durable relationship records. A User may hold both
-// Member and Alumni relationships with one Organization, but not duplicate rows
-// of the same relationship or active Member affiliations at multiple Organizations.
+// Approved affiliations are durable relationship records. Active uniqueness is
+// scoped by Organization, User, and relationship type; the Member limit is global.
 export const organizationAffiliations = pgTable("organization_affiliations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   organizationId: varchar("organization_id").references(() => organizations.id).notNull(),
