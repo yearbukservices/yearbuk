@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, json, jsonb, integer, boolean, date, bigint, PgTableWithColumns, uniqueIndex, index, check } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, json, jsonb, integer, numeric, boolean, date, bigint, PgTableWithColumns, uniqueIndex, index, check } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { VIEWER_YEAR_PRICE } from "./constants";
@@ -309,7 +309,7 @@ export const yearbooks = pgTable("yearbooks", {
   orientation: text("orientation"), // 'portrait', 'landscape', null (not selected)
   uploadType: text("upload_type"), // 'image', 'pdf', null (not selected)
   detectedAspectRatio: text("detected_aspect_ratio"), // Auto-detected aspect ratio from front cover (e.g., "3/4", "9/16")
-  price: text("price"), // Legacy base-currency storage; user-facing prices are displayed in NGN
+  price: numeric("price", { precision: 12, scale: 2 }), // NGN amount in naira
   lastPriceIncrease: timestamp("last_price_increase", { withTimezone: true }), // Track when price was last increased (for 30-day cooldown)
   hasUnsavedDrafts: boolean("has_unsaved_drafts").default(false), // Track if there are unsaved draft changes
   lastDraftSaved: timestamp("last_draft_saved", { withTimezone: true }), // Last time draft was manually saved
@@ -324,8 +324,8 @@ export const yearbooks = pgTable("yearbooks", {
 export const yearbookPriceHistory = pgTable("yearbook_price_history", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   yearbookId: varchar("yearbook_id").references(() => yearbooks.id).notNull(),
-  oldPrice: text("old_price").notNull(),
-  newPrice: text("new_price").notNull(),
+  oldPrice: numeric("old_price", { precision: 12, scale: 2 }).notNull(),
+  newPrice: numeric("new_price", { precision: 12, scale: 2 }).notNull(),
   changedBy: varchar("changed_by").references(() => users.id).notNull(),
   changedAt: timestamp("changed_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
@@ -405,7 +405,7 @@ export const yearPurchases = pgTable("year_purchases", {
   year: integer("year").notNull(), // e.g., 2024
   purchased: boolean("purchased").default(false),
   purchaseDate: timestamp("purchase_date", { withTimezone: true }),
-  price: text("price"), // "14.99" or "0.00" for free
+  price: numeric("price", { precision: 12, scale: 2 }), // NGN amount in naira; zero means free
   paymentReference: text("payment_reference"), // Reference to payment record
   unlockedByAdmin: boolean("unlocked_by_admin").default(false), // True if unlocked by admin, false if purchased
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
