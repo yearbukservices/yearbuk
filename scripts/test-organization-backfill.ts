@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import {
   organizations,
   organizationMemberships,
+  organizationAffiliationRequests,
   schools,
   users,
   communityGroups,
@@ -10,6 +11,7 @@ import {
 } from "../shared/schema";
 import { testDatabaseConnection } from "../server/database-connection";
 import { backfillLegacySchoolsToOrganizations } from "../server/initialize-database";
+import { storage } from "../server/storage";
 
 const db = await testDatabaseConnection();
 const suffix = randomUUID().replace(/-/g, "").slice(0, 12);
@@ -76,6 +78,15 @@ try {
     throw new Error("Backfill did not create exactly one active owner membership");
   }
 
+  const [pendingRequest] = await db.insert(organizationAffiliationRequests).values({
+    organizationId,
+    userId,
+    relationshipType: "student",
+    initiatedBy: "user",
+    status: "pending",
+  }).returning({ id: organizationAffiliationRequests.id });
+  if (!pendingRequest?.id) throw new Error("Could not create a pending affiliation request for deletion test");
+
   const [group] = await db.insert(communityGroups).values({
     organizationId,
     name: "CI NYSC Cohort",
@@ -109,7 +120,24 @@ try {
     throw new Error("Group membership unique constraint did not prevent a duplicate");
   }
 
-  console.log("Organization backfill and group membership checks passed.");
+  const deleted = await storage.deleteSchool(schoolId);
+  if (!deleted) throw new Error("Organization deletion did not complete");
+
+  const [deletedSchool] = await db.select({ deletedAt: schools.deletedAt })
+    .from(schools).where(eq(schools.id, schoolId)).limit(1);
+  const [revokedMembership] = await db.select({ status: organizationMemberships.status })
+    .from(organizationMemberships).where(and(
+      eq(organizationMemberships.organizationId, organizationId),
+      eq(organizationMemberships.userId, userId),
+    )).limit(1);
+  const [cancelledRequest] = await db.select({ status: organizationAffiliationRequests.status })
+    .from(organizationAffiliationRequests).where(eq(organizationAffiliationRequests.id, pendingRequest.id)).limit(1);
+
+  if (!deletedSchool?.deletedAt || revokedMembership?.status !== "removed" || cancelledRequest?.status !== "cancelled") {
+    throw new Error("Organization deletion did not retire management permissions and pending affiliation workflows");
+  }
+
+  console.log("Organization backfill, group membership and deletion lifecycle checks passed.");
 
 } finally {
   if (groupId) {
@@ -117,11 +145,13 @@ try {
     await db.delete(communityGroups).where(eq(communityGroups.id, groupId));
   }
   if (organizationId) {
+    await db.delete(organizationAffiliationRequests).where(eq(organizationAffiliationRequests.organizationId, organizationId));
     await db.delete(organizationMemberships).where(eq(organizationMemberships.organizationId, organizationId));
     await db.update(schools).set({ organizationId: null }).where(eq(schools.id, schoolId!));
     await db.delete(organizations).where(eq(organizations.id, organizationId));
   }
   if (userId) await db.delete(users).where(eq(users.id, userId));
   if (schoolId) await db.delete(schools).where(eq(schools.id, schoolId));
+  await storage.close();
   await db.$client.end({ timeout: 5 });
 }
