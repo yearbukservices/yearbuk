@@ -77,7 +77,7 @@ async function run() {
       await legacy.query(`
         CREATE TABLE yearbook_codes (
           id varchar PRIMARY KEY, school_id varchar NOT NULL, year integer NOT NULL,
-          code varchar(14) NOT NULL UNIQUE, is_used boolean DEFAULT false,
+          code varchar(14) NOT NULL, is_used boolean DEFAULT false,
           created_at timestamp DEFAULT now()
         )
       `);
@@ -90,7 +90,8 @@ async function run() {
       await legacy.query(`
         CREATE TABLE cart_items (
           id varchar PRIMARY KEY, user_id varchar NOT NULL, item_type text NOT NULL,
-          school_id varchar, year integer
+          school_id varchar, organization_book_id varchar, year integer,
+          added_at timestamp DEFAULT now()
         )
       `);
       await legacy.query(`
@@ -109,11 +110,52 @@ async function run() {
           id varchar PRIMARY KEY, yearbook_id varchar NOT NULL, page_number integer NOT NULL
         )
       `);
-      await legacy.query("CREATE TABLE payment_records (id varchar PRIMARY KEY)");
+      await legacy.query(`
+        CREATE TABLE payment_records (
+          id varchar PRIMARY KEY, reference text NOT NULL, user_id varchar,
+          school_id varchar, status text, created_at timestamp DEFAULT now()
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE public_upload_links (
+          id varchar PRIMARY KEY, school_id varchar, link_code varchar(19), created_at timestamp DEFAULT now()
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE notifications (
+          id varchar PRIMARY KEY, user_id varchar, is_read boolean, created_at timestamp DEFAULT now()
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE school_gallery_images (
+          id varchar PRIMARY KEY, school_id varchar, created_at timestamp DEFAULT now()
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE photo_tags (
+          id varchar PRIMARY KEY, memory_id varchar, tagged_user_id varchar, created_at timestamp DEFAULT now()
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE login_activity (
+          id varchar PRIMARY KEY, user_id varchar, created_at timestamp DEFAULT now()
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE recent_searches (
+          id varchar PRIMARY KEY, user_id varchar, created_at timestamp DEFAULT now()
+        )
+      `);
+      await legacy.query(`
+        CREATE TABLE yearbook_price_history (
+          id varchar PRIMARY KEY, yearbook_id varchar, changed_at timestamp DEFAULT now()
+        )
+      `);
       await legacy.query(`
         CREATE TABLE memories (
           id varchar PRIMARY KEY, school_id varchar NOT NULL, title text NOT NULL,
-          image_url text NOT NULL, event_date text NOT NULL, year integer NOT NULL
+          image_url text NOT NULL, event_date text NOT NULL, year integer NOT NULL,
+          created_at timestamp DEFAULT now()
         )
       `);
       await legacy.query("INSERT INTO memories (id, school_id, title, image_url, event_date, year) VALUES ('legacy-memory-1', 'legacy-school-1', 'Legacy memory', '/legacy.jpg', '2006', 2006)");
